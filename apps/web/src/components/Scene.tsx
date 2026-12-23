@@ -15,13 +15,13 @@ const INK = '#0E1B36',
   WOOD = '#8A5B3A',
   STEEL = '#C6D0D8';
 const spin = (x: number, y: number) => ({ transformOrigin: `${x}px ${y}px` });
-const Tree = ({ x, y, k = 1, c = '#3F9060' }: { x: number; y: number; k?: number; c?: string }) => (
+export const Tree = ({ x, y, k = 1, c = '#3F9060' }: { x: number; y: number; k?: number; c?: string }) => (
   <g transform={`translate(${x} ${y}) scale(${k})`}>
     <path d="M0 0v-26" strokeWidth="7" stroke={WOOD} />
     <path d="M-21 -20L0 -52L21 -20ZM-16 -40L0 -72L16 -40Z" fill={c} />
   </g>
 );
-const Turbine = ({ x, y, h, r }: { x: number; y: number; h: number; r: number }) => (
+export const Turbine = ({ x, y, h, r }: { x: number; y: number; h: number; r: number }) => (
   <>
     <path d={`M${x - 7} ${y}L${x - 3} ${y - h}h6L${x + 7} ${y}Z`} fill="#fff" />
     <g className="turn" style={spin(x, y - h)}>

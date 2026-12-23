@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Page } from '@/components/Band';
+import { LessonPicture } from '@/components/LessonPicture';
 import { CHECKED, LESSONS } from '@/content/learn';
 export const metadata: Metadata = { title: 'Learn' };
 export default function Learn() {
@@ -22,7 +23,8 @@ export default function Learn() {
       {LESSONS.map((l, i) => (
         <article key={l.id} id={l.id} className="lesson" data-side={i % 2 ? 'right' : 'left'}>
           <h2 className="word" style={{ background: l.color }}>
-            {l.title}
+            <LessonPicture n={i} />
+            <span>{l.title}</span>
           </h2>
           <div className="stack">
             {

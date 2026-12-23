@@ -21,6 +21,11 @@ const run = (name, cmd, args, env = {}) =>
             ?.map((x) => x.trim())
             .join(', ') ?? '';
       console.log(`${code ? 'FAILED' : 'ok'}  ${name}, ${s} s  ${sum}`);
+      // Which tests to look at first when the check gets slow.
+      const slow = [...out.matchAll(/^\s+(?:ok|✓)\s+\d+ (.*) \((?:([\d.]+)m|([\d.]+)s)\)$/gm)]
+        .map((m) => [m[2] ? m[2] * 60 : +m[3], m[1]])
+        .sort((a, b) => b[0] - a[0]);
+      if (slow.length > 20) for (const [n, what] of slow.slice(0, 5)) console.log(`      ${n.toFixed(0)} s  ${what}`);
       if (code) console.log(out.slice(-6000));
       done(!code);
     });

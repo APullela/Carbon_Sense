@@ -4,7 +4,7 @@ import { EPA_LB_PER_MWH, FACTOR_SOURCE, FACTORS, gramsFromMix, lbPerMwhToGrams }
 import proofs from '@data/sample-proofs.json';
 import score from '@data/scan-score.json';
 import { Page } from '@/components/Band';
-import { GridTable } from '@/components/GridWhy';
+import { NextDay } from '@/components/GridWhy';
 import { NowLine } from '@/components/NowLine';
 import { WATTS } from '@/lib/watts';
 import { change, ruleName, type Ticket } from '@/lib/ticket';
@@ -43,12 +43,7 @@ export default function How() {
           </p>
           <p>When the API gets real readings, the labels here change by themselves.</p>
         </div>
-        <details>
-          <summary style={{ fontWeight: 750, fontSize: 22 }}>The next 24 hours</summary>
-          <div style={{ marginTop: 12 }}>
-            <GridTable />
-          </div>
-        </details>
+        <NextDay />
       </section>
       <section className="stack">
         <h2>What a cleaner hour really changes</h2>

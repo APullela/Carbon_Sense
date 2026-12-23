@@ -3,6 +3,7 @@ import { clock, day, weekday, type Hour } from '@cs/grid';
 import { aheadLabel, gridCell, labelOf } from '@/lib/grid';
 import { useCell } from '@/lib/use';
 import { HowWeKnow } from './HowWeKnow';
+import { Strip, Stretched } from './Strip';
 export function GridTable({ hours, label }: { hours?: Hour[]; label?: string }) {
   const s = useCell(gridCell),
     list = hours ?? s.grid.next24,
@@ -32,6 +33,26 @@ export function GridTable({ hours, label }: { hours?: Hour[]; label?: string }) 
         ))}
       </tbody>
     </table>
+  );
+}
+/** The day ahead as a chart, with the same numbers in a table under it. */
+export function NextDay() {
+  const s = useCell(gridCell);
+  return (
+    <div className="stack">
+      <h2>The next 24 hours</h2>
+      <Strip grid={s.grid} />
+      <Stretched grid={s.grid} />
+      <p>
+        <span className="tag">{aheadLabel(s)}</span>
+      </p>
+      <details>
+        <summary style={{ fontWeight: 700 }}>Show it as a table</summary>
+        <div style={{ marginTop: 12 }}>
+          <GridTable />
+        </div>
+      </details>
+    </div>
   );
 }
 export function GridWhy() {
