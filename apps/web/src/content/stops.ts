@@ -1,12 +1,13 @@
-export type StopId = 'start' | 'now' | 'wasted' | 'clean' | 'home' | 'proof' | 'give';
-export const STOPS: { id: StopId; name: string; word: string; color: string; year?: number }[] = [
-  { id: 'start', name: 'Start', word: 'Carbon Sense', color: '#FFCB1F' },
-  { id: 'now', name: 'Right now', word: 'Right now', color: '#4CC3F7' },
-  { id: 'wasted', name: 'Wasted', word: 'Wasted', color: '#FF6A4D', year: 2024 },
-  { id: 'clean', name: 'Clean hours', word: 'Clean hours', color: '#9BE03C' },
-  { id: 'home', name: 'At home', word: 'At home', color: '#FFFFFF' },
-  { id: 'proof', name: 'Proof', word: 'Proved', color: '#3ED6A8' },
-  { id: 'give', name: 'Give back', word: 'Give back', color: '#FF93C9' },
+export type StopId = 'start' | 'now' | 'wasted' | 'clean' | 'home' | 'proof' | 'made' | 'give';
+export const STOPS: { id: StopId; name: string; word: string; color: string }[] = [
+  { id: 'start', name: 'Start', word: 'Your code has a meter', color: '#0F5257' },
+  { id: 'now', name: 'Right now', word: 'Right now', color: '#23539B' },
+  { id: 'wasted', name: 'Wasted', word: 'Wasted', color: '#B5341F' },
+  { id: 'clean', name: 'Clean hours', word: 'Clean hours', color: '#24693F' },
+  { id: 'home', name: 'At home', word: 'At home', color: '#A44C12' },
+  { id: 'proof', name: 'Proof', word: 'Proved', color: '#0D6070' },
+  { id: 'made', name: 'How it works', word: 'How it works', color: '#16233F' },
+  { id: 'give', name: 'Give back', word: 'Give back', color: '#A23260' },
 ];
 export const GIVE = [
   {

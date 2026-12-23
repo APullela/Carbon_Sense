@@ -14,7 +14,7 @@ const ITEMS = [
   { label: 'At home', stop: 'home', href: '/home' },
   { label: 'Give back', stop: 'give', href: '/#give' },
 ];
-const WHERE: Record<string, number> = { start: 0, now: 1, wasted: 2, clean: 3, home: 4, proof: 4, give: 5 };
+const WHERE: Record<string, number> = { start: 0, now: 1, wasted: 2, clean: 3, home: 4, proof: 4, made: -1, give: 5 };
 export function Bell() {
   const on = useCell(soundCell);
   return (
@@ -48,7 +48,7 @@ export function Bell() {
 export function SiteNav() {
   const path = usePathname(),
     home = path === '/',
-    stop = useCell(stopCell, 'start'),
+    stop = useCell(stopCell),
     track = useRef<HTMLDivElement>(null),
     pill = useRef<HTMLSpanElement>(null),
     copy = useRef<HTMLUListElement>(null),

@@ -1,4 +1,4 @@
-import '@fontsource-variable/climate-crisis';
+import '@fontsource/tilt-warp';
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import '@fontsource-variable/atkinson-hyperlegible-mono';
 import './globals.css';
@@ -11,11 +11,12 @@ export const metadata: Metadata = {
   title: { default: 'CarbonSense', template: '%s, CarbonSense' },
   description: 'Find the waste in your code. Fix it. Prove it. Run what’s left when Virginia’s power is cleanest.',
 };
-export const viewport: Viewport = { themeColor: '#0A1F44' };
+export const viewport: Viewport = { themeColor: '#0E1B36' };
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>
+      {/* Browser add-ons such as Grammarly write on these two tags before React starts. That is not our bug, so React needn't warn. */}
+      <body suppressHydrationWarning>
         <script dangerouslySetInnerHTML={{ __html: FIRST }} />
         <div
           className="ride-first"

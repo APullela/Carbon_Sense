@@ -1,19 +1,21 @@
 @import 'tailwindcss';
 @theme {
-  --color-ink: #0a1f44;
+  --color-ink: #0e1b36;
   --color-paper: #ffffff;
-  --color-sun: #ffcb1f;
-  --color-sky: #4cc3f7;
-  --color-coral: #ff6a4d;
-  --color-pink: #ff93c9;
-  --color-lime: #9be03c;
-  --color-mint: #3ed6a8;
-  --color-world-clean: #1f4fe0;
+  --color-cream: #fff3dc;
+  --color-board: #14213f;
+  --color-sun: #ffc24a;
+  --color-sky: #5fb0e5;
+  --color-coral: #f0674a;
+  --color-pink: #f28fb1;
+  --color-lime: #a8cf5a;
+  --color-mint: #58c79a;
+  --color-world-clean: #1c4f8f;
   --color-world-middle: #3a66a0;
   --color-world-dirty: #7a5a48;
   --color-old-line: #ffc2b5;
   --color-new-line: #c4f2d3;
-  --font-word: 'Climate Crisis Variable', 'Arial Black', sans-serif;
+  --font-word: 'Tilt Warp', 'Arial Black', sans-serif;
   --font-body: 'Atkinson Hyperlegible Next Variable', Arial, sans-serif;
   --font-code: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Menlo, monospace;
 }
@@ -65,10 +67,11 @@
   }
 }
 .word {
-  font: 400 clamp(46px, 8.2vw, 118px)/0.96 var(--font-word);
-  font-variation-settings: 'YEAR' var(--year, 1979);
-  transition: font-variation-settings 0.65s steps(5);
-  letter-spacing: 0;
+  font: 400 clamp(52px, 8.8vw, 136px)/0.98 var(--font-word);
+  letter-spacing: -0.012em;
+  /* Waste makes heat, so a word that stands for waste glows until the fix is in. */
+  color: color-mix(in oklab, #ff4a12 calc(var(--heat, 0) * 78%), currentcolor);
+  transition: color 0.7s;
 }
 .vh {
   position: absolute;
@@ -431,7 +434,7 @@ pre {
 }
 .ride-first {
   z-index: 9;
-  background: var(--world, #1f4fe0);
+  background: var(--world, #2f6fb0);
   display: none;
 }
 .ride-first svg {
@@ -439,7 +442,7 @@ pre {
 }
 [data-view='ride'],
 [data-view='wait'] {
-  background: var(--world, #1f4fe0);
+  background: var(--world, #2f6fb0);
 }
 [data-view='ride'] .ride-gl,
 [data-view='wait'] .ride-first {
@@ -464,6 +467,7 @@ pre {
 }
 /* The words and wheels are real 3D on the ride. Their flat twins stay for screen readers and the Tab key, but must not show or catch a click. */
 [data-view='ride'] .word,
+[data-view='ride'] .gauge,
 [data-view='ride'] .wheel {
   opacity: 0;
 }
@@ -474,7 +478,7 @@ pre {
   background: none;
 }
 [data-view='ride'] .card {
-  box-shadow: 0 0 0 3px var(--color-paper);
+  box-shadow: 0 0 0 3px #fffdf8;
 }
 [data-view='wait'] body {
   height: 100vh;
@@ -497,6 +501,12 @@ pre {
 .stop > * {
   min-width: 0;
 }
+.stop > .word {
+  color: color-mix(in oklab, #ff9a4a calc(var(--heat, 0) * 78%), var(--color-cream));
+}
+.stop > .card {
+  color: var(--color-ink);
+}
 .lead {
   font-size: 27px;
   line-height: 1.4;
@@ -504,7 +514,7 @@ pre {
   max-width: 26em;
 }
 .card {
-  background: var(--color-paper);
+  background: #fffdf8;
   padding: 28px 30px 30px;
   font-size: 21px;
   line-height: 1.45;
@@ -515,29 +525,45 @@ pre {
   font-weight: 750;
   margin-bottom: 8px;
 }
+/* The words that lead a stop are on a dark show board with lamps round it. The lamps are 3D, so lying flat it is just the board. */
 .sign {
-  padding: 14px 16px 18px;
-  margin: 0 -16px;
+  padding: 26px 28px 28px;
   font-size: 21px;
+  background: var(--color-board);
+  color: var(--color-cream);
 }
-.sign {
-  background: var(--sb);
+.sign .btn {
+  background: var(--color-sun);
+  border-color: var(--color-sun);
+  color: var(--color-ink);
 }
-#start .sign {
-  --sb: var(--color-sun);
-  width: fit-content;
+.sign .btn[data-kind='line'] {
+  background: transparent;
+  border-color: var(--color-cream);
+  color: var(--color-cream);
 }
-#home .sign {
-  --sb: #fff;
+.sign .btn:hover {
+  background: var(--color-cream);
+  border-color: var(--color-cream);
+  color: var(--color-ink);
 }
-#proof .sign {
-  --sb: var(--color-mint);
+.sign .tag {
+  color: var(--color-ink);
 }
-#give .sign {
-  --sb: var(--color-pink);
+.sign :focus-visible {
+  outline-color: var(--color-sun);
+  box-shadow: none;
+}
+.sign .thing {
+  color: var(--color-ink);
+}
+.leverline {
+  margin-top: 18px;
+  font-weight: 600;
+  max-width: 31em;
 }
 [data-view='ride'] .sign {
-  box-shadow: 0 0 0 3px var(--sb);
+  box-shadow: 0 0 0 3px var(--color-board);
 }
 .big {
   display: block;
@@ -557,31 +583,34 @@ pre {
   align-items: center;
 }
 #start {
-  background: var(--color-sun);
-  grid-template-columns: 1fr min(42vw, calc(100vh - 170px), 620px);
+  background: #0f5257;
+  grid-template-columns: 1fr min(37vw, calc((100vh - 170px) * 0.79), 540px);
   align-items: start;
 }
 #start .word {
   grid-column: 1;
+  white-space: pre-line;
+  font-size: clamp(50px, 7.6vw, 122px);
   align-self: end;
 }
 #start .sign {
   grid-column: 1;
   align-self: start;
+  width: fit-content;
 }
-#start .wheel {
+#start .gauge {
   grid-column: 2;
   grid-row: 1 / 3;
 }
 #now {
-  background: var(--color-sky);
+  background: #23539b;
   grid-template-columns: 6fr 5fr;
 }
 #now .word {
   grid-column: 1 / -1;
 }
 #wasted {
-  background: var(--color-coral);
+  background: #b5341f;
   grid-template-columns: 5fr 7fr;
 }
 #wasted .word {
@@ -596,28 +625,37 @@ pre {
   grid-column: 2;
 }
 #clean {
-  background: var(--color-lime);
-  grid-template-columns: 7fr 6fr;
+  background: #24693f;
+  grid-template-columns: min(44vw, calc(100vh - 150px), 640px) 1fr;
 }
-#clean .word {
-  grid-column: 1 / -1;
+#clean .word,
+#clean .card {
+  grid-column: 2;
+}
+#clean .wheel {
+  grid-column: 1;
+  grid-row: 1 / 4;
+  align-self: center;
 }
 #home {
-  background: var(--color-paper);
-}
-#home .card {
-  outline: 4px solid var(--color-ink);
-  outline-offset: -4px;
+  background: #a44c12;
 }
 #proof {
-  background: var(--color-mint);
+  background: #0d6070;
   grid-template-columns: 1fr 1.2fr;
 }
 #proof .word {
   grid-column: 1/-1;
 }
+#made {
+  background: #16233f;
+  grid-template-columns: 5fr 6fr;
+}
+#made .word {
+  grid-column: 1 / -1;
+}
 #give {
-  background: var(--color-pink);
+  background: #a23260;
   grid-template-columns: min(44vw, calc(100vh - 150px), 640px) 1fr;
 }
 #give .word {
@@ -635,8 +673,85 @@ pre {
 #give .foot {
   grid-column: 1 / -1;
 }
-.wheel {
+.wheel,
+.gauge {
   position: relative;
+}
+.gauge svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.gauge-arm {
+  transition: rotate 0.2s;
+}
+.gauge-lever {
+  position: absolute;
+  background: none;
+  border: 0;
+  right: 0;
+  bottom: 4%;
+  width: 24%;
+  height: 46%;
+  border-radius: 14px;
+}
+[data-view='ride'] .gauge-lever {
+  pointer-events: none;
+}
+.smallmeter {
+  position: fixed;
+  z-index: 55;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 10px 6px 18px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--color-board);
+  color: var(--color-cream);
+  font-size: 17px;
+  font-weight: 650;
+}
+.smallmeter .tag {
+  color: var(--color-ink);
+  border-radius: 99px;
+}
+.smallmeter:hover {
+  background: var(--color-sun);
+  color: var(--color-ink);
+}
+[data-card] .smallmeter {
+  visibility: hidden;
+}
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tabs button {
+  border: 3px solid var(--color-ink);
+  border-radius: 99px;
+  background: transparent;
+  padding: 6px 16px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.tabs button:hover {
+  background: var(--color-sun);
+}
+.tabs button[aria-pressed='true'] {
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+.piece {
+  background: #0e1b36;
+  color: #fff3dc;
+  padding: 12px 16px;
+  font-size: 17px;
 }
 .wheel svg {
   display: block;
@@ -867,8 +982,12 @@ input[type='range']::-moz-range-thumb {
     font-size: 26px;
   }
   .sign {
-    margin: 0 -10px;
-    padding: 10px;
+    padding: 18px 18px 20px;
+  }
+  .leverline {
+    margin-top: 14px;
+    font-size: 17px;
+    line-height: 1.4;
   }
   .big {
     font-size: 68px;
@@ -894,7 +1013,7 @@ dialog.sheet {
   padding: 28px;
 }
 dialog::backdrop {
-  background: rgb(10 31 68 / 0.72);
+  background: rgb(14 27 54 / 0.76);
 }
 .sheet h2 {
   font-size: 30px;
@@ -935,8 +1054,9 @@ table.plain {
 /* ---------- app pages ---------- */
 .band {
   position: relative;
-  background: var(--c);
-  padding: 108px 7vw 150px;
+  background: var(--deep);
+  color: var(--color-cream);
+  padding: 108px 7vw 196px;
   overflow: clip;
 }
 .band .lead {
@@ -950,9 +1070,12 @@ table.plain {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: 118px;
-  pointer-events: none;
+  bottom: -1px;
+  width: 100%;
+  height: 176px;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .track-line {
   position: absolute;
@@ -961,11 +1084,9 @@ table.plain {
   height: 100%;
   display: block;
 }
-.track-cart {
-  position: absolute;
-  left: 0;
-  top: 0;
-  transform-origin: 50% 90%;
+.track:focus-visible {
+  outline-color: var(--color-sun);
+  outline-offset: -6px;
 }
 .sheetpage {
   padding: 48px 7vw 96px;
@@ -1402,9 +1523,9 @@ table.plain {
 }
 .sheetpage h2.repo {
   font: 400 clamp(46px, 5.6vw, 84px)/1 var(--font-word);
-  letter-spacing: 0;
-  font-variation-settings: 'YEAR' var(--year, 1979);
-  transition: font-variation-settings 0.65s steps(5);
+  letter-spacing: -0.01em;
+  color: color-mix(in oklab, #d62f0b calc(var(--heat, 0) * 100%), var(--color-ink));
+  transition: color 0.7s;
   overflow-wrap: anywhere;
 }
 /* ticket */
@@ -1503,13 +1624,13 @@ button.sticker[aria-pressed='true'] {
 }
 @media (max-width: 899px) {
   .band {
-    padding: 92px 20px 128px;
+    padding: 92px 20px 158px;
   }
   .band .lead {
     font-size: 21px;
   }
   .track {
-    height: 96px;
+    height: 140px;
   }
   .sheetpage {
     padding: 32px 20px 72px;
@@ -1751,7 +1872,7 @@ button.sticker[aria-pressed='true'] {
 .pills legend {
   margin-bottom: 10px;
 }
-/* Two buttons side by side on a phone leave room for the wheel above the name. */
+/* Two buttons side by side on a phone. */
 @media (max-width: 480px) {
   #start .row {
     flex-wrap: nowrap;

@@ -7,7 +7,7 @@ export default function Clubs() {
   return (
     <Page
       word="Clubs"
-      color="var(--color-pink)"
+      color="berry"
       lead="Prove fixes together and watch them add up. No accounts, no names, no ranking."
     >
       <Club />

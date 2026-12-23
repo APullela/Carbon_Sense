@@ -18,8 +18,7 @@ type State =
   | { kind: 'done'; ms: number }
   | { kind: 'error'; words: string };
 const SAMPLE: Got = { name: 'Lemonade', files: lemonade, all: lemonade.length, from: 'sample' },
-  WHYS = ['It rarely runs', 'The list is always short', 'It has to work this way'],
-  YEARS = [1979, 1992, 1992, 2003, 2003, 2014, 2014, 2024];
+  WHYS = ['It rarely runs', 'The list is always short', 'It has to work this way'];
 type Fine = Record<string, string>;
 const memo = (name: string) => `cs-fine:${name}`,
   mark = (f: Finding) => `${f.rule}:${f.file}:${f.code.split('\n')[0]!.trim()}`;
@@ -161,7 +160,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
     }, [list, ok]),
     count = Object.keys(ok).length,
     open = live.filter((f) => !ok[f.id]).length,
-    year = YEARS[Math.min(YEARS.length - 1, open)]!;
+    heat = Math.min(1, open / 7);
   const pick = (id: string) => {
     setAt(id);
     if (innerWidth < 900) requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'start' }));
@@ -378,18 +377,18 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
     <div className="stack" style={{ gap: 48 }} ref={top}>
       <div className="line" style={{ justifyContent: 'space-between', alignItems: 'end' }}>
         <div style={{ minWidth: 0 }}>
-          <h2 className="repo" style={{ '--year': year } as React.CSSProperties}>
+          <h2 className="repo" style={{ '--heat': heat } as React.CSSProperties}>
             {got.name}
           </h2>
           <p className="num" style={{ marginTop: 12 }} aria-live="polite">
             {live.length === 0
               ? 'Nothing here wastes work, as far as we can tell.'
               : open === 0
-                ? 'Every fix is in. The name froze solid.'
+                ? 'Every fix is in, and the name has cooled down.'
                 : `${open} ${open === 1 ? 'thing wastes' : 'things waste'} work.`}{' '}
             We read {got.files.length} {got.files.length === 1 ? 'file' : 'files'} in{' '}
             {state.ms < 100 ? 'less than a tenth of a second' : `${(state.ms / 1000).toFixed(1)} seconds`}.{' '}
-            {open > 0 && 'The more waste, the more the name melts. Each fix freezes it back.'}{' '}
+            {open > 0 && 'The more waste, the hotter the name. Each fix cools it down.'}{' '}
             {got.from === 'sample' && <span className="tag">Sample</span>} {got.note}
           </p>
         </div>

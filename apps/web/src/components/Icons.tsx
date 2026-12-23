@@ -1,20 +1,20 @@
-const S = { fill: 'none', stroke: '#0A1F44', strokeWidth: 4, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
+const S = { fill: 'none', stroke: '#0E1B36', strokeWidth: 4, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
 export function ThingIcon({ id }: { id: string }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" {...S}>
       {id === 'car' ? (
         <>
-          <path d="M6 42V32l9-3 7-13h22l8 13 6 3v10Z" fill="#FF93C9" />
+          <path d="M6 42V32l9-3 7-13h22l8 13 6 3v10Z" fill="#F28FB1" />
           <path d="M22 29h27l-6-9H26Z" fill="#fff" />
           <circle cx="18" cy="44" r="7" fill="#fff" />
           <circle cx="46" cy="44" r="7" fill="#fff" />
         </>
       ) : id === 'console' ? (
         <>
-          <rect x="6" y="18" width="52" height="28" rx="14" fill="#9BE03C" />
+          <rect x="6" y="18" width="52" height="28" rx="14" fill="#A8CF5A" />
           <path d="M20 26v12M14 32h12" />
-          <circle cx="42" cy="29" r="2" fill="#0A1F44" />
-          <circle cx="48" cy="36" r="2" fill="#0A1F44" />
+          <circle cx="42" cy="29" r="2" fill="#0E1B36" />
+          <circle cx="48" cy="36" r="2" fill="#0E1B36" />
         </>
       ) : (
         <>
@@ -23,7 +23,7 @@ export function ThingIcon({ id }: { id: string }) {
             y="5"
             width="44"
             height="54"
-            fill={{ dishwasher: '#4CC3F7', washer: '#FFFFFF', dryer: '#FF6A4D', dehumidifier: '#3ED6A8' }[id]}
+            fill={{ dishwasher: '#5FB0E5', washer: '#FFFFFF', dryer: '#F0674A', dehumidifier: '#58C79A' }[id]}
           />
           <path d="M10 18h44M17 11.500h8" />
           {id === 'dishwasher' ? (
@@ -31,7 +31,7 @@ export function ThingIcon({ id }: { id: string }) {
           ) : id === 'dehumidifier' ? (
             <path d="M32 26c7 9 9 12 9 16a9 9 0 0 1-18 0c0-4 2-7 9-16Z" fill="#fff" />
           ) : (
-            <circle cx="32" cy="38" r="13" fill={id === 'washer' ? '#4CC3F7' : '#FFCB1F'} />
+            <circle cx="32" cy="38" r="13" fill={id === 'washer' ? '#5FB0E5' : '#FFC24A'} />
           )}
         </>
       )}

@@ -39,9 +39,9 @@ export const WHEELS = {
   },
 } as const;
 export type Cab = { i: number; top: string; sub: string; fill: string; best: boolean; tall: boolean; say: string };
-const FILL = { clean: '#3ED6A8', middle: '#FFFFFF', dirty: '#FF6A4D' },
+const FILL = { clean: '#58C79A', middle: '#FFF3DC', dirty: '#F0674A' },
   WORD = { clean: 'clean', middle: 'in the middle', dirty: 'dirty' },
-  SPOTS = ['#FFFFFF', '#FFCB1F', '#FFFFFF', '#4CC3F7', '#FFFFFF', '#9BE03C', '#FFFFFF', '#3ED6A8'];
+  SPOTS = ['#FFF3DC', '#FFC24A', '#FFF3DC', '#5FB0E5', '#FFF3DC', '#A8CF5A', '#FFF3DC', '#58C79A'];
 export function cabsOf(kind: WheelKind, grid: Grid): Cab[] {
   if (kind === 'give')
     return GIVE.map((g, i) => ({

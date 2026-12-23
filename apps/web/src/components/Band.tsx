@@ -2,37 +2,42 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Fresh } from './Fresh';
 import { Foot } from './Foot';
 import { Track } from './Track';
+/** Each page has one deep color for the top and one light color for the parts you press. */
+const TONES = {
+  teal: ['#0F5257', 'sun'],
+  blue: ['#23539B', 'sky'],
+  brick: ['#B5341F', 'coral'],
+  forest: ['#24693F', 'lime'],
+  rust: ['#A44C12', 'sun'],
+  sea: ['#0D6070', 'mint'],
+  berry: ['#A23260', 'pink'],
+};
 /** App pages are flat and quiet: one color, one big word, then white paper. */
 export function Page({
   word,
   color,
   lead,
-  year = 1979,
   children,
   top,
 }: {
   word: string;
-  color: string;
+  color: keyof typeof TONES;
   lead?: ReactNode;
-  year?: number;
   children: ReactNode;
   top?: ReactNode;
 }) {
+  const [deep, soft] = TONES[color],
+    c = `var(--color-${soft})`;
   return (
     <>
       <Fresh />
-      <header
-        className="band"
-        style={{ '--c': color, ...(color.includes('pink') && { '--cart': 'var(--color-sun)' }) } as CSSProperties}
-      >
-        <h1 className="word" style={{ '--year': year } as CSSProperties}>
-          {word}
-        </h1>
+      <header className="band" style={{ '--deep': deep, '--c': c } as CSSProperties}>
+        <h1 className="word">{word}</h1>
         {lead && <p className="lead">{lead}</p>}
         {top}
         <Track />
       </header>
-      <main id="main" className="sheetpage" style={{ '--c': color } as CSSProperties}>
+      <main id="main" className="sheetpage" style={{ '--c': c } as CSSProperties}>
         {children}
       </main>
       <Foot />

@@ -7,7 +7,7 @@ export default function Learn() {
   return (
     <Page
       word="Learn"
-      color="var(--color-sky)"
+      color="blue"
       lead="Five short lessons. Each one takes less than a minute, and ends with something to try."
     >
       <nav aria-label="Lessons">

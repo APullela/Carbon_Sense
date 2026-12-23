@@ -1,144 +1,73 @@
-/**
- * The sky follows the hour you are riding through: day or night by the real sun over Richmond, Virginia, and browner in dirty hours.
- * The sun, the moon and the stars are paper, and they always stay behind everything else.
- */
-import {
-  CircleGeometry,
-  Color,
-  Group,
-  InstancedMesh,
-  Mesh,
-  Object3D,
-  Path,
-  PerspectiveCamera,
-  Shape,
-  ShapeGeometry,
-  Vector3,
-} from 'three';
-import type { Grid } from '@cs/grid';
-import { clamp, lerp } from '@/lib/env';
-import { sunHeight } from '@/lib/sun';
-import { C, flat } from './build';
-import type { Pose } from './shape';
-
-const DAY = new Color('#1F4FE0'),
-  HAZE = new Color('#3A66A0'),
-  BROWN = new Color('#7A5A48'),
-  NIGHT = new Color('#1A3788'),
-  CLOUD = new Color(C.paper),
-  GRAY = new Color('#B7A493'),
-  DIM = new Color('#7D93CF');
-const smooth = (x: number) => x * x * (3 - 2 * x);
-/** How dirty an hour is next to the other 23, from 0 to 1. On a day when all hours are alike it stays small. */
-export function haze(grid: Grid, hour: number) {
-  const v = grid.next24.map((h) => h.grams),
-    lo = Math.min(...v),
-    hi = Math.max(...v),
-    i = Math.min(22, Math.floor(hour)),
-    g = lerp(v[i]!, v[i + 1]!, clamp(hour - i));
-  return hi > lo ? ((g - lo) / (hi - lo)) * clamp((hi - lo) / lo / 0.25, 0.3, 1) : 0;
-}
+/** The sky behind everything: one big sheet painted in the graphics chip. Its colors, sun, moon and stars come from the hour (see light.ts). */
+import { Color, Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from 'three';
+import { clamp } from '@/lib/env';
+import type { Light } from './light';
 
 export function buildSky() {
-  const all = new Group(),
-    behind = { depthTest: false, depthWrite: false },
-    sun = new Group(),
-    rays = new Shape(),
-    moon = new Shape();
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2,
-      r = i % 2 ? 1.12 : 1.55;
-    if (i) rays.lineTo(Math.sin(a) * r, Math.cos(a) * r);
-    else rays.moveTo(0, r);
-  }
-  const r0 = new Mesh(new ShapeGeometry(rays), flat(C.coral, behind)),
-    r1 = new Mesh(new CircleGeometry(1, 48), flat(C.sun, behind));
-  r0.renderOrder = -8;
-  r1.renderOrder = -7;
-  sun.add(r0, r1);
-  moon.setFromPoints([
-    ...new Path().absarc(0, 0, 1, 0.75, 0.75 + 4.4, false).getPoints(40),
-    ...new Path().absarc(0.42, 0.06, 0.8, 0.75 + 4.15, 0.95, true).getPoints(40),
-  ]);
-  const m = new Mesh(new ShapeGeometry(moon), flat('#FFF3C4', behind));
-  m.renderOrder = -7;
-  const star = new Shape();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2,
-      r = i % 2 ? 0.34 : 1;
-    if (i) star.lineTo(Math.sin(a) * r, Math.cos(a) * r);
-    else star.moveTo(0, r);
-  }
-  const stars = new InstancedMesh(new ShapeGeometry(star), flat('#FFF3C4', behind), 64);
-  stars.renderOrder = -9;
-  stars.frustumCulled = false;
-  all.add(sun, m, stars);
-  let r = 11;
-  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647,
-    spots = Array.from({ length: 64 }, () => ({
-      x: rnd() * 2 - 1,
-      y: rnd() * 1.7 - 0.7,
-      s: 0.5 + rnd() * 0.9,
-      p: rnd() * 6,
-    })),
-    one = new Object3D(),
-    eye = new PerspectiveCamera(),
-    color = DAY.clone(),
-    want = new Color(),
-    cloud = CLOUD.clone();
-  let size = 0,
-    day = 1;
-  const put = (x: number, y: number, o: Object3D) => o.position.copy(new Vector3(x, y, 0.5).unproject(eye));
-  return {
-    all,
-    color,
-    cloud,
-    /** Finds the free corners of the sky for this window. */
-    fit(W: number, H: number, pose: Pose, fov: number) {
-      const slim = W < 600;
-      eye.fov = fov;
-      eye.aspect = W / H;
-      eye.near = 1000;
-      eye.far = 4000;
-      eye.position.copy(pose.p);
-      eye.quaternion.copy(pose.q);
-      eye.updateProjectionMatrix();
-      eye.updateMatrixWorld();
-      for (const o of [sun, m]) {
-        put(slim ? -0.76 : -0.76, slim ? 0.63 : 0.52, o);
-        o.quaternion.copy(pose.q);
-      }
-      const far = sun.position.distanceTo(eye.position);
-      size = (slim ? 0.031 : 0.056) * 2 * far * Math.tan((fov * Math.PI) / 360);
-      spots.forEach((s) => put(s.x, s.y, one));
+  const u = {
+      top: { value: new Color() },
+      low: { value: new Color() },
+      band: { value: new Color() },
+      size: { value: new Vector2(1, 1) },
+      sun: { value: new Vector2(-0.72, 0.6) },
+      day: { value: 1 },
+      time: { value: 0 },
+      scroll: { value: 0 },
+      open: { value: 1 },
     },
-    /** `e` is how far the page has stood up, `now` is in seconds. */
-    step(grid: Grid, hour: number, e: number, open: number, now: number, dt: number, still: boolean) {
-      const at = new Date(grid.next24[0]!.at).getTime() + hour * 3600e3,
-        dirty = haze(grid, hour),
-        k = still ? 1 : 1 - Math.exp(-dt * 3.2);
-      day += (smooth(clamp((sunHeight(at) + 7) / 13)) - day) * k;
-      if (dirty < 0.5) want.lerpColors(DAY, HAZE, dirty * 2);
-      else want.lerpColors(HAZE, BROWN, dirty * 2 - 1);
-      want.lerp(NIGHT, (1 - day) * 0.88);
-      color.lerp(want, k);
-      cloud.lerpColors(CLOUD, GRAY, clamp((dirty - 0.4) / 0.6)).lerp(DIM, (1 - day) * 0.75);
-      const pop = (v: number) => Math.max(0.0001, smooth(clamp(v * 1.6 - 0.6)) * e * e * open);
-      sun.scale.setScalar(size * pop(day));
-      m.scale.setScalar(size * 1.05 * pop(1 - day));
-      r0.rotation.z = still ? 0 : now * 0.12;
-      sun.visible = day > 0.375 && e > 0.05;
-      m.visible = day < 0.625 && e > 0.05;
-      stars.visible = day < 0.6 && e > 0.05;
-      if (stars.visible)
-        spots.forEach((s, i) => {
-          put(s.x, s.y, one);
-          one.quaternion.copy(eye.quaternion);
-          one.scale.setScalar(size * 0.15 * s.s * pop(1 - day) * (still ? 1 : 0.8 + 0.2 * Math.sin(now * 1.3 + s.p)));
-          one.updateMatrix();
-          stars.setMatrixAt(i, one.matrix);
-        });
-      stars.instanceMatrix.needsUpdate = stars.visible;
+    mesh = new Mesh(
+      new PlaneGeometry(2, 2),
+      new ShaderMaterial({
+        uniforms: u,
+        depthTest: false,
+        depthWrite: false,
+        vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=vec4(position.xy,1.,1.);}',
+        fragmentShader: `uniform vec3 top,low,band;uniform vec2 size,sun;uniform float day,time,scroll,open;varying vec2 v;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float cloud(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
+void main(){float y=v.y*.5+.5;vec2 q=v*vec2(size.x/size.y,1.);
+vec3 c=mix(band,low,smoothstep(.02,.42,y));c=mix(c,top,smoothstep(.3,.98,y));
+// Layers of paper-thin cloud, slowly sliding.
+float m=cloud(vec2(q.x*1.5+time*.008,q.y*4.2-scroll*.35));float k=smoothstep(.5,.78,m)*smoothstep(.05,.5,y);
+c=mix(c,mix(band,vec3(1.),day*.75),k*(.2+.42*day));
+vec2 s=sun*vec2(size.x/size.y,1.);float d=length(q-s);
+// The sun, with a warm glow round it.
+float lit=smoothstep(-.02,.35,day);
+c+=vec3(1.,.72,.38)*lit*(.34*exp(-d*3.4)+.3*exp(-d*11.));c=mix(c,vec3(1.,.93,.74),lit*smoothstep(.078,.072,d));
+// The moon: a disc with a bite of sky, some gray seas, and a pale ring.
+float dark=1.-smoothstep(.0,.42,day);float bite=smoothstep(.066,.074,length(q-s-vec2(.034,.018)));
+float moon=smoothstep(.078,.073,d)*bite;c+=vec3(.55,.66,1.)*dark*.2*exp(-d*4.6);
+c=mix(c,vec3(1.,.96,.84)*(.9+.12*n(q*34.)),moon*dark);
+// Stars, three sizes, twinkling.
+for(int i=0;i<3;i++){float z=26.+float(i)*17.;vec2 g=q*z+vec2(float(i)*13.,scroll*.6*float(3-i));vec2 id=floor(g),f=fract(g)-.5;float r=h(id+float(i)*31.);
+vec2 o=(vec2(h(id+3.),h(id+9.))-.5)*.7;float w=length(f-o)*(1.+float(i)*.3);float t=.65+.35*sin(time*(1.+r*2.)+r*40.);
+c+=vec3(1.,.95,.86)*dark*step(.83,r)*smoothstep(.11,.0,w)*t*smoothstep(.1,.5,y);}
+gl_FragColor=vec4(c*open,1.);
+#include <colorspace_fragment>
+}`,
+      }),
+    );
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -30;
+  const color = new Color();
+  return {
+    mesh,
+    /** The color of the middle of the sky, for the page behind the picture. */
+    color,
+    fit(W: number, H: number) {
+      u.size.value.set(W, H);
+      u.sun.value.set(W < 600 ? -0.74 : -0.8, W < 600 ? 0.6 : 0.56);
+    },
+    step(l: Light, now: number, scroll: number, still: boolean, bones: boolean) {
+      u.top.value.copy(l.top);
+      u.low.value.copy(l.low);
+      u.band.value.copy(l.band);
+      u.day.value = clamp((l.high + 5) / 14);
+      if (!still) u.time.value = now;
+      u.scroll.value = scroll;
+      u.open.value = bones ? 0.16 : 1;
+      color.lerpColors(l.low, l.top, 0.5);
     },
   };
 }

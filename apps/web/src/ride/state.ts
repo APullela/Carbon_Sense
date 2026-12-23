@@ -5,7 +5,16 @@ export const stopCell = cell('start');
 export const rideDo: {
   go: ((id: string) => void) | null;
   toggle: (() => void) | null;
-  freeze: ((year: number) => void) | null;
-} = { go: null, toggle: null, freeze: null };
+  /** 1 while the wasteful loop is the one on show, 0 once it's fixed. */
+  heat: ((v: number) => void) | null;
+  /** Lays the whole world flat for a moment, then rolls it up again. */
+  fold: (() => void) | null;
+  /** Rides to one standing thing, if it isn't already in view. */
+  see: ((el: Element) => boolean) | null;
+} = { go: null, toggle: null, heat: null, fold: null, see: null };
 /** Both wheels share one angle, so the flat one and the 3D one never disagree. */
 export const spin = { a: 0, held: false, focus: { hours: -1, give: -1 } };
+/** What the visitor is trying on the "How it works" stop. */
+/** Counted while you look at that stop: triangles, drawings and milliseconds. */
+export const factsCell = cell<{ triangles: number; calls: number; ms: number } | null>(null);
+export const made = { bones: false, hour: -1 };

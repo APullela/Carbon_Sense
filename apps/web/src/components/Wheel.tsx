@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { stillPlease } from '@/lib/env';
 import { giveCell, gridCell, pickedCabin, pickedCell } from '@/lib/grid';
+import { busy } from '@/lib/meter';
 import { click } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { spin, viewCell } from '@/ride/state';
@@ -22,7 +23,11 @@ function turn() {
       notch = n;
       click();
     }
-    if (viewCell.get() !== 'ride') steps.forEach((s) => s());
+    if (viewCell.get() !== 'ride') {
+      const t = performance.now();
+      steps.forEach((s) => s());
+      busy(performance.now() - t);
+    }
     raf = requestAnimationFrame(f);
   };
   raf = requestAnimationFrame(f);
@@ -82,7 +87,7 @@ export function Wheel({ kind }: { kind: WheelKind }) {
       data-stand="wheel"
       data-wheel={kind}
       data-row={kind === 'hours' ? 1 : 1}
-      data-grow="1.12"
+      data-grow="1.03"
       role="group"
       aria-label={kind === 'hours' ? 'The next 24 hours, eight cabins of three hours' : 'Eight ways to help'}
       onPointerEnter={() => {
@@ -93,31 +98,31 @@ export function Wheel({ kind }: { kind: WheelKind }) {
       }}
     >
       <svg viewBox={`0 0 ${Q.box} ${Q.h}`} aria-hidden="true">
-        <g stroke="#0A1F44" strokeWidth="14" strokeLinecap="round">
+        <g stroke="#FFF3DC" strokeWidth="14" strokeLinecap="round">
           <path
             d={`M${Q.cx} ${Q.cy}L${Q.cx - Q.foot} ${Q.base}M${Q.cx} ${Q.cy}L${Q.cx + Q.foot} ${Q.base}M${Q.cx - Q.foot - 50} ${Q.base}H${Q.cx + Q.foot + 50}`}
           />
         </g>
-        <circle cx={Q.cx} cy={Q.cy} r={Q.ring} fill="none" stroke="#0A1F44" strokeWidth="10" />
-        <circle cx={Q.cx} cy={Q.cy} r={Q.inner} fill="none" stroke="#0A1F44" strokeWidth="10" />
+        <circle cx={Q.cx} cy={Q.cy} r={Q.ring} fill="none" stroke="#FFF3DC" strokeWidth="10" />
+        <circle cx={Q.cx} cy={Q.cy} r={Q.inner} fill="none" stroke="#FFF3DC" strokeWidth="10" />
         <g data-bulbs="" transform={`translate(${Q.cx} ${Q.cy})`}>
           {BULBS.map(([x, y], i) => (
-            <circle key={i} cx={x * Q.ring} cy={y * Q.ring} r="4.6" fill={i % 2 ? '#FFCB1F' : '#fff'} />
+            <circle key={i} cx={x * Q.ring} cy={y * Q.ring} r="4.6" fill={i % 2 ? '#F0932E' : '#FFC24A'} />
           ))}
         </g>
         {cabs.map((c) => (
-          <line key={c.i} data-spoke="" x1={Q.cx} y1={Q.cy} x2={Q.cx} y2={Q.cy} stroke="#0A1F44" strokeWidth="7" />
+          <line key={c.i} data-spoke="" x1={Q.cx} y1={Q.cy} x2={Q.cx} y2={Q.cy} stroke="#FFF3DC" strokeWidth="7" />
         ))}
         {cabs.map((c) => (
           <g key={c.i} data-cab={c.i}>
             <path
               d={cabPath(Q.cabW, Q.cabH)}
-              fill={c.i === on && kind === 'give' ? '#FFCB1F' : c.fill}
-              stroke="#0A1F44"
+              fill={c.i === on && kind === 'give' ? '#FFC24A' : c.fill}
+              stroke="#0E1B36"
               strokeWidth={c.i === on ? 9 : c.best ? 7 : 4}
               strokeLinejoin="round"
             />
-            <text textAnchor="middle" y={Q.cabH * 0.46} fontSize={Q.top} fontWeight="800" fill="#0A1F44">
+            <text textAnchor="middle" y={Q.cabH * 0.46} fontSize={Q.top} fontWeight="800" fill="#0E1B36">
               {c.top}
             </text>
             <text
@@ -125,14 +130,14 @@ export function Wheel({ kind }: { kind: WheelKind }) {
               y={Q.cabH * 0.46 + Q.sub + 6}
               fontSize={Q.sub}
               fontWeight={c.tall ? 800 : 650}
-              fill="#0A1F44"
+              fill="#0E1B36"
             >
               {c.sub}
             </text>
             {c.best && (
               <>
-                <path d="M0 -8V-52" stroke="#0A1F44" strokeWidth="4" />
-                <path d="M2 -52L36 -42L2 -32Z" fill="#fff" />
+                <path d="M0 -8V-52" stroke="#FFF3DC" strokeWidth="4" />
+                <path d="M2 -52L36 -42L2 -32Z" fill="#F0674A" />
               </>
             )}
           </g>
@@ -141,14 +146,14 @@ export function Wheel({ kind }: { kind: WheelKind }) {
           cx={Q.cx}
           cy={Q.cy}
           r={Q.hub}
-          fill={kind === 'hours' ? '#FF93C9' : '#FFCB1F'}
-          stroke="#0A1F44"
+          fill={kind === 'hours' ? '#F28FB1' : '#FFC24A'}
+          stroke="#FFF3DC"
           strokeWidth="10"
         />
-        <text x={Q.cx} y={Q.cy - 3} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0A1F44">
+        <text x={Q.cx} y={Q.cy - 3} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0E1B36">
           {Q.hubText[0]}
         </text>
-        <text x={Q.cx} y={Q.cy + 22} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0A1F44">
+        <text x={Q.cx} y={Q.cy + 22} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0E1B36">
           {Q.hubText[1]}
         </text>
       </svg>

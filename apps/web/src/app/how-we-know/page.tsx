@@ -6,6 +6,7 @@ import score from '@data/scan-score.json';
 import { Page } from '@/components/Band';
 import { GridTable } from '@/components/GridWhy';
 import { NowLine } from '@/components/NowLine';
+import { WATTS } from '@/lib/watts';
 import { change, ruleName, type Ticket } from '@/lib/ticket';
 export const metadata: Metadata = { title: 'How we know' };
 const MIX = { gas: 42, nuclear: 33, coal: 12, solar: 6, wind: 3, hydro: 2, other: 2 },
@@ -24,7 +25,7 @@ export default function How() {
   return (
     <Page
       word="How we know"
-      color="var(--color-sun)"
+      color="teal"
       lead="Every number here has a source, a time and a weak spot. These are all of them."
     >
       <section className="two">
@@ -129,6 +130,18 @@ export default function How() {
             Estimated, and show the whole range.
           </p>
         </div>
+      </section>
+      <section className="stack">
+        <h2>The meter on the first page</h2>
+        <p>
+          It times how long this page’s own code keeps a processor core busy, and counts {WATTS} joules for each busy
+          second. A busy core takes roughly 2 to 10 watts, and {WATTS} is the middle of that. So it’s an Estimate.
+        </p>
+        <p>
+          <b>What could be wrong:</b> it can’t see the graphics chip, the screen, or the browser’s own work, and drawing
+          in 3D uses all of those. The real number is higher. It’s good for comparing: pull the lever and see how much
+          faster one bad loop makes it go.
+        </p>
       </section>
       <section className="two">
         <div className="stack">

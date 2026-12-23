@@ -162,9 +162,9 @@ export function CleanTool() {
         <p className="line" aria-hidden="true" style={{ gap: 22 }}>
           {(
             [
-              ['clean', '#3ED6A8', 'low and clean'],
-              ['middle', '#FFCB1F', 'middle'],
-              ['dirty', '#FF6A4D', 'high and dirty'],
+              ['clean', '#58C79A', 'low and clean'],
+              ['middle', '#FFC24A', 'middle'],
+              ['dirty', '#F0674A', 'high and dirty'],
             ] as const
           ).map(([k, c, w]) => (
             <span key={k}>
@@ -174,7 +174,7 @@ export function CleanTool() {
                   width: 18,
                   height: 18,
                   background: c,
-                  border: '3px solid #0A1F44',
+                  border: '3px solid #0E1B36',
                   verticalAlign: -3,
                   marginRight: 8,
                 }}

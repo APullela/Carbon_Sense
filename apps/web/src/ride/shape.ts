@@ -1,5 +1,12 @@
 /** The shape of the road and the camera (SPEC 5.2). bend() lives twice, here and in the shader. They must match. */
-import { Matrix4, Quaternion, Vector3, type Material, type WebGLProgramParametersWithUniforms } from 'three';
+import {
+  Matrix4,
+  MeshDepthMaterial,
+  Quaternion,
+  Vector3,
+  type Material,
+  type WebGLProgramParametersWithUniforms,
+} from 'three';
 import { clamp, lerp } from '@/lib/env';
 export const RIDE = {
   fov: 45,
@@ -20,29 +27,61 @@ export const U = {
   uR: { value: 1 },
   uArc: { value: RIDE.arc },
   uPop: { value: 0 },
+  uTime: { value: 0 },
+  /** How bright the lamps are: 0 at noon, 1 at night. */
+  uGlow: { value: 0 },
+  /** How hard the page is making the computer work, 0 to 1. */
+  uLoad: { value: 0 },
+  /** 1 while only the skeleton shows. */
+  uBones: { value: 0 },
 };
-const GLSL = `uniform float uBend,uNear,uFlat,uR,uArc,uPop;
+const GLSL = `uniform float uBend,uNear,uFlat,uR,uArc,uPop,uTime,uGlow,uLoad;
+float roadTip(float z){float R=mix(uR*40.,uR,uBend);return min(max(0.,uNear-z-uFlat)/R,uArc*uBend+1e-4);}
 vec3 bendPos(vec3 p){float s=uNear-p.z;float R=mix(uR*40.,uR,uBend);float over=max(0.,s-uFlat);float a=min(over/R,uArc*uBend+1e-4);
-float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y;return vec3(p.x,q.y,-q.x);}`;
-/** Makes a built-in material follow the road. */
-export function onRoad<M extends Material>(m: M, vert = '', key = ''): M {
+float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y;return vec3(p.x,q.y,-q.x);}
+#ifdef USE_INSTANCING
+#define ROAD_AT (modelMatrix*instanceMatrix*vec4(position,1.))
+#else
+#define ROAD_AT (modelMatrix*vec4(position,1.))
+#endif`;
+/**
+ * Makes a built-in material follow the road: every corner of every tree, house and rail is bent in the graphics chip, and so is its shadow.
+ * `vert` may move the point `p` first. `frag` may change the finished color.
+ */
+export function onRoad<M extends Material>(m: M, vert = '', key = '', frag = ''): M {
   m.toneMapped = false;
-  m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms) => {
+  const old = m.onBeforeCompile;
+  m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms, g) => {
+    old.call(m, s, g);
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${GLSL}`)
+      .replace('#include <common>', `#include <common>\n${GLSL}\nvarying vec3 vRoad;`)
       .replace(
-        '#include <begin_vertex>',
-        `vec3 p=(modelMatrix*vec4(position,1.)).xyz;${vert}\nvec3 transformed=bendPos(p);`,
+        '#include <defaultnormal_vertex>',
+        `vec3 wn=objectNormal;
+#ifdef USE_INSTANCING
+mat3 im=mat3(instanceMatrix);wn/=vec3(dot(im[0],im[0]),dot(im[1],im[1]),dot(im[2],im[2]));wn=im*wn;
+#endif
+wn=normalize(mat3(modelMatrix)*wn);float ta=roadTip(ROAD_AT.z);
+wn=vec3(wn.x,wn.y*cos(ta)-wn.z*sin(ta),wn.y*sin(ta)+wn.z*cos(ta));
+vec3 transformedNormal=mat3(viewMatrix)*wn;`,
       )
+      .replace('#include <begin_vertex>', `vec3 p=ROAD_AT.xyz;vRoad=p;${vert}\nvec3 transformed=bendPos(p);`)
       .replace(
         '#include <project_vertex>',
         'vec4 mvPosition=viewMatrix*vec4(transformed,1.);gl_Position=projectionMatrix*mvPosition;',
-      );
+      )
+      .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(transformed,1.);');
+    if (frag)
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uBend,uTime,uGlow,uLoad;varying vec3 vRoad;')
+        .replace('#include <opaque_fragment>', `${frag}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `road${key}`;
   return m;
 }
+/** Shadows are drawn by a second, simpler material, and it has to bend the same way. */
+export const roadDepth = onRoad(new MeshDepthMaterial(), '', 'depth');
 export function tip(y: number) {
   const s = U.uNear.value - y,
     b = U.uBend.value,

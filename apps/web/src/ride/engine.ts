@@ -6,53 +6,57 @@
 import {
   BoxGeometry,
   Color,
-  DoubleSide,
-  EqualStencilFunc,
   Group,
-  IncrementStencilOp,
+  InstancedMesh,
   Matrix4,
   Mesh,
-  MeshBasicMaterial,
+  PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
+  PMREMGenerator,
   Raycaster,
   Scene,
   Vector2,
   Vector3,
   WebGLRenderer,
+  type MeshBasicMaterial,
   type Object3D,
+  type Texture,
 } from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { bestWindow, cabins } from '@cs/grid';
 import { STOPS } from '@/content/stops';
 import { clamp, lerp, Spring, stillPlease, store } from '@/lib/env';
-import { aheadLabel, giveCell, gridCell, pickedCell, skyLevel } from '@/lib/grid';
+import { aheadLabel, giveCell, gridCell, pickedCell } from '@/lib/grid';
+import { busy, leverCell, meter, pull, read } from '@/lib/meter';
 import {
-  buildCart,
-  buildTell,
-  buildClouds,
-  buildCoaster,
+  buildCable,
   buildEdges,
-  buildPlants,
+  buildTell,
   buildWheel,
   buildWord,
   easel,
-  flat,
-  rail,
   hole,
   hourName,
+  rail,
   readWord,
   toss,
   type Lettering,
-  type Plant,
-  type Track,
   type Wheel3,
+  type Word3,
 } from './build';
+import { buildCoaster, buildTrains, type Chunk, type Track } from './coaster';
+import { Light } from './light';
+import { buildMeter, type Meter3 } from './meter';
+import { METER } from './meter-shape';
+import { C, lit } from './paper';
 import { bend, ease, flatDist, hidden, look, onRoad, poses, RIDE, stand, tip, U, unit, type Pose } from './shape';
 import { buildSky } from './sky';
-import { rideDo, spin, stopCell, viewCell } from './state';
+import { factsCell, made, rideDo, spin, stopCell, viewCell } from './state';
 import { cabAt, WHEELS, type WheelKind } from './wheel-shape';
+import { buildWorld, type World } from './world';
 
-type Kind = 'word' | 'sign' | 'card' | 'wheel';
+type Kind = 'word' | 'sign' | 'card' | 'wheel' | 'meter';
 type Item = {
   el: HTMLElement;
   kind: Kind;
@@ -71,15 +75,17 @@ type Item = {
   lift: number;
   posts: Mesh[];
   pop: number;
+  /** The size it had when it was measured. */
+  box: { w: number; h: number };
   up: boolean;
   wait: number;
   hover: Spring;
   group: Group;
   body: Group | null;
-  words: Map<number, Mesh>;
+  word: Word3 | null;
   lettering: Lettering | null;
   wheel: Wheel3 | null;
-  shadows: [Mesh, Mesh][];
+  meter: Meter3 | null;
   seen: boolean;
 };
 type Stop = {
@@ -93,8 +99,17 @@ type Stop = {
   items: Item[];
   at: number;
 };
-export const YEARS = [2024, 2014, 2003, 1992, 1979];
 const BUTTONS = 'a,button,input,select,textarea,label,summary,[role="slider"],pre,code';
+
+type Hot = { kind: WheelKind | 'lever'; i: number; far?: boolean };
+/** The road is made of planks. The lines fade far away, where they would only flicker, and are gone when the page lies flat. */
+const PLANKS =
+  'float pz=vRoad.z/46.;float fw=clamp(fwidth(pz)*3.5,0.,1.);float pl=fract(pz);float ln=mix(smoothstep(0.,.03,pl)*smoothstep(1.,.97,pl),1.,fw);float tone=fract(sin(floor(pz)*12.9898)*43758.5453);outgoingLight*=mix(1.,(.62+.38*ln)*(.93+.14*mix(tone,.5,fw)),uBend);';
+
+const HOTTEST = new Color('#FF4A12'),
+  /** The hot word's color on the flat page, the same as in globals.css. */
+  WARM = new Color('#FF9A4A'),
+  HOT = STOPS.findIndex((x) => x.id === 'wasted');
 
 export class Ride {
   private gl: WebGLRenderer;
@@ -109,15 +124,23 @@ export class Ride {
   private items: Item[] = [];
   private byEl = new Map<Element, Item>();
   private track: Track | null = null;
-  private cart = buildCart();
+  private trains = buildTrains(4);
+  private nose = new Vector3();
+  private run = 0;
   private tell = buildTell();
   private go3 = buildTell();
   private edges: ReturnType<typeof buildEdges> | null = null;
-  private clouds: Mesh[] = [];
   private sky = buildSky();
+  private light = new Light(this.scene);
+  private land: World | null = null;
+  private landKey = '';
+  /** The track, the curb and the posts, cut into pieces along the road. */
+  private pieces: Chunk[] = [];
+  private cable: Mesh | null = null;
+  private far: Wheel3 | null = null;
+  private shiny: Texture | null = null;
   private hourAt = 0;
   private painted = 0;
-  private plants: Plant[] = [];
   private t = 1;
   private to = 1;
   private on = false;
@@ -134,30 +157,18 @@ export class Ride {
   private cardY = 0;
   private off: (() => void)[] = [];
   private ray = new Raycaster();
-  private hot: { kind: WheelKind; i: number } | null = null;
+  private hot: Hot | null = null;
   private slow = 0;
   private tick = 0;
-  private year = 2024;
+  private heat = new Spring(1, 1, 26, 8);
   private again = 0;
   private dead = false;
   private lastHot = '';
   private popped = 0;
+  /** How far along the "unroll the road" show is, 0 when it isn't running. */
+  private bow = 0;
+  private shadowY = -1;
   stats = { fps: 0, frames: 0, ms: 0 };
-  private shadowMat = new MeshBasicMaterial({
-    color: '#0A1F44',
-    transparent: true,
-    opacity: 0.25,
-    depthWrite: false,
-    side: DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -4,
-    stencilWrite: true,
-    stencilFunc: EqualStencilFunc,
-    stencilRef: 0,
-    stencilZPass: IncrementStencilOp,
-  });
-
   constructor(
     private main: HTMLElement,
     private canvas: HTMLCanvasElement,
@@ -171,7 +182,15 @@ export class Ride {
       stencil: true,
       powerPreference: 'high-performance',
     });
-    this.scene.add(this.sky.all, this.cart, this.tell.mesh, this.go3.mesh);
+    this.gl.shadowMap.enabled = true;
+    this.gl.shadowMap.type = PCFShadowMap;
+    this.gl.shadowMap.autoUpdate = false;
+    // Asking the graphics chip for error messages makes it stop and wait, so only do that while building the site.
+    this.gl.debug.checkShaderErrors = process.env.NODE_ENV !== 'production';
+    const pm = new PMREMGenerator(this.gl);
+    this.shiny = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+    this.scene.add(this.sky.mesh, ...this.trains.meshes, this.tell.mesh, this.go3.mesh);
     this.listen();
   }
 
@@ -188,7 +207,6 @@ export class Ride {
     for (const i of this.items) {
       this.scene.remove(i.group);
       toss(i.group);
-      for (const [s] of i.shadows) this.scene.remove(s);
       i.el.style.transform = i.el.style.zIndex = '';
       delete i.el.dataset.away;
     }
@@ -196,23 +214,10 @@ export class Ride {
       this.scene.remove(s.mesh);
       toss(s.mesh);
     }
-    for (const m of [this.track?.mesh, this.edges?.stripes, this.edges?.flags])
-      if (m) {
-        this.scene.remove(m);
-        toss(m);
-      }
-    for (const c of this.clouds) this.scene.remove(c);
-    for (const p of this.plants) {
-      this.scene.remove(p.group);
-      toss(p.group);
-    }
+    this.unworld();
     this.items = [];
     this.stops = [];
     this.byEl.clear();
-    this.clouds = [];
-    this.plants = [];
-    this.track = null;
-    this.edges = null;
   }
   measure() {
     const old = new Map(this.items.map((i) => [i.el, i.pop])),
@@ -223,7 +228,8 @@ export class Ride {
     this.H = H;
     const G = (this.G = unit(W, H));
     this.poses = poses(H, G);
-    this.sky.fit(W, H, this.poses.ride, RIDE.fov);
+    this.sky.fit(W, H);
+    this.light.fit(G, W, this.slow > 0 || W < 600);
     this.dpr = Math.min(window.devicePixelRatio, this.slow > 1 ? 1 : 2);
     this.gl.setPixelRatio(this.dpr);
     this.gl.setSize(W, H, false);
@@ -238,8 +244,12 @@ export class Ride {
     this.main.querySelectorAll<HTMLElement>('[data-stop]').forEach((el, n) => {
       const p = this.place(el),
         color = STOPS[n]!.color,
-        mesh = new Mesh(new PlaneGeometry(W, 1, 1, n ? 90 : 260).rotateX(-Math.PI / 2), onRoad(flat(color)));
+        mesh = new Mesh(
+          new PlaneGeometry(W, 1, 1, n ? 90 : 260).rotateX(-Math.PI / 2),
+          onRoad(lit(color), '', 'planks', PLANKS),
+        );
       mesh.frustumCulled = false;
+      mesh.receiveShadow = true;
       this.scene.add(mesh);
       const stop: Stop = { el, color, fy: p.y, fh: p.h, y0: 0, y1: 0, mesh, items: [], at: 0 };
       this.stops.push(stop);
@@ -262,35 +272,36 @@ export class Ride {
           lift: 0,
           posts: [],
           S: grow,
-          lean: kind === 'word' ? RIDE.word : kind === 'wheel' ? RIDE.wheel : RIDE.board,
+          lean: kind === 'word' ? RIDE.word : kind === 'wheel' || kind === 'meter' ? RIDE.wheel : RIDE.board,
+          box: { w: e.offsetWidth, h: e.offsetHeight },
           pop: old.get(e) ?? 0,
           up: old.has(e),
           wait: 0,
           hover: new Spring(0, 0, 200, 20),
           group,
           body: null,
-          words: new Map(),
+          word: null,
           lettering: null,
           wheel: null,
-          shadows: [],
+          meter: null,
           seen: true,
         };
         if (kind === 'word') {
-          const years = STOPS[n]!.year ? YEARS : [1979];
-          for (const y of years) {
-            const L = readWord(e, y, box),
-              cx = it.lettering ? it.fcx + W / 2 : (L.x0 + L.x1) / 2;
-            if (!it.lettering) {
-              it.lettering = L;
-              it.fcx = cx - W / 2;
-              it.w = L.x1 - L.x0;
-              it.h = L.base - L.top;
-              it.ffoot = L.base;
-            }
-            const m = buildWord(L, y, cx);
-            it.words.set(y, m);
-            group.add(m);
-          }
+          const L = readWord(e, box),
+            cx = (L.x0 + L.x1) / 2;
+          it.lettering = L;
+          it.fcx = cx - W / 2;
+          it.w = L.x1 - L.x0;
+          it.h = L.base - L.top;
+          it.ffoot = L.base;
+          it.word = buildWord(L, cx);
+          group.add(it.word.group);
+        } else if (kind === 'meter') {
+          const k2 = q.w / METER.w;
+          it.meter = buildMeter(this.shiny);
+          it.meter.group.scale.setScalar(k2);
+          group.add(it.meter.group);
+          it.ffoot = q.y + q.h;
         } else if (kind === 'wheel') {
           const wk = e.dataset.wheel as WheelKind,
             k2 = q.w / WHEELS[wk].box;
@@ -312,9 +323,6 @@ export class Ride {
     });
     this.room();
     this.flatTotal = this.main.offsetHeight;
-    for (const i of this.items) this.shade(i);
-    this.edges = buildEdges(W, H, this.total);
-    this.scene.add(this.edges.stripes, this.edges.flags);
     this.world();
     if (this.on) this.spacer.style.height = `${this.total}px`;
   }
@@ -322,44 +330,52 @@ export class Ride {
     const p = pickedCell.get();
     return p >= 0 ? p : cabins(gridCell.get().grid.next24).find((c) => c.best)!.i;
   }
-  /** The parts that follow the numbers. */
+  private unworld(all = true) {
+    const out: Object3D[] = [
+      ...this.pieces.map((c) => c.o),
+      ...(this.track ? [this.track.shine] : []),
+      ...(this.edges ? [this.edges.hours, this.edges.shine] : []),
+    ];
+    this.pieces = [];
+    if (this.far) out.push(this.far.group);
+    if (this.cable) out.push(this.cable);
+    if (all && this.land) out.push(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o));
+    for (const m of out) {
+      this.scene.remove(m);
+      toss(m);
+    }
+    this.track = this.edges = this.cable = this.far = null;
+    if (all) {
+      this.land = null;
+      this.landKey = '';
+    }
+  }
+  /** Everything that follows the numbers. The land is only built again when the fuels change, because it is the big part. */
   private world() {
-    const { W, H } = this,
+    const { W, H, G } = this,
       grid = gridCell.get().grid,
       best = bestWindow(
         grid.next24.map((h) => h.grams),
         3,
-      )!;
-    if (this.track) {
-      this.scene.remove(this.track.mesh);
-      toss(this.track.mesh);
+      )!,
+      key = JSON.stringify([W, H, Math.round(this.total), grid.now.mix]);
+    this.unworld(key !== this.landKey);
+    this.track = buildCoaster(grid, W, H, G, this.total, best);
+    this.edges = buildEdges(grid, W, H, G, this.total, this.track);
+    this.pieces = [...this.track.parts, ...this.edges.curb, ...this.edges.stand];
+    this.scene.add(...this.pieces.map((c) => c.o), this.track.shine, this.edges.hours, this.edges.shine);
+    const m = this.items.find((i) => i.meter);
+    if (m) {
+      this.cable = buildCable(W, H, G, this.total, m.cx + m.w * m.S * 0.3, m.foot);
+      this.scene.add(this.cable);
     }
-    for (const c of this.clouds) this.scene.remove(c);
-    for (const p of this.plants) {
-      this.scene.remove(p.group);
-      toss(p.group);
+    this.far = buildWheel('hours', grid, this.picked());
+    this.scene.add(this.far.group);
+    if (key !== this.landKey) {
+      this.landKey = key;
+      this.land = buildWorld(grid, W, H, G, this.total, this.track);
+      this.scene.add(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o));
     }
-    this.track = buildCoaster(grid, W, H, this.total, best);
-    this.scene.add(this.track.mesh);
-    this.clouds = buildClouds(skyLevel(grid));
-    this.scene.add(...this.clouds);
-    this.plants = buildPlants(grid, W, H, this.total);
-    this.scene.add(...this.plants.map((p) => p.group));
-  }
-  private shade(i: Item) {
-    for (const [s] of i.shadows) this.scene.remove(s);
-    i.shadows = [];
-    if (i.kind === 'word' || i.kind === 'sign') return; // they are the color of the road, so only slivers of shadow would show beside them
-    i.group.traverse((o) => {
-      const m = o as Mesh;
-      if (!m.geometry || (i.body && m.parent !== i.body)) return;
-      const s = new Mesh(m.geometry, this.shadowMat);
-      s.matrixAutoUpdate = false;
-      s.frustumCulled = false;
-      s.renderOrder = 5;
-      this.scene.add(s);
-      i.shadows.push([s, m]);
-    });
   }
   /**
    * Moves things apart for the ride, so nothing standing hides what is behind it. The poster keeps its own, tighter layout.
@@ -372,12 +388,15 @@ export class Ride {
     let start = 0;
     const meet = (a: Item, b: Item) => Math.abs(a.cx - b.cx) < (a.w * a.S + b.w * b.S) / 2 + 8;
     this.stops.forEach((s, n) => {
+      // On a phone everything is one column, and a wheel right behind the big word would hide it. So the wheel comes second.
+      if (W < 600) {
+        const f = s.items.findIndex((i) => i.kind !== 'word');
+        if (s.items[f]?.kind === 'wheel' && s.items[f + 1]) s.items.splice(f + 1, 0, ...s.items.splice(f, 1));
+      }
       const rows: Item[][] = [],
-        words = s.items.filter((i) => i.kind === 'word'),
-        // On a phone the first wheel stands up the hill behind the name, so the first look already has it.
-        hill = !n && W < 600 && W >= 350 && H > W * 1.6 ? s.items.find((i) => i.kind === 'wheel') : undefined;
+        words = s.items.filter((i) => i.kind === 'word');
       for (const i of s.items)
-        if (i.kind !== 'word' && i !== hill) {
+        if (i.kind !== 'word') {
           const r = rows.at(-1),
             free =
               r &&
@@ -393,7 +412,11 @@ export class Ride {
           wide = Math.max(Math.abs(x0), Math.abs(x1)) * 2,
           room = Math.min(W * 0.965, sees);
         for (const i of row) {
-          i.S = Math.min(i.S, row.length > 1 ? room / wide : room / i.w, ((i.kind === 'wheel' ? 0.8 : 0.6) * G) / i.h);
+          i.S = Math.min(
+            i.S,
+            row.length > 1 ? room / wide : room / i.w,
+            ((i.kind === 'wheel' ? 0.8 : i.kind === 'meter' ? 0.74 : 0.6) * G) / i.h,
+          );
           const lim = Math.max(0, room / 2 - (i.w * i.S) / 2);
           i.cx = clamp(i.fcx * Math.min(1.12, Math.max(1, i.S)), -lim, lim);
         }
@@ -423,11 +446,6 @@ export class Ride {
         done.push(...row);
         last = foot;
       });
-      if (hill) {
-        hill.S = Math.min((W * 0.92) / hill.w, G / hill.h);
-        hill.cx = 0;
-        hill.foot = last - G * lerp(1.52, 1.2, clamp((H / W - 1.7) / 0.46)); // nearer when there is room
-      }
       s.y0 = start;
       s.y1 = last + G * 0.16;
       const at = rows[0]![0]!.foot;
@@ -450,11 +468,14 @@ export class Ride {
     w.S = Math.min(w.S, sees / w.w);
     const lim = Math.max(0, sees / 2 - (w.w * w.S) / 2);
     w.cx = clamp(w.fcx, -lim, lim);
-    const under = row.filter((o) => Math.abs(o.cx - w.cx) < (o.w * o.S + w.w * w.S) / 2 - 12 && o.kind !== 'wheel');
+    const under = row.filter(
+      (o) => Math.abs(o.cx - w.cx) < (o.w * o.S + w.w * w.S) / 2 - 12 && o.kind !== 'wheel' && o.kind !== 'meter',
+    );
     let top = 0,
       back = 0;
     for (const o of under) {
-      top = Math.max(top, o.h * o.S * Math.sin(o.lean));
+      // The frame round a board is a little taller than the board.
+      top = Math.max(top, (o.h + (o.kind === 'sign' ? 26 : 14)) * o.S * Math.sin(o.lean));
       back = Math.max(back, o.h * o.S * Math.cos(o.lean));
     }
     const size = w.lettering!.size * w.S,
@@ -468,9 +489,10 @@ export class Ride {
       mid = (L.x0 + L.x1) / 2;
     for (const k of [0.16, 0.84]) {
       const m = new Mesh(
-        new BoxGeometry(12, 1, 8).translate(a + (b - a) * k - mid, -0.5, -w.lettering!.size * 0.1),
-        flat('#FFFFFF'),
+        new BoxGeometry(13, 1, 13).translate(a + (b - a) * k - mid, -0.5, -w.lettering!.size * 0.12),
+        lit(C.wood),
       );
+      m.castShadow = true;
       m.scale.y = Math.max(1, w.lift / w.S);
       w.posts.push(m);
       w.group.add(m);
@@ -499,10 +521,15 @@ export class Ride {
 
   // ---------- in and out ----------
   /** `opening` builds straight into the riding pose and lets everything stand up. */
-  enter(opening: boolean) {
+  async enter(opening: boolean, atOnce = !opening) {
     if (this.on || this.dead) return;
     const y = window.scrollY;
     this.measure();
+    if (!atOnce) {
+      // The graphics chip prepares its programs in the background, and the drawn first picture stays until it's done.
+      await this.gl.compileAsync(this.scene, this.cam).catch(() => {});
+      if (this.dead || this.on || document.documentElement.dataset.view === 'flat') return;
+    }
     this.on = true;
     this.t = opening ? 1 : 0;
     this.to = 1;
@@ -568,7 +595,7 @@ export class Ride {
     this.off.forEach((f) => f());
     this.clear();
     this.gl.dispose();
-    rideDo.go = rideDo.toggle = rideDo.freeze = null;
+    rideDo.go = rideDo.toggle = rideDo.heat = rideDo.fold = rideDo.see = null;
   }
   go(id: string) {
     const s = this.stops.find((x) => x.el.id === id);
@@ -583,8 +610,22 @@ export class Ride {
     };
     rideDo.go = (id) => this.go(id);
     rideDo.toggle = () => this.toggle();
-    rideDo.freeze = (y) => {
-      this.year = y;
+    rideDo.see = (el) => {
+      const i = this.on && this.byEl.get(el);
+      if (!i) return false;
+      const s = window.scrollY + this.H - i.foot;
+      if (s < 0.05 * this.G || s > 0.9 * this.G)
+        window.scrollTo({
+          top: Math.max(0, i.foot + 0.16 * this.G - this.H),
+          behavior: stillPlease() ? 'instant' : 'smooth',
+        });
+      return true;
+    };
+    rideDo.fold = () => {
+      if (this.on && this.t === 1 && this.bow === 0) this.bow = 0.0001;
+    };
+    rideDo.heat = (v) => {
+      this.heat.to = v;
     };
     this.off.push(
       gridCell.on(() => {
@@ -593,7 +634,10 @@ export class Ride {
           this.rewheel('hours');
         }
       }),
-      pickedCell.on(() => this.rewheel('hours')),
+      pickedCell.on(() => {
+        this.rewheel('hours');
+        this.refar();
+      }),
       giveCell.on(() => this.rewheel('give')),
     );
     add(window, 'resize', () => {
@@ -605,7 +649,11 @@ export class Ride {
         return;
       this.later();
     });
-    const ro = new ResizeObserver(() => this.later());
+    const ro = new ResizeObserver(() => {
+      // It also reports every box once at the start. Building the world twice would be exactly the waste this site is about.
+      if (this.items.some((i) => Math.abs(i.el.offsetWidth - i.box.w) > 1 || Math.abs(i.el.offsetHeight - i.box.h) > 1))
+        this.later();
+    });
     this.main.querySelectorAll('[data-stand]').forEach((e) => ro.observe(e));
     this.off.push(() => ro.disconnect());
     add(document, 'visibilitychange', () => {
@@ -637,7 +685,11 @@ export class Ride {
       if (el.closest?.('header,dialog,[data-flat]')) return;
       const c = this.under(e.clientX, e.clientY, el);
       if (c) {
-        this.pick(c.kind, c.i);
+        if (c.kind === 'lever') pull();
+        else {
+          this.pick(c.kind, c.i);
+          if (c.far) this.go('clean');
+        }
         return;
       }
       if (el.closest?.(BUTTONS) || !window.getSelection()?.isCollapsed) return;
@@ -687,26 +739,35 @@ export class Ride {
     i.wheel = buildWheel(kind, gridCell.get().grid, kind === 'hours' ? this.picked() : giveCell.get());
     i.wheel.group.scale.setScalar(k);
     i.group.add(i.wheel.group);
-    this.shade(i);
+  }
+  private refar() {
+    if (!this.on || !this.far) return;
+    this.scene.remove(this.far.group);
+    toss(this.far.group);
+    this.far = buildWheel('hours', gridCell.get().grid, this.picked());
+    this.scene.add(this.far.group);
   }
   private pick(kind: WheelKind, i: number) {
     (kind === 'hours' ? pickedCell : giveCell).set(i);
   }
-  private under(x: number, y: number, el: Element) {
+  private under(x: number, y: number, el: Element): Hot | null {
     if (el.closest?.('[data-stand="card"],[data-stand="sign"],header,[data-flat]')) return null;
     this.ray.setFromCamera(new Vector2((x / this.W) * 2 - 1, 1 - (y / this.H) * 2), this.cam);
-    for (const i of this.items)
-      if (i.wheel && i.seen) {
-        const h = this.ray
-          .intersectObjects(i.wheel.cabs as Object3D[], true)
-          .find((q) => q.object.userData.cab != null);
-        if (h) return { kind: i.wheel.kind, i: h.object.userData.cab as number };
-      }
-    return null;
+    const cab = (w: Wheel3) =>
+      this.ray.intersectObjects(w.cabs as Object3D[], true).find((q) => q.object.userData.cab != null)?.object.userData
+        .cab as number | undefined;
+    for (const i of this.items) {
+      if (!i.seen) continue;
+      if (i.meter && this.ray.intersectObjects(i.meter.hit, true).length) return { kind: 'lever', i: 0 };
+      const h = i.wheel && cab(i.wheel);
+      if (h != null) return { kind: i.wheel!.kind, i: h };
+    }
+    const h = this.far?.group.visible ? cab(this.far) : undefined;
+    return h == null ? null : { kind: 'hours', i: h, far: true };
   }
   private point(e: PointerEvent) {
     this.hot = this.under(e.clientX, e.clientY, e.target as Element);
-    spin.held = !!this.hot;
+    spin.held = !!this.hot && this.hot.kind !== 'lever';
     const el = e.target as Element,
       card = !this.card && el.closest?.('[data-stand="card"]') && !el.closest?.(BUTTONS);
     const c = this.hot ? 'pointer' : card ? 'zoom-in' : '';
@@ -764,11 +825,14 @@ export class Ride {
     }
     const a = performance.now();
     this.draw(dt);
-    this.stats.ms = this.stats.ms * 0.95 + (performance.now() - a) * 0.05;
+    const took = performance.now() - a;
+    this.stats.ms = this.stats.ms * 0.95 + took * 0.05;
+    busy(took);
+    read(now);
     this.pace(raw);
     this.raf = requestAnimationFrame(this.loop);
   };
-  /** If the computer can't keep up, draw fewer pixels. If that isn't enough, give the poster back. */
+  /** If the computer can't keep up, draw fewer pixels, then leave out the shadows. If that isn't enough, give the flat page back. */
   private pace(ms: number) {
     if (ms > 200 || this.stats.frames < 90) return;
     this.tick = ms > 25 ? this.tick + ms : Math.max(0, this.tick - ms * 1.5);
@@ -779,6 +843,9 @@ export class Ride {
       this.dpr = 1;
       this.gl.setPixelRatio(1);
       this.gl.setSize(this.W, this.H, false);
+    } else if (!this.light.cheap) {
+      this.slow = 3;
+      this.light.cheap = true;
     } else if (!store.get('cs-view') && !location.search.includes('keep')) {
       this.to = 0;
     }
@@ -790,7 +857,7 @@ export class Ride {
   private v = new Vector3();
   draw(dt: number) {
     const { W, H, G, cam } = this,
-      e = ease(clamp(this.t));
+      e = this.unrolled(dt) * ease(clamp(this.t));
     this.y = window.scrollY;
     if (this.card && Math.abs(this.y - this.cardY) > 24) this.drop();
     U.uBend.value = e;
@@ -827,33 +894,65 @@ export class Ride {
     }
     const all = clamp((this.open - 0.35) / 0.65),
       pop = e < 1 ? clamp((e - 0.3) / 0.7) : stand(all);
-    this.edges!.flags.scale.y = Math.max(0.01, 58 * pop);
-    this.edges!.stripes.visible = e > 0.01;
-    this.edges!.flags.visible = pop > 0.01;
-    this.track!.mesh.scale.y = Math.max(0.004, pop);
-    this.track!.mesh.visible = e > 0.02 && pop > 0.005;
+    const now = performance.now() / 1000,
+      still = stillPlease();
+    if (!still) U.uTime.value = now % 3600;
+    U.uLoad.value = meter.load;
+    this.light.step(gridCell.get().grid, made.hour >= 0 ? made.hour : this.hourAt, e, dt, still);
+    const up = Math.max(0.004, pop);
+    // From here you never see further than about three screens up the road, so nothing beyond that is drawn.
+    const far = (e < 1 ? 5.6 : 3.4) * G,
+      show = (c: Chunk, ok: boolean) => {
+        c.o.visible = ok && near - c.y1 < far && near - c.y0 > -0.5 * G;
+      };
+    for (const c of this.pieces) {
+      show(c, e > 0.02 && pop > 0.005);
+      c.o.scale.y = up;
+    }
+    for (const m of [this.track!.shine, this.edges!.shine, this.edges!.hours]) {
+      m.scale.y = up;
+      m.visible = pop > 0.01 && e > 0.02;
+    }
+    if (this.cable) this.cable.visible = pop > 0.4;
+    for (const c of this.land!.chunks) {
+      show(c, e > 0.02);
+      c.o.scale.y = Math.max(0.004, Math.min(1, pop));
+    }
+    for (const t of this.land!.turn) {
+      const s = near - t.y;
+      t.o.visible = e > 0.05 && s > -0.5 * G && s < far;
+      if (!t.o.visible) continue;
+      bend(t.x, t.h * pop, t.y, t.o.position);
+      t.o.rotation.x = tip(t.y);
+      t.o.scale.y = t.o.scale.x * Math.max(0.01, pop);
+      if (!still) t.spin(t.o as Group, now, dt, meter.load);
+    }
+    this.heat.step(dt);
     for (const i of this.items) this.raise(i, e, dt, near);
-    for (const c of this.clouds) {
-      const u = c.userData as { x: number; z: number; s: number; d: number },
-        z = (u.z * 6 + (this.y / H) * 0.22 * u.d + spin.a * 0.12 * u.d) % 6;
-      c.position.set(u.x * Math.max(W, H * 0.9), -H * u.d, (z - 5) * H);
-      c.scale.setScalar(H);
-      c.visible = e > 0.02;
-    }
-    for (const p of this.plants) {
-      const s = near - p.y;
-      p.group.visible = e > 0.05 && s > -0.4 * G && s < 5 * G;
-      if (!p.group.visible) continue;
-      bend(p.x, 0, p.y, p.group.position);
-      p.group.rotation.x = tip(p.y);
-      const c = p.group.children[1]!;
-      c.scale.y = Math.max(0.01, pop);
-      if (p.rotor) p.rotor.rotation.z -= dt * 0.9;
-    }
-    this.ride(e, pop);
-    this.paintSky(e, dt);
+    this.backdrop(e, near, dt);
+    this.ride(e, pop, dt);
+    this.paintSky(now);
+    this.wire(made.bones);
+    // While nothing scrolls, shadows only have to follow the train and the wheel, and every other picture is enough for that.
+    this.gl.shadowMap.needsUpdate =
+      !this.light.cheap && (this.y !== this.shadowY || e < 1 || this.open < 1 || !(this.stats.frames & 1));
+    this.shadowY = this.y;
     this.gl.render(this.scene, cam);
+    if (here === 'made' && !this.boned && this.stats.frames % 30 === 0) {
+      const r = this.gl.info.render;
+      factsCell.set({ triangles: r.triangles, calls: r.calls, ms: this.stats.ms });
+    }
     this.carry();
+  }
+  /** Flat for a second in the middle, and rolled up at both ends. */
+  private unrolled(dt: number) {
+    if (!this.bow) return 1;
+    this.bow += dt / 5.2;
+    if (this.bow >= 1) {
+      this.bow = 0;
+      return 1;
+    }
+    return 1 - ease(clamp(Math.min(this.bow, 1 - this.bow) / 0.36));
   }
   private raise(i: Item, e: number, dt: number, near: number) {
     const G = this.G,
@@ -877,16 +976,13 @@ export class Ride {
     // Up on the curve everything leans together, and a word's posts would cross the card in front of it.
     for (const p of i.posts) p.visible = e > 0.9 && i.pop > 0.3 && tip(foot) < 0.3;
     // While the page lies down, a card that starts above the bottom edge must already be there.
-    i.seen = (i.pop > 0 || e < 1) && s > -0.45 * G - (e < 1 ? tall : 0) && s - tall < 4.4 * G;
+    i.seen = (i.pop > 0 || e < 1) && s > -0.45 * G - (e < 1 ? tall : 0) && s - tall < (e < 1 ? 4.4 : 3.3) * G;
     i.group.visible = i.seen;
     const a = tip(foot),
       up = (e < 1 ? clamp((e - 0.12) / 0.88) : 1) * stand(i.pop),
       lean = i.lean * up + i.hover.x * 0.1 * e,
       S = lerp(1, i.S, e);
-    if (!i.seen) {
-      for (const [m] of i.shadows) m.visible = false;
-      return;
-    }
+    if (!i.seen) return;
     bend(lerp(i.fcx, i.cx, e), lerp(0.4, 1.5, e) + i.lift * e * clamp(i.pop * 1.4), foot, i.group.position);
     i.group.rotation.x = a + lean - Math.PI / 2;
     // Cards float a hair above the ground. Seen from above that makes them a hair too big, so take it off again.
@@ -896,54 +992,78 @@ export class Ride {
     at.z = (at.z + this.H / 2) * f - this.H / 2;
     i.group.scale.set(S * f, S * f, S * Math.max(0.004, up));
     if (i.body) i.body.visible = e > 0.015;
-    if (i.lettering) {
-      const y = i.words.size > 1 ? this.year : 1979;
-      for (const [n, m] of i.words) m.visible = n === y;
+    if (i.word) {
+      const w = i.word,
+        hot = i.stop === HOT ? clamp(this.heat.x) : 0,
+        glow = U.uGlow.value;
+      // Lamps grow out of the letters as the road stands up, and after dark the letters glow a little from them.
+      w.lamps.visible = w.halo.visible = e > 0.5 && i.pop > 0.5;
+      w.face.color
+        .set(C.cream)
+        .lerp(WARM, hot * (1 - e) * 0.78)
+        .lerp(HOTTEST, hot * e * 0.85);
+      w.face.emissive.set(C.cream).lerp(HOTTEST, hot);
+      w.face.emissiveIntensity = (0.3 * glow + hot * 0.35) * e;
+      const on = (w.halo.material as unknown as { uniforms: { uOn: { value: number }; uFloor: { value: number } } })
+        .uniforms;
+      on.uOn.value =
+        clamp((this.open - 0.75) * 5) *
+        (hot > 0.4 && !stillPlease() ? 0.35 + 0.65 * Math.abs(Math.sin(performance.now() / 70)) : 1);
+      on.uFloor.value = 0.16;
+      if (hot > 0.01 && !stillPlease()) w.group.rotation.z = Math.sin(performance.now() / 46) * 0.004 * hot;
     }
-    if (i.wheel) {
-      const w = i.wheel,
-        Q = WHEELS[w.kind];
-      w.turn.rotation.z = -spin.a;
-      w.cabs.forEach((c, n) => {
-        const [x, y] = cabAt(w.kind, n, spin.a);
-        c.position.set(x, Q.base - Q.cy - y, 0);
-        c.rotation.z = spin.held ? 0 : Math.sin(spin.a * 11 + n) * 0.045 * up;
-        const on = (this.hot?.kind === w.kind && this.hot.i === n) || spin.focus[w.kind] === n;
-        const z = c.scale.x + ((on ? 1.13 : 1) - c.scale.x) * Math.min(1, dt * 14);
-        c.scale.setScalar(z || 1);
-      });
-    }
-    // The shadow is the same shape pressed flat on the road, sliding away from the light.
-    i.group.updateMatrixWorld(true);
-    const show = up > 0.02 && a < 1.2 && e > 0.02;
-    if (show) {
-      this.A.makeRotationX(a).setPosition(bend(0, 0, foot, this.v));
-      this.B.copy(this.A).invert();
-      this.K.set(1, 0.5, 0, 0, 0, 0, 0, 0.8, 0, -0.16, 1, 0, 0, 0, 0, 1).premultiply(this.A).multiply(this.B);
-    }
-    for (const [m, of] of i.shadows) {
-      m.visible = show && of.visible;
-      if (m.visible) {
-        m.matrix.multiplyMatrices(this.K, of.matrixWorld);
-        m.matrixWorld.copy(m.matrix);
-        m.matrixWorldNeedsUpdate = false;
-      }
-    }
+    if (i.meter) i.meter.set(meter.j, leverCell.get() === 'on' ? 1 : 0, dt);
+    if (i.wheel) this.turnWheel(i.wheel, dt, up);
+  }
+  /** A big wheel far behind the first stop, so the first look already has one. Its cabins are the real next 24 hours. */
+  private backdrop(e: number, near: number, dt: number) {
+    const w = this.far!,
+      { G, W, H } = this,
+      slim = W < 600,
+      y = H - G * (slim ? 1.86 : 1.45),
+      s = near - y,
+      Q = WHEELS.hours,
+      k = (slim ? 0.92 * W : 0.84 * G) / Q.box,
+      up = stand(clamp(this.open * 1.6 - 0.5)) * (e < 1 ? clamp((e - 0.3) / 0.7) : 1);
+    w.group.visible = e > 0.1 && s < 4.4 * G && up > 0.01;
+    if (!w.group.visible) return;
+    bend(slim ? 0 : W * 0.04, 2, y, w.group.position);
+    w.group.rotation.x = tip(y) + (RIDE.wheel - Math.PI / 2);
+    w.group.scale.set(k, k * Math.max(0.01, up), k);
+    this.turnWheel(w, dt, up);
+  }
+  private turnWheel(w: Wheel3, dt: number, up: number) {
+    const Q = WHEELS[w.kind],
+      far = w === this.far;
+    w.turn.rotation.z = -spin.a;
+    w.cabs.forEach((c, n) => {
+      const [x, y] = cabAt(w.kind, n, spin.a);
+      c.position.set(x, Q.base - Q.cy - y, 0);
+      c.rotation.z = spin.held ? 0 : Math.sin(spin.a * 11 + n) * 0.045 * up;
+      const on =
+        (this.hot?.kind === w.kind && this.hot.i === n && !!this.hot.far === far) || (!far && spin.focus[w.kind] === n);
+      const z = c.scale.x + ((on ? 1.13 : 1) - c.scale.x) * Math.min(1, dt * 14);
+      c.scale.setScalar(z || 1);
+    });
   }
   /** The cart keeps pace with your reading, and its sign says which hour you are riding through. */
-  private ride(e: number, pop: number) {
+  private ride(e: number, pop: number, dt: number) {
     const T = this.track!,
       { G, H } = this,
       h = clamp(this.y / Math.max(1, this.total - H)) * 23,
       foot = clamp(this.y + H - G * 0.95, T.y(0), T.y(23)),
       at = clamp((foot - T.y(0)) / (T.y(23) - T.y(0))) * 23,
       hour = Math.abs(h - at) < 24 ? at : h,
-      a = tip(foot);
+      k = clamp(G / 900, 0.5, 1.2) * (this.W < 600 ? 0.8 : 1.08);
     this.hourAt = clamp(hour, 0, 23);
-    bend(T.x, T.high(hour) * pop + 3, foot, this.cart.position);
-    this.cart.rotation.x =
-      a - Math.atan2(T.high(hour + 0.2) - T.high(hour - 0.2), T.y(hour + 0.2) - T.y(hour - 0.2)) * -1 * pop;
-    this.cart.visible = e > 0.05 && pop > 0.3;
+    const show = e > 0.05 && pop > 0.3;
+    for (const m of this.trains.meshes) m.visible = show;
+    if (show) {
+      this.trains.put(T, 0, T.far(foot), k, pop, this.nose);
+      // The other trains never stop. They run a little faster downhill than up.
+      if (!stillPlease()) this.run += dt * 235 * (G / 900) * (1 - meter.load * 0.4);
+      for (let i = 1; i < 4; i++) this.trains.put(T, i, (this.run + (T.length * i) / 3) % (T.length + 300), k, pop);
+    }
     const n = Math.round(hour),
       g = gridCell.get(),
       now = performance.now();
@@ -960,7 +1080,10 @@ export class Ride {
       m.quaternion.copy(this.cam.quaternion);
       m.scale.setScalar(clamp(this.G / 900, 0.72, 1.15));
     };
-    face(this.tell.mesh, T.x, T.high(hour) * pop + 84, foot, e > 0.9 && this.open > 0.8);
+    face(this.tell.mesh, T.x, T.high(hour) * pop + 84, foot, e > 0.9 && this.open > 0.8 && this.W >= 600);
+    // The sign floats over the front car, wherever a loop has taken it.
+    this.tell.mesh.position.copy(this.nose);
+    this.tell.mesh.position.y += 52 * k;
     const m = (T.platform.from + T.platform.to) / 2;
     this.go3.set(['Get on here', `${hourName(g.grid, T.platform.from)}, the cleanest`, ''], 0, '#3ED6A8');
     this.go3.step(1e12);
@@ -970,21 +1093,30 @@ export class Ride {
       T.x - 30,
       T.high(Math.min(23, m)) * pop + 60,
       py,
-      e > 0.9 && this.open > 0.8 && Math.abs(hour - m) > 1.6 && U.uNear.value - py > -0.1 * G,
+      this.W >= 600 && e > 0.9 && this.open > 0.8 && Math.abs(hour - m) > 1.6 && U.uNear.value - py > -0.1 * G,
     );
   }
-  private paintSky(e: number, dt: number) {
-    const now = performance.now(),
-      s = this.sky;
-    s.step(gridCell.get().grid, this.hourAt, e, clamp(this.open * 1.5), now / 1000, dt, stillPlease());
-    this.gl.setClearColor(s.color, 1);
-    const c = this.clouds[0];
-    if (c) (c.material as MeshBasicMaterial).color.copy(s.cloud);
+  private paintSky(now: number) {
+    const s = this.sky;
+    s.step(this.light, now, this.y / this.H, stillPlease(), made.bones);
     // The page behind the picture shows when a phone scrolls past the end, so it gets the same color, but not on every frame.
-    if (now - this.painted > 400) {
+    if (now - this.painted > 0.4) {
       this.painted = now;
       document.documentElement.style.setProperty('--world', `#${s.color.getHexString()}`);
     }
+  }
+  /** Shows the bones of the world: every triangle as thin lines. For the stop that explains how this is made. */
+  private boned = false;
+  private wire(on: boolean) {
+    if (on === this.boned) return;
+    this.boned = on;
+    U.uBones.value = on ? 1 : 0;
+    this.scene.traverse((o) => {
+      const m = o as Mesh;
+      if (!m.isMesh) return;
+      // The holes stay whole, so the cards can still be read, and so do the sky and the glass.
+      for (const x of [m.material].flat()) if (!('isShaderMaterial' in x)) (x as MeshBasicMaterial).wireframe = on;
+    });
   }
   private told = '';
   /** Puts the real signs and cards exactly where their holes are. */
@@ -994,7 +1126,7 @@ export class Ride {
       M = this.B;
     const n = (v: number) => (Math.abs(v) < 1e-9 ? '0' : v.toPrecision(8));
     this.items.forEach((i, z) => {
-      if (i.kind === 'word' || i.kind === 'wheel') return;
+      if (i.kind === 'word' || i.kind === 'wheel' || i.kind === 'meter') return;
       const st = i.el.style;
       // A board that's far away can't be seen or clicked, but the Tab key and screen readers still reach it. Focus brings the cart there.
       if (!i.seen) {
@@ -1031,6 +1163,8 @@ export class Ride {
   debug() {
     return {
       ...this.stats,
+      calls: this.gl.info.render.calls,
+      triangles: this.gl.info.render.triangles,
       on: this.on,
       t: this.t,
       total: this.total,

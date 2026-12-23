@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { busy } from '@/lib/meter';
 import { bell } from '@/lib/sound';
 import { rideDo } from '@/ride/state';
 import { HowWeKnow } from './HowWeKnow';
@@ -14,18 +15,23 @@ export function Wasted() {
     word = useRef<HTMLHeadingElement>(null),
     worker = useRef<Worker | null>(null);
   useEffect(() => () => worker.current?.terminate(), []);
+  /** The word is hot while the wasteful loop is the one on show, and cools down once the fix has run. */
+  const heat = (v: number) => {
+    word.current?.style.setProperty('--heat', String(v));
+    rideDo.heat?.(v);
+  };
   const test = async () => {
     if (running.current) return;
     running.current = true;
     set({});
-    word.current!.style.setProperty('--year', '2024');
-    rideDo.freeze?.(2024);
+    heat(1);
     const w = (worker.current = new Worker(new URL('../lib/race.worker.ts', import.meta.url), { type: 'module' })),
       run = (kind: Out['kind']) =>
         new Promise<Out>((ok, no) => {
           const stop = setTimeout(() => no(new Error('slow')), 8000);
           w.onmessage = (e: MessageEvent<Out>) => {
             clearTimeout(stop);
+            busy(Math.min(999, e.data.busy)); // the meter on the first page counts this work too
             ok(e.data);
           };
           w.onerror = () => {
@@ -43,14 +49,7 @@ export function Wasted() {
       const after = await run('after');
       set({ before, after });
       go('done');
-      for (const [i, y] of [2014, 2003, 1992, 1979].entries())
-        setTimeout(
-          () => {
-            word.current?.style.setProperty('--year', String(y));
-            rideDo.freeze?.(y);
-          },
-          130 * (i + 1),
-        );
+      heat(0);
       setTimeout(bell, 560);
     } catch {
       go('error');
@@ -62,7 +61,7 @@ export function Wasted() {
     top = Math.max(b?.busy ?? 0, a?.busy ?? 0, 1);
   return (
     <section id="wasted" className="stop" data-stop="">
-      <h2 ref={word} className="word" data-stand="word" style={{ '--year': 2024 } as React.CSSProperties}>
+      <h2 ref={word} className="word" data-stand="word" style={{ '--heat': 1 } as React.CSSProperties}>
         Wasted
       </h2>
       <div className="card result" data-stand="card" data-row="1">

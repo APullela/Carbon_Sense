@@ -7,7 +7,7 @@ export default function About() {
   return (
     <Page
       word="About"
-      color="var(--color-pink)"
+      color="berry"
       lead="People who write code can’t see what it uses. Nobody gets a bill for it, so nobody fixes it. We wanted to change that."
     >
       <section className="two">
@@ -46,9 +46,9 @@ export default function About() {
         <div>
           <h2>What we use</h2>
           <p>
-            The big letters are Climate Crisis, a font drawn from Arctic sea ice data. Everything else is Atkinson
-            Hyperlegible, made by the Braille Institute so letters are hard to mix up. Both are free under the SIL Open
-            Font License.
+            The big letters are Tilt Warp, a font drawn after the tubes and boards of shop signs. Everything else is
+            Atkinson Hyperlegible, made by the Braille Institute so letters are hard to mix up. Both are free under the
+            SIL Open Font License.
           </p>
           <p>Three.js draws the ride. Tree-sitter reads the code. Next.js holds the site together.</p>
         </div>

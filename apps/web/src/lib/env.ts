@@ -46,6 +46,8 @@ export function cell<T>(start: T) {
   let v = start;
   const subs = new Set<() => void>();
   return {
+    /** What the server drew with. The browser has to start from the same value. */
+    first: start,
     get: () => v,
     set(n: T) {
       if (Object.is(n, v)) return;

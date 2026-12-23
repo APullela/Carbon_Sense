@@ -19,50 +19,42 @@ import { HowWeKnow } from './HowWeKnow';
 import { ThingIcon } from './Icons';
 import type { ClubTicket } from '@/lib/server/clubs';
 import { energy, pct, ruleName, shown } from '@/lib/ticket';
+import { Gauge, LeverButton, LeverLine, SmallMeter } from './Gauge';
+import { Made } from './Made';
 import { Magnet } from './Magnet';
 import { Strip, STRIP } from './Strip';
 import { Wasted } from './Wasted';
 import { Wheel } from './Wheel';
 
 const FUEL: Record<Fuel, [string, string]> = {
-  gas: ['Gas', '#FFCB1F'],
+  gas: ['Gas', '#FFC24A'],
   nuclear: ['Nuclear', '#FFFFFF'],
-  coal: ['Coal', '#FF6A4D'],
-  solar: ['Solar', '#4CC3F7'],
-  wind: ['Wind', '#9BE03C'],
-  hydro: ['Water', '#3ED6A8'],
-  other: ['Other', '#FF93C9'],
-  biomass: ['Biomass', '#FF93C9'],
-  oil: ['Oil', '#FF6A4D'],
+  coal: ['Coal', '#F0674A'],
+  solar: ['Solar', '#5FB0E5'],
+  wind: ['Wind', '#A8CF5A'],
+  hydro: ['Water', '#58C79A'],
+  other: ['Other', '#F28FB1'],
+  biomass: ['Biomass', '#F28FB1'],
+  oil: ['Oil', '#F0674A'],
 };
 
 function Start() {
-  const s = useCell(gridCell),
-    p = useCell(pickedCell),
-    c = pickedCabin(s.grid, p);
   return (
     <section id="start" className="stop" data-stop="">
       <h1 className="word" data-stand="word" data-row="0" data-grow="1.18">
-        Carbon Sense
+        {'Your code\nhas a meter'}
       </h1>
       <div className="sign" data-stand="sign" data-row="1" data-grow="1.3">
         <p className="lead">
-          Find the waste in your code. Fix it. Then run what’s left when Virginia’s power is cleanest.
+          Find the waste in your code and fix it. Then run what’s left when Virginia’s power is cleanest.
         </p>
         <div className="row" style={{ marginTop: 20 }}>
           <Magnet href="/scan">Scan my code</Magnet>
-          <Magnet
-            kind="line"
-            onClick={() => (rideDo.go ? rideDo.go('clean') : document.getElementById('clean')?.scrollIntoView())}
-          >
-            When is it clean?
-          </Magnet>
+          <LeverButton />
         </div>
-        <p style={{ marginTop: 18, fontWeight: 650 }} aria-live="polite">
-          {speak(c)} <span className="tag">{aheadLabel(s)}</span>
-        </p>
+        <LeverLine />
       </div>
-      <Wheel kind="hours" />
+      <Gauge />
     </section>
   );
 }
@@ -121,7 +113,8 @@ function Clean() {
       <h2 className="word" data-stand="word">
         Clean hours
       </h2>
-      <div className="card" data-stand="card" data-row="1">
+      <Wheel kind="hours" />
+      <div className="card dialcard" data-stand="card" data-row="1">
         <h3>I have a job that takes</h3>
         <div className="row" style={{ gap: 26, flexWrap: 'wrap' }}>
           <Dial value={len} onChange={setLen} label="How long the job takes" />
@@ -138,7 +131,7 @@ function Clean() {
           </label>
         </div>
       </div>
-      <div className="card" data-stand="card" data-row="1">
+      <div className="card answer" data-stand="card" data-row="2">
         <h3 aria-live="polite" style={{ fontSize: 34 }}>
           {!best
             ? 'That doesn’t fit before your deadline.'
@@ -155,11 +148,11 @@ function Clean() {
         ) : (
           <p>Turn the dial down, or choose a later deadline.</p>
         )}
-        {chosen && (
-          <p style={{ marginTop: 8 }}>
-            You picked {clock(chosen.at)} to {clock(chosen.to)} on the wheel, at {Math.round(chosen.grams)} g.
-          </p>
-        )}
+        <p style={{ marginTop: 8 }}>
+          {chosen
+            ? `You picked ${clock(chosen.at)} to ${clock(chosen.to)} on the wheel, at ${Math.round(chosen.grams)} g.`
+            : speak(pickedCabin(s.grid, p))}
+        </p>
         {best && !small && <Command text={cmd} />}
         <p style={{ marginTop: 14 }}>
           <Link href="/clean-hours">Calendar file, cron line and more</Link>
@@ -411,8 +404,8 @@ export function Landing() {
   const main = useRef<HTMLElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
     spacer = useRef<HTMLDivElement>(null),
-    view = useCell(viewCell, 'wait'),
-    stop = useCell(stopCell, 'start'),
+    view = useCell(viewCell),
+    stop = useCell(stopCell),
     [can, setCan] = useState(true);
   useEffect(() => {
     refresh();
@@ -461,7 +454,7 @@ export function Landing() {
         const [{ Ride }] = await Promise.all([
           import('@/ride/engine'),
           document.fonts.load('800 21px "Atkinson Hyperlegible Next Variable"'),
-          document.fonts.load('40px "Climate Crisis Variable"'),
+          document.fonts.load('40px "Tilt Warp"'),
           document.fonts.ready,
         ]);
         if (off) return;
@@ -479,7 +472,8 @@ export function Landing() {
             spacer.current!.style.height = `${was + innerHeight}px`;
             scrollTo(0, was);
           }
-          ride.enter(true);
+          await ride.enter(true, !!was && !hash);
+          if (off) return;
           if (hash) ride.go(hash);
         } else {
           viewCell.set('flat');
@@ -516,9 +510,11 @@ export function Landing() {
         <Clean />
         <Home />
         <Proof />
+        <Made />
         <Give />
       </main>
       <div ref={spacer} />
+      <SmallMeter />
       <nav aria-label="Stops" data-flat="">
         <ol className="stops">
           {STOPS.map((x) => (

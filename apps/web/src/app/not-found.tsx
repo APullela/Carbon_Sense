@@ -12,7 +12,7 @@ export default function NotFound() {
         </Link>
       </p>
       <svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-        <g stroke="#0A1F44" strokeWidth="9">
+        <g stroke="#0E1B36" strokeWidth="9">
           {[60, 200, 340, 480, 620].map((x, i) => (
             <path
               key={x}
@@ -20,19 +20,19 @@ export default function NotFound() {
             />
           ))}
         </g>
-        <path d="M0 280C120 230 300 140 480 142S640 156 700 176" fill="none" stroke="#0A1F44" strokeWidth="34" />
+        <path d="M0 280C120 230 300 140 480 142S640 156 700 176" fill="none" stroke="#0E1B36" strokeWidth="34" />
         <path d="M0 280C120 230 300 140 480 142S640 156 700 176" fill="none" stroke="#fff" strokeWidth="16" />
-        <path d="M700 160l24 14-30 8 26 16" fill="none" stroke="#0A1F44" strokeWidth="9" strokeLinejoin="round" />
+        <path d="M700 160l24 14-30 8 26 16" fill="none" stroke="#0E1B36" strokeWidth="9" strokeLinejoin="round" />
         <g transform="translate(596 52) rotate(7)">
           <path
             d="M0 28h38l14 22h38V18h40l14 16v50H0Z"
-            fill="#FF93C9"
-            stroke="#0A1F44"
+            fill="#F28FB1"
+            stroke="#0E1B36"
             strokeWidth="9"
             strokeLinejoin="round"
           />
-          <circle cx="32" cy="92" r="14" fill="#fff" stroke="#0A1F44" strokeWidth="9" />
-          <circle cx="112" cy="92" r="14" fill="#fff" stroke="#0A1F44" strokeWidth="9" />
+          <circle cx="32" cy="92" r="14" fill="#fff" stroke="#0E1B36" strokeWidth="9" />
+          <circle cx="112" cy="92" r="14" fill="#fff" stroke="#0E1B36" strokeWidth="9" />
         </g>
         <g fill="#fff">
           <path d="M880 300h150l-24-26h-34l-20-20h-34l-14 24Z" />
