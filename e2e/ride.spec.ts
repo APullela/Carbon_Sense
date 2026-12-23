@@ -3,32 +3,12 @@ import { IDS, listen, openRide, ride } from './help';
 
 test.describe.configure({ mode: 'parallel' });
 
-test('opens in 3D with nothing flat or empty before it', async ({ page }) => {
-  const bad = listen(page),
-    t0 = Date.now();
-  await page.goto('/', { waitUntil: 'commit' });
-  // The drawn first frame is there as soon as there is a page at all.
-  await page.waitForFunction(
-    () => document.querySelector('#first svg, #first path') || document.documentElement.dataset.view === 'ride',
-  );
-  const first = Date.now() - t0;
-  await expect(page.locator('html')).toHaveAttribute('data-view', 'ride');
-  await page.waitForFunction(() =>
-    (document.querySelector('#start .sign') as HTMLElement).style.transform.includes('matrix3d'),
-  );
-  const real = Date.now() - t0;
-  console.log(`first picture ${first} ms, real 3D ${real} ms`);
-  expect(first).toBeLessThan(1500);
-  expect(real).toBeLessThan(3000);
-  expect(bad).toEqual([]);
-});
-
 for (const width of [1440, 1024, 390]) {
   test(`every word, sign and card stands where you can reach it at ${width}`, async ({ page }) => {
     test.slow();
     await page.setViewportSize({ width, height: width < 500 ? 844 : 900 });
     await openRide(page);
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < IDS.length; i++) {
       await ride(page, i);
       const hidden = await page.evaluate((id) => {
         const out: string[] = [];
@@ -58,7 +38,7 @@ test('flat view, then 3D again, ten times, leaves the page as it was', async ({ 
     page.evaluate(() => {
       const m = document.querySelector('main')!.cloneNode(true) as HTMLElement;
       m.querySelectorAll('[style]').forEach((e) => e.removeAttribute('style'));
-      m.querySelectorAll('.wheel').forEach((e) => e.remove());
+      m.querySelectorAll('.wheel, .gauge, .leverline, #made .num').forEach((e) => e.remove()); // these keep counting
       return m.innerHTML;
     });
   const before = await print(),
@@ -76,13 +56,14 @@ test('flat view, then 3D again, ten times, leaves the page as it was', async ({ 
 
 test('every cabin can be picked, flat and in 3D, with a mouse and with keys', async ({ page }) => {
   await openRide(page);
-  await page.waitForTimeout(400);
+  await ride(page, 3);
+  await page.waitForTimeout(700);
   // In 3D the cabins are drawn, so click all the way round the wheel and see which ones answer.
-  const cabs = page.locator('#start .cab'),
+  const cabs = page.locator('#clean .cab'),
     picked = new Set<string>();
   for (let k = 0; k < 24; k++) {
     const a = (k / 24) * Math.PI * 2;
-    await page.mouse.click(1084 + Math.sin(a) * 255, 523 - Math.cos(a) * 225);
+    await page.mouse.click(362 + Math.sin(a) * 250, 470 - Math.cos(a) * 235);
     await page.waitForTimeout(40);
     picked.add(
       (await cabs.evaluateAll((all) => all.findIndex((c) => c.getAttribute('aria-pressed') === 'true'))).toString(),
@@ -97,14 +78,14 @@ test('every cabin can be picked, flat and in 3D, with a mouse and with keys', as
   }
   await page.getByRole('button', { name: 'Flat view' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-view', 'flat');
-  await page.evaluate(() => scrollTo(0, 0));
+  await page.locator('#clean').scrollIntoViewIfNeeded();
   for (let i = 0; i < 8; i++) {
     await cabs.nth(i).click({ force: true });
     await expect(cabs.nth(i)).toHaveAttribute('aria-pressed', 'true');
   }
 });
 
-test('the Wasted test runs for real and freezes the word', async ({ page }) => {
+test('the Wasted test runs for real and cools the word down', async ({ page }) => {
   await openRide(page);
   await ride(page, 2);
   await page.getByRole('button', { name: 'Test this fix' }).click();
@@ -112,20 +93,22 @@ test('the Wasted test runs for real and freezes the word', async ({ page }) => {
     timeout: 15_000,
   });
   await expect
-    .poll(() => page.locator('#wasted .word').evaluate((e) => (e as HTMLElement).style.getPropertyValue('--year')))
-    .toBe('1979');
+    .poll(() => page.locator('#wasted .word').evaluate((e) => (e as HTMLElement).style.getPropertyValue('--heat')))
+    .toBe('0');
 });
 
 test('the Tab key reaches every button and link in 3D, and the cart goes there', async ({ page, browserName }) => {
   test.skip(browserName === 'webkit', 'Safari only tabs to links when the person turns that on');
   await openRide(page);
   const all = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('main button:not(.cab), main a, main select, main [role=slider]')].map(
-      (e) => e.innerText.slice(0, 40),
-    ),
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        'main button:not(.cab), main a, main select, main input, main [role=slider]',
+      ),
+    ].map((e) => e.innerText.slice(0, 40)),
   );
   const seen: string[] = [];
-  for (let i = 0; i < 90 && seen.length < all.length; i++) {
+  for (let i = 0; i < 130 && seen.length < all.length; i++) {
     await page.keyboard.press('Tab');
     const t = await page.evaluate(() => {
       const e = document.activeElement as HTMLElement;
@@ -189,4 +172,41 @@ test('the menu opens as big words on a phone and gives focus back', async ({ pag
   await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(b).toBeFocused();
+});
+
+test('the meter counts, the lever wastes power on purpose, and the loop always stops', async ({ page }) => {
+  await openRide(page);
+  const count = async () => Number((await page.locator('.leverline .num').innerText()).replace(/\D/g, '')),
+    before = await count();
+  await page.getByRole('button', { name: 'Pull the lever' }).click();
+  await expect(page.getByRole('button', { name: 'Let it rest' })).toBeVisible();
+  await expect.poll(count, { timeout: 6000 }).toBeGreaterThan(before + 5);
+  await expect(page.getByText(/That loop asked [\d,]+ times\. The fixed one asks once\./)).toBeVisible({
+    timeout: 9000,
+  });
+  await expect(page.getByRole('button', { name: 'Pull the lever' })).toBeVisible();
+});
+
+test('the page can be taken apart and put back together', async ({ page }) => {
+  const bad = listen(page);
+  await openRide(page);
+  await ride(page, IDS.indexOf('made'));
+  await expect(page.getByText(/Counted just now: [\d,]+ triangles/)).toBeVisible();
+  await page.getByRole('button', { name: 'Show the skeleton' }).click();
+  await page.getByRole('button', { name: 'Put the skin back' }).click();
+  await page.getByRole('button', { name: 'Unroll the road' }).click();
+  // For a moment in the middle everything lies exactly flat, and then it rolls up again.
+  const lean = () =>
+    page
+      .locator('#made .card')
+      .first()
+      .evaluate((e) => {
+        const m = new DOMMatrix(getComputedStyle(e).transform);
+        return Math.abs(m.m14) + Math.abs(m.m24);
+      });
+  await expect.poll(lean, { timeout: 12_000, intervals: [60] }).toBeLessThan(1e-5);
+  await expect.poll(lean, { timeout: 12_000 }).toBeGreaterThan(1e-5);
+  await expect(page.locator('html')).toHaveAttribute('data-view', 'ride');
+  for (const t of ['The holes', 'The letters', 'The track']) await page.getByRole('button', { name: t }).click();
+  expect(bad).toEqual([]);
 });

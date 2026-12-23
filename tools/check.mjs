@@ -44,4 +44,6 @@ const first = await Promise.all([
 ]); // The helper's pages go first, because both builds use the same work folder and the browser tests need the site
 if (first.includes(false)) stop();
 if (!(await run('browser tests', 'npx', ['playwright', 'test']))) stop();
+if (!(await run('opening time, by itself', 'npx', ['playwright', 'test', 'opening', '--workers=1'], { CS_ALONE: '1' })))
+  stop();
 console.log(`\nEverything passed in ${((Date.now() - t0) / 1000).toFixed(0)} seconds.`);

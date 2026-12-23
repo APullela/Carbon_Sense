@@ -12,8 +12,8 @@ export const PATHS = [
   '/privacy',
   '/demo',
 ];
-export const STOPS = ['Start', 'Right now', 'Wasted', 'Clean hours', 'At home', 'Proof', 'Give back'];
-export const IDS = ['start', 'now', 'wasted', 'clean', 'home', 'proof', 'give'];
+export const STOPS = ['Start', 'Right now', 'Wasted', 'Clean hours', 'At home', 'Proof', 'How it works', 'Give back'];
+export const IDS = ['start', 'now', 'wasted', 'clean', 'home', 'proof', 'made', 'give'];
 
 /** Collects every error a page reports. A missing answer from our own optional servers isn't a page error. */
 export function listen(page: Page) {

@@ -21,9 +21,9 @@ p.on('console', (m) => {
 });
 mkdirSync('shots', { recursive: true });
 await p.goto(`http://localhost:${process.env.PORT ?? 3040}/${flat ? '?flat' : ''}`);
-await p.waitForTimeout(2500);
+await p.waitForTimeout(4200);
 console.log('view', await p.evaluate(() => document.documentElement.dataset.view));
-for (const id of ids.length ? ids : ['start', 'now', 'wasted', 'clean', 'home', 'proof', 'give']) {
+for (const id of ids.length ? ids : ['start', 'now', 'wasted', 'clean', 'home', 'proof', 'made', 'give']) {
   await p.evaluate(
     ([i, f]) => {
       const s = window.ride?.debug().stops.find((x) => x.id === i);
@@ -39,7 +39,15 @@ console.log(
     await p.evaluate(() => {
       const d = window.ride?.debug();
       return (
-        d && { fps: d.fps, ms: d.ms, dpr: d.dpr, total: d.total, stops: d.stops.map((s) => [s.id, Math.round(s.at)]) }
+        d && {
+          fps: d.fps,
+          ms: d.ms,
+          calls: d.calls,
+          triangles: d.triangles,
+          dpr: d.dpr,
+          total: d.total,
+          stops: d.stops.map((s) => [s.id, Math.round(s.at)]),
+        }
       );
     }),
   ),

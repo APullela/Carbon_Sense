@@ -10,6 +10,7 @@ mkdirSync(home, { recursive: true });
 /** Browser tests run on the finished site, the same files that would go online. `npm run build` comes first. */
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: process.env.CS_ALONE ? [] : ['**/opening.spec.ts'],
   timeout: 45_000,
   expect: { timeout: 8_000 },
   fullyParallel: true,
@@ -43,7 +44,7 @@ export default defineConfig({
     {
       name: 'safari',
       use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
-      testMatch: /(ride|pages|scan)\.spec/,
+      testMatch: /(ride|pages|scan|opening)\.spec/,
     },
     {
       name: 'firefox',
@@ -52,7 +53,7 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         launchOptions: { env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home } },
       },
-      testMatch: /(ride|pages|scan)\.spec/,
+      testMatch: /(ride|pages|scan|opening)\.spec/,
     },
   ],
 });
