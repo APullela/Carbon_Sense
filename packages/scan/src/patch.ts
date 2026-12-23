@@ -1,0 +1,19 @@
+import type { Edit, Finding } from './types.ts';
+export function apply(text: string, edits: Edit[]) { const l = text.split('\n'); for (const e of [...edits].sort((a, b) => b.line - a.line || b.remove - a.remove)) l.splice(e.line - 1, e.remove, ...e.add); return l.join('\n'); }
+export type DiffLine = { kind: 'same' | 'old' | 'new'; text: string; n: number };
+/** The change, with a few lines around it, as a list anyone can draw. */
+export function hunks(text: string, edits: Edit[], around = 3): { oldStart: number; newStart: number; lines: DiffLine[] }[] {
+  const src = text.split('\n'), order = [...edits].sort((a, b) => a.line - b.line || a.remove - b.remove), out: { oldStart: number; newStart: number; lines: DiffLine[] }[] = []; let shift = 0, end = -1;
+  for (const e of order) {
+    const from = Math.max(1, e.line - around); let h = out.at(-1); if (h && from <= end + 1) { for (let i = end + 1; i < e.line; i++) h.lines.push({ kind: 'same', text: src[i - 1]!, n: i }); } else { if (h) for (let i = 0; i < 0; i++); h = { oldStart: from, newStart: from + shift, lines: [] }; out.push(h); for (let i = from; i < e.line; i++) h.lines.push({ kind: 'same', text: src[i - 1]!, n: i }); }
+    for (let i = 0; i < e.remove; i++) h.lines.push({ kind: 'old', text: src[e.line - 1 + i]!, n: e.line + i }); for (const a of e.add) h.lines.push({ kind: 'new', text: a, n: e.line }); shift += e.add.length - e.remove; end = e.line + e.remove - 1;
+    const next = order[order.indexOf(e) + 1], stop = Math.min(src.length, end + around, next ? next.line - 1 : Infinity); for (let i = end + 1; i <= stop; i++) h.lines.push({ kind: 'same', text: src[i - 1]!, n: i }); end = Math.max(end, stop);
+  }
+  return out;
+}
+/** A patch that `git apply` understands. */
+export function toPatch(files: { path: string; text: string; edits: Edit[] }[]) {
+  return files.filter((f) => f.edits.length).map((f) => { const tail = f.text.endsWith('\n'), text = tail ? f.text.slice(0, -1) : f.text, last = text.split('\n').length; return `diff --git a/${f.path} b/${f.path}\n--- a/${f.path}\n+++ b/${f.path}\n${hunks(text, f.edits).map((h) => { const o = h.lines.filter((l) => l.kind !== 'new').length, n = h.lines.filter((l) => l.kind !== 'old').length; return `@@ -${o ? h.oldStart : h.oldStart - 1},${o} +${h.newStart},${n} @@\n${h.lines.map((l) => (l.kind === 'same' ? ' ' : l.kind === 'old' ? '-' : '+') + l.text + (!tail && l.kind !== 'new' && l.n === last ? '\n\\ No newline at end of file' : '')).join('\n')}`; }).join('\n')}\n`; }).join('');
+}
+/** A clear request anyone can paste into Claude Code. */
+export function askClaude(f: Finding, name: string) { return `Fix one wasteful piece of code. Change as little as possible.\n\nFile: ${f.file}, line ${f.line}\nWhat's wasteful: ${name} (${f.rule})\nWhy: ${f.why}\nIt's fine when: ${f.fineWhen}\n\nThe code now:\n${f.code}\n\nPlease:\n- Keep the behavior exactly the same, including errors and the order of results.\n- Don't rename, reformat or improve anything else, and don't add a dependency.\n- If you can't be sure it stays the same, don't guess. Tell me what you'd need to know.\n- Run the project's tests before and after, and tell me the result.\n`; }

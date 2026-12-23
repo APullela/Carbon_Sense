@@ -1,0 +1,1 @@
+{ "name": "lemonade", "private": true, "type": "module", "scripts": { "test": "python3 -m unittest discover -s tests && node --test web/receipt.test.js", "busy": "python3 busy_day.py" } }
