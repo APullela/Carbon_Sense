@@ -6,12 +6,14 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - The meter times our own code and counts 6 joules for each busy second. It can't see the graphics chip, the screen or the browser, so it is labelled Estimate and the page says the real number is higher.
 - **The font is Tilt Warp**, drawn after shop signs. Climate Crisis and its melting are gone. Waste is now shown as heat: the word glows until the fix is in.
 - Everything is lit by one sun or moon with real shadows, and the lamps come on after dark. Lying flat, the light turns plain white, so the colors match the page.
-- **The land is one strip of Virginia**, made up but in order: fields, woods, hills, rivers, villages, a small city. The power plants still follow the real fuel mix.
+- **The background is the sea now.** The owner asked twice for another background: first it was empty, then it was a strip of farmland that looked busy. The road was already made of planks, so it became a long pier off Virginia, with islands, boats, a lighthouse, gulls and dolphins. Water is calm enough to read over and still never empty. The power plants still follow the real fuel mix, and the wind turbines stand in the water.
+- **Only scrolling moves the trains**, on the first page and in the small coaster on the other pages. The owner asked for this. Before, three trains ran by themselves. A click still sends the small one round once.
+- The road between two stops was bare. Now it has visitors, stalls, benches, and a painted picture of what comes next. The visitors are decoration and are never counted or shown as users.
 - **The loops don't mean anything.** The track's height is still the forecast. The hour stands still while the train goes round.
 - The signs are dark show boards with lamps, because a lit road and a flat page color can never match exactly.
 - The big wheel moved to Clean hours, where you use it. A second one stands behind the first stop, and clicking a cabin takes you there.
 - On phones the sign over the train is hidden, because the coaster is at the edge of the screen.
-- "devreacts" and "prodereavts.com" are most likely React Bits. Nothing was bought or copied from it.
+- "devreacts" is most likely React Bits. Nothing was bought or copied from it. "prodereavts.com", used "to make sure the site is good", is most likely React Doctor. We ran it on a separate copy with the internet blocked, so nothing was sent. Of its 70 remarks, the ones that were real are fixed: shader math that only works on some graphics chips, a drag that could get stuck, a measurement that kept running after its fixes changed, and three lists that weren't real lists. The rest were read and left alone, mostly long functions and words about style.
 
 ## The ride
 - **Signs and cards are the page's own elements, not textures.** The spec suggested drawing live HTML into the 3D scene in Chrome and taking pictures of the page for Safari and Firefox. Instead, the canvas has a transparent hole exactly where each sign stands, and the real element is carried there with the same camera as a CSS matrix. The result is one path for every browser, text the browser draws itself, and links, selecting, typing and focus that simply work. Nothing is moved in the document, so going flat and back can't lose anything.
