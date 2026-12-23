@@ -38,4 +38,6 @@
 - Folding down to Flat view was compared dot by dot. Between 0.5% and 3% of the dots differ, more than the 0.5% we wanted. It is the soft edges of letters and the wheel, drawn by two different painters. Nothing moves: shifting one picture by a single dot in any direction makes the match worse.
 - If the cleanest time is right now, there is no calendar file or cron line, because a reminder for the past helps nobody.
 - After waiting for clean hours, the helper gives the CO₂ difference "by the forecast", marked Estimate. It never says that much was really saved.
+- **The sky follows the hour you are riding through.** As the coaster goes through tomorrow, the sun sets, the moon and paper stars come out, and it gets light again. It uses the real height of the sun over Richmond. Dirty hours turn it browner, but only a little on days when all hours are alike.
+- The API's number for now and its own forecast for the same hour differ by 5% to 10%. The page shows both and says they don't agree yet, because hiding it would look like a mistake to anyone who compares.
 - `npm run dev` keeps clubs in the folder `.data`, so they can be tried without an account. The real site never does this.

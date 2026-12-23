@@ -24,6 +24,22 @@ export const pickedCabin = (g: Grid, i: number) => {
   const c = cabins(g.next24);
   return c[i] ?? c.find((x) => x.best)!;
 };
+/** One or two plain sentences about this hour. The team's number for now and its forecast come from two places, and often disagree. */
+export function aboutNow(g: Grid) {
+  const v = g.next24.map((h) => h.grams),
+    first = v[0]!,
+    lo = Math.min(...v),
+    hi = Math.max(...v),
+    at = (first - lo) / (hi - lo || 1),
+    apart = Math.abs(first - g.now.grams) / g.now.grams > 0.03;
+  const day =
+    (hi - lo) / lo < 0.1
+      ? `The 24 hours ahead are nearly level, from ${Math.round(lo)} to ${Math.round(hi)}.`
+      : `That’s ${at < 0.34 ? 'low' : at < 0.67 ? 'in the middle' : 'high'} next to the 24 hours ahead, which go from ${Math.round(lo)} to ${Math.round(hi)}.`;
+  return apart
+    ? `Our forecast says ${Math.round(first)} for the same hour. Both are estimates, and they don’t agree yet. ${day}`
+    : day;
+}
 /** 0 is as clean as the cleanest hour ahead, 1 as dirty as the dirtiest. */
 export function skyLevel(g: Grid) {
   const v = g.next24.map((h) => h.grams),

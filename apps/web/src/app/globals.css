@@ -1752,3 +1752,18 @@ button.sticker[aria-pressed='true'] {
 .pills legend {
   margin-bottom: 10px;
 }
+/* Two buttons side by side on a phone leave room for the wheel above the name. */
+@media (max-width: 480px) {
+  #start .row {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  #start .row > * {
+    flex: none;
+  }
+  #start .btn {
+    font-size: clamp(14.5px, 4.35vw, 18px);
+    padding: 10px clamp(10px, 4vw, 20px);
+    min-height: 50px;
+  }
+}

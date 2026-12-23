@@ -48,6 +48,7 @@ import {
   type Wheel3,
 } from './build';
 import { bend, ease, flatDist, hidden, look, onRoad, poses, RIDE, stand, tip, U, unit, type Pose } from './shape';
+import { buildSky } from './sky';
 import { rideDo, spin, stopCell, viewCell } from './state';
 import { cabAt, WHEELS, type WheelKind } from './wheel-shape';
 
@@ -93,7 +94,6 @@ type Stop = {
   at: number;
 };
 export const YEARS = [2024, 2014, 2003, 1992, 1979];
-const SKY = [new Color('#1F4FE0'), new Color('#3A66A0'), new Color('#7A5A48')];
 const BUTTONS = 'a,button,input,select,textarea,label,summary,[role="slider"],pre,code';
 
 export class Ride {
@@ -114,6 +114,9 @@ export class Ride {
   private go3 = buildTell();
   private edges: ReturnType<typeof buildEdges> | null = null;
   private clouds: Mesh[] = [];
+  private sky = buildSky();
+  private hourAt = 0;
+  private painted = 0;
   private plants: Plant[] = [];
   private t = 1;
   private to = 1;
@@ -168,7 +171,7 @@ export class Ride {
       stencil: true,
       powerPreference: 'high-performance',
     });
-    this.scene.add(this.cart, this.tell.mesh, this.go3.mesh);
+    this.scene.add(this.sky.all, this.cart, this.tell.mesh, this.go3.mesh);
     this.listen();
   }
 
@@ -220,6 +223,7 @@ export class Ride {
     this.H = H;
     const G = (this.G = unit(W, H));
     this.poses = poses(H, G);
+    this.sky.fit(W, H, this.poses.ride, RIDE.fov);
     this.dpr = Math.min(window.devicePixelRatio, this.slow > 1 ? 1 : 2);
     this.gl.setPixelRatio(this.dpr);
     this.gl.setSize(W, H, false);
@@ -325,8 +329,7 @@ export class Ride {
       best = bestWindow(
         grid.next24.map((h) => h.grams),
         3,
-      )!,
-      sky = skyLevel(grid);
+      )!;
     if (this.track) {
       this.scene.remove(this.track.mesh);
       toss(this.track.mesh);
@@ -338,13 +341,10 @@ export class Ride {
     }
     this.track = buildCoaster(grid, W, H, this.total, best);
     this.scene.add(this.track.mesh);
-    this.clouds = buildClouds(sky);
+    this.clouds = buildClouds(skyLevel(grid));
     this.scene.add(...this.clouds);
     this.plants = buildPlants(grid, W, H, this.total);
     this.scene.add(...this.plants.map((p) => p.group));
-    const c = sky < 0.5 ? SKY[0]!.clone().lerp(SKY[1]!, sky * 2) : SKY[1]!.clone().lerp(SKY[2]!, sky * 2 - 1);
-    this.gl.setClearColor(c, 1);
-    document.documentElement.style.setProperty('--world', `#${c.getHexString()}`);
   }
   private shade(i: Item) {
     for (const [s] of i.shadows) this.scene.remove(s);
@@ -366,7 +366,6 @@ export class Ride {
    * A big word stands on posts right behind its cards and looks over them, like a sign on a hillside.
    */
   private room() {
-    const HILL = 1.5;
     const { W, G, H } = this,
       done: Item[] = [],
       sees = (1.107 * G * W * 0.95) / H;
@@ -376,7 +375,7 @@ export class Ride {
       const rows: Item[][] = [],
         words = s.items.filter((i) => i.kind === 'word'),
         // On a phone the first wheel stands up the hill behind the name, so the first look already has it.
-        hill = !n && W < 600 && H > W * 1.95 ? s.items.find((i) => i.kind === 'wheel') : undefined;
+        hill = !n && W < 600 && W >= 350 && H > W * 1.6 ? s.items.find((i) => i.kind === 'wheel') : undefined;
       for (const i of s.items)
         if (i.kind !== 'word' && i !== hill) {
           const r = rows.at(-1),
@@ -427,7 +426,7 @@ export class Ride {
       if (hill) {
         hill.S = Math.min((W * 0.92) / hill.w, G / hill.h);
         hill.cx = 0;
-        hill.foot = last - G * HILL;
+        hill.foot = last - G * lerp(1.52, 1.2, clamp((H / W - 1.7) / 0.46)); // nearer when there is room
       }
       s.y0 = start;
       s.y1 = last + G * 0.16;
@@ -852,6 +851,7 @@ export class Ride {
       if (p.rotor) p.rotor.rotation.z -= dt * 0.9;
     }
     this.ride(e, pop);
+    this.paintSky(e, dt);
     this.gl.render(this.scene, cam);
     this.carry();
   }
@@ -874,7 +874,8 @@ export class Ride {
       else i.pop = Math.min(1, i.pop + dt / (stillPlease() ? 0.001 : 0.5));
     }
     i.hover.step(dt);
-    for (const p of i.posts) p.visible = e > 0.9 && i.pop > 0.3;
+    // Up on the curve everything leans together, and a word's posts would cross the card in front of it.
+    for (const p of i.posts) p.visible = e > 0.9 && i.pop > 0.3 && tip(foot) < 0.3;
     // While the page lies down, a card that starts above the bottom edge must already be there.
     i.seen = (i.pop > 0 || e < 1) && s > -0.45 * G - (e < 1 ? tall : 0) && s - tall < 4.4 * G;
     i.group.visible = i.seen;
@@ -938,6 +939,7 @@ export class Ride {
       at = clamp((foot - T.y(0)) / (T.y(23) - T.y(0))) * 23,
       hour = Math.abs(h - at) < 24 ? at : h,
       a = tip(foot);
+    this.hourAt = clamp(hour, 0, 23);
     bend(T.x, T.high(hour) * pop + 3, foot, this.cart.position);
     this.cart.rotation.x =
       a - Math.atan2(T.high(hour + 0.2) - T.high(hour - 0.2), T.y(hour + 0.2) - T.y(hour - 0.2)) * -1 * pop;
@@ -970,6 +972,19 @@ export class Ride {
       py,
       e > 0.9 && this.open > 0.8 && Math.abs(hour - m) > 1.6 && U.uNear.value - py > -0.1 * G,
     );
+  }
+  private paintSky(e: number, dt: number) {
+    const now = performance.now(),
+      s = this.sky;
+    s.step(gridCell.get().grid, this.hourAt, e, clamp(this.open * 1.5), now / 1000, dt, stillPlease());
+    this.gl.setClearColor(s.color, 1);
+    const c = this.clouds[0];
+    if (c) (c.material as MeshBasicMaterial).color.copy(s.cloud);
+    // The page behind the picture shows when a phone scrolls past the end, so it gets the same color, but not on every frame.
+    if (now - this.painted > 400) {
+      this.painted = now;
+      document.documentElement.style.setProperty('--world', `#${s.color.getHexString()}`);
+    }
   }
   private told = '';
   /** Puts the real signs and cards exactly where their holes are. */

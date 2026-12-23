@@ -8,7 +8,7 @@ import { APPLIANCES } from '@/content/appliances';
 import { RUN } from '@/content/helper';
 import { GIVE, STOPS } from '@/content/stops';
 import { clamp, moved, stillPlease, store } from '@/lib/env';
-import { aheadLabel, giveCell, gridCell, labelOf, pickedCabin, pickedCell, refresh, skyLevel, speak } from '@/lib/grid';
+import { aboutNow, aheadLabel, giveCell, gridCell, labelOf, pickedCabin, pickedCell, refresh, speak } from '@/lib/grid';
 import { rattle } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { rideDo, stopCell, viewCell } from '@/ride/state';
@@ -68,7 +68,6 @@ function Start() {
 }
 function Now() {
   const s = useCell(gridCell),
-    k = skyLevel(s.grid),
     mix = (Object.entries(s.grid.now.mix) as [Fuel, number][]).sort((a, b) => b[1] - a[1]);
   return (
     <section id="now" className="stop" data-stop="">
@@ -83,13 +82,7 @@ function Now() {
         <p style={{ margin: '10px 0 12px' }}>
           <span className="tag">{labelOf(s)}</span> for {clock(s.grid.next24[0]!.at)}
         </p>
-        <p>
-          {k < 0.34
-            ? 'That’s low next to the 24 hours ahead. The sky on this ride is blue because the power is cleaner.'
-            : k < 0.67
-              ? 'That’s in the middle of the 24 hours ahead. The sky on this ride is a dusty blue.'
-              : 'That’s high next to the 24 hours ahead. The sky on this ride is brown because the power is dirtier.'}
-        </p>
+        <p>{aboutNow(s.grid)} The sky here follows the clock and turns browner in dirty hours.</p>
         <p style={{ marginTop: 14 }}>
           <GridWhy />
         </p>

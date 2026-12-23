@@ -15,6 +15,10 @@ Both layers use the same camera, so they line up.
 
 **Scrolling** moves the road, not the camera. Before anything is shown, `room()` in `engine.ts` walks through all the cards and leaves enough space so that nothing standing up hides what is behind it.
 
+**The coaster is a chart.** Its height is the forecast: up when power is dirty, down when it's clean. The cart shows which hour you are at.
+
+**The sky** follows the cart. `lib/sun.ts` works out how high the sun stands over Richmond at that hour, with the same math astronomers use, so it gets dark at the right time in summer and in winter.
+
 **The first moment.** 3D takes a second or two to load. Until then `first.ts` draws the empty road with the same math, so nothing jumps when the real thing arrives.
 
 **Flat view** lays everything down again. Someone who asked their computer for less motion gets the flat page straight away.
