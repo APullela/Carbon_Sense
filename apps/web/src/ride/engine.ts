@@ -50,11 +50,27 @@ import { Light } from './light';
 import { buildMeter, type Meter3 } from './meter';
 import { METER } from './meter-shape';
 import { C, lit } from './paper';
-import { bend, ease, flatDist, hidden, look, onRoad, poses, RIDE, stand, tip, U, unit, type Pose } from './shape';
+import {
+  bend,
+  ease,
+  flatDist,
+  hidden,
+  look,
+  onRoad,
+  PLANKS,
+  poses,
+  RIDE,
+  stand,
+  tip,
+  U,
+  unit,
+  type Pose,
+} from './shape';
 import { buildSky } from './sky';
 import { factsCell, made, rideDo, spin, stopCell, viewCell } from './state';
 import { cabAt, WHEELS, type WheelKind } from './wheel-shape';
-import { buildWorld, type World } from './world';
+import { buildFair, type Fair, type Gap } from './fair';
+import { buildWorld, tint, type World } from './world';
 
 type Kind = 'word' | 'sign' | 'card' | 'wheel' | 'meter';
 type Item = {
@@ -101,10 +117,8 @@ type Stop = {
 };
 const BUTTONS = 'a,button,input,select,textarea,label,summary,[role="slider"],pre,code';
 
+const TRAINS = 6;
 type Hot = { kind: WheelKind | 'lever'; i: number; far?: boolean };
-/** The road is made of planks. The lines fade far away, where they would only flicker, and are gone when the page lies flat. */
-const PLANKS =
-  'float pz=vRoad.z/46.;float fw=clamp(fwidth(pz)*3.5,0.,1.);float pl=fract(pz);float ln=mix(smoothstep(0.,.03,pl)*smoothstep(1.,.97,pl),1.,fw);float tone=fract(sin(floor(pz)*12.9898)*43758.5453);outgoingLight*=mix(1.,(.62+.38*ln)*(.93+.14*mix(tone,.5,fw)),uBend);';
 
 const HOTTEST = new Color('#FF4A12'),
   /** The hot word's color on the flat page, the same as in globals.css. */
@@ -124,9 +138,10 @@ export class Ride {
   private items: Item[] = [];
   private byEl = new Map<Element, Item>();
   private track: Track | null = null;
-  private trains = buildTrains(4);
+  private trains = buildTrains(TRAINS);
   private nose = new Vector3();
-  private run = 0;
+  /** How far along the rails the train is. */
+  private run = -1;
   private tell = buildTell();
   private go3 = buildTell();
   private edges: ReturnType<typeof buildEdges> | null = null;
@@ -136,6 +151,8 @@ export class Ride {
   private landKey = '';
   /** The track, the curb and the posts, cut into pieces along the road. */
   private pieces: Chunk[] = [];
+  /** Visitors, stalls and painted pictures between the stops. */
+  private fair: Fair | null = null;
   private cable: Mesh | null = null;
   private far: Wheel3 | null = null;
   private shiny: Texture | null = null;
@@ -340,13 +357,14 @@ export class Ride {
     if (this.far) out.push(this.far.group);
     if (this.cable) out.push(this.cable);
     if (all && this.land) out.push(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o));
+    if (all && this.fair) out.push(...this.fair.chunks.map((c) => c.o), ...this.fair.people, this.fair.shine);
     for (const m of out) {
       this.scene.remove(m);
       toss(m);
     }
     this.track = this.edges = this.cable = this.far = null;
     if (all) {
-      this.land = null;
+      this.land = this.fair = null;
       this.landKey = '';
     }
   }
@@ -375,7 +393,33 @@ export class Ride {
       this.landKey = key;
       this.land = buildWorld(grid, W, H, G, this.total, this.track);
       this.scene.add(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o));
+      this.fair = buildFair(this.gaps(), W, H, G);
+      this.scene.add(...this.fair.chunks.map((c) => c.o), ...this.fair.people, this.fair.shine);
     }
+  }
+  /** The open parts of the road: round the far wheel, between two rows of things, and at the very end. */
+  private gaps() {
+    const { H, G } = this,
+      k = G / 900,
+      feet = this.stops.flatMap((s, n) => s.items.map((i) => ({ n, foot: i.foot }))).sort((a, b) => a.foot - b.foot),
+      out: Gap[] = [];
+    let from = H - G * 1.36,
+      n = -1;
+    for (const f of [...feet, { n: this.stops.length, foot: this.total }]) {
+      const next = f.n < this.stops.length && f.n > Math.max(n, 0) ? f.n : 0;
+      // Every new stop gets its line across the road. Between two rows of one stop there is only room for a crowd if they're far apart.
+      if (next || f.foot - from > 0.3 * G || n < 0)
+        out.push({
+          from,
+          to: f.foot - 44 * k,
+          edge: next ? this.stops[next - 1]!.y1 : 0,
+          next: next ? STOPS[next]!.id : null,
+          color: this.stops[Math.min(f.n, this.stops.length - 1)]!.color,
+        });
+      from = f.foot + 60 * k;
+      n = f.n;
+    }
+    return out;
   }
   /**
    * Moves things apart for the ride, so nothing standing hides what is behind it. The poster keeps its own, tighter layout.
@@ -699,6 +743,7 @@ export class Ride {
       }
       const it = this.byEl.get(el.closest?.('[data-stand="card"]') as Element);
       if (it) this.lift(it);
+      else this.greet(e.clientX, e.clientY, 130);
     });
     add(window, 'keydown', (e: KeyboardEvent) => {
       if (e.key === 'Escape' && this.card && !document.querySelector('dialog[open]')) {
@@ -765,8 +810,17 @@ export class Ride {
     const h = this.far?.group.visible ? cab(this.far) : undefined;
     return h == null ? null : { kind: 'hours', i: h, far: true };
   }
+  /** Visitors near the mouse, or near a tap, jump and look at you. */
+  private greet(x: number, y: number, r: number) {
+    if (stillPlease() || !this.fair) return;
+    this.fair.greet(x, y, r, (v) => {
+      v.project(this.cam);
+      v.set(((v.x + 1) / 2) * this.W, ((1 - v.y) / 2) * this.H, 0);
+    });
+  }
   private point(e: PointerEvent) {
     this.hot = this.under(e.clientX, e.clientY, e.target as Element);
+    if (!this.hot) this.greet(e.clientX, e.clientY, 34);
     spin.held = !!this.hot && this.hot.kind !== 'lever';
     const el = e.target as Element,
       card = !this.card && el.closest?.('[data-stand="card"]') && !el.closest?.(BUTTONS);
@@ -918,6 +972,13 @@ export class Ride {
       show(c, e > 0.02);
       c.o.scale.y = Math.max(0.004, Math.min(1, pop));
     }
+    for (const c of this.fair!.chunks) {
+      show(c, e > 0.02);
+      c.o.scale.y = up;
+    }
+    this.fair!.shine.visible = pop > 0.01 && e > 0.02;
+    this.fair!.shine.scale.y = up;
+    this.fair!.step(near, far, e > 0.05 ? pop : 0, dt, still);
     for (const t of this.land!.turn) {
       const s = near - t.y;
       t.o.visible = e > 0.05 && s > -0.5 * G && s < far;
@@ -973,8 +1034,11 @@ export class Ride {
       else i.pop = Math.min(1, i.pop + dt / (stillPlease() ? 0.001 : 0.5));
     }
     i.hover.step(dt);
-    // Up on the curve everything leans together, and a word's posts would cross the card in front of it.
-    for (const p of i.posts) p.visible = e > 0.9 && i.pop > 0.3 && tip(foot) < 0.3;
+    // Up on the curve everything leans together, and a word's posts would cross the card in front of it. A card that is just getting up would too.
+    if (i.posts.length) {
+      const rising = this.stops[i.stop]!.items.some((o) => o !== i && o.pop > 0 && o.pop < 1);
+      for (const p of i.posts) p.visible = e > 0.9 && i.pop > 0.3 && tip(foot) < 0.3 && !rising;
+    }
     // While the page lies down, a card that starts above the bottom edge must already be there.
     i.seen = (i.pop > 0 || e < 1) && s > -0.45 * G - (e < 1 ? tall : 0) && s - tall < (e < 1 ? 4.4 : 3.3) * G;
     i.group.visible = i.seen;
@@ -1023,11 +1087,11 @@ export class Ride {
       y = H - G * (slim ? 1.86 : 1.45),
       s = near - y,
       Q = WHEELS.hours,
-      k = (slim ? 0.92 * W : 0.84 * G) / Q.box,
+      k = (slim ? 0.92 * W : 0.72 * G) / Q.box,
       up = stand(clamp(this.open * 1.6 - 0.5)) * (e < 1 ? clamp((e - 0.3) / 0.7) : 1);
     w.group.visible = e > 0.1 && s < 4.4 * G && up > 0.01;
     if (!w.group.visible) return;
-    bend(slim ? 0 : W * 0.04, 2, y, w.group.position);
+    bend(slim ? 0 : W * 0.115, 2, y, w.group.position);
     w.group.rotation.x = tip(y) + (RIDE.wheel - Math.PI / 2);
     w.group.scale.set(k, k * Math.max(0.01, up), k);
     this.turnWheel(w, dt, up);
@@ -1059,12 +1123,14 @@ export class Ride {
     const show = e > 0.05 && pop > 0.3;
     for (const m of this.trains.meshes) m.visible = show;
     if (show) {
-      this.trains.put(T, 0, T.far(foot), k, pop, this.nose);
-      // The other trains never stop. They run a little faster downhill than up.
-      if (!stillPlease()) this.run += dt * 235 * (G / 900) * (1 - meter.load * 0.4);
-      for (let i = 1; i < 4; i++) this.trains.put(T, i, (this.run + (T.length * i) / 3) % (T.length + 300), k, pop);
+      // Every train runs on your scrolling and on nothing else: scroll and they go, stop and they stop, scroll back and they back up.
+      const to = T.far(foot);
+      this.run = this.run < 0 || stillPlease() ? to : this.run + (to - this.run) * (1 - Math.exp(-dt * 11));
+      const full = T.length + 300;
+      this.trains.put(T, 0, this.run, k, pop, this.nose);
+      for (let i = 1; i < TRAINS; i++) this.trains.put(T, i, (this.run + (full * i) / TRAINS) % full, k, pop);
     }
-    const n = Math.round(hour),
+    const n = clamp(Math.round(T.hour(this.run)), 0, 23),
       g = gridCell.get(),
       now = performance.now();
     if (this.told !== `${n}${g.grid.madeAt}${g.fresh}`) {
@@ -1084,6 +1150,13 @@ export class Ride {
     // The sign floats over the front car, wherever a loop has taken it.
     this.tell.mesh.position.copy(this.nose);
     this.tell.mesh.position.y += 52 * k;
+    // On a narrow window the track leaves the picture, but its sign stays in it.
+    const seen = this.v.copy(this.tell.mesh.position).project(this.cam),
+      most = 1 - (2 * 84 * this.tell.mesh.scale.x) / this.W;
+    if (seen.x > most) {
+      seen.x = most;
+      this.tell.mesh.position.copy(seen.unproject(this.cam));
+    }
     const m = (T.platform.from + T.platform.to) / 2;
     this.go3.set(['Get on here', `${hourName(g.grid, T.platform.from)}, the cleanest`, ''], 0, '#3ED6A8');
     this.go3.step(1e12);
@@ -1099,6 +1172,7 @@ export class Ride {
   private paintSky(now: number) {
     const s = this.sky;
     s.step(this.light, now, this.y / this.H, stillPlease(), made.bones);
+    tint(this.light);
     // The page behind the picture shows when a phone scrolls past the end, so it gets the same color, but not on every frame.
     if (now - this.painted > 0.4) {
       this.painted = now;
@@ -1169,6 +1243,7 @@ export class Ride {
       t: this.t,
       total: this.total,
       dpr: this.dpr,
+      train: this.run,
       stops: this.stops.map((s) => ({ id: s.el.id, at: s.at, y0: s.y0, y1: s.y1 })),
       items: this.items.map((i) => ({
         id: i.el.id || i.kind,

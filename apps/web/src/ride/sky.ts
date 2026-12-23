@@ -34,15 +34,15 @@ c=mix(c,mix(band,vec3(1.),day*.75),k*(.2+.42*day));
 vec2 s=sun*vec2(size.x/size.y,1.);float d=length(q-s);
 // The sun, with a warm glow round it.
 float lit=smoothstep(-.02,.35,day);
-c+=vec3(1.,.72,.38)*lit*(.34*exp(-d*3.4)+.3*exp(-d*11.));c=mix(c,vec3(1.,.93,.74),lit*smoothstep(.078,.072,d));
+c+=vec3(1.,.72,.38)*lit*(.34*exp(-d*3.4)+.3*exp(-d*11.));c=mix(c,vec3(1.,.93,.74),lit*(1.-smoothstep(.072,.078,d)));
 // The moon: a disc with a bite of sky, some gray seas, and a pale ring.
 float dark=1.-smoothstep(.0,.42,day);float bite=smoothstep(.066,.074,length(q-s-vec2(.034,.018)));
-float moon=smoothstep(.078,.073,d)*bite;c+=vec3(.55,.66,1.)*dark*.2*exp(-d*4.6);
+float moon=(1.-smoothstep(.073,.078,d))*bite;c+=vec3(.55,.66,1.)*dark*.2*exp(-d*4.6);
 c=mix(c,vec3(1.,.96,.84)*(.9+.12*n(q*34.)),moon*dark);
 // Stars, three sizes, twinkling.
 for(int i=0;i<3;i++){float z=26.+float(i)*17.;vec2 g=q*z+vec2(float(i)*13.,scroll*.6*float(3-i));vec2 id=floor(g),f=fract(g)-.5;float r=h(id+float(i)*31.);
 vec2 o=(vec2(h(id+3.),h(id+9.))-.5)*.7;float w=length(f-o)*(1.+float(i)*.3);float t=.65+.35*sin(time*(1.+r*2.)+r*40.);
-c+=vec3(1.,.95,.86)*dark*step(.83,r)*smoothstep(.11,.0,w)*t*smoothstep(.1,.5,y);}
+c+=vec3(1.,.95,.86)*dark*step(.83,r)*(1.-smoothstep(.0,.11,w))*t*smoothstep(.1,.5,y);}
 gl_FragColor=vec4(c*open,1.);
 #include <colorspace_fragment>
 }`,

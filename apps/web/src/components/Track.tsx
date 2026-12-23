@@ -8,7 +8,7 @@ const GAP = 31,
   TONE = { clean: '#58C79A', middle: '#FFC24A', dirty: '#F0674A' };
 /**
  * The bottom edge of every page is a small coaster. Its hills are the next 24 hours of the grid, and the loops are only for fun.
- * The train makes one real run when the page opens: it speeds up going down and slows down going up. After that it follows your scrolling.
+ * Your scrolling drives the train: scroll down and it goes, scroll back and it backs up. A click sends it round once by itself.
  */
 export function Track() {
   const { grid } = useCell(gridCell),
@@ -98,13 +98,15 @@ export function Track() {
           );
         }),
       rest = () => {
-        const all = document.documentElement.scrollHeight - innerHeight;
-        return length * (0.14 + 0.8 * clamp(scrollY / Math.min(Math.max(all, 1), 900)));
+        // It starts near the left and is over the last hill just as this strip leaves the top of the window.
+        const all = document.documentElement.scrollHeight - innerHeight,
+          away = box.current!.getBoundingClientRect().bottom + scrollY - 90;
+        return length * (0.1 + 0.9 * clamp(scrollY / Math.max(1, Math.min(all, away))));
       };
     let raf = 0,
-      d = -80,
+      d = rest(),
       last = 0,
-      free = !stillPlease();
+      free = false;
     const frame = (now: number) => {
       const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
       last = now;
@@ -117,7 +119,7 @@ export function Track() {
         }
       } else {
         const to = rest();
-        d += (to - d) * (1 - Math.exp(-dt * 7));
+        d += (to - d) * (1 - Math.exp(-dt * 13));
         if (Math.abs(to - d) < 0.4) {
           put(to);
           raf = 0;
@@ -139,8 +141,7 @@ export function Track() {
         wake();
       },
       follow = () => (stillPlease() ? put(rest()) : wake());
-    put(stillPlease() ? rest() : d);
-    wake();
+    put(d);
     const el = box.current!;
     el.addEventListener('click', run);
     addEventListener('scroll', follow, { passive: true });

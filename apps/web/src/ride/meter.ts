@@ -314,8 +314,8 @@ export function buildMeter(shiny: Texture | null): Meter3 {
       fragmentShader: `uniform float uGlow,uShow;varying vec3 n,e,o;void main(){vec3 N=normalize(n);float f=pow(1.-abs(dot(N,normalize(e))),2.6);
 vec2 r=o.xy;float rim=length(r-vec2(.07,-.07));
 // Two soft streaks near the edge, the way a dome catches a window.
-float turn=dot(normalize(r+1e-4),normalize(vec2(-.75,.66)));float pane=smoothstep(.07,.0,abs(rim-.83))*smoothstep(.72,.97,turn);
-float arc=smoothstep(.04,.0,abs(length(r+vec2(.05,-.05))-.86))*smoothstep(.8,.99,-turn);
+float turn=dot(normalize(r+1e-4),normalize(vec2(-.75,.66)));float pane=(1.-smoothstep(.0,.07,abs(rim-.83)))*smoothstep(.72,.97,turn);
+float arc=(1.-smoothstep(.0,.04,abs(length(r+vec2(.05,-.05))-.86)))*smoothstep(.8,.99,-turn);
 float a=f*.4+pane*.75+arc*.45;vec3 c=mix(vec3(.93,.98,1.),vec3(1.,.86,.62),uGlow*.6);gl_FragColor=vec4(c*a*uShow,a*.55*uShow);
 #include <colorspace_fragment>
 gl_FragColor.rgb*=1.;}`,

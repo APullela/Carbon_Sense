@@ -48,7 +48,7 @@ float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-
  * Makes a built-in material follow the road: every corner of every tree, house and rail is bent in the graphics chip, and so is its shadow.
  * `vert` may move the point `p` first. `frag` may change the finished color.
  */
-export function onRoad<M extends Material>(m: M, vert = '', key = '', frag = ''): M {
+export function onRoad<M extends Material>(m: M, vert = '', key = '', frag = '', tint = ''): M {
   m.toneMapped = false;
   const old = m.onBeforeCompile;
   m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms, g) => {
@@ -72,9 +72,10 @@ vec3 transformedNormal=mat3(viewMatrix)*wn;`,
         'vec4 mvPosition=viewMatrix*vec4(transformed,1.);gl_Position=projectionMatrix*mvPosition;',
       )
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(transformed,1.);');
-    if (frag)
+    if (frag || tint)
       s.fragmentShader = s.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uBend,uTime,uGlow,uLoad;varying vec3 vRoad;')
+        .replace('#include <color_fragment>', `#include <color_fragment>\n${tint}`)
         .replace('#include <opaque_fragment>', `${frag}\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `road${key}`;
@@ -128,3 +129,6 @@ export function hidden(h: number, lean: number, G: number, s = 0.22 * G) {
     c = h * Math.cos(lean);
   return c + (top * (RIDE.back * G + s + c)) / Math.max(0.2 * G, RIDE.up * G - top);
 }
+/** The road is made of planks. The lines fade far away, where they would only flicker, and are gone when the page lies flat. */
+export const PLANKS =
+  'float pz=vRoad.z/46.;float fw=clamp(fwidth(pz)*3.5,0.,1.);float pl=fract(pz);float ln=mix(smoothstep(0.,.03,pl)*(1.-smoothstep(.97,1.,pl)),1.,fw);float tone=fract(sin(floor(pz)*12.9898)*43758.5453);outgoingLight*=mix(1.,(.62+.38*ln)*(.93+.14*mix(tone,.5,fw)),uBend);';

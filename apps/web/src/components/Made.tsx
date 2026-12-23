@@ -35,13 +35,22 @@ el.style.transform =
   },
   {
     name: 'The track',
-    says: 'The coaster’s height is the next 24 hours of Virginia’s grid. High track is dirtier power. The loops are only for fun, so the hours stop counting while the train goes round.',
+    says: 'The coaster’s height is the next 24 hours of Virginia’s grid. High track is dirtier power. The loops are only for fun. Nothing but your scrolling moves the trains: stop, and they stop.',
     code: `const high = (h) => {
   const i = Math.floor(h), f = h - i,
         s = f * f * (3 - 2 * f);
   return G * (0.09 + 0.3 * mix(v[i], v[i + 1], s));
 };`,
     from: 'ride/coaster.ts',
+  },
+  {
+    name: 'The water',
+    says: 'The sea is about a thousand small triangles for each screen. Waves lift their corners, and every triangle is a tiny mirror. When one faces halfway between you and the sun, it flashes.',
+    code: `p.y += … (6. * sin(p.x * .011 + uTime * .8)
+       + 5. * sin(p.z * .016 - uTime * .95) + …);
+float sp = pow(max(dot(N,
+  normalize(sun + V)), 0.), 70.);`,
+    from: 'ride/world.ts',
   },
 ];
 export function Made() {

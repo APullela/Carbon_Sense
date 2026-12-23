@@ -182,7 +182,8 @@ export function rail(w: number, h: number) {
   const spots: [number, number][] = [],
     nx = Math.max(2, Math.round((w + p) / 34)),
     ny = Math.max(2, Math.round((h + p) / 34));
-  for (let i = 0; i <= nx; i++) for (const y of [-p / 2, h + p / 2]) spots.push([(i / nx - 0.5) * (w + p), y]);
+  // None along the bottom, where the board touches the road.
+  for (let i = 0; i <= nx; i++) spots.push([(i / nx - 0.5) * (w + p), h + p / 2]);
   for (let i = 1; i < ny; i++) for (const x of [-1, 1]) spots.push([(x * (w + p)) / 2, -p / 2 + (i / ny) * (h + p)]);
   const lamps = new InstancedMesh(bulb, lit('#FFC765', { emissive: '#FFAA33', emissiveIntensity: 0.4 }), spots.length),
     o = new Object3D();
@@ -542,7 +543,9 @@ export function buildEdges(grid: Grid, W: number, H: number, G: number, total: n
       w = 150 * u,
       ph = (w * 96) / 256;
     q.fillText(clock(h.at), cx * 256 + 8, cy * 96 + 50);
-    const g = new PlaneGeometry(w, ph, 1, 2).rotateX(-Math.PI / 2).translate(-W / 2 + 34 * u + w / 2, 0.9, t.y(i)),
+    const g = new PlaneGeometry(w, ph, 1, 2)
+        .rotateX(-Math.PI / 2)
+        .translate(-W * (W < 600 ? 0.4 : 0.5) + 34 * u + w / 2, 0.9, t.y(i)),
       uv = g.attributes.uv!;
     for (let k = 0; k < uv.count; k++) uv.setXY(k, (cx + uv.getX(k)) / 4, 1 - (cy + 1 - uv.getY(k)) / 6);
     marks.push(g);

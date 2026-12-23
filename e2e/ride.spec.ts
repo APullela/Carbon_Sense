@@ -210,3 +210,21 @@ test('the page can be taken apart and put back together', async ({ page }) => {
   for (const t of ['The holes', 'The letters', 'The track']) await page.getByRole('button', { name: t }).click();
   expect(bad).toEqual([]);
 });
+
+test('only scrolling moves the small train, and scrolling back brings it back', async ({ page }) => {
+  await page.goto('/how-we-know');
+  const car = page.locator('.track g g').first(),
+    where = () => car.getAttribute('transform'),
+    to = async (y: number) => {
+      await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
+      // It eases into place.
+      await page.waitForTimeout(900);
+      return where();
+    };
+  const a = await to(0);
+  await page.waitForTimeout(700);
+  expect(await where()).toBe(a);
+  const b = await to(140);
+  expect(b).not.toBe(a);
+  expect(await to(0)).toBe(a);
+});

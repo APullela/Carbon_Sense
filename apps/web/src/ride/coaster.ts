@@ -35,6 +35,8 @@ export type Track = {
   at: (d: number, out: Spot) => Spot;
   /** How far along the rails the reading cart is when the road under it is at `y`. */
   far: (y: number) => number;
+  /** Which hour the rails belong to after `d`. */
+  hour: (d: number) => number;
   length: number;
   platform: { from: number; to: number };
 };
@@ -143,10 +145,10 @@ export function buildCoaster(
     out.u.addScaledVector(out.t, -out.u.dot(out.t)).normalize();
     return out;
   };
-  // For the reading cart: the furthest `y` reached so far only ever grows, so scrolling back runs the loops backwards.
+  // Scrolling moves the train. The furthest `y` reached so far only ever grows, so scrolling back runs the loops backwards.
   const reach: number[] = [];
   P.forEach((p, i) => reach.push(Math.max(p.z, i ? reach[i - 1]! + 0.05 : p.z)));
-  const far = (at: number) => {
+  const reached = (at: number) => {
     let a = 0,
       b = N;
     while (b - a > 1) {
@@ -156,6 +158,21 @@ export function buildCoaster(
     }
     return D[a]! + (D[b]! - D[a]!) * clamp((at - reach[a]!) / Math.max(1e-6, reach[b]! - reach[a]!));
   };
+  // A loop takes no room along the road, so the train would jump round it. Taking the average over a stretch gives every loop its share of the scrolling.
+  const w = 0.36 * G,
+    dot = 4,
+    y0 = from - 2 * w,
+    sums = [0];
+  for (let q = y0, i = 0; q < to + 2 * w; q += dot, i++) sums.push(sums[i]! + reached(q + dot / 2) * dot);
+  const sum = (at: number) => {
+      const q = clamp((at - y0) / dot, 0, sums.length - 1.001),
+        i = Math.floor(q);
+      return sums[i]! + (sums[i + 1]! - sums[i]!) * (q - i);
+    },
+    far = (at: number) => {
+      const q = clamp(at, from - w, to + w);
+      return (sum(q + w) - sum(q - w)) / (2 * w);
+    };
   const rails: [BufferGeometry, string | Color][] = [],
     legs: [BufferGeometry, string | Color][] = [],
     s: Spot = { p: new Vector3(), t: new Vector3(), u: new Vector3() },
@@ -168,9 +185,9 @@ export function buildCoaster(
       });
       rails.push([new TubeGeometry(new CatmullRomCurve3(line), N, r, 5), c]);
     },
-    w = 15 * k;
-  rail(-w, 0, 3.8 * k, '#FFF3DC');
-  rail(w, 0, 3.8 * k, '#FFF3DC');
+    wide = 15 * k;
+  rail(-wide, 0, 3.8 * k, '#FFF3DC');
+  rail(wide, 0, 3.8 * k, '#FFF3DC');
   rail(0, -13 * k, 6 * k, C.red);
   const m = new Matrix4();
   for (let d = 0; d < length; d += 30 * k) {
@@ -188,15 +205,15 @@ export function buildCoaster(
     if (s.u.y < 0.55 || top < 12) continue;
     for (const dx of [-1, 1])
       legs.push([
-        new CylinderGeometry(3.6 * k, 4.6 * k, top + 26 * k, 6, 5).translate(
-          s.p.x + dx * w * 1.15,
-          (top - 26 * k) / 2,
+        new CylinderGeometry(3.6 * k, 4.6 * k, top + 72 * k, 6, 5).translate(
+          s.p.x + dx * wide * 1.15,
+          (top - 72 * k) / 2,
           s.p.z,
         ),
         dx < 0 ? tone : shade(tone, 0.78),
       ]);
     for (let q = 46 * k; q < top - 16 * k; q += 62 * k)
-      legs.push([new BoxGeometry(w * 2.4, 4 * k, 4 * k).translate(s.p.x, q, s.p.z), tone]);
+      legs.push([new BoxGeometry(wide * 2.4, 4 * k, 4 * k).translate(s.p.x, q, s.p.z), tone]);
   }
   // The platform where the cleanest hours begin.
   const a = y(best.start),
@@ -209,7 +226,7 @@ export function buildCoaster(
     legs.push([new BoxGeometry(44 * k, 7 * k, (b - a) / n - 3).translate(px, hh, z), C.mint]);
     if (q % 2 === 0)
       legs.push([
-        new CylinderGeometry(3 * k, 3 * k, hh + 24 * k, 6, 4).translate(px - 14 * k, (hh - 24 * k) / 2, z),
+        new CylinderGeometry(3 * k, 3 * k, hh + 72 * k, 6, 4).translate(px - 14 * k, (hh - 72 * k) / 2, z),
         shade(C.mint, 0.7),
       ]);
   }
@@ -243,6 +260,7 @@ export function buildCoaster(
     high,
     at: spot,
     far,
+    hour: (d) => ((spot(d, s).p.z - from) / (to - from)) * 23,
     length,
     platform: { from: best.start, to: best.start + best.length },
   };
