@@ -1,0 +1,1 @@
+{ "extends": "./tsconfig.base.json", "compilerOptions": { "types": ["node"] }, "include": ["packages/*/src/**/*.ts"], "exclude": ["node_modules"] }

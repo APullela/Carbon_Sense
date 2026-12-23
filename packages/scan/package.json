@@ -1,1 +1,16 @@
-{ "name": "@cs/scan", "version": "0.1.0", "private": true, "type": "module", "main": "src/index.ts", "types": "src/index.ts" }
+{
+  "name": "@cs/scan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./patch": "./src/patch.ts",
+    "./rules": "./src/rules.ts",
+    "./node": "./src/node.ts",
+    "./testset": "./src/testset.ts",
+    "./files": "./src/files.ts"
+  }
+}

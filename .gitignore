@@ -22,3 +22,7 @@ next-env.d.ts
 shots/
 __pycache__/
 *.pyc
+packages/helper/site/
+apps/web/public/ts/
+.next-helper/
+.data/

@@ -2,15 +2,11 @@ import type { Language, Parser } from 'web-tree-sitter';
 import { RUNS, type Runs } from '@cs/energy';
 import { readActions } from './actions.ts';
 import { bigUses, readCode } from './code.ts';
+import { langOf, minified } from './files.ts';
 import { RULES } from './rules.ts';
 import type { Finding, Lang, SourceFile } from './types.ts';
-export * from './types.ts'; export * from './rules.ts'; export * from './patch.ts';
+export * from './types.ts'; export * from './files.ts'; export * from './rules.ts'; export * from './patch.ts';
 export type Tools = { parser: Parser; langs: Record<Exclude<Lang, 'actions'>, Language> };
-const SKIP = /(^|\/)(node_modules|\.git|\.next|dist|build|out|coverage|venv|\.venv|env|__pycache__|vendor|target|\.tox|site-packages)(\/|$)|\.min\.(js|mjs)$|\.d\.ts$/, MB = 1024 * 1024;
-export function langOf(path: string): Lang | null { if (/(^|\/)\.github\/workflows\/[^/]+\.ya?ml$/.test(path)) return 'actions'; const e = /\.(\w+)$/.exec(path)?.[1]; return e === 'py' ? 'python' : e === 'js' || e === 'mjs' || e === 'cjs' || e === 'jsx' ? 'javascript' : e === 'ts' || e === 'mts' || e === 'cts' ? 'typescript' : e === 'tsx' ? 'tsx' : null; }
-export const wanted = (path: string, size: number) => !SKIP.test(path) && size <= MB && langOf(path) !== null;
-/** One very long line means a machine wrote it. */
-export const minified = (t: string) => t.length > 5000 && t.length / (t.split('\n').length || 1) > 300;
 export type Progress = (done: number, all: number, path: string) => void;
 /** Finds waste. Nothing here opens a connection or saves anything. */
 export async function scan(files: SourceFile[], tools: Tools, o: { size?: number; progress?: Progress; stop?: () => boolean } = {}): Promise<Finding[]> {

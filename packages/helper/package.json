@@ -1,1 +1,11 @@
-{ "name": "carbonsense", "version": "0.1.0", "private": true, "type": "module", "bin": { "carbonsense": "bin/carbonsense.mjs" }, "engines": { "node": ">=22" } }
+{
+  "name": "carbonsense",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Measures a fix on your own computer, and runs heavy jobs when Virginia's power is cleanest.",
+  "bin": { "carbonsense": "bin/carbonsense.mjs" },
+  "engines": { "node": ">=22.18" },
+  "files": ["bin", "dist", "site", "src/measure.py"],
+  "scripts": { "bundle": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/main.mjs --log-level=warning" }
+}

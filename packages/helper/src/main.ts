@@ -1,0 +1,52 @@
+import { spawn } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { emitKeypressEvents } from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { kwh, twoDigits } from '@cs/energy';
+import { clock } from '@cs/grid';
+import { getGrid } from './grid.ts';
+import { measure } from './measure.ts';
+import { refuse } from './prove.ts';
+import { serve } from './server.ts';
+import { nextTime, parseLength, parseTime, plan, say } from './wait.ts';
+const HELP = `CarbonSense
+
+  npx carbonsense
+      Opens CarbonSense for the folder you’re in. It can scan it, and measure a fix.
+
+  npx carbonsense run --by 8am --for 3h -- npm run train
+      Waits for the cleanest hours before 8 AM, then runs the command after the two dashes.
+      --by   when it must be finished, in Virginia time. Leave it out for any time in 24 hours
+      --for  how long it takes, like 3h, 90m or 1h30m
+
+It only listens on this computer. It never uses sudo.`;
+const print = (s = '') => process.stdout.write(`${s}\n`);
+export function readRun(args: string[]) {
+  const cut = args.indexOf('--'), flags = cut < 0 ? args : args.slice(0, cut), rest = cut < 0 ? [] : args.slice(cut + 1); let by: number | null = null, length: number | null = null;
+  for (let i = 0; i < flags.length; i++) { const [k, joined] = flags[i]!.split(/=(.*)/s) as [string, string | undefined], v = joined ?? flags[++i] ?? ''; if (k === '--by') { by = parseTime(v); if (by === null) return { error: `“${v}” isn’t a time we know. Try 8am or 20:00.` }; } else if (k === '--for') { length = parseLength(v); if (length === null) return { error: `“${v}” isn’t a length we know. Try 3h or 90m.` }; } else return { error: `We don’t know ${k}. Put your command after two dashes: --` }; }
+  if (!rest.length) return { error: 'Put your command after two dashes, like: npx carbonsense run --for 3h -- npm run build' }; if (length === null) return { error: 'Say how long it takes, like --for 3h' }; if (length > 24) return { error: 'We can only see 24 hours ahead, so --for can be 24h at most.' };
+  // One word stays as typed, so "a && b" in quotes works. Many words are quoted again, so spaces in file names survive.
+  const command = rest.length === 1 ? rest[0]! : rest.map((x) => (/^[\w@%+=:,./-]+$/.test(x) ? x : `'${x.replace(/'/g, `'\\''`)}'`)).join(' '), no = refuse(command); return no ? { error: no } : { by, length, command };
+}
+async function runLater(args: string[]) {
+  const r = readRun(args); if ('error' in r) { print(r.error); return 2; } print('Asking for the next 24 hours of the grid. The first time can take a minute.');
+  const grid = await getGrid(), now = new Date(), by = r.by === null ? null : nextTime(now, r.by), p = plan(grid, now, r.length, by); print(say(p, by)); print(`Command: ${r.command}`);
+  let awake: ReturnType<typeof spawn> | null = null; if (process.platform === 'darwin') { awake = spawn('/usr/bin/caffeinate', ['-i', '-w', String(process.pid)], { stdio: 'ignore' }); awake.on('error', () => {}); }
+  if (p.why === 'wait') {
+    print(process.platform === 'darwin' ? 'Your Mac will stay awake. Keep it plugged in with the lid open.' : 'Keep this computer awake and this window open.'); print('Press R to run it now, or C to cancel.');
+    const pick = await waitFor(p.start); if (pick === 'cancel') { print('Canceled. Nothing ran.'); awake?.kill(); return 130; } print(pick === 'now' ? 'Running it now.' : `It’s ${clock(p.start)}. Starting.`); if (pick === 'now') p.why = 'now-is-fine';
+  }
+  const stop = new AbortController(), end = () => stop.abort(); process.on('SIGINT', end);
+  try {
+    const m = await measure(r.command, process.cwd(), { limit: 86400, show: true, signal: stop.signal }); print(); if (m.code !== 0) print(`Your command stopped with code ${m.code}.`);
+    if (m.joules === null || m.covered < 0.9) print('We couldn’t measure its energy on this computer.'); else { const k = kwh(m.joules / m.covered); print(`It used about ${k < 0.001 ? `${twoDigits(m.joules)} joules` : `${twoDigits(k)} kWh`} of processor energy (Measured).`); if (p.why === 'wait') { const g = k * (p.now - p.then); print(g < 0.1 ? 'Waiting saved less than a tenth of a gram of CO₂. This job is small. The habit matters more than this one.' : `Waiting saved about ${twoDigits(g)} g of CO₂ (Estimate).`); } } return m.code;
+  } catch (e) { print(e instanceof Error ? e.message : 'It stopped.'); return 1; } finally { process.off('SIGINT', end); awake?.kill(); }
+}
+function waitFor(until: Date) { return new Promise<'time' | 'now' | 'cancel'>((ok) => { const tty = process.stdin.isTTY, done = (x: 'time' | 'now' | 'cancel') => { clearInterval(t); process.off('SIGINT', stop); if (tty) { process.stdin.setRawMode(false); process.stdin.pause(); process.stdin.off('keypress', key); } ok(x); }, stop = () => done('cancel'), key = (_: string, k: { name?: string; ctrl?: boolean }) => { if (k.name === 'r') done('now'); else if (k.name === 'c') done('cancel'); }, t = setInterval(() => { if (Date.now() >= until.getTime()) done('time'); }, 1000); process.on('SIGINT', stop); if (tty) { emitKeypressEvents(process.stdin); process.stdin.setRawMode(true); process.stdin.resume(); process.stdin.on('keypress', key); } }); }
+async function open(args: string[]) {
+  const site = [new URL('../site', import.meta.url)].map((u) => fileURLToPath(u)).find((p) => existsSync(`${p}/scan.html`)); if (!site) { print('The helper’s page hasn’t been built yet. In the CarbonSense folder, run: npm run helper'); return 1; }
+  let s; try { s = await serve(process.cwd(), site); } catch (e) { print(e instanceof Error ? e.message : 'It couldn’t start.'); return 1; }
+  print(`CarbonSense is open for this folder:\n  ${process.cwd()}\n\nIf your browser didn’t open, go to:\n  ${s.url}\n\nOnly this computer can reach it. Press Ctrl+C to stop.`); if (!args.includes('--no-open')) { const b = spawn(process.platform === 'darwin' ? '/usr/bin/open' : 'xdg-open', [s.url], { stdio: 'ignore', detached: true }); b.on('error', () => {}); b.unref(); }
+  await new Promise<void>((ok) => { process.once('SIGINT', ok); process.once('SIGTERM', ok); }); await s.close(); print('\nStopped.'); return 0;
+}
+export async function main(args: string[]): Promise<number> { if (args[0] === 'run') return runLater(args.slice(1)); if (!args.length || args[0] === '--no-open') return open(args); print(HELP); return /^(-h|--help|help)$/.test(args[0]!) ? 0 : 2; }
