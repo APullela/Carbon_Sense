@@ -17,12 +17,13 @@ import {
   SphereGeometry,
   SRGBColorSpace,
   TorusGeometry,
+  type MeshStandardMaterialParameters,
   type Object3D,
   type Texture,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { glow } from './glow';
-import { hands, METER as M } from './meter-shape';
+import { hands, LEVER_FLAT, METER as M } from './meter-shape';
 import { C, lit, painted, printed } from './paper';
 import { U } from './shape';
 
@@ -42,10 +43,10 @@ const sheet = (w: number, h: number, k: number, draw: (q: CanvasRenderingContext
 };
 /** The enamel plate behind the glass. */
 const plate = () =>
-  sheet(340, 340, 3, (q) => {
+  sheet(328, 328, 3, (q) => {
     q.fillStyle = '#FFF6E4';
-    q.fillRect(0, 0, 340, 340);
-    q.translate(170, 170);
+    q.fillRect(0, 0, 328, 328);
+    q.translate(164, 164);
     const Y = (v: number) => M.head.y - v;
     q.fillStyle = q.strokeStyle = C.ink;
     q.textAlign = 'center';
@@ -68,8 +69,8 @@ const plate = () =>
         q.moveTo(x + Math.sin(a) * M.dials.r, y - Math.cos(a) * M.dials.r);
         q.lineTo(x + Math.sin(a) * (M.dials.r - 5), y - Math.cos(a) * (M.dials.r - 5));
         q.stroke();
-        q.font = `700 10.5px ${FONT}`;
-        q.fillText(String(n), x + Math.sin(a) * (M.dials.r - 12), y - Math.cos(a) * (M.dials.r - 12) + 3.6);
+        q.font = `700 10px ${FONT}`;
+        q.fillText(String(n), x + Math.sin(a) * (M.dials.r - 11), y - Math.cos(a) * (M.dials.r - 11) + 3.4);
       }
       q.font = `750 12.5px ${FONT}`;
       q.fillText(['1,000s', '100s', '10s', '1s'][i]!, x, y + M.dials.r + 15);
@@ -116,27 +117,34 @@ const top = () =>
 export type Meter3 = {
   group: Group;
   hit: Object3D[];
-  set(j: number, lever: number, dt: number): void;
+  /** `flat` is 1 when the page lies flat. Then the meter looks like the drawing in Gauge.tsx, which takes over. */
+  set(j: number, lever: number, dt: number, flat: number): void;
 };
 export function buildMeter(shiny: Texture | null): Meter3 {
-  const group = new Group(),
-    metal = (c: string, rough = 0.3) =>
-      new MeshStandardMaterial({
-        color: c,
-        metalness: 0.85,
-        roughness: rough,
-        envMap: shiny,
-        envMapIntensity: 1,
-        toneMapped: false,
-      }),
+  const plain = { value: 0 },
+    /** Shiny things lose their shine as the page lies down, until only their own color is left. */
+    shine = (o: MeshStandardMaterialParameters) => {
+      const m = new MeshStandardMaterial({ envMap: shiny, toneMapped: false, ...o });
+      m.onBeforeCompile = (s) => {
+        s.uniforms.uPlain = plain;
+        s.fragmentShader = s.fragmentShader
+          .replace('#include <common>', '#include <common>\nuniform float uPlain;')
+          .replace(
+            '#include <opaque_fragment>',
+            'outgoingLight=mix(outgoingLight,diffuseColor.rgb,uPlain);\n#include <opaque_fragment>',
+          );
+      };
+      m.customProgramCacheKey = () => 'shine';
+      return m;
+    },
+    group = new Group(),
+    metal = (c: string, rough = 0.3) => shine({ color: c, metalness: 0.85, roughness: rough, envMapIntensity: 1 }),
     enamel = (c: string) =>
-      new MeshStandardMaterial({
+      shine({
         color: c,
         metalness: 0,
         roughness: 0.42,
-        envMap: shiny,
         envMapIntensity: 0.4,
-        toneMapped: false,
       }),
     brass = metal('#E8B45A', 0.26),
     red = enamel(C.red),
@@ -170,30 +178,16 @@ export function buildMeter(shiny: Texture | null): Meter3 {
         false,
       );
   // The can, the brass collar and the plate.
-  add(new CylinderGeometry(H.r - 8, H.r - 8, 86, 56).rotateX(Math.PI / 2).translate(0, H.y, -12), dark);
+  const can = add(new CylinderGeometry(H.r - 8, H.r - 8, 86, 56).rotateX(Math.PI / 2).translate(0, H.y, -12), dark);
   add(new TorusGeometry(H.r - 4, 13, 14, 72).translate(0, H.y, 32), brass);
   add(new CircleGeometry(H.r - 14, 56).translate(0, H.y, 32), printed(plate(), 0.4), group, false);
   // Weather pipe at the top, where the wires come in.
   add(new CylinderGeometry(15, 15, 40, 18).translate(0, H.y + H.r + 14, -14), metal('#A9B7C2', 0.4));
   // The silver wheel.
   const wheel = add(new CylinderGeometry(D.r, D.r, 7, 72), [
-    new MeshStandardMaterial({ map: rim(), metalness: 0.4, roughness: 0.4, envMap: shiny, toneMapped: false }),
-    new MeshStandardMaterial({
-      map: top(),
-      metalness: 0.5,
-      roughness: 0.42,
-      envMap: shiny,
-      envMapIntensity: 0.5,
-      toneMapped: false,
-    }),
-    new MeshStandardMaterial({
-      map: top(),
-      metalness: 0.5,
-      roughness: 0.42,
-      envMap: shiny,
-      envMapIntensity: 0.5,
-      toneMapped: false,
-    }),
+    shine({ map: rim(), metalness: 0.4, roughness: 0.4 }),
+    shine({ map: top(), metalness: 0.5, roughness: 0.42, envMapIntensity: 0.5 }),
+    shine({ map: top(), metalness: 0.5, roughness: 0.42, envMapIntensity: 0.5 }),
   ]);
   wheel.position.set(0, D.y, 46);
   add(new CylinderGeometry(4, 4, 58, 10).translate(0, D.y, 46), brass, group, false);
@@ -314,7 +308,7 @@ export function buildMeter(shiny: Texture | null): Meter3 {
       fragmentShader: `uniform float uGlow,uShow;varying vec3 n,e,o;void main(){vec3 N=normalize(n);float f=pow(1.-abs(dot(N,normalize(e))),2.6);
 vec2 r=o.xy;float rim=length(r-vec2(.07,-.07));
 // Two soft streaks near the edge, the way a dome catches a window.
-float turn=dot(normalize(r+1e-4),normalize(vec2(-.75,.66)));float pane=(1.-smoothstep(.0,.07,abs(rim-.83)))*smoothstep(.72,.97,turn);
+float turn=dot(normalize(r+1e-4),normalize(vec2(-.75,.66)));float pane=(1.-smoothstep(.0,.05,abs(rim-.95)))*smoothstep(.72,.97,turn);
 float arc=(1.-smoothstep(.0,.04,abs(length(r+vec2(.05,-.05))-.86)))*smoothstep(.8,.99,-turn);
 float a=f*.4+pane*.75+arc*.45;vec3 c=mix(vec3(.93,.98,1.),vec3(1.,.86,.62),uGlow*.6);gl_FragColor=vec4(c*a*uShow,a*.55*uShow);
 #include <colorspace_fragment>
@@ -334,16 +328,19 @@ gl_FragColor.rgb*=1.;}`,
   return {
     group,
     hit: [grip],
-    set(j, lever, dt) {
+    set(j, lever, dt, flat) {
+      plain.value = flat;
+      // Pressed flat, the can would shimmer through the white plate in front of it.
+      can.visible = bulbs.visible = flat < 1;
+      (glass.material as ShaderMaterial).uniforms.uShow!.value = 1 - flat;
       wheel.rotation.y = (j / 10) * Math.PI * 2;
       hands(j).forEach((h, i) => {
         needles[i]!.rotation.z = -h * Math.PI * 2;
       });
       is += (lever - is) * Math.min(1, dt * 13);
-      arm.rotation.x = 0;
-      arm.rotation.z = 0;
       // The arm swings toward you when it's down, and away when it's up.
-      arm.rotation.x = L.up * 0.1 + (1 - is) * 2.0 - 0.2;
+      arm.rotation.x = (L.up * 0.1 + (1 - is) * 2.0 - 0.2) * (1 - flat);
+      arm.rotation.z = (-LEVER_FLAT(is) * Math.PI * flat) / 180;
       ball.color.lerpColors(cool, hot, is);
       ball.emissive.copy(hot).multiplyScalar(is * 0.5);
       const n = Math.floor(j);

@@ -37,7 +37,7 @@ export function Track() {
         return LOW - ((g - lo) / Math.max(1, hi - lo)) * RISE;
       },
       r = small ? 23 : 33,
-      loops = W < 700 ? [0.4, 0.76] : [0.2, 0.47, 0.51, 0.8],
+      loops = small ? [0.22, 0.47] : [0.2, 0.45, 0.49, 0.93],
       P: [number, number][] = [];
     let x = -40,
       n = 0;

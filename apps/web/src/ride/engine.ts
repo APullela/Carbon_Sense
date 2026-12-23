@@ -1054,7 +1054,7 @@ export class Ride {
       at = i.group.position;
     at.x *= f;
     at.z = (at.z + this.H / 2) * f - this.H / 2;
-    i.group.scale.set(S * f, S * f, S * Math.max(0.004, up));
+    i.group.scale.set(S * f, S * f, S * Math.max(i.meter ? 0.012 : 0.004, up));
     if (i.body) i.body.visible = e > 0.015;
     if (i.word) {
       const w = i.word,
@@ -1076,7 +1076,7 @@ export class Ride {
       on.uFloor.value = 0.16;
       if (hot > 0.01 && !stillPlease()) w.group.rotation.z = Math.sin(performance.now() / 46) * 0.004 * hot;
     }
-    if (i.meter) i.meter.set(meter.j, leverCell.get() === 'on' ? 1 : 0, dt);
+    if (i.meter) i.meter.set(meter.j, leverCell.get() === 'on' ? 1 : 0, dt, clamp((0.3 - e) / 0.18));
     if (i.wheel) this.turnWheel(i.wheel, dt, up);
   }
   /** A big wheel far behind the first stop, so the first look already has one. Its cabins are the real next 24 hours. */

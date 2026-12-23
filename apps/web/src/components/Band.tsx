@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Fresh } from './Fresh';
 import { Foot } from './Foot';
+import { Scene } from './Scene';
 import { Track } from './Track';
 /** Each page has one deep color for the top and one light color for the parts you press. */
 const TONES = {
@@ -12,7 +13,7 @@ const TONES = {
   sea: ['#0D6070', 'mint'],
   berry: ['#A23260', 'pink'],
 };
-/** App pages are flat and quiet: one color, one big word, then white paper. */
+/** App pages are flat and quiet: one color, one big word, one small island, then white paper. */
 export function Page({
   word,
   color,
@@ -32,6 +33,7 @@ export function Page({
     <>
       <Fresh />
       <header className="band" style={{ '--deep': deep, '--c': c } as CSSProperties}>
+        <Scene of={word} />
         <h1 className="word">{word}</h1>
         {lead && <p className="lead">{lead}</p>}
         {top}

@@ -2,11 +2,14 @@
 import { useEffect, useRef } from 'react';
 import { busy, joulesCell, leverCell, LONGEST, meter, pull, read, TURN } from '@/lib/meter';
 import { useCell } from '@/lib/use';
-import { hands, METER as M } from '@/ride/meter-shape';
+import { hands, LEVER_FLAT, METER as M } from '@/ride/meter-shape';
 import { rideDo, stopCell, viewCell } from '@/ride/state';
 import { Magnet } from './Magnet';
 const Y = (v: number) => M.h - v,
-  INK = '#0E1B36';
+  X = M.w / 2,
+  INK = '#0E1B36',
+  NAVY = '#1B2A4A',
+  BRASS = '#E8B45A';
 /** The flat drawing of the electric meter, for the flat view. In 3D it's still here, unseen, so the lever works with the keyboard. */
 export function Gauge() {
   const box = useRef<HTMLDivElement>(null),
@@ -14,7 +17,7 @@ export function Gauge() {
     j = useCell(joulesCell);
   useEffect(() => {
     const el = box.current!,
-      needles = [...el.querySelectorAll<SVGLineElement>('[data-hand]')],
+      needles = [...el.querySelectorAll<SVGElement>('[data-hand]')],
       mark = el.querySelector<SVGRectElement>('[data-mark]')!;
     let raf = 0;
     // On the ride the 3D meter reads the numbers. Lying flat, this one does.
@@ -24,9 +27,9 @@ export function Gauge() {
       const t = performance.now();
       read(now);
       hands(meter.j).forEach((h, i) => needles[i]!.setAttribute('transform', `rotate(${(h * 360).toFixed(1)})`));
-      const a = ((meter.j / TURN) % 1) * Math.PI * 2;
+      const a = ((meter.j / TURN) % 1) * Math.PI * 2 + 0.19;
       mark.setAttribute('x', (M.w / 2 + Math.sin(a) * (M.disc.r - 10) - 9).toFixed(1));
-      mark.style.opacity = Math.cos(a) > -0.1 ? '1' : '0';
+      mark.style.opacity = Math.cos(a) > 0 ? '1' : '0';
       busy(performance.now() - t);
     };
     raf = requestAnimationFrame(step);
@@ -36,70 +39,146 @@ export function Gauge() {
   return (
     <div ref={box} className="gauge" data-stand="meter" data-row="1" data-grow="1.14">
       <svg viewBox={`0 0 ${M.w} ${M.h}`} aria-hidden="true">
-        <rect x={(M.w - M.foot.w) / 2} y={Y(M.foot.h)} width={M.foot.w} height={M.foot.h} rx="9" fill="#1B2A4A" />
+        <defs>
+          {[
+            ['#0A0F1C', '#2C3A56'],
+            ['#6E1E12', '#C8402A'],
+          ].map(([a, b], i) => (
+            <linearGradient key={a} id={`gauge-${i}`} x2="0" y2="1">
+              <stop stopColor={a} />
+              <stop offset=".5" stopColor={b} />
+              <stop offset="1" stopColor={a} />
+            </linearGradient>
+          ))}
+        </defs>
+        <rect x={X - 15} y={Y(M.head.y + M.head.r + 34)} width="30" height="40" fill="#A9B7C2" />
+        <circle cx={X} cy={Y(M.head.y)} r={M.head.r - 14} fill="#FFF6E4" />
+        <circle cx={X} cy={Y(M.head.y)} r="158" fill="none" stroke={INK} strokeWidth="2" />
+        <circle cx={X} cy={Y(M.head.y)} r={M.head.r - 4} fill="none" stroke={BRASS} strokeWidth="26" />
+        <g textAnchor="middle" fill={INK} fontFamily="var(--font-body)">
+          <text x={X} y={Y(M.head.y) - 124} fontSize="21" fontFamily="var(--font-word)">
+            CarbonSense
+          </text>
+          <text x={X} y={Y(M.head.y) + 8} fontSize="19" fontWeight="800">
+            joules
+          </text>
+          <text x={X} y={Y(M.head.y) + 28} fontSize="14.5" fontWeight="650">
+            One turn of the wheel is {TURN}
+          </text>
+          {['1,000s', '100s', '10s', '1s'].map((name, i) => (
+            <g key={name} transform={`translate(${X + (i - 1.5) * M.dials.gap} ${Y(M.dials.y)})`}>
+              <circle r={M.dials.r} fill="none" stroke={INK} strokeWidth="2.2" />
+              {Array.from({ length: 10 }, (_, n) => {
+                const a = n * 36 * (i % 2 ? 1 : -1),
+                  t = (a * Math.PI) / 180,
+                  r = M.dials.r - 11;
+                return (
+                  <g key={n}>
+                    <path d={`M0 ${-M.dials.r}v5`} stroke={INK} strokeWidth="2.2" transform={`rotate(${a})`} />
+                    <text
+                      x={(Math.sin(t) * r).toFixed(2)}
+                      y={(3.4 - Math.cos(t) * r).toFixed(2)}
+                      fontSize="10"
+                      fontWeight="700"
+                    >
+                      {n}
+                    </text>
+                  </g>
+                );
+              })}
+              <text y={M.dials.r + 15} fontSize="12.5" fontWeight="750">
+                {name}
+              </text>
+              <path data-hand="" d={`M0 3V${11 - M.dials.r}`} stroke="#C8402A" strokeWidth="3.6" />
+              <circle r="5" fill={BRASS} />
+            </g>
+          ))}
+        </g>
+        <rect x={X - 134} y={Y(M.disc.y) - 20} width="268" height="40" rx="8" fill={INK} />
+        <rect x={X - M.disc.r} y={Y(M.disc.y) - 3.5} width={M.disc.r * 2} height="7" fill="#DDE4EA" />
+        <path
+          d={Array.from({ length: 49 }, (_, i) => {
+            const x = Math.sin(((i - 24) / 50) * Math.PI) * M.disc.r;
+            return `M${(X + x).toFixed(1)} ${Y(M.disc.y) - 3.5}v${(i + 1) % 5 ? 3.5 : 7}`;
+          }).join('')}
+          stroke="#44525E"
+          strokeWidth="1.2"
+        />
+        <rect data-mark="" x={X - 9} y={Y(M.disc.y) - 3.5} width="18" height="7" fill="#C8402A" />
+        <rect x={X - 4} y={Y(M.disc.y) - 29} width="8" height="58" fill={BRASS} />
+        {[-131, 131].map((x) => (
+          <rect key={x} x={X + x - 13} y={Y(M.disc.y) - 17} width="26" height="34" rx="4" fill={NAVY} />
+        ))}
         <rect
-          x={(M.w - M.body.w) / 2}
+          x={X - M.body.w / 2}
           y={Y(M.body.y + M.body.h)}
           width={M.body.w}
           height={M.body.h}
           rx="18"
           fill="#C8402A"
         />
-        <circle cx={M.w / 2} cy={Y(M.head.y)} r={M.head.r + 8} fill="#E8B45A" />
-        <circle cx={M.w / 2} cy={Y(M.head.y)} r={M.head.r - 16} fill="#FFF6E4" />
-        {[-1.5, -0.5, 0.5, 1.5].map((k) => (
-          <g key={k} transform={`translate(${M.w / 2 + k * M.dials.gap} ${Y(M.dials.y)})`}>
-            <circle r={M.dials.r} fill="none" stroke={INK} strokeWidth="2.5" />
-            <line data-hand="" y2={-(M.dials.r - 8)} stroke="#C8402A" strokeWidth="4" strokeLinecap="round" />
-          </g>
-        ))}
-        <rect x={M.w / 2 - 134} y={Y(M.disc.y) - 20} width="268" height="40" rx="8" fill={INK} />
-        <rect x={M.w / 2 - M.disc.r} y={Y(M.disc.y) - 6} width={M.disc.r * 2} height="12" fill="#DDE4EA" />
-        <rect data-mark="" x={M.w / 2 - 9} y={Y(M.disc.y) - 6} width="18" height="12" fill="#C8402A" />
-        <g textAnchor="middle" fill={INK} fontFamily="var(--font-body)">
-          <text x={M.w / 2} y={Y(M.head.y) + 8} fontSize="19" fontWeight="800">
-            joules
-          </text>
-          <text x={M.w / 2} y={Y(M.head.y) + 29} fontSize="15" fontWeight="650">
-            One turn of the wheel is {TURN}
-          </text>
-        </g>
+        <rect x={X - 128} y={Y(164)} width="256" height="122" rx="4" fill="#FFF3DC" />
+        {[-114, 114].map((x) =>
+          [58, 158].map((y) => <circle key={`${x} ${y}`} cx={X + x} cy={Y(y)} r="5" fill={BRASS} />),
+        )}
+        <rect x={X - M.foot.w / 2 + 13} y={Y(M.foot.h + 6.5)} width={M.foot.w - 26} height="9" rx="4" fill={BRASS} />
+        <rect x={X - M.foot.w / 2} y={Y(M.foot.h)} width={M.foot.w} height={M.foot.h} rx="9" fill={NAVY} />
         <rect
-          x={(M.w - M.count.w) / 2 - 8}
-          y={Y(M.count.y) - M.count.h / 2 - 8}
-          width={M.count.w + 16}
-          height={M.count.h + 16}
-          rx="6"
-          fill="#FFF3DC"
+          x={X - M.count.w / 2 - 9}
+          y={Y(M.count.y) - M.count.h / 2 - 9}
+          width={M.count.w + 18}
+          height={M.count.h + 18}
+          rx="5"
+          fill={BRASS}
         />
         <rect
-          x={(M.w - M.count.w) / 2}
+          x={X - M.count.w / 2}
           y={Y(M.count.y) - M.count.h / 2}
           width={M.count.w}
           height={M.count.h}
           fill="#0B1222"
         />
-        <g textAnchor="middle" fontSize="42" fill="#FFF6E4" fontFamily="var(--font-word)">
-          {[...String(Math.min(999999, j)).padStart(6, '0')].map((c, i) => (
-            <text key={i} x={(M.w - M.count.w) / 2 + ((i + 0.5) * M.count.w) / 6} y={Y(M.count.y) + 15}>
-              {c}
-            </text>
-          ))}
+        <g textAnchor="middle" fontSize="38" fill="#FFF6E4" fontFamily="var(--font-word)">
+          {[...String(Math.min(999999, j)).padStart(6, '0')].map((c, i) => {
+            const w = M.count.w / 6,
+              x = X - M.count.w / 2 + i * w;
+            return (
+              <g key={i}>
+                <rect
+                  x={x + 2}
+                  y={Y(M.count.y) - M.count.h / 2 + 3}
+                  width={w - 4}
+                  height={M.count.h - 6}
+                  fill={`url(#gauge-${i > 4 ? 1 : 0})`}
+                />
+                <text x={x + w / 2} y={Y(M.count.y) + 14}>
+                  {c}
+                </text>
+              </g>
+            );
+          })}
         </g>
-        <g textAnchor="middle" fill="#FFF3DC" fontFamily="var(--font-body)">
-          <text x={M.w / 2} y={Y(112)} fontSize="19" fontWeight="800">
+        <g textAnchor="middle" fill={INK} fontFamily="var(--font-body)">
+          <text x={X} y={Y(122)} fontSize="19" fontWeight="800">
             Used by this page
           </text>
-          <text x={M.w / 2} y={Y(86)} fontSize="16" fontWeight="650">
+          <text x={X} y={Y(102)} fontSize="15" fontWeight="650">
+            since you opened it
+          </text>
+          <rect x={X - 42} y={Y(88)} width="84" height="25" fill="none" stroke={INK} strokeWidth="2" />
+          <text x={X} y={Y(70)} fontSize="15" fontWeight="700">
             Estimate
           </text>
         </g>
-        <g
-          transform={`translate(${M.w / 2 + M.lever.x + 14} ${Y(M.lever.y)}) rotate(${on ? 18 : 150})`}
-          className="gauge-arm"
-        >
-          <rect x="-6" y={-M.lever.long} width="12" height={M.lever.long} fill="#C6D0D8" />
-          <circle cy={-M.lever.long} r={M.lever.ball} fill={on ? '#FF5A2A' : '#FFC24A'} />
+        <g transform={`translate(${X + M.lever.x} ${Y(M.lever.y)})`}>
+          <rect x="-13" y="-74" width="18" height="148" rx="7" fill={NAVY} />
+          <rect x="5" y="-23" width="13" height="46" fill={BRASS} />
+          <g transform="translate(18 0)">
+            <g className="gauge-arm" style={{ rotate: `${LEVER_FLAT(on ? 1 : 0)}deg` }}>
+              <path d={`M-8.5 0L-6.5 ${-M.lever.long}H6.5L8.5 0z`} fill="#C6D0D8" />
+              <circle cy={-M.lever.long} r={M.lever.ball} fill={on ? '#FF5A2A' : '#FFC24A'} />
+            </g>
+          </g>
         </g>
       </svg>
       <button
