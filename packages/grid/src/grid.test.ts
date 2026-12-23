@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bestWindow, cabins, clock, gramsFromMix, hoursUntil, lbPerMwhToGrams, EPA_LB_PER_MWH } from './index.ts';
-import { fromTeam, labelFor, toHours } from './team.ts';
+import { fromTeam, labelFor, laterFromTeam, toHours } from './team.ts';
 const H = [
   312, 326, 341, 352, 349, 338, 322, 301, 276, 251, 243, 246, 258, 269, 281, 296, 318, 336, 330, 309, 291, 280, 284,
   298,
@@ -68,4 +68,33 @@ describe('team API', () => {
   it('puts readings in clock hours', () =>
     expect(toHours(raw.forecast).every((h) => h.at.endsWith(':00:00.000Z'))).toBe(true));
   it('writes times plainly', () => expect(clock('2026-12-24T02:00:00Z')).toBe('9 PM'));
+});
+
+describe('three days ahead', () => {
+  const t0 = Date.parse('2026-12-23T23:21:56Z'),
+    points = (n: number, source = 'forecast_model') =>
+      Array.from({ length: n }, (_, i) => ({
+        timestamp: new Date(t0 + i * 300e3).toISOString(),
+        carbon_intensity_g_per_kwh: 390 + 10 * Math.sin((i / 288) * Math.PI * 2),
+        source,
+        is_real_time: false,
+      }));
+  it('gives 72 whole hours in a row', () => {
+    const l = laterFromTeam(points(864));
+    expect(l.hours).toHaveLength(72);
+    expect(l.hours[0]!.at).toBe('2026-12-23T23:00:00.000Z');
+    expect(l.hours[71]!.at).toBe('2026-12-26T22:00:00.000Z');
+    expect(l.label).toBe('estimate');
+  });
+  it('calls made-up numbers a sample', () => {
+    expect(laterFromTeam(points(864, 'synthetic')).label).toBe('sample');
+  });
+  it('refuses a short answer, a hole and a silly number', () => {
+    expect(() => laterFromTeam(points(500))).toThrow();
+    const p = points(864);
+    expect(() => laterFromTeam([...p.slice(0, 300), ...p.slice(330), ...p.slice(0, 1)])).toThrow();
+    expect(() =>
+      laterFromTeam(p.map((x, i) => (i > 100 && i < 120 ? { ...x, carbon_intensity_g_per_kwh: 5 } : x))),
+    ).toThrow();
+  });
 });

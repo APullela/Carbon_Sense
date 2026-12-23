@@ -191,6 +191,15 @@ export function Gauge() {
     </div>
   );
 }
+/** A phone gets the short one, so the meter itself fits on the first screen. */
+const IDLE = (
+  <>
+    <span className="wideonly">
+      The meter counts the work this page gives your computer. Pull its lever to waste some on purpose.
+    </span>
+    <span className="phoneonly">This page has used</span>
+  </>
+);
 /** What the lever just did, in words. */
 export function LeverLine() {
   const lever = useCell(leverCell),
@@ -202,7 +211,7 @@ export function LeverLine() {
           ? 'A loop is asking “ready yet?” as fast as your computer can. Watch the silver wheel.'
           : lever === 'done'
             ? `That loop asked ${meter.checks.toLocaleString('en-US')} times. The fixed one asks once.`
-            : 'The meter counts the work this page gives your computer. Pull its lever to waste some on purpose.'}
+            : IDLE}
       </span>{' '}
       <span className="num">{j.toLocaleString('en-US')} J so far</span> <span className="tag">Estimate</span>
     </p>

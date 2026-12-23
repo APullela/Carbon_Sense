@@ -1,7 +1,7 @@
 import { fromTeam } from '@cs/grid/team';
 import { LAST_GOOD } from '@/lib/grid';
+import { BASE } from '@/lib/server/team';
 export const maxDuration = 150;
-const BASE = process.env.GRID_API_BASE ?? 'https://eight04hacks-api.onrender.com/api/v1';
 /** One answer shared by everyone, asked for once an hour. Visitors already have the last good copy on screen while this runs. */
 export async function GET() {
   for (let t = 0; t < 2; t++) {

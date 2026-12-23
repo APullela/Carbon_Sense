@@ -26,6 +26,34 @@ test('Clean hours answers, and makes a calendar file and a cron line', async ({ 
   await expect(page.getByText(/^\d\d \d{1,2} \d{1,2} \d{1,2} \* cd/)).toBeVisible();
 });
 
+test('Clean hours can look three days ahead, and says so when the API is silent', async ({ page }) => {
+  const first = Math.floor(Date.now() / 3600e3) * 3600e3,
+    hours = Array.from({ length: 72 }, (_, i) => ({
+      at: new Date(first + i * 3600e3).toISOString(),
+      grams: i === 50 || i === 51 || i === 52 ? 250 : 400,
+      kind: 'forecast',
+    }));
+  let answers = false;
+  await page.route('**/api/grid/later', (r) =>
+    answers ? r.fulfill({ json: { hours, label: 'estimate' } }) : r.fulfill({ status: 503, json: { error: 'no' } }),
+  );
+  await page.goto('/clean-hours');
+  const late = page.getByRole('slider', { name: 'Must be done by' });
+  await page.getByRole('radio', { name: 'Three days' }).check({ force: true });
+  await expect(page.getByText('The three-day forecast didn’t answer')).toBeVisible();
+  await expect(late).toHaveAttribute('aria-valuemax', '24');
+  await page.getByRole('radio', { name: 'One day' }).check({ force: true });
+  answers = true;
+  await page.getByRole('radio', { name: 'Three days' }).check({ force: true });
+  await expect(late).toHaveAttribute('aria-valuenow', '72');
+  const name = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'America/New_York' });
+  await expect(page.getByRole('heading', { name: /^Start at/ })).toContainText(name.format(first + 50 * 3600e3));
+  await expect(page.getByText('This one looks one day ahead at most')).toBeVisible();
+  // Going back to one day never leaves the ends outside it.
+  await page.getByRole('radio', { name: 'One day' }).check({ force: true });
+  await expect(late).toHaveAttribute('aria-valuenow', '24');
+});
+
 test('At home keeps your number, and refuses a silly one', async ({ page }) => {
   await page.goto('/home');
   await page.getByRole('button', { name: 'Dryer' }).click();

@@ -557,6 +557,9 @@ pre {
 .sign .thing {
   color: var(--color-ink);
 }
+.phoneonly {
+  display: none;
+}
 .leverline {
   margin-top: 18px;
   font-weight: 600;
@@ -984,6 +987,12 @@ input[type='range']::-moz-range-thumb {
   .sign {
     padding: 18px 18px 20px;
   }
+  .wideonly {
+    display: none;
+  }
+  .phoneonly {
+    display: inline;
+  }
   .leverline {
     margin-top: 14px;
     font-size: 17px;
@@ -1254,6 +1263,41 @@ table.plain {
 }
 .segment a[aria-current] {
   color: #fff;
+}
+.choice {
+  display: inline-flex;
+  width: fit-content;
+  border: 3px solid var(--color-ink);
+  border-radius: 99px;
+  padding: 4px;
+  margin: 0;
+  background: #fff;
+}
+.choice label {
+  position: relative;
+  cursor: pointer;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.choice span {
+  display: block;
+  padding: 9px 22px;
+  font-weight: 720;
+  font-size: 18px;
+  border-radius: 99px;
+}
+.choice input:checked + span {
+  background: var(--color-ink);
+  color: #fff;
+}
+.choice input:focus-visible + span {
+  outline: 4px solid var(--color-ink);
+  outline-offset: 3px;
 }
 .segment-bar {
   position: absolute;

@@ -1,4 +1,4 @@
-import { bestWindow, cabins, clock, day, type Cabin, type Grid } from '@cs/grid';
+import { bestWindow, cabins, clock, day, type Cabin, type Grid, type Hour } from '@cs/grid';
 import saved from '@data/last-good.json';
 import { cell } from './env';
 export type GridState = { grid: Grid; fresh: boolean };
@@ -59,5 +59,26 @@ export function refresh() {
     .catch(() => {
       /* the last good copy stays, with its date */
     });
+}
+/** Three days ahead. Only asked for when somebody wants it. */
+export type LaterState = { is: 'off' | 'asking' | 'gone' } | { is: 'here'; hours: Hour[]; label: string };
+export const laterCell = cell<LaterState>({ is: 'off' });
+export function askLater() {
+  const { is } = laterCell.get();
+  if (is === 'asking' || is === 'here') return;
+  laterCell.set({ is: 'asking' });
+  fetch('/api/grid/later', { signal: AbortSignal.timeout(75_000) })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then((r: { hours: Hour[]; label: string }) => {
+      if (r.hours?.length !== 72) throw new Error('Not three days');
+      laterCell.set({ is: 'here', hours: r.hours, label: r.label === 'sample' ? 'Sample' : 'Estimate' });
+    })
+    .catch(() => laterCell.set({ is: 'gone' }));
+}
+/** The first day keeps the numbers the wheel shows. The longer forecast is asked at another moment, and differs a little. */
+export function threeDays(s: GridState, later: Hour[]) {
+  if (!s.fresh) return later;
+  const same = new Map(s.grid.next24.map((h) => [h.at, h]));
+  return later.map((h) => same.get(h.at) ?? h);
 }
 export { bestWindow };

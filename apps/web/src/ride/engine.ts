@@ -459,7 +459,7 @@ export class Ride {
           i.S = Math.min(
             i.S,
             row.length > 1 ? room / wide : room / i.w,
-            ((i.kind === 'wheel' ? 0.8 : i.kind === 'meter' ? 0.74 : 0.6) * G) / i.h,
+            ((i.kind === 'wheel' ? 0.8 : i.kind === 'meter' ? (W < 600 ? 0.62 : 0.74) : 0.6) * G) / i.h,
           );
           const lim = Math.max(0, room / 2 - (i.w * i.S) / 2);
           i.cx = clamp(i.fcx * Math.min(1.12, Math.max(1, i.S)), -lim, lim);
@@ -1021,10 +1021,12 @@ export class Ride {
       s = near - foot,
       tall = i.h * i.S;
     if (this.on && e === 1) {
-      if (!i.up && s > 0.015 * G) {
+      // On a phone things stand further apart, so they get up while their feet are still below the window. Then the road is never bare for long.
+      const early = this.W < 600 ? (i.meter ? 0.42 : 0.12) : 0;
+      if (!i.up && s > (0.015 - early) * G) {
         i.up = true;
         i.wait = 0;
-      } else if (i.up && s < -0.12 * G) {
+      } else if (i.up && s < (-0.12 - early) * G) {
         i.up = false;
         i.pop = 0;
       }
@@ -1037,10 +1039,10 @@ export class Ride {
     // Up on the curve everything leans together, and a word's posts would cross the card in front of it. A card that is just getting up would too.
     if (i.posts.length) {
       const rising = this.stops[i.stop]!.items.some((o) => o !== i && o.pop > 0 && o.pop < 1);
-      for (const p of i.posts) p.visible = e > 0.9 && i.pop > 0.3 && tip(foot) < 0.3 && !rising;
+      for (const p of i.posts) p.visible = e > 0.9 && i.pop > 0.3 && tip(foot) < 0.16 && !rising;
     }
     // While the page lies down, a card that starts above the bottom edge must already be there.
-    i.seen = (i.pop > 0 || e < 1) && s > -0.45 * G - (e < 1 ? tall : 0) && s - tall < (e < 1 ? 4.4 : 3.3) * G;
+    i.seen = (i.pop > 0 || e < 1) && s > -0.6 * G - (e < 1 ? tall : 0) && s - tall < (e < 1 ? 4.4 : 3.3) * G;
     i.group.visible = i.seen;
     const a = tip(foot),
       up = (e < 1 ? clamp((e - 0.12) / 0.88) : 1) * stand(i.pop),

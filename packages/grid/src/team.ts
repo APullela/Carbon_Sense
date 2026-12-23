@@ -30,8 +30,8 @@ const FUEL: Record<string, Fuel> = {
   biomass: 'biomass',
   oil: 'oil',
 };
-/** Five-minute readings, averaged into the 24 clock hours they fall in, so "9 PM" really means 9 PM. */
-export function toHours(points: { timestamp: string; carbon_intensity_g_per_kwh: number }[]): Hour[] {
+/** Five-minute readings, averaged into the clock hours they fall in, so "9 PM" really means 9 PM. */
+export function toHours(points: { timestamp: string; carbon_intensity_g_per_kwh: number }[], count = 24): Hour[] {
   const by = new Map<number, number[]>();
   for (const p of points) {
     const t = Math.floor(new Date(p.timestamp).getTime() / 3600e3) * 3600e3;
@@ -40,14 +40,25 @@ export function toHours(points: { timestamp: string; carbon_intensity_g_per_kwh:
   }
   const hours = [...by]
     .sort((a, b) => a[0] - b[0])
-    .slice(0, 24)
+    .slice(0, count)
     .map(([t, v]) => ({
       at: new Date(t).toISOString(),
       grams: Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10,
       kind: 'forecast' as const,
     }));
-  if (hours.length < 24) throw new Error('Less than 24 hours of forecast');
+  if (hours.length < count) throw new Error(`Less than ${count} hours of forecast`);
   return hours;
+}
+/** Three days ahead, from the API's longer forecast. */
+export type Later = { hours: Hour[]; label: Label };
+export function laterFromTeam(raw: unknown): Later {
+  const points = z.array(Point).min(828).max(2000).parse(raw),
+    hours = toHours(points, 72);
+  if (hours.some((h) => !believable(h.grams))) throw new Error('A number is out of range');
+  if (hours.some((h, i) => i > 0 && new Date(h.at).getTime() - new Date(hours[i - 1]!.at).getTime() !== 3600e3))
+    throw new Error('An hour is missing');
+  // One made-up point makes the whole answer a sample.
+  return { hours, label: points.some((p) => labelFor(p) === 'sample') ? 'sample' : 'estimate' };
 }
 /** Checks an answer from the team's API and turns it into our own shape. Throws if anything looks wrong. */
 export function fromTeam(raw: unknown): Grid {

@@ -1,16 +1,17 @@
 'use client';
-import { clock, day } from '@cs/grid';
+import { clock, day, weekday, type Hour } from '@cs/grid';
 import { aheadLabel, gridCell, labelOf } from '@/lib/grid';
 import { useCell } from '@/lib/use';
 import { HowWeKnow } from './HowWeKnow';
-export function GridTable() {
+export function GridTable({ hours, label }: { hours?: Hour[]; label?: string }) {
   const s = useCell(gridCell),
-    v = s.grid.next24.map((h) => h.grams),
+    list = hours ?? s.grid.next24,
+    v = list.map((h) => h.grams),
     lo = Math.min(...v),
     hi = Math.max(...v);
   return (
     <table className="plain">
-      <caption className="vh">Grams of CO₂ per kWh for the next 24 hours</caption>
+      <caption className="vh">Grams of CO₂ per kWh for the next {list.length > 24 ? 'three days' : '24 hours'}</caption>
       <thead>
         <tr>
           <th scope="col">Hour</th>
@@ -19,11 +20,14 @@ export function GridTable() {
         </tr>
       </thead>
       <tbody>
-        {s.grid.next24.map((h) => (
+        {list.map((h) => (
           <tr key={h.at}>
-            <td>{clock(h.at)}</td>
+            <td>
+              {list.length > 24 && `${weekday(h.at)}, `}
+              {clock(h.at)}
+            </td>
             <td className="num">{Math.round(h.grams)}</td>
-            <td>{h.grams === lo ? 'Cleanest' : h.grams === hi ? 'Dirtiest' : aheadLabel(s)}</td>
+            <td>{h.grams === lo ? 'Cleanest' : h.grams === hi ? 'Dirtiest' : (label ?? aheadLabel(s))}</td>
           </tr>
         ))}
       </tbody>
