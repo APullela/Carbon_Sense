@@ -1,0 +1,22 @@
+# private reference material and keys: never push
+reference/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.DS_Store
+.claude/
+shots/
