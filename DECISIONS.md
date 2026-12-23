@@ -26,3 +26,10 @@
 - A proof uses copies of the project. Fixes land on a new branch made without touching the open files.
 - Dryers, dehumidifiers and consoles only get daytime hours, because they shouldn't run while people sleep.
 - The page asks for the grid numbers through our server, which keeps them for an hour. Vercel's free plan runs timed jobs once a day, so the hour-long copy does most of the work.
+- **A club's server never trusts a ticket.** It works the answer out again from the 24 measurements, and only takes chip names from a short list, so a ticket can't carry a message. It still can't see anyone's computer, and the page says so.
+- Clubs set their own tables up the first time, so the owner only has to paste one address (`DATABASE_URL`).
+- Limits on making clubs and adding tickets are roomy, because a whole class can share one internet address.
+- Lenis and Motion aren't used. The ride has its own springs, and the browser's own scrolling works with every mouse, keyboard and screen reader.
+- **The demo's proof is a saved, real measurement**, with its date. A website can't run code on somebody's computer, and pretending would break rule one.
+- Pages you've opened are kept for when the internet is off. Only `/demo` saves everything at once, so other visitors don't download what they won't use.
+- The content policy still allows small scripts inside the page, because Next.js needs them on pages made ahead of time. Nothing typed by a visitor is ever put into the page as code.

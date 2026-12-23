@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
-import { clamp, lerp, Spring, stillPlease, store } from '@/lib/env';
+import { clamp, lerp, moved, Spring, stillPlease, store } from '@/lib/env';
 import { setSound, soundCell } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { rideDo, stopCell } from '@/ride/state';
@@ -30,7 +30,8 @@ export function SiteNav() {
     return () => { off = true; cancelAnimationFrame(raf); removeEventListener('resize', re); };
   }, []);
   useEffect(() => { if (ready.current) go.current(at); }, [at]);
-  useEffect(() => { menu.current?.close(); }, [path]);
+  useEffect(() => { menu.current?.close(); const t = setTimeout(() => { moved.back = false; }, 200); return () => clearTimeout(t); }, [path]);
+  useEffect(() => { const f = () => { moved.back = true; }; addEventListener('popstate', f); return () => removeEventListener('popstate', f); }, []);
   const follow = useCallback((e: React.MouseEvent, id: string) => { if (location.pathname !== '/' || !rideDo.go || e.metaKey || e.ctrlKey) return; e.preventDefault(); menu.current?.close(); rideDo.go(id); history.replaceState(null, '', id === 'start' ? '/' : `#${id}`); }, []);
   const on = (i: number) => ({ onPointerEnter: () => ready.current && go.current(i), onPointerLeave: () => ready.current && go.current(rest.current), onFocus: () => ready.current && go.current(i), onBlur: () => ready.current && go.current(rest.current) });
   const hrefOf = (i: (typeof ITEMS)[number]) => i.href, jumps = (i: (typeof ITEMS)[number]) => i.href.startsWith('/#');
@@ -40,7 +41,7 @@ export function SiteNav() {
       <span ref={pill} className="nav-pill" aria-hidden="true" style={{ width: 0 }} />
       <ul ref={copy} className="nav-face nav-copy" aria-hidden="true"><li><span className="it home">CarbonSense</span></li>{ITEMS.map((i) => <li key={i.label}><span className="it">{i.label}</span></li>)}</ul>
     </div>
-    <div className="nav-right"><Bell /><Magnet href="/scan" className="cta">Scan my code</Magnet><button type="button" className="bell menu-btn" aria-label="Menu" onClick={() => menu.current?.showModal()}><svg width="26" height="20" viewBox="0 0 26 20" stroke="currentColor" strokeWidth="4" strokeLinecap="round" aria-hidden="true"><path d="M3 3h20M3 10h20M3 17h20" /></svg></button></div>
+    <div className="nav-right"><Bell /><Magnet href="/scan" className="cta">Scan my code</Magnet><button type="button" className="bell menu-btn" aria-label="Menu" onClick={(e) => { e.currentTarget.focus(); menu.current?.showModal(); }}><svg width="26" height="20" viewBox="0 0 26 20" stroke="currentColor" strokeWidth="4" strokeLinecap="round" aria-hidden="true"><path d="M3 3h20M3 10h20M3 17h20" /></svg></button></div>
     <dialog ref={menu} className="menu" aria-label="Menu"><button type="button" className="btn small x" onClick={() => menu.current?.close()}>Close</button><ul><li><Link href="/" onClick={(e) => follow(e, 'start')}>Start</Link></li>{ITEMS.map((i) => <li key={i.label}><Link href={i.href} onClick={(e) => { if (jumps(i)) follow(e, i.stop); }}>{i.label}</Link></li>)}</ul><Link href="/scan" className="btn">Scan my code</Link></dialog>
   </header>;
 }

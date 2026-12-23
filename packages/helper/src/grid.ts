@@ -1,4 +1,5 @@
-import { fromTeam, type Grid } from '@cs/grid';
+import type { Grid } from '@cs/grid';
+import { fromTeam } from '@cs/grid/team';
 const BASE = process.env.GRID_API_BASE ?? 'https://eight04hacks-api.onrender.com/api/v1';
 let kept: { grid: Grid; at: number } | null = null;
 /** The team's API, asked at most once an hour from this computer. */

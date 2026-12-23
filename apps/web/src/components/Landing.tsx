@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { APPLIANCES } from '@/content/appliances';
 import { GIVE, STOPS } from '@/content/stops';
-import { clamp, stillPlease, store } from '@/lib/env';
+import { clamp, moved, stillPlease, store } from '@/lib/env';
 import { aheadLabel, giveCell, gridCell, labelOf, pickedCabin, pickedCell, refresh, skyLevel, speak } from '@/lib/grid';
 import { rattle } from '@/lib/sound';
 import { useCell } from '@/lib/use';
@@ -16,6 +16,8 @@ import { Dial } from './Dial';
 import { GridTable, GridWhy } from './GridWhy';
 import { HowWeKnow } from './HowWeKnow';
 import { ThingIcon } from './Icons';
+import type { ClubTicket } from '@/lib/server/clubs';
+import { energy, pct, ruleName, shown } from '@/lib/ticket';
 import { Magnet } from './Magnet';
 import { Strip, STRIP } from './Strip';
 import { Wasted } from './Wasted';
@@ -53,12 +55,19 @@ function Home() {
     <div className="card" data-stand="card" data-row="2" data-grow="1.05"><div ref={strip}><Strip grid={g} from={from} length={a.hours} /></div><h3 aria-live="polite" style={{ marginTop: 12 }}>{a.name}: {at >= 0 && at !== best.start ? `${clock(h[from]!.at)} is your pick. The best is ${clock(h[best.start]!.at)}.` : best.start === 0 ? 'now is the best time.' : `start at ${clock(h[from]!.at)}.`}</h3><p>{save > 0.5 ? `That saves about ${twoDigits(save)} g of CO₂ next to starting now, like driving ${miles(save) < 0.1 ? 'less than a tenth of a mile' : `${twoDigits(miles(save))} miles`}. ${save < 100 ? 'It’s small. It adds up when a whole street does it.' : ''}` : save < -0.5 ? `That’s about ${twoDigits(-save)} g more than starting now.` : 'That’s the same as starting now.'} <span className="tag">{aheadLabel(s)}</span> {a.note}</p><p style={{ marginTop: 10 }}><Link href="/home">Change the numbers</Link></p></div>
     {drag && createPortal(<div aria-hidden="true" style={{ position: 'fixed', zIndex: 70, left: drag.x - 40, top: drag.y - 40, width: 80, height: 80, pointerEvents: 'none' }}><ThingIcon id={id} /></div>, document.body)}</section>;
 }
-type Shared = { id: string; what: string; before: string; after: string; percent: string; runs: number };
+/** Tickets people chose to show here. When there are none, or the server is off, it says so. */
 function Proof() {
-  const [list, set] = useState<Shared[]>([]); useEffect(() => { fetch('/api/tickets', { signal: AbortSignal.timeout(8000) }).then((r) => (r.ok ? r.json() : [])).then((x) => Array.isArray(x) && set(x.slice(0, 4))).catch(() => {}); }, []);
+  const [list, set] = useState<ClubTicket[]>([]);
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_HELPER) return;
+    fetch('/api/tickets', { signal: AbortSignal.timeout(8000) })
+      .then((r) => (r.ok ? (r.json() as Promise<{ tickets: ClubTicket[] }>) : { tickets: [] }))
+      .then((x) => set(x.tickets.slice(0, 3)))
+      .catch(() => { /* the empty ticket stays */ });
+  }, []);
   return <section id="proof" className="stop" data-stop=""><h2 className="word" data-stand="word">Proved</h2>
     <div className="sign" data-stand="sign" data-row="1"><p className="lead">A fix only counts when it’s measured. We run your code before and after, 12 times each, and tell you if nothing changed.</p><div className="row" style={{ marginTop: 18 }}><Magnet href="/scan">Prove a fix</Magnet></div></div>
-    <div className="card ticket" data-stand="card" data-row="1">{list.length ? <ul>{list.map((t) => <li key={t.id}><h3>{t.what}</h3><p className="num">{t.before} before, {t.after} after. {t.percent} less, over {t.runs} runs each.</p></li>)}</ul> : <><h3 style={{ fontSize: 40 }}>Nobody has proved a fix yet. Be first.</h3><p>When you prove one, it prints a ticket like this. Sharing it is your choice.</p></>}<div className="stub" aria-hidden="true" /></div></section>;
+    <div className="card ticket" data-stand="card" data-row="1">{list.length ? <ul>{list.map((t) => { const s = shown(t); return <li key={t.id}><h3>{ruleName(t.rule)}</h3><p className="num">{energy(t.before, s.proof)} before, {energy(t.after, s.proof)} after. {pct(t.percent)} less, over {t.count} runs each. <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span></p></li>; })}</ul> : <><h3 style={{ fontSize: 40 }}>Nobody has proved a fix yet. Be first.</h3><p>When you prove one, it prints a ticket like this. Sharing it is your choice.</p></>}<div className="stub" aria-hidden="true" /></div></section>;
 }
 function Give() {
   const i = useCell(giveCell), g = GIVE[i]!;
@@ -71,7 +80,8 @@ export function Landing() {
   const main = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), spacer = useRef<HTMLDivElement>(null), view = useCell(viewCell, 'wait'), stop = useCell(stopCell, 'start'), [can, setCan] = useState(true);
   useEffect(() => {
     refresh(); const root = document.documentElement; history.scrollRestoration = 'manual'; let ride: import('@/ride/engine').Ride | null = null, off = false; if ('no3d' in root.dataset) setCan(false); if (!root.dataset.view) { const f = store.get('cs-view'); root.dataset.view = f === 'flat' || location.search.includes('flat') || (stillPlease() && f !== 'ride') ? 'flat' : 'wait'; } if (root.dataset.view === 'flat') viewCell.set('flat');
-    const save = () => { try { sessionStorage.setItem('cs-y', String(scrollY)); } catch { /* private */ } }, was = (() => { try { const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined, y = Number(sessionStorage.getItem('cs-y')); return nav && nav.type !== 'navigate' ? y : 0; } catch { return 0; } })(); addEventListener('pagehide', save);
+    let y0 = scrollY; const note = () => { if (main.current) y0 = scrollY; }; addEventListener('scroll', note, { passive: true }); // when a link is followed, the page is already gone by the time we could ask
+    const save = () => { try { sessionStorage.setItem('cs-y', String(y0)); } catch { /* private */ } }, was = (() => { try { const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined, y = Number(sessionStorage.getItem('cs-y')); return moved.back || (nav && nav.type !== 'navigate' && performance.now() < 15_000) ? y : 0; } catch { return 0; } })(); addEventListener('pagehide', save);
     const seen = new IntersectionObserver((es) => { if (viewCell.get() === 'flat') for (const e of es) if (e.isIntersecting) stopCell.set(e.target.id); }, { rootMargin: '-45% 0px -50% 0px' }); main.current!.querySelectorAll('[data-stop]').forEach((x) => seen.observe(x));
     void (async () => {
       try {
@@ -80,7 +90,7 @@ export function Landing() {
         const hash = location.hash.slice(1); if (root.dataset.view === 'wait') { if (was && !hash) { root.dataset.view = 'ride'; spacer.current!.style.height = `${was + innerHeight}px`; scrollTo(0, was); } ride.enter(true); if (hash) ride.go(hash); } else { viewCell.set('flat'); if (hash) document.getElementById(hash)?.scrollIntoView(); else if (was) scrollTo(0, was); }
       } catch (e) { console.warn('3D is not available here', e); root.dataset.view = 'flat'; viewCell.set('flat'); setCan(false); }
     })();
-    return () => { off = true; save(); ride?.destroy(); removeEventListener('pagehide', save); seen.disconnect(); delete root.dataset.view; viewCell.set('wait'); stopCell.set('start'); history.scrollRestoration = 'auto'; };
+    return () => { off = true; save(); ride?.destroy(); removeEventListener('pagehide', save); removeEventListener('scroll', note); seen.disconnect(); delete root.dataset.view; viewCell.set('wait'); stopCell.set('start'); history.scrollRestoration = 'auto'; };
   }, []);
   return <>
     <canvas ref={canvas} className="ride-gl" aria-hidden="true" />

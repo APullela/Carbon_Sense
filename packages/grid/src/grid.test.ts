@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bestWindow, cabins, clock, fromTeam, gramsFromMix, hoursUntil, labelFor, lbPerMwhToGrams, EPA_LB_PER_MWH, toHours } from './index.ts';
+import { bestWindow, cabins, clock, gramsFromMix, hoursUntil, lbPerMwhToGrams, EPA_LB_PER_MWH } from './index.ts';
+import { fromTeam, labelFor, toHours } from './team.ts';
 const H = [312, 326, 341, 352, 349, 338, 322, 301, 276, 251, 243, 246, 258, 269, 281, 296, 318, 336, 330, 309, 291, 280, 284, 298];
 describe('best window', () => {
   it.each([[1, 10, 243.0, 312.0, 22.1], [2.5, 9, 246.8, 323.4, 23.7], [3, 9, 246.7, 326.3, 24.4], [8, 8, 265.0, 330.1, 19.7], [24, 0, 300.3, 300.3, 0]])('%s hours', (len, start, avg, now, by) => {

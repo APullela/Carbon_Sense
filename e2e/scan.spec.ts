@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { hold, listen } from './help';
+
+test('finds the six problems, and a fix becomes a patch', async ({ page }) => {
+  const bad = listen(page), sent: string[] = [];
+  page.on('request', (r) => { if (r.method() !== 'GET') sent.push(r.url()); });
+  await page.goto('/scan');
+  await page.getByRole('button', { name: 'Scan Lemonade' }).click();
+  await expect(page.locator('.finds li')).toHaveCount(6);
+  await page.locator('.finds button', { hasText: 'Unpacks the same data' }).click();
+  await page.getByRole('radio', { name: 'About every hour' }).check();
+  await hold(page, 'Hold to accept', 200); // a quick press isn't a yes
+  await expect(page.getByText('1 fix ready')).toHaveCount(0);
+  await hold(page, 'Hold to accept');
+  await expect(page.getByRole('heading', { name: '1 fix ready' })).toBeVisible();
+  const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the patch' }).click()]);
+  const patch = readFileSync(await d.path(), 'utf8');
+  expect(patch).toContain('+++ b/lemonade/orders.py');
+  expect(patch).toContain('+    menu = json.loads(menu_text)');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('1 fix ready')).toHaveCount(0);
+  expect(sent).toEqual([]); // code never leaves the computer
+  expect(bad).toEqual([]);
+});
+
+test('remembers what you said is fine', async ({ page }) => {
+  await page.goto('/scan');
+  await page.getByRole('button', { name: 'Scan Lemonade' }).click();
+  await page.getByRole('button', { name: 'This is fine' }).click();
+  await page.getByRole('radio', { name: 'It rarely runs' }).check({ force: true }).catch(() => {}); // it hides itself when pressed
+  await expect(page.locator('nav .finds li')).toHaveCount(5);
+  await page.reload();
+  await page.getByRole('button', { name: 'Scan Lemonade' }).click();
+  await expect(page.locator('nav .finds li')).toHaveCount(5);
+  await page.getByText('1 you said is fine').click();
+  await page.getByRole('button', { name: 'Bring it back' }).click();
+  await expect(page.locator('nav .finds li')).toHaveCount(6);
+});
+
+test('reads files you choose, and long names don’t break the page', async ({ page }) => {
+  await page.goto('/scan');
+  const long = 'a'.repeat(140) + '.py';
+  await page.locator('input[type=file]').last().setInputFiles([{ name: long, mimeType: 'text/plain', buffer: Buffer.from('import json\ndef f(rows, text):\n    for r in rows:\n        d = json.loads(text)\n        print(r, d)\n') }]);
+  await expect(page.locator('.finds li')).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+test('says so when there is nothing to read', async ({ page }) => {
+  await page.goto('/scan');
+  await page.locator('input[type=file]').last().setInputFiles([{ name: 'photo.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') }]);
+  await expect(page.locator('.warn[role=alert]')).toContainText('found none here');
+});
+
+test('says so when GitHub doesn’t answer', async ({ page }) => {
+  await page.route('https://api.github.com/**', (r) => r.abort());
+  await page.goto('/scan');
+  await page.getByLabel('Or read a public GitHub repo').fill('someone/something');
+  await page.getByRole('button', { name: 'Read it' }).click();
+  await expect(page.locator('.warn[role=alert]')).toBeVisible();
+});

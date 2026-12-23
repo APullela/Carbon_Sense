@@ -39,7 +39,7 @@ export class Ride {
   // ---------- measuring the page, and giving everything room ----------
   private place(el: HTMLElement) { let x = 0, y = 0, n: HTMLElement | null = el; while (n && n !== this.main) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent as HTMLElement | null; } return { x, y, w: el.offsetWidth, h: el.offsetHeight }; }
   private clear() {
-    for (const i of this.items) { this.scene.remove(i.group); toss(i.group); for (const [s] of i.shadows) this.scene.remove(s); i.el.style.transform = i.el.style.zIndex = i.el.style.visibility = ''; }
+    for (const i of this.items) { this.scene.remove(i.group); toss(i.group); for (const [s] of i.shadows) this.scene.remove(s); i.el.style.transform = i.el.style.zIndex = ''; delete i.el.dataset.away; }
     for (const s of this.stops) { this.scene.remove(s.mesh); toss(s.mesh); } for (const m of [this.track?.mesh, this.edges?.stripes, this.edges?.flags]) if (m) { this.scene.remove(m); toss(m); } for (const c of this.clouds) this.scene.remove(c); for (const p of this.plants) { this.scene.remove(p.group); toss(p.group); }
     this.items = []; this.stops = []; this.byEl.clear(); this.clouds = []; this.plants = []; this.track = null; this.edges = null;
   }
@@ -120,7 +120,7 @@ export class Ride {
   }
   private fy = 0;
   exit() {
-    if (!this.on) return; const y = this.flatFrom(window.scrollY); this.on = false; cancelAnimationFrame(this.raf); this.raf = 0; this.card = null; this.cardK.x = this.cardK.to = 0; for (const i of this.items) i.el.style.transform = i.el.style.zIndex = i.el.style.visibility = '';
+    if (!this.on) return; const y = this.flatFrom(window.scrollY); this.on = false; cancelAnimationFrame(this.raf); this.raf = 0; this.card = null; this.cardK.x = this.cardK.to = 0; for (const i of this.items) { i.el.style.transform = i.el.style.zIndex = ''; delete i.el.dataset.away; }
     document.documentElement.dataset.view = 'flat'; this.spacer.style.height = ''; window.scrollTo({ top: y, behavior: 'instant' }); spin.held = false; viewCell.set('flat'); delete document.documentElement.dataset.card; document.documentElement.style.cursor = '';
   }
   toggle() { if (!this.on) { store.set('cs-view', 'ride'); this.enter(false); return; } this.to = this.to ? 0 : 1; store.set('cs-view', this.to ? 'ride' : 'flat'); this.drop(); this.wake(); }
@@ -212,7 +212,9 @@ export class Ride {
   private carry() {
     const { W, H } = this, vp = this.A.multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse), M = this.B; const n = (v: number) => (Math.abs(v) < 1e-9 ? '0' : v.toPrecision(8));
     this.items.forEach((i, z) => {
-      if (i.kind === 'word' || i.kind === 'wheel') return; const st = i.el.style; if (!i.seen) { if (st.visibility !== 'hidden') st.visibility = 'hidden'; return; } if (st.visibility) st.visibility = '';
+      if (i.kind === 'word' || i.kind === 'wheel') return; const st = i.el.style;
+      // A board that's far away can't be seen or clicked, but the Tab key and screen readers still reach it. Focus brings the cart there.
+      if (!i.seen) { if (!i.el.dataset.away) { i.el.dataset.away = '1'; st.transform = ''; } return; } if (i.el.dataset.away) delete i.el.dataset.away;
       M.multiplyMatrices(vp, i.group.matrixWorld); const m = M.elements, w = i.w, h = i.h, col = (o: number, f = 1): [number, number, number] => [m[o]! * f, m[o + 1]! * f, m[o + 3]! * f], X = col(0), Y = col(4, -1), O: [number, number, number] = [0, 1, 3].map((r) => m[r]! * (-w / 2) + m[4 + r]! * h + m[12 + r]!) as [number, number, number];
       const scr = ([a, b, c]: [number, number, number]) => [(W / 2) * (a + c) - i.x * c, (H / 2) * (c - b) - i.y * c, c] as const, x = scr(X), y = scr(Y), o = scr(O), k = 1 / Math.max(1, Math.abs(o[2]));
       st.transform = `matrix3d(${n(x[0] * k)},${n(x[1] * k)},0,${n(x[2] * k)},${n(y[0] * k)},${n(y[1] * k)},0,${n(y[2] * k)},0,0,1,0,${n(o[0] * k)},${n(o[1] * k)},0,${n(o[2] * k)})`; const zi = String(z + 1); if (st.zIndex !== zi) st.zIndex = zi;

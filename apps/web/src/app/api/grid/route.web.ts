@@ -1,4 +1,4 @@
-import { fromTeam } from '@cs/grid';
+import { fromTeam } from '@cs/grid/team';
 import { LAST_GOOD } from '@/lib/grid';
 export const maxDuration = 150;
 const BASE = process.env.GRID_API_BASE ?? 'https://eight04hacks-api.onrender.com/api/v1';

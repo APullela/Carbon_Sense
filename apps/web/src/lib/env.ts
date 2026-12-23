@@ -8,3 +8,5 @@ export class Spring {
 }
 /** A value anyone can read and listen to, inside React or out of it. */
 export function cell<T>(start: T) { let v = start; const subs = new Set<() => void>(); return { get: () => v, set(n: T) { if (Object.is(n, v)) return; v = n; subs.forEach((f) => f()); }, on(f: () => void) { subs.add(f); return () => { subs.delete(f); }; } }; }
+/** True just after somebody pressed Back or Forward, so the ride can put them where they were. */
+export const moved = { back: false };
