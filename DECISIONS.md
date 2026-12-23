@@ -1,12 +1,24 @@
 # Decisions
 
+## The new look, December 23
+The owner said the first look was bad: the letters, the empty backgrounds, the flat colors. They asked for the 3D quality of their own receptionist site, a strong idea like its telephone, loops on the coaster, and a stop that explains the code. That replaces the flat poster look and the ban on that site's ideas in section 4.8 of the spec. No code was copied from it.
+- **The one strong idea is an electric meter.** Code uses power and nobody can see it, so the first thing you meet is a meter plugged into this very page. It really counts. Its lever runs a wasteful loop on your computer, and the loop always stops after six seconds.
+- The meter times our own code and counts 6 joules for each busy second. It can't see the graphics chip, the screen or the browser, so it is labelled Estimate and the page says the real number is higher.
+- **The font is Tilt Warp**, drawn after shop signs. Climate Crisis and its melting are gone. Waste is now shown as heat: the word glows until the fix is in.
+- Everything is lit by one sun or moon with real shadows, and the lamps come on after dark. Lying flat, the light turns plain white, so the colors match the page.
+- **The land is one strip of Virginia**, made up but in order: fields, woods, hills, rivers, villages, a small city. The power plants still follow the real fuel mix.
+- **The loops don't mean anything.** The track's height is still the forecast. The hour stands still while the train goes round.
+- The signs are dark show boards with lamps, because a lit road and a flat page color can never match exactly.
+- The big wheel moved to Clean hours, where you use it. A second one stands behind the first stop, and clicking a cabin takes you there.
+- On phones the sign over the train is hidden, because the coaster is at the edge of the screen.
+- "devreacts" and "prodereavts.com" are most likely React Bits. Nothing was bought or copied from it.
+
 ## The ride
 - **Signs and cards are the page's own elements, not textures.** The spec suggested drawing live HTML into the 3D scene in Chrome and taking pictures of the page for Safari and Firefox. Instead, the canvas has a transparent hole exactly where each sign stands, and the real element is carried there with the same camera as a CSS matrix. The result is one path for every browser, text the browser draws itself, and links, selecting, typing and focus that simply work. Nothing is moved in the document, so going flat and back can't lose anything.
 - **The poster and the ride have different spacing.** A standing thing hides the road behind it, so the ride needs more room than a poster does. Each thing slides between its two places during the fold.
 - **Big words stand on posts behind their cards and look over them**, like a sign on a hillside. On the ground they were hidden by the cards in front.
 - **The first picture is drawn, not photographed.** A small script draws the empty road for the exact window size with the same camera, so nothing jumps when the ride takes over.
 - On tall phones the camera is closer, so 18px text stays readable.
-- Paper power plants stand beside the road. How many there are of each follows the fuel mix.
 - React Bits pieces: none of its code is used. Each piece in section 7 is written here from its described behavior, so there is no licence question in a public repo.
 - "Eight stacked blocks" for the fuel mix became one block for each fuel, with its height showing its share. Eight equal blocks can't show a fuel that is 2%.
 
@@ -33,12 +45,10 @@
 - **The demo's proof is a saved, real measurement**, with its date. A website can't run code on somebody's computer, and pretending would break rule one.
 - Pages you've opened are kept for when the internet is off. Only `/demo` saves everything at once, so other visitors don't download what they won't use.
 - The content policy still allows small scripts inside the page, because Next.js needs them on pages made ahead of time. Nothing typed by a visitor is ever put into the page as code.
-- **On tall phones the first wheel stands up the hill behind the name**, so the first look has it. On short phones there is no room for both, so it comes right after.
-- Big words cast no shadow on the road. Their shadow fell behind the cards and peeked out beside them, which looked like a mistake.
 - Folding down to Flat view was compared dot by dot. Between 0.5% and 3% of the dots differ, more than the 0.5% we wanted. It is the soft edges of letters and the wheel, drawn by two different painters. Nothing moves: shifting one picture by a single dot in any direction makes the match worse.
 - If the cleanest time is right now, there is no calendar file or cron line, because a reminder for the past helps nobody.
 - After waiting for clean hours, the helper gives the CO₂ difference "by the forecast", marked Estimate. It never says that much was really saved.
-- **The sky follows the hour you are riding through.** As the coaster goes through tomorrow, the sun sets, the moon and paper stars come out, and it gets light again. It uses the real height of the sun over Richmond. Dirty hours turn it browner, but only a little on days when all hours are alike.
+- **The sky follows the hour you are riding through.** As the coaster goes through tomorrow, the sun sets, the moon and stars come out, and it gets light again. It uses the real height of the sun over Richmond. Dirty hours turn it browner, but only a little on days when all hours are alike.
 - The API's number for now and its own forecast for the same hour differ by 5% to 10%. The page shows both and says they don't agree yet, because hiding it would look like a mistake to anyone who compares.
 - `npm run dev` keeps clubs in the folder `.data`, so they can be tried without an account. The real site never does this.
 - **Charts start at the cleanest hour, not at zero**, because today's hours differ by about 5% and a chart from zero would look like a flat line. Every page with a chart says the hills are stretched and gives the real difference.

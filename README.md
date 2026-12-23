@@ -2,9 +2,11 @@
 
 **Find the waste in your code. Fix it. Prove it. Then run what's left when Virginia's power is cleanest.**
 
-![The first thing you see: the words CarbonSense and a ferris wheel stand up out of a yellow road.](docs/pictures/start.jpg)
+![The first thing you see: the words Your code has a meter in lit letters, next to a big red electric meter with a lever. Behind them a ferris wheel, a roller coaster and the hills of Virginia.](docs/pictures/start.jpg)
 
 Computers use electricity for work nobody needed: loops that never rest, pages that ask the web the same question all day, tests that run everything for one typo. CarbonSense finds that work, writes a fix, and measures if the fix really saves energy. For heavy work you can't avoid, it finds the hours when the grid makes the least CO₂.
+
+The first page has an electric meter that counts the work the page itself gives your computer. Pull its lever and a wasteful loop makes it race. The coaster beside the road is a chart: high track is dirtier power.
 
 It started as a team project at 804 Hacks in October 2026.
 
@@ -17,7 +19,7 @@ It started as a team project at 804 Hacks in October 2026.
 | **Prove** | Runs your code before and after, 12 times each, and tells you if nothing changed. |
 | **Clean hours** | Finds the best time in the next 24 hours for a heavy job. |
 
-![The scanner's list of findings in the sample project, with the project's name melting.](docs/pictures/scan.jpg)
+![The scanner's list of findings in the sample project. The project's name glows red, because it still wastes work.](docs/pictures/scan.jpg)
 
 ## Try it on your computer
 
