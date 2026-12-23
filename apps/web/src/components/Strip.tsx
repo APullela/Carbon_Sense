@@ -3,6 +3,18 @@ import { clock, tierOf, type Grid } from '@cs/grid';
 import type { ReactNode } from 'react';
 const FILL = { clean: '#3ED6A8', middle: '#FFCB1F', dirty: '#FF6A4D' };
 export const STRIP = { w: 960, h: 270, x: (h: number) => 24 + (h / 24) * 912 };
+/** The chart starts at the cleanest hour, not at zero, so small hills look big. Every page that shows it says so. */
+export function Stretched({ grid }: { grid: Grid }) {
+  const v = grid.next24.map((h) => h.grams),
+    lo = Math.min(...v),
+    hi = Math.max(...v);
+  return (
+    <p className="hint">
+      The hills are stretched so you can see them. The dirtiest hour is really {Math.round(((hi - lo) / lo) * 100)}%
+      above the cleanest.
+    </p>
+  );
+}
 /** The coaster drawn flat: 24 posts, a track over them, and whatever stretch you chose. */
 export function Strip({
   grid,
@@ -71,21 +83,21 @@ export function Strip({
       <path d={d} fill="none" stroke="#0A1F44" strokeWidth="16" strokeLinecap="round" />
       <path d={d} fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" />
       <path d={`M10 226H${STRIP.w - 10}`} stroke="#0A1F44" strokeWidth="5" />
-      <g fontSize="21" fontWeight="650" fill="#0A1F44" textAnchor="middle">
+      <g className="hours" fontSize="21" fontWeight="650" fill="#0A1F44" textAnchor="middle">
         {grid.next24.map((h, i) =>
           i % 3 === 0 ? (
-            <text key={i} x={X(i)} y={254}>
+            <text key={i} x={X(i)} y={254} data-odd={i % 6 ? '' : undefined}>
               {clock(h.at)}
             </text>
           ) : null,
         )}
       </g>
-      <g fontSize="21" fontWeight="800" fill="#0A1F44" textAnchor="middle">
+      <g className="ends" fontSize="21" fontWeight="800" fill="#0A1F44" textAnchor="middle">
         <text x={Math.min(880, Math.max(80, X(dirty)))} y={y(hi) - 18}>
-          {Math.round(hi)} g, dirty
+          {Math.round(hi)} g<tspan>, dirty</tspan>
         </text>
         <text x={Math.min(880, Math.max(80, cx))} y={46}>
-          {Math.round(lo)} g, clean
+          {Math.round(lo)} g<tspan>, clean</tspan>
         </text>
       </g>
       {children}

@@ -10,7 +10,7 @@ import { useCell } from '@/lib/use';
 import { Flap } from './Flap';
 import { HowWeKnow } from './HowWeKnow';
 import { ThingIcon } from './Icons';
-import { Strip } from './Strip';
+import { Strip, Stretched } from './Strip';
 const CROWD = [
   ['A street', 40],
   ['A school’s families', 900],
@@ -168,7 +168,12 @@ export function HomeTool() {
             {a.note && <p className="warn">{a.note}</p>}
           </>
         )}
-        {ok && best.start >= 0 && <Strip grid={s.grid} from={best.start} length={use.hours} />}
+        {ok && best.start >= 0 && (
+          <>
+            <Strip grid={s.grid} from={best.start} length={use.hours} />
+            <Stretched grid={s.grid} />
+          </>
+        )}
       </section>
       {ok && save > 0.5 && (
         <section className="stack">

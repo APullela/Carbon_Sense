@@ -9,7 +9,7 @@ import { Command } from './Copy';
 import { Dial } from './Dial';
 import { Flap } from './Flap';
 import { GridTable, GridWhy } from './GridWhy';
-import { Strip } from './Strip';
+import { Strip, Stretched } from './Strip';
 import { TrimRange } from './TrimRange';
 const pad = (n: number) => String(n).padStart(2, '0'),
   stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
@@ -158,6 +158,7 @@ export function CleanTool() {
       </section>
       <section className="stack" aria-label="The next 24 hours">
         <Strip grid={s.grid} from={start} length={len} />
+        <Stretched grid={s.grid} />
         <p className="line" aria-hidden="true" style={{ gap: 22 }}>
           {(
             [

@@ -82,6 +82,13 @@ export const pct = (p: { low: number; high: number }) =>
   Math.round(p.low) === Math.round(p.high)
     ? `${Math.round(p.low)}%`
     : `${Math.round(p.low)}% to ${Math.round(p.high)}%`;
+/** The same as a saving, or "1% more to 1% less" when the range crosses zero. */
+export const change = (p: { low: number; high: number }) =>
+  Math.round(p.low) < 0 && p.high >= 0
+    ? `${Math.round(-p.low)}% more to ${Math.round(p.high)}% less`
+    : p.high < 0
+      ? `${pct({ low: -p.high, high: -p.low })} more`
+      : `${pct(p)} less`;
 export const ruleName = (r: RuleId) => RULES[r].name;
 const b64 = (s: string) =>
   btoa(String.fromCharCode(...new TextEncoder().encode(s)))

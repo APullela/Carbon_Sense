@@ -10,7 +10,7 @@ import { Flap } from './Flap';
 import { GridWhy } from './GridWhy';
 import { ProofTicket } from './ProofTicket';
 import { Scanner } from './Scanner';
-import { Strip } from './Strip';
+import { Strip, Stretched } from './Strip';
 
 const SAVED = proofs as unknown as (Ticket & { id: string; command: string })[];
 
@@ -100,6 +100,7 @@ export function Demo() {
           </p>
         </div>
         <Strip grid={s.grid} from={best.start} length={3} />
+        <Stretched grid={s.grid} />
       </section>
     </div>
   );

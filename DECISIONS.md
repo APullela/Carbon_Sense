@@ -41,3 +41,5 @@
 - **The sky follows the hour you are riding through.** As the coaster goes through tomorrow, the sun sets, the moon and paper stars come out, and it gets light again. It uses the real height of the sun over Richmond. Dirty hours turn it browner, but only a little on days when all hours are alike.
 - The API's number for now and its own forecast for the same hour differ by 5% to 10%. The page shows both and says they don't agree yet, because hiding it would look like a mistake to anyone who compares.
 - `npm run dev` keeps clubs in the folder `.data`, so they can be tried without an account. The real site never does this.
+- **Charts start at the cleanest hour, not at zero**, because today's hours differ by about 5% and a chart from zero would look like a flat line. Every page with a chart says the hills are stretched and gives the real difference.
+- With a finger you tap a machine on the At home stop. With a mouse you can also drag it onto the track. Dragging with a finger would stop the page from scrolling.

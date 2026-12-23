@@ -8,8 +8,8 @@ import {
   energy,
   gramWords,
   kwhWords,
+  change,
   less,
-  pct,
   picture,
   ruleName,
   toCode,
@@ -103,7 +103,7 @@ export function ProofTicket({
             <dt>After</dt>
             <dd>{energy(p.after.middle, p)} a run</dd>
             <dt>The range</dt>
-            <dd>{pct(p.percent)} less</dd>
+            <dd>{change(p.percent)}</dd>
             <dt>Runs</dt>
             <dd>{p.runs} each way, taking turns</dd>
             <dt>Where</dt>

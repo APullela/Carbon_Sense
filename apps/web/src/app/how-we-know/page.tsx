@@ -6,7 +6,7 @@ import score from '@data/scan-score.json';
 import { Page } from '@/components/Band';
 import { GridTable } from '@/components/GridWhy';
 import { NowLine } from '@/components/NowLine';
-import { pct, ruleName, type Ticket } from '@/lib/ticket';
+import { change, ruleName, type Ticket } from '@/lib/ticket';
 export const metadata: Metadata = { title: 'How we know' };
 const MIX = { gas: 42, nuclear: 33, coal: 12, solar: 6, wind: 3, hydro: 2, other: 2 },
   FUEL = {
@@ -89,7 +89,7 @@ export default function How() {
               {(proofs as unknown as (Ticket & { id: string })[]).map((p) => (
                 <tr key={p.id}>
                   <td>{ruleName(p.rule)}</td>
-                  <td className="num">{pct(p.proof.percent)} less</td>
+                  <td className="num">{change(p.proof.percent)}</td>
                   <td>
                     <b>{WORD[p.proof.answer]}</b>
                   </td>

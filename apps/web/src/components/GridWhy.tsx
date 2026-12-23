@@ -49,6 +49,11 @@ export function GridWhy() {
         </dd>
         <dt>What it means</dt>
         <dd>Making one kilowatt-hour right now puts about {Math.round(s.grid.now.grams)} grams of CO₂ in the air.</dd>
+        <dt>Why the hills look so big</dt>
+        <dd>
+          The coaster and the charts start at the cleanest hour, not at zero. The real differences are smaller than they
+          look, so read the numbers too.
+        </dd>
         <dt>What could be wrong</dt>
         <dd>
           The API’s number for now and its forecast don’t always agree with each other. Nobody has checked the forecast

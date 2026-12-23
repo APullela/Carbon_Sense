@@ -220,7 +220,9 @@ function Home() {
       </h2>
       <div className="sign" data-stand="sign" data-row="1">
         <p className="lead" style={{ maxWidth: 'none' }}>
-          Clean hours work for more than code. Pick something up and drop it on the track.
+          Clean hours work for more than code.{' '}
+          <span className="mouse">Pick something up and drop it on the track.</span>
+          <span className="finger">Tap something to see its best time.</span>
         </p>
         <div className="things">
           {APPLIANCES.map((x) => (

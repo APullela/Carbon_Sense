@@ -778,7 +778,7 @@ pre {
   font-weight: 700;
   font-size: 17px;
   line-height: 1.15;
-  touch-action: none;
+  touch-action: manipulation;
 }
 .thing svg {
   display: block;
@@ -797,7 +797,6 @@ pre {
   width: 100%;
   height: auto;
   display: block;
-  touch-action: none;
   overflow: visible;
 }
 input[type='range'] {
@@ -1765,5 +1764,35 @@ button.sticker[aria-pressed='true'] {
     font-size: clamp(14.5px, 4.35vw, 18px);
     padding: 10px clamp(10px, 4vw, 20px);
     min-height: 50px;
+  }
+}
+/* On a phone the chart's words would be tiny, so there are fewer of them and they are bigger. */
+@media (max-width: 600px) {
+  .strip {
+    overflow: visible;
+    margin-bottom: 14px;
+  }
+  .strip .hours {
+    font-size: 38px;
+    transform: translateY(15px);
+  }
+  .strip .ends {
+    font-size: 40px;
+  }
+  .strip [data-odd],
+  .strip .ends tspan {
+    display: none;
+  }
+}
+/* Fingers tap, because dragging would stop the page from scrolling. */
+.finger {
+  display: none;
+}
+@media (pointer: coarse) {
+  .finger {
+    display: inline;
+  }
+  .mouse {
+    display: none;
   }
 }
