@@ -1,0 +1,141 @@
+{
+ "now": {
+  "at": "2026-12-23T17:34:27.395Z",
+  "grams": 335.7,
+  "mix": {
+   "gas": 42,
+   "nuclear": 33,
+   "coal": 12,
+   "solar": 6,
+   "wind": 3,
+   "hydro": 2,
+   "other": 2
+  },
+  "source": "team",
+  "label": "estimate"
+ },
+ "next24": [
+  {
+   "at": "2026-12-23T17:00:00.000Z",
+   "grams": 390.3,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-23T18:00:00.000Z",
+   "grams": 399.5,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-23T19:00:00.000Z",
+   "grams": 401,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-23T20:00:00.000Z",
+   "grams": 399.1,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-23T21:00:00.000Z",
+   "grams": 399.5,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-23T22:00:00.000Z",
+   "grams": 400.8,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-23T23:00:00.000Z",
+   "grams": 406.1,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T00:00:00.000Z",
+   "grams": 407.7,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T01:00:00.000Z",
+   "grams": 409.5,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T02:00:00.000Z",
+   "grams": 406.8,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T03:00:00.000Z",
+   "grams": 398.6,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T04:00:00.000Z",
+   "grams": 398.2,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T05:00:00.000Z",
+   "grams": 400.8,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T06:00:00.000Z",
+   "grams": 400.2,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T07:00:00.000Z",
+   "grams": 396.5,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T08:00:00.000Z",
+   "grams": 392.4,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T09:00:00.000Z",
+   "grams": 394.5,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T10:00:00.000Z",
+   "grams": 390.4,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T11:00:00.000Z",
+   "grams": 390.3,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T12:00:00.000Z",
+   "grams": 387.6,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T13:00:00.000Z",
+   "grams": 386.7,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T14:00:00.000Z",
+   "grams": 392.1,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T15:00:00.000Z",
+   "grams": 389,
+   "kind": "forecast"
+  },
+  {
+   "at": "2026-12-24T16:00:00.000Z",
+   "grams": 394.8,
+   "kind": "forecast"
+  }
+ ],
+ "usualErrorPercent": null,
+ "madeAt": "2026-12-23T17:34:27.395Z"
+}
