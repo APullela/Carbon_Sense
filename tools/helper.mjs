@@ -1,0 +1,10 @@
+// npm run helper -- ../my-project      Opens CarbonSense on this computer for one of your folders.
+import { spawnSync } from 'node:child_process'; import { cpSync, existsSync, rmSync, statSync } from 'node:fs'; import { join, resolve } from 'node:path'; import { homedir } from 'node:os';
+const root = new URL('..', import.meta.url).pathname, site = join(root, 'packages/helper/site'), args = process.argv.slice(2), again = args.includes('--rebuild'), typed = args.find((a) => !a.startsWith('--'));
+const folder = resolve(process.env.INIT_CWD ?? process.cwd(), (typed ?? 'sample/lemonade').replace(/^~(?=\/|$)/, homedir())); if (!existsSync(folder) || !statSync(folder).isDirectory()) { console.log(`There is no folder at ${folder}`); process.exit(1); }
+if (again || !existsSync(join(site, 'scan.html'))) {
+  console.log('Building the page. This happens once and takes about a minute.'); const go = (c, a, env = {}) => { const r = spawnSync(c, a, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env }, encoding: 'utf8' }); if (r.status) { console.log(r.stdout.slice(-3000), r.stderr.slice(-3000)); process.exit(1); } };
+  go('node', ['tools/prepare.mjs']); go('npm', ['run', 'build', '-w', '@cs/web'], { CS_HELPER: '1' }); const made = ['.next-helper', 'out'].map((d) => join(root, 'apps/web', d)).find((d) => existsSync(join(d, 'scan.html'))); if (!made) { console.log('The page didn’t build.'); process.exit(1); } rmSync(site, { recursive: true, force: true }); cpSync(made, site, { recursive: true });
+}
+if (args.includes('--build-only')) process.exit(0);
+process.chdir(folder); const { main } = await import('../packages/helper/bin/../src/main.ts'); process.exitCode = await main(args.includes('--no-open') ? ['--no-open'] : []);

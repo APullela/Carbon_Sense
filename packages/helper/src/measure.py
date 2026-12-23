@@ -50,7 +50,7 @@ with (os.fdopen(os.dup(2), "wb") if log == "-" else open(log, "wb")) as out:
     def stop(*_):
         try:
             os.killpg(child.pid, signal.SIGKILL)
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):  # macOS says "not permitted" when everything in the group has already ended
             pass
 
     for s in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
@@ -70,8 +70,8 @@ with (os.fdopen(os.dup(2), "wb") if log == "-" else open(log, "wb")) as out:
             stop()
         time.sleep(wait)
     wall = time.monotonic() - t0
+    stop()  # anything it left running ends too, while its number still belongs to us
     code = child.wait()
-    stop()
 
 use = resource.getrusage(resource.RUSAGE_CHILDREN)
 cpu = use.ru_utime + use.ru_stime

@@ -13,13 +13,13 @@ export function Bell() { const on = useCell(soundCell); return <button type="but
 /** An outline with one solid pill. The pill's two ends sit on their own springs, so it stretches the way it is going. */
 export function SiteNav() {
   const path = usePathname(), home = path === '/', stop = useCell(stopCell, 'start'), track = useRef<HTMLDivElement>(null), pill = useRef<HTMLSpanElement>(null), copy = useRef<HTMLUListElement>(null), menu = useRef<HTMLDialogElement>(null), go = useRef<(i: number, jump?: boolean) => void>(() => {}), ready = useRef(false);
-  const at = home ? WHERE[stop] ?? 0 : Math.max(0, ITEMS.findIndex((i) => i.href === path) + 1), rest = useRef(at); rest.current = at;
+  const at = home ? WHERE[stop] ?? 0 : ITEMS.findIndex((i) => i.href === path) + 1 || -1, rest = useRef(at); rest.current = at;
   useEffect(() => {
     const el = track.current!, a = new Spring(0), b = new Spring(0); let raf = 0, last = 0, off = false;
     const span = (i: number) => { const n = el.querySelectorAll<HTMLElement>(':scope > .nav-face:not(.nav-copy) > li')[i]!; return [n.offsetLeft, n.offsetLeft + n.offsetWidth] as const; };
     const draw = () => { const w = el.clientWidth; pill.current!.style.transform = `translateX(${a.x.toFixed(1)}px)`; pill.current!.style.width = `${Math.max(0, b.x - a.x).toFixed(1)}px`; copy.current!.style.clipPath = `inset(6px ${(w - b.x).toFixed(1)}px 6px ${a.x.toFixed(1)}px round 99px)`; };
     const run = (now: number) => { const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; const p = a.step(dt), q = b.step(dt); draw(); raf = p || q ? requestAnimationFrame(run) : 0; };
-    go.current = (i, jump) => { if (!el.offsetWidth) return; const [l, r] = span(i), right = l + r > a.to + b.to; a.to = l; b.to = r; a.k = right ? 190 : 380; b.k = right ? 380 : 190; a.c = 2 * 0.86 * Math.sqrt(a.k); b.c = 2 * 0.86 * Math.sqrt(b.k); if (jump || stillPlease()) { a.x = l; b.x = r; a.v = b.v = 0; draw(); return; } if (!raf) { last = performance.now(); raf = requestAnimationFrame(run); } };
+    go.current = (i, jump) => { if (!el.offsetWidth) return; const none = i < 0, was = pill.current!.style.opacity === '0'; pill.current!.style.opacity = copy.current!.style.opacity = none ? '0' : '1'; if (none) return; if (was) jump = true; const [l, r] = span(i), right = l + r > a.to + b.to; a.to = l; b.to = r; a.k = right ? 190 : 380; b.k = right ? 380 : 190; a.c = 2 * 0.86 * Math.sqrt(a.k); b.c = 2 * 0.86 * Math.sqrt(b.k); if (jump || stillPlease()) { a.x = l; b.x = r; a.v = b.v = 0; draw(); return; } if (!raf) { last = performance.now(); raf = requestAnimationFrame(run); } };
     const done = () => { el.removeAttribute('data-bones'); ready.current = true; go.current(rest.current); };
     void document.fonts.ready.then(() => {
       if (off || !el.offsetWidth || stillPlease()) { el.removeAttribute('data-bones'); ready.current = true; go.current(rest.current, true); return; }

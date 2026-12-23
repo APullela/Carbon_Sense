@@ -1,0 +1,46 @@
+[
+ {
+  "path": "README.md",
+  "text": "# Lemonade\nA small made-up order app, used to show how CarbonSense works. It has six real problems and four things that only look like problems.\nIts tests: `python3 -m unittest discover -s tests` and `node --test web/`.\n"
+ },
+ {
+  "path": "busy_day.py",
+  "text": "\"\"\"One busy day at the stand. This is the command CarbonSense runs to measure a fix.\"\"\"\nimport json\n\nfrom lemonade.orders import count_sizes, find_codes, match_customers, price_orders\nfrom lemonade.recipes import ways_to_pour\n\nmenu = json.dumps({\"prices\": {\"small\": 2, \"medium\": 3, \"large\": 4}, \"items\": [{\"id\": n, \"name\": f\"Lemonade {n}\", \"notes\": [\"cold\", \"sweet\"]} for n in range(400)]})\norders = [{\"id\": n, \"customer\": n % 300, \"size\": (\"small\", \"medium\", \"large\")[n % 3], \"cups\": 1 + n % 4} for n in range(3000)]\ncustomers = [{\"id\": n, \"name\": f\"Guest {n}\"} for n in range(300)]\n\nprint(\"sold\", sum(o[\"price\"] for o in price_orders(orders, menu)))\nprint(\"codes\", len(find_codes([\"Use LEMON-20 today\", \"nothing here\"] * 1500)))\nprint(\"matched\", len(match_customers(orders, customers)))\nprint(\"sizes\", count_sizes(orders))\nprint(\"ways\", ways_to_pour(25))\n"
+ },
+ {
+  "path": "lemonade/__init__.py",
+  "text": ""
+ },
+ {
+  "path": "lemonade/orders.py",
+  "text": "\"\"\"Reading orders and adding them up.\"\"\"\nimport json\nimport re\n\nSIZES = (\"small\", \"medium\", \"large\")\n\n\ndef price_orders(orders, menu_text):\n    \"\"\"Adds a price to every order. The menu comes as JSON text.\"\"\"\n    out = []\n    for order in orders:\n        menu = json.loads(menu_text)\n        out.append({\"id\": order[\"id\"], \"price\": menu[\"prices\"][order[\"size\"]] * order[\"cups\"]})\n    return out\n\n\ndef find_codes(lines):\n    \"\"\"Finds coupon codes like LEMON-20 in lines of text.\"\"\"\n    found = []\n    for line in lines:\n        pattern = re.compile(r\"\\b[A-Z]{3,8}-\\d{2}\\b\")\n        found.extend(pattern.findall(line))\n    return found\n\n\ndef match_customers(orders, customers):\n    \"\"\"Puts each order next to the customer who made it.\"\"\"\n    pairs = []\n    for order in orders:\n        for customer in customers:\n            if order[\"customer\"] == customer[\"id\"]:\n                pairs.append((order[\"id\"], customer[\"name\"]))\n    return pairs\n\n\ndef count_sizes(orders):\n    \"\"\"Counts how many of each size were sold.\"\"\"\n    counts = {}\n    for order in orders:\n        for size in SIZES:\n            if order[\"size\"] == size:\n                counts[size] = counts.get(size, 0) + 1\n    return counts\n\n\ndef read_log(lines):\n    \"\"\"Each line is its own small piece of JSON.\"\"\"\n    return [entry for entry in (json.loads(line) for line in lines) if entry.get(\"ok\")]\n"
+ },
+ {
+  "path": "lemonade/recipes.py",
+  "text": "\"\"\"How many ways are there to pour a pitcher?\"\"\"\n\n\ndef ways_to_pour(cups):\n    \"\"\"Counts the ways to fill `cups` using small (1) and large (2) glasses.\"\"\"\n    if cups < 2:\n        return 1\n    return ways_to_pour(cups - 1) + ways_to_pour(cups - 2)\n"
+ },
+ {
+  "path": "lemonade/stand.py",
+  "text": "\"\"\"Waiting for orders at the stand.\"\"\"\nimport time\n\n\ndef wait_for_order(is_ready, give_up_after=5.0):\n    \"\"\"Waits until an order is ready. Says False if nobody orders in time.\"\"\"\n    end = time.monotonic() + give_up_after\n    while not is_ready():\n        if time.monotonic() > end:\n            return False\n        time.sleep(0.01)\n    return True\n\n\ndef refill(pitcher, tries=3):\n    \"\"\"Tries to refill a few times, and waits longer after each miss.\"\"\"\n    wait = 0.01\n    while tries > 0:\n        if pitcher.refill():\n            return True\n        time.sleep(wait)\n        wait = wait * 2\n        tries -= 1\n    return False\n"
+ },
+ {
+  "path": "package.json",
+  "text": "{ \"name\": \"lemonade\", \"private\": true, \"type\": \"module\", \"scripts\": { \"test\": \"python3 -m unittest discover -s tests && node --test web/receipt.test.js\", \"busy\": \"python3 busy_day.py\" } }\n"
+ },
+ {
+  "path": "tests/__init__.py",
+  "text": ""
+ },
+ {
+  "path": "tests/test_lemonade.py",
+  "text": "import json\nimport unittest\n\nfrom lemonade.orders import count_sizes, find_codes, match_customers, price_orders, read_log\nfrom lemonade.recipes import ways_to_pour\nfrom lemonade.stand import refill, wait_for_order\n\nORDERS = [{\"id\": 1, \"customer\": 7, \"size\": \"small\", \"cups\": 2}, {\"id\": 2, \"customer\": 8, \"size\": \"large\", \"cups\": 1}]\n\n\nclass Pitcher:\n    def __init__(self, misses):\n        self.misses = misses\n\n    def refill(self):\n        self.misses -= 1\n        return self.misses < 0\n\n\nclass TestLemonade(unittest.TestCase):\n    def test_wait(self):\n        left = [False, True]\n        self.assertTrue(wait_for_order(lambda: left.pop(0)))\n\n    def test_wait_gives_up(self):\n        self.assertFalse(wait_for_order(lambda: False, give_up_after=0.02))\n\n    def test_refill(self):\n        self.assertTrue(refill(Pitcher(2)))\n        self.assertFalse(refill(Pitcher(9)))\n\n    def test_price(self):\n        menu = json.dumps({\"prices\": {\"small\": 2, \"large\": 4}})\n        self.assertEqual([o[\"price\"] for o in price_orders(ORDERS, menu)], [4, 4])\n\n    def test_codes(self):\n        self.assertEqual(find_codes([\"Use LEMON-20 or ICE-05\", \"none\"]), [\"LEMON-20\", \"ICE-05\"])\n\n    def test_match(self):\n        self.assertEqual(match_customers(ORDERS, [{\"id\": 8, \"name\": \"Bo\"}, {\"id\": 7, \"name\": \"Al\"}]), [(1, \"Al\"), (2, \"Bo\")])\n\n    def test_sizes(self):\n        self.assertEqual(count_sizes(ORDERS), {\"small\": 1, \"large\": 1})\n\n    def test_log(self):\n        self.assertEqual(read_log(['{\"ok\": true, \"n\": 1}', '{\"ok\": false}']), [{\"ok\": True, \"n\": 1}])\n\n    def test_ways(self):\n        self.assertEqual([ways_to_pour(n) for n in range(6)], [1, 1, 2, 3, 5, 8])\n\n\nif __name__ == \"__main__\":\n    unittest.main()\n"
+ },
+ {
+  "path": "web/receipt.js",
+  "text": "/** Prints receipts for the stand. */\nexport function receipts(orders, shop) {\n  const out = [];\n  for (const order of orders) {\n    const names = Object.keys(shop.prices).sort();\n    const place = names.indexOf(order.size) + 1;\n    out.push(`${shop.name} #${order.id}: ${order.cups} x ${order.size} (item ${place})`);\n  }\n  return out;\n}\n\n/** Three signs, always the same three. */\nexport async function checkSigns(ask) {\n  const seen = [];\n  for (const sign of ['open', 'closed', 'back-soon']) {\n    seen.push(await ask(sign));\n  }\n  return seen;\n}\n"
+ },
+ {
+  "path": "web/receipt.test.js",
+  "text": "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { checkSigns, receipts } from './receipt.js';\nconst shop = { name: 'Lemonade', prices: { small: 2, large: 4, medium: 3 } };\ntest('receipts', () => assert.deepEqual(receipts([{ id: 1, cups: 2, size: 'large' }, { id: 2, cups: 1, size: 'small' }], shop), ['Lemonade #1: 2 x large (item 1)', 'Lemonade #2: 1 x small (item 3)']));\ntest('no orders', () => assert.deepEqual(receipts([], shop), []));\ntest('signs', async () => assert.deepEqual(await checkSigns(async (s) => s.length), [4, 6, 9]));\n"
+ }
+]

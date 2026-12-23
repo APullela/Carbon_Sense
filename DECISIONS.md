@@ -15,3 +15,14 @@
 - The API's 5-minute points are averaged into clock hours, not into blocks counted from this minute, so "9 PM" means 9 PM.
 - With today's API the day is nearly level (about 387 to 410 g), so the honest answer is often "Now is about as good as any time."
 - Proof uses the sign test on 12 pairs: the 3rd to the 10th best result is a 96% range. It assumes nothing about the noise, and anyone can check it by hand. A bootstrap was tried first and called identical code different too often.
+- Energy for a year uses EPA's yearly average for our region (270 g per kWh), never the API's number for this hour. An hour's estimate says nothing about a year.
+- When energy can't be measured, we count processor seconds and guess 2 to 10 watts for a busy core. The range is wide on purpose.
+- The washing machine and dehumidifier have no source for one use, so the page calls them our own guess and says how to check yours.
+
+## The product
+- **The helper isn't in the npm store yet**, so the site never tells people to type `npx carbonsense` by itself. It shows how to get it from the repo. One line in `content/helper.ts` changes that after the owner publishes it.
+- The helper opens the same pages as the website, built as plain files, so there is one scanner screen to look after.
+- The team's club server and the Claude fix don't exist in the helper's copy.
+- A proof uses copies of the project. Fixes land on a new branch made without touching the open files.
+- Dryers, dehumidifiers and consoles only get daytime hours, because they shouldn't run while people sleep.
+- The page asks for the grid numbers through our server, which keeps them for an hour. Vercel's free plan runs timed jobs once a day, so the hour-long copy does most of the work.

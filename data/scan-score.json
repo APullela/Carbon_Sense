@@ -1,0 +1,8 @@
+{
+ "waste": 30,
+ "found": 30,
+ "traps": 30,
+ "fooled": 0,
+ "missed": [],
+ "fooledBy": []
+}

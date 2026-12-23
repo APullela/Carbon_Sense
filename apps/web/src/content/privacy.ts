@@ -1,0 +1,9 @@
+export const PRIVACY: { q: string; a: string }[] = [
+  { q: 'Does my code go anywhere?', a: 'No. The scanner runs in your browser, and the helper runs on your computer. If you pick a GitHub repo, your browser asks GitHub for it directly.' },
+  { q: 'Is there any exception?', a: 'One. If this site’s owner has switched on fixes written by Claude, you can choose to send a few lines to Anthropic, who make Claude. You see the exact lines first and have to say yes. If they look like they hold a key or a password, we refuse. Anthropic may keep them for up to 30 days.' },
+  { q: 'What do you know about me?', a: 'Nothing we could name you by. There are no accounts, no ads and no tracking, and no cookies. We never ask for your name, age, school, photo or location.' },
+  { q: 'What does my browser remember?', a: 'Your last settings, which findings you said are fine, and your club’s key. They stay in this browser. Clearing its site data removes them.' },
+  { q: 'What is in a ticket?', a: 'The kind of fix, the measurements, how often it runs, the type of chip, and the date. It also holds a scrambled name for the fix, so nobody counts it twice. No code and no file names.' },
+  { q: 'What does a club store?', a: 'A six-letter code, each member’s color and animal, and their tickets. A club deletes itself after a year without use. Whoever made it can delete it sooner.' },
+  { q: 'Do you limit anything?', a: 'Yes. To stop spam, the server counts requests from one internet address for a short while. It scrambles the address first and never writes it down.' },
+];

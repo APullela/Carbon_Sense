@@ -7,13 +7,15 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @cs/web",
-    "build": "npm run build -w @cs/web",
+    "dev": "npm run prepare:site && npm run dev -w @cs/web",
+    "build": "npm run prepare:site && npm run build -w @cs/web",
     "start": "npm run start -w @cs/web",
-    "types": "tsc -p apps/web --noEmit",
+    "types": "tsc -p apps/web --noEmit && tsc -p .",
     "unit": "vitest run",
     "e2e": "playwright test",
-    "check": "npm run types && npm run unit && npm run build && npm run e2e"
+    "check": "npm run types && npm run unit && npm run build && npm run e2e",
+    "prepare:site": "node tools/prepare.mjs && node tools/score.mjs",
+    "helper": "node tools/helper.mjs"
   },
   "engines": {
     "node": ">=22"
