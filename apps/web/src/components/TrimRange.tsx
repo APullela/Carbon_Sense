@@ -62,6 +62,9 @@ export function TrimRange({
       onPointerUp={() => {
         held.current = null;
       }}
+      onLostPointerCapture={() => {
+        held.current = null;
+      }}
     >
       <span className="trim-bar" style={{ left: `${at(from)}%`, right: `${100 - at(to)}%` }} />
       {([0, 1] as const).map((s) => {

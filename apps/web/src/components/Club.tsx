@@ -314,13 +314,13 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
               </dl>
             </HowWeKnow>
           </p>
-          <div className="stickers" role="list" aria-label="Members">
+          <ul className="stickers" aria-label="Members">
             {club.members.map((m) => (
-              <span role="listitem" key={stickerName(m)}>
+              <li key={stickerName(m)}>
                 <Sticker {...m} />
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
       {!mine ? (

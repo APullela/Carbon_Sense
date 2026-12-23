@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Spring, stillPlease } from '@/lib/env';
 /** Two choices in one pill. The dark part stretches like rubber on its way across. */
 export function Segment({ items, at, label }: { items: { name: string; href: string }[]; at: number; label: string }) {
-  const el = useRef<HTMLDivElement>(null),
+  const el = useRef<HTMLElement>(null),
     bar = useRef<HTMLSpanElement>(null),
     go = useRef<(i: number, jump?: boolean) => void>(() => {}),
     router = useRouter();
@@ -56,7 +56,7 @@ export function Segment({ items, at, label }: { items: { name: string; href: str
     };
   }, [at]);
   return (
-    <div ref={el} className="segment" role="navigation" aria-label={label}>
+    <nav ref={el} className="segment" aria-label={label}>
       <span ref={bar} className="segment-bar" aria-hidden="true" />
       {items.map((x, i) => (
         <a
@@ -73,6 +73,6 @@ export function Segment({ items, at, label }: { items: { name: string; href: str
           {x.name}
         </a>
       ))}
-    </div>
+    </nav>
   );
 }

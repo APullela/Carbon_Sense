@@ -223,10 +223,12 @@ export async function removeOld(db: Db) {
 
 export const shareFront = (db: Db, ticket: string) => add(db, FRONT, null, readTicket(ticket));
 export async function front(db: Db) {
-  const list = await db.select().from(tickets).where(eq(tickets.club, FRONT)).orderBy(desc(tickets.addedAt)).limit(4);
-  const [n] = await db
-    .select({ n: sql<number>`count(*)::int` })
-    .from(tickets)
-    .where(eq(tickets.club, FRONT));
+  const [list, [n]] = await Promise.all([
+    db.select().from(tickets).where(eq(tickets.club, FRONT)).orderBy(desc(tickets.addedAt)).limit(4),
+    db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(tickets)
+      .where(eq(tickets.club, FRONT)),
+  ]);
   return { all: n?.n ?? 0, tickets: list.map(open) };
 }

@@ -47,6 +47,8 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
     busy = step !== null && ['copy', 'check', 'run'].includes(step.kind),
     key = JSON.stringify(chosen.map((c) => [c.file, c.edits]));
   useEffect(() => {
+    // Other fixes than the ones being measured: that measurement isn't about these any more.
+    stop.current?.abort();
     setStep(null);
     setAsk(false);
   }, [key]);

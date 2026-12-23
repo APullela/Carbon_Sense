@@ -57,7 +57,9 @@ export function SiteNav() {
     ready = useRef(false);
   const at = home ? (WHERE[stop] ?? 0) : ITEMS.findIndex((i) => i.href === path) + 1 || -1,
     rest = useRef(at);
-  rest.current = at;
+  useEffect(() => {
+    rest.current = at;
+  }, [at]);
   useEffect(() => {
     const el = track.current!,
       a = new Spring(0),
