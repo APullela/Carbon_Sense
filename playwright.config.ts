@@ -16,11 +16,43 @@ export default defineConfig({
   workers: 6,
   retries: 0,
   reporter: [['list']],
-  use: { baseURL: `http://localhost:${port}`, viewport: { width: 1440, height: 900 }, actionTimeout: 8_000, serviceWorkers: 'block' },
-  webServer: { command: `npm exec -w @cs/web -- next start -p ${port}`, url: `http://localhost:${port}/icon.svg`, reuseExistingServer: true, timeout: 30_000, env: { CS_LOCAL_DB: 'memory://' } },
+  use: {
+    baseURL: `http://localhost:${port}`,
+    viewport: { width: 1440, height: 900 },
+    actionTimeout: 8_000,
+    serviceWorkers: 'block',
+  },
+  webServer: {
+    command: `npm exec -w @cs/web -- next start -p ${port}`,
+    url: `http://localhost:${port}/icon.svg`,
+    // A server from before the build would hand out files that are gone, and nearly everything would fail.
+    reuseExistingServer: !process.env.CS_CHECK,
+    timeout: 30_000,
+    env: { CS_LOCAL_DB: 'memory://' },
+  },
   projects: [
-    { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome', viewport: { width: 1440, height: 900 }, launchOptions: { args: ['--use-angle=metal', '--enable-gpu'] } } },
-    { name: 'safari', use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }, testMatch: /(ride|pages|scan)\.spec/ },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 }, launchOptions: { env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home } } }, testMatch: /(ride|pages|scan)\.spec/ },
+    {
+      name: 'chrome',
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chrome',
+        viewport: { width: 1440, height: 900 },
+        launchOptions: { args: ['--use-angle=metal', '--enable-gpu'] },
+      },
+    },
+    {
+      name: 'safari',
+      use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+      testMatch: /(ride|pages|scan)\.spec/,
+    },
+    {
+      name: 'firefox',
+      use: {
+        ...devices['Desktop Firefox'],
+        viewport: { width: 1440, height: 900 },
+        launchOptions: { env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home } },
+      },
+      testMatch: /(ride|pages|scan)\.spec/,
+    },
   ],
 });

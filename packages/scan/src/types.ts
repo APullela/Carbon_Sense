@@ -1,9 +1,33 @@
 import type { Runs } from '@cs/energy';
-export type RuleId = 'busy-polling' | 'network-in-loop' | 'n-plus-one-query' | 'nested-loop' | 'uncached-recompute' | 'string-concat-loop' | 'regex-in-loop' | 'parse-in-loop' | 'verbose-logging' | 'heavy-dependency' | 'ci-no-cache' | 'ci-no-path-filter' | 'ci-no-cancel';
+export type RuleId =
+  | 'busy-polling'
+  | 'network-in-loop'
+  | 'n-plus-one-query'
+  | 'nested-loop'
+  | 'uncached-recompute'
+  | 'string-concat-loop'
+  | 'regex-in-loop'
+  | 'parse-in-loop'
+  | 'verbose-logging'
+  | 'heavy-dependency'
+  | 'ci-no-cache'
+  | 'ci-no-path-filter'
+  | 'ci-no-cancel';
 export type Lang = 'python' | 'javascript' | 'typescript' | 'tsx' | 'actions';
 /** Take away `remove` lines starting at `line` (counted from 1), and put `add` there. */
 export type Edit = { line: number; remove: number; add: string[] };
 export type Fix = { edits: Edit[]; changed: string; careful: string };
-export type Finding = { id: string; rule: RuleId; file: string; line: number; code: string; why: string; fineWhen: string; sure: 'high' | 'medium'; runs: Runs | null; fix: Fix | null };
+export type Finding = {
+  id: string;
+  rule: RuleId;
+  file: string;
+  line: number;
+  code: string;
+  why: string;
+  fineWhen: string;
+  sure: 'high' | 'medium';
+  runs: Runs | null;
+  fix: Fix | null;
+};
 export type SourceFile = { path: string; text: string };
 export type Rule = { name: string; why: string; fineWhen: string; weight: number };

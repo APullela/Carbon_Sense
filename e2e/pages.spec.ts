@@ -11,7 +11,9 @@ for (const path of PATHS) {
     for (const width of [320, 390, 720, 1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await page.waitForTimeout(120);
-      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
       expect(wide, `${path} is ${wide}px too wide at ${width}`).toBeLessThanOrEqual(0);
     }
     expect(bad).toEqual([]);
@@ -22,8 +24,18 @@ for (const path of PATHS) {
     await page.goto(path);
     if (path === '/demo') await page.getByText('Worst first').waitFor();
     await page.waitForTimeout(1200);
-    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(r.violations.map((v) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    const r = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(
+      r.violations.map(
+        (v) =>
+          `${v.impact} ${v.id}: ${v.nodes
+            .slice(0, 3)
+            .map((n) => n.target.join(' '))
+            .join(', ')}`,
+      ),
+    ).toEqual([]);
   });
 
   test(`${path} labels every grid number`, async ({ page, browserName }) => {
@@ -31,11 +43,17 @@ for (const path of PATHS) {
     await page.goto(path);
     await page.waitForTimeout(500);
     const bare = await page.evaluate(() => {
-      const label = /^(As of .+|Estimate|Forecast|From [A-Z][a-z]{2} \d{1,2}|Sample)$/, out: string[] = [];
+      const label = /^(As of .+|Estimate|Forecast|From [A-Z][a-z]{2} \d{1,2}|Sample)$/,
+        out: string[] = [];
       const walk = document.createTreeWalker(document.querySelector('main')!, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         if (!/\b(g per kWh|g, clean|g, dirty)\b/.test(n.parentElement!.textContent ?? '')) continue;
-        if (![...(n.parentElement!.closest('section, article, header')?.querySelectorAll('.tag') ?? [])].some((t) => label.test(t.textContent!.trim()))) out.push(n.textContent!.trim());
+        if (
+          ![...(n.parentElement!.closest('section, article, header')?.querySelectorAll('.tag') ?? [])].some((t) =>
+            label.test(t.textContent!.trim()),
+          )
+        )
+          out.push(n.textContent!.trim());
       }
       return out;
     });
@@ -52,10 +70,15 @@ test('a wrong address shows the broken track and a way back', async ({ page }) =
 
 test('the words we promised not to use are nowhere', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'same text everywhere');
-  const never = /eco-friendly|green solution|save the planet|seamless|\bunlock|empower|\binsights?\b|\bjourney\b|\bleverag|\bsmart\b|AI-powered|!|→|\p{Extended_Pictographic}/iu;
+  const never =
+    /eco-friendly|green solution|save the planet|seamless|\bunlock|empower|\binsights?\b|\bjourney\b|\bleverag|\bsmart\b|AI-powered|!|→|\p{Extended_Pictographic}/iu;
   for (const path of PATHS) {
     await page.goto(path);
-    const text = await page.evaluate(() => { const m = document.querySelector('main')!.cloneNode(true) as HTMLElement; m.querySelectorAll('pre, code, .code').forEach((x) => x.remove()); return m.innerText ?? m.textContent; });
+    const text = await page.evaluate(() => {
+      const m = document.querySelector('main')!.cloneNode(true) as HTMLElement;
+      m.querySelectorAll('pre, code, .code').forEach((x) => x.remove());
+      return m.innerText ?? m.textContent;
+    });
     expect(never.exec(text.replace(/©|®/g, ''))?.[0], path).toBeUndefined();
   }
 });
@@ -65,8 +88,20 @@ test('nothing moves by itself when somebody asked for less motion', async ({ pag
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-view', 'flat');
   await page.waitForTimeout(700);
-  const look = () => page.evaluate(() => [...document.querySelectorAll('[data-cab]')].map((c) => c.getAttribute('transform')).join());
+  const look = () =>
+    page.evaluate(() => [...document.querySelectorAll('[data-cab]')].map((c) => c.getAttribute('transform')).join());
   const a = await look();
   await page.waitForTimeout(700);
   expect(await look()).toBe(a);
+});
+
+test('the white words in the bar sit exactly on the dark ones', async ({ page }) => {
+  await page.goto('/scan');
+  const off = await page.evaluate(() => {
+    const [a, b] = ['.nav-face:not(.nav-copy) li', '.nav-copy li'].map((q) =>
+      [...document.querySelectorAll(`.nav-track ${q}`)].map((l) => l.getBoundingClientRect().left),
+    );
+    return Math.max(...a!.map((x, i) => Math.abs(x - b![i]!)));
+  });
+  expect(off).toBeLessThan(0.6);
 });

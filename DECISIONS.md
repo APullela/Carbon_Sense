@@ -33,3 +33,9 @@
 - **The demo's proof is a saved, real measurement**, with its date. A website can't run code on somebody's computer, and pretending would break rule one.
 - Pages you've opened are kept for when the internet is off. Only `/demo` saves everything at once, so other visitors don't download what they won't use.
 - The content policy still allows small scripts inside the page, because Next.js needs them on pages made ahead of time. Nothing typed by a visitor is ever put into the page as code.
+- **On tall phones the first wheel stands up the hill behind the name**, so the first look has it. On short phones there is no room for both, so it comes right after.
+- Big words cast no shadow on the road. Their shadow fell behind the cards and peeked out beside them, which looked like a mistake.
+- Folding down to Flat view was compared dot by dot. Between 0.5% and 3% of the dots differ, more than the 0.5% we wanted. It is the soft edges of letters and the wheel, drawn by two different painters. Nothing moves: shifting one picture by a single dot in any direction makes the match worse.
+- If the cleanest time is right now, there is no calendar file or cron line, because a reminder for the past helps nobody.
+- After waiting for clean hours, the helper gives the CO₂ difference "by the forecast", marked Estimate. It never says that much was really saved.
+- `npm run dev` keeps clubs in the folder `.data`, so they can be tried without an account. The real site never does this.

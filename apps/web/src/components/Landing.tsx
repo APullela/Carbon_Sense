@@ -5,6 +5,7 @@ import { miles, twoDigits } from '@cs/energy';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { APPLIANCES } from '@/content/appliances';
+import { RUN } from '@/content/helper';
 import { GIVE, STOPS } from '@/content/stops';
 import { clamp, moved, stillPlease, store } from '@/lib/env';
 import { aheadLabel, giveCell, gridCell, labelOf, pickedCabin, pickedCell, refresh, skyLevel, speak } from '@/lib/grid';
@@ -23,37 +24,289 @@ import { Strip, STRIP } from './Strip';
 import { Wasted } from './Wasted';
 import { Wheel } from './Wheel';
 
-const FUEL: Record<Fuel, [string, string]> = { gas: ['Gas', '#FFCB1F'], nuclear: ['Nuclear', '#FFFFFF'], coal: ['Coal', '#FF6A4D'], solar: ['Solar', '#4CC3F7'], wind: ['Wind', '#9BE03C'], hydro: ['Water', '#3ED6A8'], other: ['Other', '#FF93C9'], biomass: ['Biomass', '#FF93C9'], oil: ['Oil', '#FF6A4D'] };
+const FUEL: Record<Fuel, [string, string]> = {
+  gas: ['Gas', '#FFCB1F'],
+  nuclear: ['Nuclear', '#FFFFFF'],
+  coal: ['Coal', '#FF6A4D'],
+  solar: ['Solar', '#4CC3F7'],
+  wind: ['Wind', '#9BE03C'],
+  hydro: ['Water', '#3ED6A8'],
+  other: ['Other', '#FF93C9'],
+  biomass: ['Biomass', '#FF93C9'],
+  oil: ['Oil', '#FF6A4D'],
+};
 
 function Start() {
-  const s = useCell(gridCell), p = useCell(pickedCell), c = pickedCabin(s.grid, p);
-  return <section id="start" className="stop" data-stop=""><h1 className="word" data-stand="word" data-row="0" data-grow="1.18">Carbon Sense</h1>
-    <div className="sign" data-stand="sign" data-row="1" data-grow="1.3"><p className="lead">Find the waste in your code. Fix it. Then run what’s left when Virginia’s power is cleanest.</p><div className="row" style={{ marginTop: 20 }}><Magnet href="/scan">Scan my code</Magnet><Magnet kind="line" onClick={() => rideDo.go ? rideDo.go('clean') : document.getElementById('clean')?.scrollIntoView()}>When is it clean?</Magnet></div><p style={{ marginTop: 18, fontWeight: 650 }} aria-live="polite">{speak(c)} <span className="tag">{aheadLabel(s)}</span></p></div>
-    <Wheel kind="hours" /></section>;
+  const s = useCell(gridCell),
+    p = useCell(pickedCell),
+    c = pickedCabin(s.grid, p);
+  return (
+    <section id="start" className="stop" data-stop="">
+      <h1 className="word" data-stand="word" data-row="0" data-grow="1.18">
+        Carbon Sense
+      </h1>
+      <div className="sign" data-stand="sign" data-row="1" data-grow="1.3">
+        <p className="lead">
+          Find the waste in your code. Fix it. Then run what’s left when Virginia’s power is cleanest.
+        </p>
+        <div className="row" style={{ marginTop: 20 }}>
+          <Magnet href="/scan">Scan my code</Magnet>
+          <Magnet
+            kind="line"
+            onClick={() => (rideDo.go ? rideDo.go('clean') : document.getElementById('clean')?.scrollIntoView())}
+          >
+            When is it clean?
+          </Magnet>
+        </div>
+        <p style={{ marginTop: 18, fontWeight: 650 }} aria-live="polite">
+          {speak(c)} <span className="tag">{aheadLabel(s)}</span>
+        </p>
+      </div>
+      <Wheel kind="hours" />
+    </section>
+  );
 }
 function Now() {
-  const s = useCell(gridCell), k = skyLevel(s.grid), mix = (Object.entries(s.grid.now.mix) as [Fuel, number][]).sort((a, b) => b[1] - a[1]);
-  return <section id="now" className="stop" data-stop=""><h2 className="word" data-stand="word">Right now</h2>
-    <div className="card" data-stand="card" data-row="1"><h3>The grid Virginia is on</h3><b className="big">{Math.round(s.grid.now.grams)} <small>g per kWh</small></b><p style={{ margin: '10px 0 12px' }}><span className="tag">{labelOf(s)}</span></p><p>{k < 0.34 ? 'That’s low next to the 24 hours ahead. The sky out there is blue because the power is clean.' : k < 0.67 ? 'That’s in the middle of the 24 hours ahead. The sky out there is a dusty blue.' : 'That’s high next to the 24 hours ahead. The sky out there is brown because the power is dirty.'}</p><p style={{ marginTop: 14 }}><GridWhy /></p></div>
-    <div className="card" data-stand="card" data-row="1"><h3>What’s making it</h3><div className="fuels">{mix.map(([f, v]) => <div key={f} style={{ background: FUEL[f][1], height: Math.max(27, v * 2.9) }}><span>{FUEL[f][0]}</span><span className="num">{v}%</span></div>)}</div><p style={{ marginTop: 12 }}><span className="tag">{labelOf(s)}</span></p></div></section>;
+  const s = useCell(gridCell),
+    k = skyLevel(s.grid),
+    mix = (Object.entries(s.grid.now.mix) as [Fuel, number][]).sort((a, b) => b[1] - a[1]);
+  return (
+    <section id="now" className="stop" data-stop="">
+      <h2 className="word" data-stand="word">
+        Right now
+      </h2>
+      <div className="card" data-stand="card" data-row="1">
+        <h3>The grid Virginia is on</h3>
+        <b className="big">
+          {Math.round(s.grid.now.grams)} <small>g per kWh</small>
+        </b>
+        <p style={{ margin: '10px 0 12px' }}>
+          <span className="tag">{labelOf(s)}</span> for {clock(s.grid.next24[0]!.at)}
+        </p>
+        <p>
+          {k < 0.34
+            ? 'That’s low next to the 24 hours ahead. The sky on this ride is blue because the power is cleaner.'
+            : k < 0.67
+              ? 'That’s in the middle of the 24 hours ahead. The sky on this ride is a dusty blue.'
+              : 'That’s high next to the 24 hours ahead. The sky on this ride is brown because the power is dirtier.'}
+        </p>
+        <p style={{ marginTop: 14 }}>
+          <GridWhy />
+        </p>
+      </div>
+      <div className="card" data-stand="card" data-row="1">
+        <h3>What’s making it</h3>
+        <div className="fuels">
+          {mix.map(([f, v]) => (
+            <div key={f} style={{ background: FUEL[f][1], height: Math.max(27, v * 2.9) }}>
+              <span>{FUEL[f][0]}</span>
+              <span className="num">{v}%</span>
+            </div>
+          ))}
+        </div>
+        <p style={{ marginTop: 12 }}>
+          <span className="tag">{labelOf(s)}</span>
+        </p>
+      </div>
+    </section>
+  );
 }
 function Clean() {
-  const s = useCell(gridCell), p = useCell(pickedCell), [len, setLen] = useState(3), [by, setBy] = useState(8), h = s.grid.next24, v = h.map((x) => x.grams), limit = by < 0 ? 24 : Math.min(24, hoursUntil(h[0]!.at, by, 24)), best = bestWindow(v, len, limit), chosen = p >= 0 ? pickedCabin(s.grid, p) : null;
-  const small = best && (best.start === 0 || best.cleanerBy < 5), cmd = `npx carbonsense run${by < 0 ? '' : ` --by ${by % 12 || 12}${by < 12 ? 'am' : 'pm'}`} --for ${len}h -- npm run build`;
-  return <section id="clean" className="stop" data-stop=""><h2 className="word" data-stand="word">Clean hours</h2>
-    <div className="card" data-stand="card" data-row="1"><h3>I have a job that takes</h3><div className="row" style={{ gap: 26, flexWrap: 'wrap' }}><Dial value={len} onChange={setLen} label="How long the job takes" /><label className="field" style={{ flex: '1 1 150px' }}>and must be done by<select value={by} onChange={(e) => setBy(Number(e.target.value))}>{[6, 8, 10, 12, 15, 17, 20, 22].map((x) => <option key={x} value={x}>{x === 12 ? 'Noon' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}</option>)}<option value={-1}>Any time in 24 hours</option></select></label></div></div>
-    <div className="card" data-stand="card" data-row="1"><h3 aria-live="polite" style={{ fontSize: 34 }}>{!best ? 'That doesn’t fit before your deadline.' : small ? 'Now is about as good as any time. Go ahead.' : `Start at ${clock(h[best.start]!.at)}. That’s about ${Math.round(best.cleanerBy)}% cleaner than starting now.`}</h3>{best ? <p className="num">Starting now averages {Math.round(best.now)} g per kWh. The cleanest start, {best.start ? clock(h[best.start]!.at) : 'now'}, averages {Math.round(best.average)}. <span className="tag">{aheadLabel(s)}</span></p> : <p>Turn the dial down, or choose a later deadline.</p>}{chosen && <p style={{ marginTop: 8 }}>You picked {clock(chosen.at)} to {clock(chosen.to)} on the wheel, at {Math.round(chosen.grams)} g.</p>}{best && !small && <Command text={cmd} />}<p style={{ marginTop: 14 }}><Link href="/clean-hours">Calendar file, cron line and more</Link></p></div></section>;
+  const s = useCell(gridCell),
+    p = useCell(pickedCell),
+    [len, setLen] = useState(3),
+    [by, setBy] = useState(8),
+    h = s.grid.next24,
+    v = h.map((x) => x.grams),
+    limit = by < 0 ? 24 : Math.min(24, hoursUntil(h[0]!.at, by, 24)),
+    best = bestWindow(v, len, limit),
+    chosen = p >= 0 ? pickedCabin(s.grid, p) : null;
+  const small = best && (best.start === 0 || best.cleanerBy < 5),
+    cmd = `${RUN}${by < 0 ? '' : ` --by ${by % 12 || 12}${by < 12 ? 'am' : 'pm'}`} --for ${len}h -- npm run build`;
+  return (
+    <section id="clean" className="stop" data-stop="">
+      <h2 className="word" data-stand="word">
+        Clean hours
+      </h2>
+      <div className="card" data-stand="card" data-row="1">
+        <h3>I have a job that takes</h3>
+        <div className="row" style={{ gap: 26, flexWrap: 'wrap' }}>
+          <Dial value={len} onChange={setLen} label="How long the job takes" />
+          <label className="field" style={{ flex: '1 1 150px' }}>
+            and must be done by
+            <select value={by} onChange={(e) => setBy(Number(e.target.value))}>
+              {[6, 8, 10, 12, 15, 17, 20, 22].map((x) => (
+                <option key={x} value={x}>
+                  {x === 12 ? 'Noon' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}
+                </option>
+              ))}
+              <option value={-1}>Any time in 24 hours</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div className="card" data-stand="card" data-row="1">
+        <h3 aria-live="polite" style={{ fontSize: 34 }}>
+          {!best
+            ? 'That doesn’t fit before your deadline.'
+            : small
+              ? 'Now is about as good as any time. Go ahead.'
+              : `Start at ${clock(h[best.start]!.at)}. That’s about ${Math.round(best.cleanerBy)}% cleaner than starting now.`}
+        </h3>
+        {best ? (
+          <p className="num">
+            Starting now averages {Math.round(best.now)} g per kWh. The cleanest start,{' '}
+            {best.start ? clock(h[best.start]!.at) : 'now'}, averages {Math.round(best.average)}.{' '}
+            <span className="tag">{aheadLabel(s)}</span>
+          </p>
+        ) : (
+          <p>Turn the dial down, or choose a later deadline.</p>
+        )}
+        {chosen && (
+          <p style={{ marginTop: 8 }}>
+            You picked {clock(chosen.at)} to {clock(chosen.to)} on the wheel, at {Math.round(chosen.grams)} g.
+          </p>
+        )}
+        {best && !small && <Command text={cmd} />}
+        <p style={{ marginTop: 14 }}>
+          <Link href="/clean-hours">Calendar file, cron line and more</Link>
+        </p>
+      </div>
+    </section>
+  );
 }
 function Home() {
-  const s = useCell(gridCell), g = s.grid, h = g.next24, v = h.map((x) => x.grams), [id, setId] = useState('dishwasher'), [drag, setDrag] = useState<{ x: number; y: number } | null>(null), [at, setAt] = useState(-1), a = APPLIANCES.find((x) => x.id === id)!, strip = useRef<HTMLDivElement>(null), start = useRef<{ x: number; y: number; id: string } | null>(null);
-  const ok = (i: number) => { if (!a.awake) return true; const t = hourOf(h[i]!.at); return t >= 8 && t + a.hours <= 22; };
-  const best = useMemo(() => { let b = { start: -1, avg: 1e9 }; for (let i = 0; i + a.hours <= 24; i++) { if (!ok(i)) continue; const m = v.slice(i, i + a.hours).reduce((x, y) => x + y, 0) / a.hours; if (m < b.avg) b = { start: i, avg: m }; } return b; }, [id, g]); // eslint-disable-line react-hooks/exhaustive-deps
-  const from = at >= 0 ? Math.min(at, 24 - a.hours) : best.start, avg = v.slice(from, from + a.hours).reduce((x, y) => x + y, 0) / a.hours, nowAvg = v.slice(0, a.hours).reduce((x, y) => x + y, 0) / a.hours, save = a.kwh * (nowAvg - avg);
-  const up = (e: React.PointerEvent) => { const o = start.current; start.current = null; setDrag(null); if (!o || Math.hypot(e.clientX - o.x, e.clientY - o.y) < 8) return; const r = strip.current!.getBoundingClientRect(); if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top - 40 && e.clientY < r.bottom + 40) { const i = clamp(Math.round((((e.clientX - r.left) / r.width) * STRIP.w - 24) / 38 - a.hours / 2), 0, 24 - a.hours); setAt(i); rattle((v[i]! - Math.min(...v)) / Math.max(1, Math.max(...v) - Math.min(...v))); } };
-  return <section id="home" className="stop" data-stop=""><h2 className="word" data-stand="word">At home</h2>
-    <div className="sign" data-stand="sign" data-row="1"><p className="lead" style={{ maxWidth: 'none' }}>Clean hours work for more than code. Pick something up and drop it on the track.</p><div className="things">{APPLIANCES.map((x) => <button key={x.id} type="button" className="thing" aria-pressed={x.id === id} style={drag && x.id === id ? { opacity: 0.35 } : undefined} onClick={() => { setId(x.id); setAt(-1); }} onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY, id: x.id }; e.currentTarget.setPointerCapture(e.pointerId); }} onPointerMove={(e) => { if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 8) { if (id !== x.id) setId(x.id); setDrag({ x: e.clientX, y: e.clientY }); } }} onPointerUp={up} onPointerCancel={() => { start.current = null; setDrag(null); }}><ThingIcon id={x.id} />{x.name}</button>)}</div></div>
-    <div className="card" data-stand="card" data-row="2" data-grow="1.05"><div ref={strip}><Strip grid={g} from={from} length={a.hours} /></div><h3 aria-live="polite" style={{ marginTop: 12 }}>{a.name}: {at >= 0 && at !== best.start ? `${clock(h[from]!.at)} is your pick. The best is ${clock(h[best.start]!.at)}.` : best.start === 0 ? 'now is the best time.' : `start at ${clock(h[from]!.at)}.`}</h3><p>{save > 0.5 ? `That saves about ${twoDigits(save)} g of CO₂ next to starting now, like driving ${miles(save) < 0.1 ? 'less than a tenth of a mile' : `${twoDigits(miles(save))} miles`}. ${save < 100 ? 'It’s small. It adds up when a whole street does it.' : ''}` : save < -0.5 ? `That’s about ${twoDigits(-save)} g more than starting now.` : 'That’s the same as starting now.'} <span className="tag">{aheadLabel(s)}</span> {a.note}</p><p style={{ marginTop: 10 }}><Link href="/home">Change the numbers</Link></p></div>
-    {drag && createPortal(<div aria-hidden="true" style={{ position: 'fixed', zIndex: 70, left: drag.x - 40, top: drag.y - 40, width: 80, height: 80, pointerEvents: 'none' }}><ThingIcon id={id} /></div>, document.body)}</section>;
+  const s = useCell(gridCell),
+    g = s.grid,
+    h = g.next24,
+    v = h.map((x) => x.grams),
+    [id, setId] = useState('dishwasher'),
+    [drag, setDrag] = useState<{ x: number; y: number } | null>(null),
+    [at, setAt] = useState(-1),
+    a = APPLIANCES.find((x) => x.id === id)!,
+    strip = useRef<HTMLDivElement>(null),
+    start = useRef<{ x: number; y: number; id: string } | null>(null);
+  const ok = (i: number) => {
+    if (!a.awake) return true;
+    const t = hourOf(h[i]!.at);
+    return t >= 8 && t + a.hours <= 22;
+  };
+  const best = useMemo(() => {
+    let b = { start: -1, avg: 1e9 };
+    for (let i = 0; i + a.hours <= 24; i++) {
+      if (!ok(i)) continue;
+      const m = v.slice(i, i + a.hours).reduce((x, y) => x + y, 0) / a.hours;
+      if (m < b.avg) b = { start: i, avg: m };
+    }
+    return b;
+  }, [id, g]); // eslint-disable-line react-hooks/exhaustive-deps
+  const from = at >= 0 ? Math.min(at, 24 - a.hours) : best.start,
+    avg = v.slice(from, from + a.hours).reduce((x, y) => x + y, 0) / a.hours,
+    nowAvg = v.slice(0, a.hours).reduce((x, y) => x + y, 0) / a.hours,
+    save = a.kwh * (nowAvg - avg);
+  const up = (e: React.PointerEvent) => {
+    const o = start.current;
+    start.current = null;
+    setDrag(null);
+    if (!o || Math.hypot(e.clientX - o.x, e.clientY - o.y) < 8) return;
+    const r = strip.current!.getBoundingClientRect();
+    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top - 40 && e.clientY < r.bottom + 40) {
+      const i = clamp(
+        Math.round((((e.clientX - r.left) / r.width) * STRIP.w - 24) / 38 - a.hours / 2),
+        0,
+        24 - a.hours,
+      );
+      setAt(i);
+      rattle((v[i]! - Math.min(...v)) / Math.max(1, Math.max(...v) - Math.min(...v)));
+    }
+  };
+  return (
+    <section id="home" className="stop" data-stop="">
+      <h2 className="word" data-stand="word">
+        At home
+      </h2>
+      <div className="sign" data-stand="sign" data-row="1">
+        <p className="lead" style={{ maxWidth: 'none' }}>
+          Clean hours work for more than code. Pick something up and drop it on the track.
+        </p>
+        <div className="things">
+          {APPLIANCES.map((x) => (
+            <button
+              key={x.id}
+              type="button"
+              className="thing"
+              aria-pressed={x.id === id}
+              style={drag && x.id === id ? { opacity: 0.35 } : undefined}
+              onClick={() => {
+                setId(x.id);
+                setAt(-1);
+              }}
+              onPointerDown={(e) => {
+                start.current = { x: e.clientX, y: e.clientY, id: x.id };
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 8) {
+                  if (id !== x.id) setId(x.id);
+                  setDrag({ x: e.clientX, y: e.clientY });
+                }
+              }}
+              onPointerUp={up}
+              onPointerCancel={() => {
+                start.current = null;
+                setDrag(null);
+              }}
+            >
+              <ThingIcon id={x.id} />
+              {x.name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="card" data-stand="card" data-row="2" data-grow="1.05">
+        <div ref={strip}>
+          <Strip grid={g} from={from} length={a.hours} />
+        </div>
+        <h3 aria-live="polite" style={{ marginTop: 12 }}>
+          {a.name}:{' '}
+          {at >= 0 && at !== best.start
+            ? `${clock(h[from]!.at)} is your pick. The best is ${clock(h[best.start]!.at)}.`
+            : best.start === 0
+              ? 'now is the best time.'
+              : `start at ${clock(h[from]!.at)}.`}
+        </h3>
+        <p>
+          {save > 0.5
+            ? `That saves about ${twoDigits(save)} g of CO₂ next to starting now, like driving ${miles(save) < 0.1 ? 'less than a tenth of a mile' : `${twoDigits(miles(save))} miles`}. ${save < 100 ? 'It’s small. It adds up when a whole street does it.' : ''}`
+            : save < -0.5
+              ? `That’s about ${twoDigits(-save)} g more than starting now.`
+              : 'That’s the same as starting now.'}{' '}
+          <span className="tag">{aheadLabel(s)}</span> {a.note}
+        </p>
+        <p style={{ marginTop: 10 }}>
+          <Link href="/home">Change the numbers</Link>
+        </p>
+      </div>
+      {drag &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            style={{
+              position: 'fixed',
+              zIndex: 70,
+              left: drag.x - 40,
+              top: drag.y - 40,
+              width: 80,
+              height: 80,
+              pointerEvents: 'none',
+            }}
+          >
+            <ThingIcon id={id} />
+          </div>,
+          document.body,
+        )}
+    </section>
+  );
 }
 /** Tickets people chose to show here. When there are none, or the server is off, it says so. */
 function Proof() {
@@ -63,40 +316,237 @@ function Proof() {
     fetch('/api/tickets', { signal: AbortSignal.timeout(8000) })
       .then((r) => (r.ok ? (r.json() as Promise<{ tickets: ClubTicket[] }>) : { tickets: [] }))
       .then((x) => set(x.tickets.slice(0, 3)))
-      .catch(() => { /* the empty ticket stays */ });
+      .catch(() => {
+        /* the empty ticket stays */
+      });
   }, []);
-  return <section id="proof" className="stop" data-stop=""><h2 className="word" data-stand="word">Proved</h2>
-    <div className="sign" data-stand="sign" data-row="1"><p className="lead">A fix only counts when it’s measured. We run your code before and after, 12 times each, and tell you if nothing changed.</p><div className="row" style={{ marginTop: 18 }}><Magnet href="/scan">Prove a fix</Magnet></div></div>
-    <div className="card ticket" data-stand="card" data-row="1">{list.length ? <ul>{list.map((t) => { const s = shown(t); return <li key={t.id}><h3>{ruleName(t.rule)}</h3><p className="num">{energy(t.before, s.proof)} before, {energy(t.after, s.proof)} after. {pct(t.percent)} less, over {t.count} runs each. <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span></p></li>; })}</ul> : <><h3 style={{ fontSize: 40 }}>Nobody has proved a fix yet. Be first.</h3><p>When you prove one, it prints a ticket like this. Sharing it is your choice.</p></>}<div className="stub" aria-hidden="true" /></div></section>;
+  return (
+    <section id="proof" className="stop" data-stop="">
+      <h2 className="word" data-stand="word">
+        Proved
+      </h2>
+      <div className="sign" data-stand="sign" data-row="1">
+        <p className="lead">
+          A fix only counts when it’s measured. We run your code before and after, 12 times each, and tell you if
+          nothing changed.
+        </p>
+        <div className="row" style={{ marginTop: 18 }}>
+          <Magnet href="/scan">Prove a fix</Magnet>
+        </div>
+      </div>
+      <div className="card ticket" data-stand="card" data-row="1">
+        {list.length ? (
+          <ul>
+            {list.map((t) => {
+              const s = shown(t);
+              return (
+                <li key={t.id}>
+                  <h3>{ruleName(t.rule)}</h3>
+                  <p className="num">
+                    {energy(t.before, s.proof)} before, {energy(t.after, s.proof)} after. {pct(t.percent)} less, over{' '}
+                    {t.count} runs each. <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span>
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <>
+            <h3 style={{ fontSize: 40 }}>Nobody has proved a fix yet. Be first.</h3>
+            <p>When you prove one, it prints a ticket like this. Sharing it is your choice.</p>
+          </>
+        )}
+        <div className="stub" aria-hidden="true" />
+      </div>
+    </section>
+  );
 }
 function Give() {
-  const i = useCell(giveCell), g = GIVE[i]!;
-  return <section id="give" className="stop" data-stop=""><Wheel kind="give" /><h2 className="word" data-stand="word" data-row="0">Give back</h2>
-    <div className="card" data-stand="card" data-row="1"><div aria-live="polite"><h3>{g.name}</h3><p>{g.does}</p><p style={{ margin: '12px 0 18px' }}><b>This week:</b> {g.week}</p></div><a className="btn" href={g.url} target="_blank" rel="noreferrer">Visit {g.name}</a><label className="field" style={{ marginTop: 18 }}>All eight<select value={i} onChange={(e) => giveCell.set(Number(e.target.value))}>{GIVE.map((x, n) => <option key={x.name} value={n}>{x.name}</option>)}</select></label></div>
-    <footer className="sign foot" data-stand="sign" data-row="2"><ul>{[['Learn', '/learn'], ['How we know', '/how-we-know'], ['Clubs', '/club'], ['About', '/about'], ['Privacy', '/privacy']].map(([a, b]) => <li key={b}><Link href={b!}>{a}</Link></li>)}</ul><p>Started as a team project at 804 Hacks, October 2026.</p></footer></section>;
+  const i = useCell(giveCell),
+    g = GIVE[i]!;
+  return (
+    <section id="give" className="stop" data-stop="">
+      <Wheel kind="give" />
+      <h2 className="word" data-stand="word" data-row="0">
+        Give back
+      </h2>
+      <div className="card" data-stand="card" data-row="1">
+        <div aria-live="polite">
+          <h3>{g.name}</h3>
+          <p>{g.does}</p>
+          <p style={{ margin: '12px 0 18px' }}>
+            <b>This week:</b> {g.week}
+          </p>
+        </div>
+        <a className="btn" href={g.url} target="_blank" rel="noreferrer">
+          Visit {g.name}
+        </a>
+        <label className="field" style={{ marginTop: 18 }}>
+          All eight
+          <select value={i} onChange={(e) => giveCell.set(Number(e.target.value))}>
+            {GIVE.map((x, n) => (
+              <option key={x.name} value={n}>
+                {x.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <footer className="sign foot" data-stand="sign" data-row="2">
+        <ul>
+          {[
+            ['Learn', '/learn'],
+            ['How we know', '/how-we-know'],
+            ['Clubs', '/club'],
+            ['About', '/about'],
+            ['Privacy', '/privacy'],
+          ].map(([a, b]) => (
+            <li key={b}>
+              <Link href={b!}>{a}</Link>
+            </li>
+          ))}
+        </ul>
+        <p>Started as a team project at 804 Hacks, October 2026.</p>
+      </footer>
+    </section>
+  );
 }
 
 export function Landing() {
-  const main = useRef<HTMLElement>(null), canvas = useRef<HTMLCanvasElement>(null), spacer = useRef<HTMLDivElement>(null), view = useCell(viewCell, 'wait'), stop = useCell(stopCell, 'start'), [can, setCan] = useState(true);
+  const main = useRef<HTMLElement>(null),
+    canvas = useRef<HTMLCanvasElement>(null),
+    spacer = useRef<HTMLDivElement>(null),
+    view = useCell(viewCell, 'wait'),
+    stop = useCell(stopCell, 'start'),
+    [can, setCan] = useState(true);
   useEffect(() => {
-    refresh(); const root = document.documentElement; history.scrollRestoration = 'manual'; let ride: import('@/ride/engine').Ride | null = null, off = false; if ('no3d' in root.dataset) setCan(false); if (!root.dataset.view) { const f = store.get('cs-view'); root.dataset.view = f === 'flat' || location.search.includes('flat') || (stillPlease() && f !== 'ride') ? 'flat' : 'wait'; } if (root.dataset.view === 'flat') viewCell.set('flat');
-    let y0 = scrollY; const note = () => { if (main.current) y0 = scrollY; }; addEventListener('scroll', note, { passive: true }); // when a link is followed, the page is already gone by the time we could ask
-    const save = () => { try { sessionStorage.setItem('cs-y', String(y0)); } catch { /* private */ } }, was = (() => { try { const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined, y = Number(sessionStorage.getItem('cs-y')); return moved.back || (nav && nav.type !== 'navigate' && performance.now() < 15_000) ? y : 0; } catch { return 0; } })(); addEventListener('pagehide', save);
-    const seen = new IntersectionObserver((es) => { if (viewCell.get() === 'flat') for (const e of es) if (e.isIntersecting) stopCell.set(e.target.id); }, { rootMargin: '-45% 0px -50% 0px' }); main.current!.querySelectorAll('[data-stop]').forEach((x) => seen.observe(x));
+    refresh();
+    const root = document.documentElement;
+    history.scrollRestoration = 'manual';
+    let ride: import('@/ride/engine').Ride | null = null,
+      off = false;
+    if ('no3d' in root.dataset) setCan(false);
+    if (!root.dataset.view) {
+      const f = store.get('cs-view');
+      root.dataset.view =
+        f === 'flat' || location.search.includes('flat') || (stillPlease() && f !== 'ride') ? 'flat' : 'wait';
+    }
+    if (root.dataset.view === 'flat') viewCell.set('flat');
+    let y0 = scrollY;
+    const note = () => {
+      if (main.current) y0 = scrollY;
+    };
+    addEventListener('scroll', note, { passive: true }); // when a link is followed, the page is already gone by the time we could ask
+    const save = () => {
+        try {
+          sessionStorage.setItem('cs-y', String(y0));
+        } catch {
+          /* private */
+        }
+      },
+      was = (() => {
+        try {
+          const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined,
+            y = Number(sessionStorage.getItem('cs-y'));
+          return moved.back || (nav && nav.type !== 'navigate' && performance.now() < 15_000) ? y : 0;
+        } catch {
+          return 0;
+        }
+      })();
+    addEventListener('pagehide', save);
+    const seen = new IntersectionObserver(
+      (es) => {
+        if (viewCell.get() === 'flat') for (const e of es) if (e.isIntersecting) stopCell.set(e.target.id);
+      },
+      { rootMargin: '-45% 0px -50% 0px' },
+    );
+    main.current!.querySelectorAll('[data-stop]').forEach((x) => seen.observe(x));
     void (async () => {
       try {
-        const [{ Ride }] = await Promise.all([import('@/ride/engine'), document.fonts.load('800 21px "Atkinson Hyperlegible Next Variable"'), document.fonts.load('40px "Climate Crisis Variable"'), document.fonts.ready]); if (off) return;
-        ride = new Ride(main.current!, canvas.current!, spacer.current!, (h) => { const v = gridCell.get().grid.next24.map((x) => x.grams), lo = Math.min(...v); rattle((v[h]! - lo) / Math.max(1, Math.max(...v) - lo)); }); if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_TEST) (window as unknown as { ride: unknown }).ride = ride;
-        const hash = location.hash.slice(1); if (root.dataset.view === 'wait') { if (was && !hash) { root.dataset.view = 'ride'; spacer.current!.style.height = `${was + innerHeight}px`; scrollTo(0, was); } ride.enter(true); if (hash) ride.go(hash); } else { viewCell.set('flat'); if (hash) document.getElementById(hash)?.scrollIntoView(); else if (was) scrollTo(0, was); }
-      } catch (e) { console.warn('3D is not available here', e); root.dataset.view = 'flat'; viewCell.set('flat'); setCan(false); }
+        const [{ Ride }] = await Promise.all([
+          import('@/ride/engine'),
+          document.fonts.load('800 21px "Atkinson Hyperlegible Next Variable"'),
+          document.fonts.load('40px "Climate Crisis Variable"'),
+          document.fonts.ready,
+        ]);
+        if (off) return;
+        ride = new Ride(main.current!, canvas.current!, spacer.current!, (h) => {
+          const v = gridCell.get().grid.next24.map((x) => x.grams),
+            lo = Math.min(...v);
+          rattle((v[h]! - lo) / Math.max(1, Math.max(...v) - lo));
+        });
+        if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_TEST)
+          (window as unknown as { ride: unknown }).ride = ride;
+        const hash = location.hash.slice(1);
+        if (root.dataset.view === 'wait') {
+          if (was && !hash) {
+            root.dataset.view = 'ride';
+            spacer.current!.style.height = `${was + innerHeight}px`;
+            scrollTo(0, was);
+          }
+          ride.enter(true);
+          if (hash) ride.go(hash);
+        } else {
+          viewCell.set('flat');
+          if (hash) document.getElementById(hash)?.scrollIntoView();
+          else if (was) scrollTo(0, was);
+        }
+      } catch (e) {
+        console.warn('3D is not available here', e);
+        root.dataset.view = 'flat';
+        viewCell.set('flat');
+        setCan(false);
+      }
     })();
-    return () => { off = true; save(); ride?.destroy(); removeEventListener('pagehide', save); removeEventListener('scroll', note); seen.disconnect(); delete root.dataset.view; viewCell.set('wait'); stopCell.set('start'); history.scrollRestoration = 'auto'; };
+    return () => {
+      off = true;
+      save();
+      ride?.destroy();
+      removeEventListener('pagehide', save);
+      removeEventListener('scroll', note);
+      seen.disconnect();
+      delete root.dataset.view;
+      viewCell.set('wait');
+      stopCell.set('start');
+      history.scrollRestoration = 'auto';
+    };
   }, []);
-  return <>
-    <canvas ref={canvas} className="ride-gl" aria-hidden="true" />
-    <main ref={main} className="ride-main" id="main"><Start /><Now /><Wasted /><Clean /><Home /><Proof /><Give /></main><div ref={spacer} />
-    <nav aria-label="Stops" data-flat=""><ol className="stops">{STOPS.map((x) => <li key={x.id}><button type="button" aria-current={stop === x.id ? 'true' : undefined} onClick={() => rideDo.go?.(x.id)}><i aria-hidden="true" /><span>{x.name}</span></button></li>)}</ol></nav>
-    <button type="button" data-flat="" className="btn flatbtn" data-kind="line" disabled={!can} onClick={() => rideDo.toggle?.()}>{!can ? '3D isn’t available here' : view === 'flat' ? 'Go 3D' : 'Flat view'}</button>
-  </>;
+  return (
+    <>
+      <canvas ref={canvas} className="ride-gl" aria-hidden="true" />
+      <main ref={main} className="ride-main" id="main">
+        <Start />
+        <Now />
+        <Wasted />
+        <Clean />
+        <Home />
+        <Proof />
+        <Give />
+      </main>
+      <div ref={spacer} />
+      <nav aria-label="Stops" data-flat="">
+        <ol className="stops">
+          {STOPS.map((x) => (
+            <li key={x.id}>
+              <button type="button" aria-current={stop === x.id ? 'true' : undefined} onClick={() => rideDo.go?.(x.id)}>
+                <i aria-hidden="true" />
+                <span>{x.name}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <button
+        type="button"
+        data-flat=""
+        className="btn flatbtn"
+        data-kind="line"
+        disabled={!can}
+        onClick={() => rideDo.toggle?.()}
+      >
+        {!can ? '3D isn’t available here' : view === 'flat' ? 'Go 3D' : 'Flat view'}
+      </button>
+    </>
+  );
 }
 export { GridTable, HowWeKnow };

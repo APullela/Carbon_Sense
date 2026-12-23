@@ -4,8 +4,12 @@ import { join } from 'node:path';
 export const dynamic = 'force-static';
 const walk = (dir: string, url: string): string[] => {
   try {
-    return readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n), `${url}/${n}`) : [`${url}/${n}`]));
-  } catch { return []; }
+    return readdirSync(dir).flatMap((n) =>
+      statSync(join(dir, n)).isDirectory() ? walk(join(dir, n), `${url}/${n}`) : [`${url}/${n}`],
+    );
+  } catch {
+    return [];
+  }
 };
 
 /** The part that runs in the browser's background. `FILES` and `NAME` are filled in when the site is built. */
@@ -57,8 +61,18 @@ self.addEventListener('message', (e) => {
 });`;
 
 export function GET() {
-  const files = [...walk(join(process.cwd(), '.next/static'), '/_next/static').filter((f) => !f.endsWith('.map')), ...walk(join(process.cwd(), 'public/ts'), '/ts'), '/icon.svg'];
+  const files = [
+    ...walk(join(process.cwd(), '.next/static'), '/_next/static').filter((f) => !f.endsWith('.map')),
+    ...walk(join(process.cwd(), 'public/ts'), '/ts'),
+    '/icon.svg',
+  ];
   let sum = 5381;
   for (const c of files.join() + WORKER) sum = ((sum * 33) ^ c.charCodeAt(0)) >>> 0;
-  return new Response(`const NAME = 'cs-${sum.toString(36)}', FILES = ${JSON.stringify(files)};${WORKER}`, { headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache', 'service-worker-allowed': '/' } });
+  return new Response(`const NAME = 'cs-${sum.toString(36)}', FILES = ${JSON.stringify(files)};${WORKER}`, {
+    headers: {
+      'content-type': 'text/javascript; charset=utf-8',
+      'cache-control': 'no-cache',
+      'service-worker-allowed': '/',
+    },
+  });
 }

@@ -15,18 +15,27 @@ const YEAR = 365 * 24 * 3600e3;
 
 /** Something went wrong in a way we can explain to the person. */
 export class Refused extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 const secret = () => randomBytes(24).toString('base64url');
 const same = (key: string, stored: string) => timingSafeEqual(Buffer.from(hash(key)), Buffer.from(stored));
 const isDouble = (e: unknown) => {
-  for (let x = e as { code?: string; cause?: unknown } | undefined; x; x = x.cause as typeof x) if (x.code === '23505') return true;
+  for (let x = e as { code?: string; cause?: unknown } | undefined; x; x = x.cause as typeof x)
+    if (x.code === '23505') return true;
   return false;
 };
 
-export const Sticker = z.object({ color: z.enum(Object.keys(COLORS) as [Color]), animal: z.enum(Object.keys(ANIMALS) as [Animal]) });
+export const Sticker = z.object({
+  color: z.enum(Object.keys(COLORS) as [Color]),
+  animal: z.enum(Object.keys(ANIMALS) as [Animal]),
+});
 export const Code = z.string().regex(new RegExp(`^[${LETTERS}]{6}$`));
 export const Key = z.string().regex(/^[\w-]{32}$/);
 
@@ -43,8 +52,16 @@ const Raw = z.object({
 });
 
 export type Proved = {
-  rule: RuleId; runs: Runs; how: 'measured' | 'estimated'; machine: string; fix: string; count: number;
-  before: number; after: number; percent: { low: number; middle: number; high: number }; measuredAt: Date;
+  rule: RuleId;
+  runs: Runs;
+  how: 'measured' | 'estimated';
+  machine: string;
+  fix: string;
+  count: number;
+  before: number;
+  after: number;
+  percent: { low: number; middle: number; high: number };
+  measuredAt: Date;
 };
 
 /** Reads a ticket code and works the answer out again from its 24 measurements. We never take the ticket's word for it. */
@@ -52,15 +69,35 @@ export function readTicket(code: string, now = Date.now()): Proved {
   const m = /^\s*CS1\.([\w-]{40,4000})\s*$/.exec(code);
   if (!m) throw new Refused(400, 'That isn’t a ticket code. It starts with CS1 and a dot.');
   let v: unknown;
-  try { v = JSON.parse(Buffer.from(m[1]!, 'base64url').toString('utf8')); } catch { v = null; }
+  try {
+    v = JSON.parse(Buffer.from(m[1]!, 'base64url').toString('utf8'));
+  } catch {
+    v = null;
+  }
   const q = Raw.safeParse(v);
   if (!q.success) throw new Refused(400, 'That ticket code is damaged. Copy the whole code again.');
-  const t = q.data, at = Date.parse(t.a);
+  const t = q.data,
+    at = Date.parse(t.a);
   if (at > now + 24 * 3600e3 || at < now - 2 * YEAR) throw new Refused(400, 'The date on that ticket can’t be right.');
-  const c = compare(t.p.map((x) => x[0]), t.p.map((x) => x[1]));
-  if (c.answer !== 'proved') throw new Refused(400, 'Only proved fixes count, and these runs don’t show a clear saving.');
+  const c = compare(
+    t.p.map((x) => x[0]),
+    t.p.map((x) => x[1]),
+  );
+  if (c.answer !== 'proved')
+    throw new Refused(400, 'Only proved fixes count, and these runs don’t show a clear saving.');
   const { low, middle, high } = c.percent;
-  return { rule: t.r as RuleId, runs: t.u as Runs, how: t.h, machine: t.m, fix: t.f, count: c.runs, before: c.before, after: c.after, percent: { low, middle, high }, measuredAt: new Date(at) };
+  return {
+    rule: t.r as RuleId,
+    runs: t.u as Runs,
+    how: t.h,
+    machine: t.m,
+    fix: t.f,
+    count: c.runs,
+    before: c.before,
+    after: c.after,
+    percent: { low, middle, high },
+    measuredAt: new Date(at),
+  };
 }
 
 export async function makeClub(db: Db, sticker: z.infer<typeof Sticker>) {
@@ -68,7 +105,11 @@ export async function makeClub(db: Db, sticker: z.infer<typeof Sticker>) {
   const owner = secret();
   for (let tries = 0; tries < 6; tries++) {
     const code = Array.from({ length: 6 }, () => LETTERS[randomInt(LETTERS.length)]).join('');
-    const made = await db.insert(clubs).values({ code, ownerKey: hash(owner) }).onConflictDoNothing().returning({ code: clubs.code });
+    const made = await db
+      .insert(clubs)
+      .values({ code, ownerKey: hash(owner) })
+      .onConflictDoNothing()
+      .returning({ code: clubs.code });
     if (made.length) return { ...(await join(db, code, sticker)), owner };
   }
   throw new Refused(503, 'We couldn’t find a free code. Try again.');
@@ -86,7 +127,9 @@ export async function join(db: Db, code: string, sticker: z.infer<typeof Sticker
   if (all.length >= MOST_MEMBERS) throw new Refused(409, 'This club is full.');
   const key = secret();
   try {
-    await db.insert(members).values({ id: randomBytes(9).toString('base64url'), club: code, memberKey: hash(key), ...sticker });
+    await db
+      .insert(members)
+      .values({ id: randomBytes(9).toString('base64url'), club: code, memberKey: hash(key), ...sticker });
   } catch (e) {
     if (isDouble(e)) throw new Refused(409, 'Somebody here already has that sticker. Pick another color or animal.');
     throw e;
@@ -97,18 +140,34 @@ export async function join(db: Db, code: string, sticker: z.infer<typeof Sticker
 export async function look(db: Db, code: string) {
   const club = await find(db, code);
   // A visit counts as use, written down at most once a day.
-  if (club.usedAt.getTime() < Date.now() - 24 * 3600e3) await db.update(clubs).set({ usedAt: new Date() }).where(eq(clubs.code, code));
+  if (club.usedAt.getTime() < Date.now() - 24 * 3600e3)
+    await db.update(clubs).set({ usedAt: new Date() }).where(eq(clubs.code, code));
   const [people, list] = await Promise.all([
-    db.select({ id: members.id, color: members.color, animal: members.animal }).from(members).where(eq(members.club, code)),
+    db
+      .select({ id: members.id, color: members.color, animal: members.animal })
+      .from(members)
+      .where(eq(members.club, code)),
     db.select().from(tickets).where(eq(tickets.club, code)).orderBy(desc(tickets.addedAt)).limit(MOST_TICKETS),
   ]);
   const by = new Map(people.map((p) => [p.id, { color: p.color as Color, animal: p.animal as Animal }]));
-  return { code, members: [...by.values()], tickets: list.map((t) => ({ ...open(t), by: by.get(t.member ?? '') ?? null })) };
+  return {
+    code,
+    members: [...by.values()],
+    tickets: list.map((t) => ({ ...open(t), by: by.get(t.member ?? '') ?? null })),
+  };
 }
 
 const open = (t: typeof tickets.$inferSelect) => ({
-  id: t.id, rule: t.rule as RuleId, runs: t.runs as Runs, how: t.how as Proved['how'], machine: t.machine, count: t.count,
-  before: t.before, after: t.after, percent: t.percent, measuredAt: t.measuredAt.toISOString(),
+  id: t.id,
+  rule: t.rule as RuleId,
+  runs: t.runs as Runs,
+  how: t.how as Proved['how'],
+  machine: t.machine,
+  count: t.count,
+  before: t.before,
+  after: t.after,
+  percent: t.percent,
+  measuredAt: t.measuredAt.toISOString(),
 });
 export type ClubTicket = ReturnType<typeof open>;
 export type ClubView = Awaited<ReturnType<typeof look>>;
@@ -124,11 +183,15 @@ async function add(db: Db, club: string, member: string | null, t: Proved) {
 
 export async function addTicket(db: Db, code: string, key: string, ticket: string) {
   await find(db, code);
-  const [me] = await db.select().from(members).where(and(eq(members.club, code), eq(members.memberKey, hash(key))));
+  const [me] = await db
+    .select()
+    .from(members)
+    .where(and(eq(members.club, code), eq(members.memberKey, hash(key))));
   if (!me) throw new Refused(403, 'Join the club first.');
   const proved = readTicket(ticket);
   const have = await db.select({ id: tickets.id }).from(tickets).where(eq(tickets.club, code));
-  if (have.length >= MOST_TICKETS) throw new Refused(409, `This club has ${MOST_TICKETS} tickets, which is the most it can hold.`);
+  if (have.length >= MOST_TICKETS)
+    throw new Refused(409, `This club has ${MOST_TICKETS} tickets, which is the most it can hold.`);
   await add(db, code, me.id, proved);
 }
 
@@ -150,7 +213,10 @@ export async function removeClub(db: Db, code: string, key: string) {
 
 /** Clubs nobody opened for a year go, with everything in them. */
 export async function removeOld(db: Db) {
-  const old = await db.delete(clubs).where(lt(clubs.usedAt, new Date(Date.now() - YEAR))).returning({ code: clubs.code });
+  const old = await db
+    .delete(clubs)
+    .where(lt(clubs.usedAt, new Date(Date.now() - YEAR)))
+    .returning({ code: clubs.code });
   for (const { code } of old) await db.delete(tickets).where(eq(tickets.club, code));
   return old.length;
 }
@@ -158,6 +224,9 @@ export async function removeOld(db: Db) {
 export const shareFront = (db: Db, ticket: string) => add(db, FRONT, null, readTicket(ticket));
 export async function front(db: Db) {
   const list = await db.select().from(tickets).where(eq(tickets.club, FRONT)).orderBy(desc(tickets.addedAt)).limit(4);
-  const [n] = await db.select({ n: sql<number>`count(*)::int` }).from(tickets).where(eq(tickets.club, FRONT));
+  const [n] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(tickets)
+    .where(eq(tickets.club, FRONT));
   return { all: n?.n ?? 0, tickets: list.map(open) };
 }

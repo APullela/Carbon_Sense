@@ -1,5 +1,54 @@
 # Things only the owner can do
 
-- Ask the 804 Hacks teammates before entering this anywhere, and send the names to credit on the About page.
-- Say yes before the site is put online.
-- Try the scanner and one proof on a real project of your own.
+Nothing here is urgent, and the site works on your computer without any of it.
+
+## Before anybody else sees it
+
+- [ ] **Ask your 804 Hacks teammates** if it's okay to enter this anywhere, and how they want to be named on the About page. No names are on the site now.
+- [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
+- [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone.
+- [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
+
+## Putting it online
+
+Do this when you decide the site should be public. It's free to start.
+
+1. Go to vercel.com and sign in with your GitHub account.
+2. Press **Add New**, then **Project**, and pick `Carbon_Sense`.
+3. Where it says **Root Directory**, choose `apps/web`. Leave the switch for files outside that folder on.
+4. Press **Deploy** and wait for the address.
+5. Open the address on your phone and on your computer.
+
+That's all the site needs. The next three are extras. You add them in Vercel under **Settings**, then **Environment Variables**, and press **Redeploy** afterwards. Never paste a key into a chat, a file in this folder, or GitHub.
+
+| Extra | What it turns on | Name in Vercel | Where it comes from |
+|---|---|---|---|
+| Clubs | Club pages and shared tickets | `DATABASE_URL` | Make a free database at neon.com and copy its connection address |
+| Daily tidy-up | Removes clubs nobody used for a year | `CRON_SECRET` | Any long random words you make up |
+| Ask Claude | A fix written by Claude for code our templates can't fix | `ANTHROPIC_API_KEY` | console.anthropic.com. **This costs money**, a few cents for each fix. Set a monthly limit there first |
+
+About Ask Claude: Anthropic keeps what is sent for 30 days with the model we use. The site tells people that before they say yes. It hasn't been tried with a real key, so test it once yourself.
+
+None of this has been tested on Vercel or with a Neon database. The same code was tested on this computer, with a small database of the same kind.
+
+## Putting the helper in the npm store
+
+This makes the short command `npx carbonsense` work for everybody.
+
+1. Make a free account at npmjs.com. The name `carbonsense` may already be taken there. Look first.
+2. In the terminal, sign in with `npm login`.
+3. Ask Claude Code to "get the helper ready for npm". It's marked private now, so it can't be published by accident.
+4. After it's published, change `PUBLISHED` to `true` in `apps/web/src/content/helper.ts`.
+
+## Good to ask the teammate who runs the grid API
+
+They are in section 18.5 of `SPEC.md`. The most important one: real readings, so the numbers can stop being estimates.
+
+## If this is for Technovation
+
+Claude read these dates on December 23, 2026. Check them again on their site.
+
+- [ ] Sign up by **March 11, 2027**.
+- [ ] Send it in by **May 5, 2027, 5 PM Pacific**.
+- [ ] The team writes the description, the reflection and the ethics answers in its own words.
+- [ ] Each person on the team can explain one page of `docs/explain/` without help.

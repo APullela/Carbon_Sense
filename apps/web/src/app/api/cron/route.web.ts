@@ -9,7 +9,8 @@ const h = (s: string) => createHash('sha256').update(s).digest();
 /** Vercel calls this once a day with the owner's secret: ask for new grid numbers, and remove clubs nobody used for a year. */
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
-  if (!secret || !timingSafeEqual(h(req.headers.get('authorization') ?? ''), h(`Bearer ${secret}`))) return no(404, 'Not found');
+  if (!secret || !timingSafeEqual(h(req.headers.get('authorization') ?? ''), h(`Bearer ${secret}`)))
+    return no(404, 'Not found');
   revalidateTag('grid', 'max');
   const db = await database().catch(() => null);
   return Response.json({ grid: 'asked', clubsRemoved: db ? await removeOld(db) : 0 });

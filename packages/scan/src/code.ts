@@ -3,95 +3,628 @@ import type { Node } from 'web-tree-sitter';
 import type { Edit, Fix, Lang, RuleId } from './types.ts';
 export type Raw = { rule: RuleId; node: Node; sure: 'high' | 'medium'; fix?: Fix | null };
 type Loop = { node: Node; vars: Set<string>; kind: 'for' | 'while'; few: number | null; over: Node | null };
-const all = (n: Node, f: (x: Node) => void) => { const go = (x: Node) => { f(x); for (const c of x.namedChildren) if (c) go(c); }; go(n); };
-const names = (n: Node | null) => { const s = new Set<string>(); if (n) all(n, (x) => { if (x.type === 'identifier' || x.type === 'shorthand_property_identifier_pattern') s.add(x.text); }); return s; };
-const some = <T>(a: Iterable<T>, b: Set<T>) => { for (const x of a) if (b.has(x)) return true; return false; };
+const all = (n: Node, f: (x: Node) => void) => {
+  const go = (x: Node) => {
+    f(x);
+    for (const c of x.namedChildren) if (c) go(c);
+  };
+  go(n);
+};
+const names = (n: Node | null) => {
+  const s = new Set<string>();
+  if (n)
+    all(n, (x) => {
+      if (x.type === 'identifier' || x.type === 'shorthand_property_identifier_pattern') s.add(x.text);
+    });
+  return s;
+};
+const some = <T>(a: Iterable<T>, b: Set<T>) => {
+  for (const x of a) if (b.has(x)) return true;
+  return false;
+};
 const kids = (n: Node) => n.namedChildren.filter((x): x is Node => !!x && x.type !== 'comment');
-const num = (n: Node | null | undefined) => { if (!n) return NaN; const t = n.text.replace(/_/g, ''); return /^[\d.]+(e-?\d+)?$/i.test(t) ? Number(t) : /^[\d.\s*]+$/.test(t) ? t.split('*').reduce((a, b) => a * Number(b), 1) : NaN; };
+const num = (n: Node | null | undefined) => {
+  if (!n) return NaN;
+  const t = n.text.replace(/_/g, '');
+  return /^[\d.]+(e-?\d+)?$/i.test(t)
+    ? Number(t)
+    : /^[\d.\s*]+$/.test(t)
+      ? t.split('*').reduce((a, b) => a * Number(b), 1)
+      : NaN;
+};
 
 export function readCode(root: Node, lang: Lang, text: string, uses: Map<string, number>): Raw[] {
-  const py = lang === 'python', out: Raw[] = [], lines = text.split('\n'), consts = new Map<string, Node>(), assigned = new Map<string, number>();
-  const FOR = new Set(['for_statement', 'for_in_statement']), WHILE = new Set(['while_statement', 'do_statement']), FN = new Set(['function_definition', 'function_declaration', 'method_definition', 'arrow_function', 'function_expression', 'function', 'generator_function_declaration', 'lambda']), CALL = py ? 'call' : 'call_expression';
-  const left = (n: Node) => n.childForFieldName('left') ?? n.childForFieldName('name'), right = (n: Node) => n.childForFieldName('right') ?? n.childForFieldName('value'), ASSIGN = new Set(['assignment', 'variable_declarator', 'assignment_expression', 'augmented_assignment', 'augmented_assignment_expression']);
-  all(root, (n) => { if (ASSIGN.has(n.type)) { const l = left(n), r = right(n); if (l && (l.type === 'identifier')) { assigned.set(l.text, (assigned.get(l.text) ?? 0) + 1); if (r) consts.set(l.text, r); } } });
-  const value = (n: Node | null | undefined): Node | null => (!n ? null : n.type === 'identifier' && assigned.get(n.text) === 1 ? consts.get(n.text) ?? n : n);
-  const args = (c: Node) => { const a = c.childForFieldName('arguments'); return a ? kids(a) : []; }, fn = (c: Node) => (c.childForFieldName('function') ?? c.childForFieldName('constructor'))?.text.replace(/\s+/g, '') ?? '';
+  const py = lang === 'python',
+    out: Raw[] = [],
+    lines = text.split('\n'),
+    consts = new Map<string, Node>(),
+    assigned = new Map<string, number>();
+  const FOR = new Set(['for_statement', 'for_in_statement']),
+    WHILE = new Set(['while_statement', 'do_statement']),
+    FN = new Set([
+      'function_definition',
+      'function_declaration',
+      'method_definition',
+      'arrow_function',
+      'function_expression',
+      'function',
+      'generator_function_declaration',
+      'lambda',
+    ]),
+    CALL = py ? 'call' : 'call_expression';
+  const left = (n: Node) => n.childForFieldName('left') ?? n.childForFieldName('name'),
+    right = (n: Node) => n.childForFieldName('right') ?? n.childForFieldName('value'),
+    ASSIGN = new Set([
+      'assignment',
+      'variable_declarator',
+      'assignment_expression',
+      'augmented_assignment',
+      'augmented_assignment_expression',
+    ]);
+  all(root, (n) => {
+    if (ASSIGN.has(n.type)) {
+      const l = left(n),
+        r = right(n);
+      if (l && l.type === 'identifier') {
+        assigned.set(l.text, (assigned.get(l.text) ?? 0) + 1);
+        if (r) consts.set(l.text, r);
+      }
+    }
+  });
+  const value = (n: Node | null | undefined): Node | null =>
+    !n ? null : n.type === 'identifier' && assigned.get(n.text) === 1 ? (consts.get(n.text) ?? n) : n;
+  const args = (c: Node) => {
+      const a = c.childForFieldName('arguments');
+      return a ? kids(a) : [];
+    },
+    fn = (c: Node) =>
+      (c.childForFieldName('function') ?? c.childForFieldName('constructor'))?.text.replace(/\s+/g, '') ?? '';
   /** How many items, if the code says so itself. */
   const count = (n: Node | null): number | null => {
-    const v = value(n); if (!v) return null; if (['list', 'tuple', 'set', 'array', 'dictionary', 'object'].includes(v.type)) return kids(v).some((k) => /splat|spread/.test(k.type)) ? null : kids(v).length;
-    if (v.type === CALL) { const f = fn(v), a = args(v); if (f === 'range') { const q = a.map((x) => num(value(x))); if (q.some(Number.isNaN)) return null; return q.length === 1 ? q[0]! : Math.ceil((q[1]! - q[0]!) / (q[2] ?? 1)); } if (/^(enumerate|reversed|sorted|list|Object\.(keys|entries|values))$/.test(f)) return count(a[0] ?? null); const base = v.childForFieldName('function')?.childForFieldName('object') ?? v.childForFieldName('function')?.childForFieldName('attribute'); if (/\.(items|keys|values|entries)$/.test(f)) return count(v.childForFieldName('function')?.namedChildren[0] ?? base ?? null); }
-    if (v.type === 'subscript' && /\[:\s*\d+\]$/.test(v.text)) return Number(/\[:\s*(\d+)\]$/.exec(v.text)![1]); if (v.type === CALL && /\.slice$/.test(fn(v))) { const a = args(v).map(num); if (a.length === 2 && !a.some(Number.isNaN)) return a[1]! - a[0]!; } return null;
+    const v = value(n);
+    if (!v) return null;
+    if (['list', 'tuple', 'set', 'array', 'dictionary', 'object'].includes(v.type))
+      return kids(v).some((k) => /splat|spread/.test(k.type)) ? null : kids(v).length;
+    if (v.type === CALL) {
+      const f = fn(v),
+        a = args(v);
+      if (f === 'range') {
+        const q = a.map((x) => num(value(x)));
+        if (q.some(Number.isNaN)) return null;
+        return q.length === 1 ? q[0]! : Math.ceil((q[1]! - q[0]!) / (q[2] ?? 1));
+      }
+      if (/^(enumerate|reversed|sorted|list|Object\.(keys|entries|values))$/.test(f)) return count(a[0] ?? null);
+      const base =
+        v.childForFieldName('function')?.childForFieldName('object') ??
+        v.childForFieldName('function')?.childForFieldName('attribute');
+      if (/\.(items|keys|values|entries)$/.test(f))
+        return count(v.childForFieldName('function')?.namedChildren[0] ?? base ?? null);
+    }
+    if (v.type === 'subscript' && /\[:\s*\d+\]$/.test(v.text)) return Number(/\[:\s*(\d+)\]$/.exec(v.text)![1]);
+    if (v.type === CALL && /\.slice$/.test(fn(v))) {
+      const a = args(v).map(num);
+      if (a.length === 2 && !a.some(Number.isNaN)) return a[1]! - a[0]!;
+    }
+    return null;
   };
   const loopOf = (n: Node): Loop | null => {
-    if (WHILE.has(n.type)) return { node: n, vars: new Set(), kind: 'while', few: null, over: null }; if (!FOR.has(n.type)) return null;
-    if (n.childForFieldName('right')) return { node: n, vars: names(n.childForFieldName('left')), kind: 'for', few: count(n.childForFieldName('right')), over: n.childForFieldName('right') };
-    const c = n.childForFieldName('condition'), m = c && /[<>]=?\s*([\w.]+)\s*;?$/.exec(c.text), lim = m ? Number.isNaN(Number(m[1])) ? num(consts.get(m[1]!) && assigned.get(m[1]!) === 1 ? consts.get(m[1]!) : null) : Number(m[1]) : NaN;
-    return { node: n, vars: names(n.childForFieldName('initializer')), kind: c ? 'for' : 'while', few: Number.isNaN(lim) ? null : lim, over: c };
+    if (WHILE.has(n.type)) return { node: n, vars: new Set(), kind: 'while', few: null, over: null };
+    if (!FOR.has(n.type)) return null;
+    if (n.childForFieldName('right'))
+      return {
+        node: n,
+        vars: names(n.childForFieldName('left')),
+        kind: 'for',
+        few: count(n.childForFieldName('right')),
+        over: n.childForFieldName('right'),
+      };
+    const c = n.childForFieldName('condition'),
+      m = c && /[<>]=?\s*([\w.]+)\s*;?$/.exec(c.text),
+      lim = m
+        ? Number.isNaN(Number(m[1]))
+          ? num(consts.get(m[1]!) && assigned.get(m[1]!) === 1 ? consts.get(m[1]!) : null)
+          : Number(m[1])
+        : NaN;
+    return {
+      node: n,
+      vars: names(n.childForFieldName('initializer')),
+      kind: c ? 'for' : 'while',
+      few: Number.isNaN(lim) ? null : lim,
+      over: c,
+    };
   };
   /** Names that change while the loop runs: assigned, or changed in place. */
-  const moving = (l: Loop) => { const s = new Set(l.vars); all(l.node, (n) => { if (ASSIGN.has(n.type) || n.type === 'named_expression') for (const x of names(left(n))) s.add(x); if (n.type === 'update_expression') for (const x of names(n)) s.add(x); if (FOR.has(n.type)) for (const x of names(n.childForFieldName('left') ?? n.childForFieldName('initializer'))) s.add(x); if (n.type === CALL) { const f = fn(n), m = /^(\w+)\.(append|extend|add|pop|push|remove|insert|update|clear|splice|shift|unshift|sort|reverse|set|delete|discard|setdefault|popleft|appendleft|write|read|readline)$/.exec(f); if (m) s.add(m[1]!); } }); return s; };
-  const spot = (n: Node, loop: Node) => { let s: Node = n; while (s.parent && !/^(block|module|statement_block|program)$/.test(s.parent.type) && s.parent.id !== loop.id) s = s.parent; return s; };
-  const row = (n: Node) => n.startPosition.row, pad = (r: number) => /^\s*/.exec(lines[r] ?? '')![0];
+  const moving = (l: Loop) => {
+    const s = new Set(l.vars);
+    all(l.node, (n) => {
+      if (ASSIGN.has(n.type) || n.type === 'named_expression') for (const x of names(left(n))) s.add(x);
+      if (n.type === 'update_expression') for (const x of names(n)) s.add(x);
+      if (FOR.has(n.type))
+        for (const x of names(n.childForFieldName('left') ?? n.childForFieldName('initializer'))) s.add(x);
+      if (n.type === CALL) {
+        const f = fn(n),
+          m =
+            /^(\w+)\.(append|extend|add|pop|push|remove|insert|update|clear|splice|shift|unshift|sort|reverse|set|delete|discard|setdefault|popleft|appendleft|write|read|readline)$/.exec(
+              f,
+            );
+        if (m) s.add(m[1]!);
+      }
+    });
+    return s;
+  };
+  const spot = (n: Node, loop: Node) => {
+    let s: Node = n;
+    while (s.parent && !/^(block|module|statement_block|program)$/.test(s.parent.type) && s.parent.id !== loop.id)
+      s = s.parent;
+    return s;
+  };
+  const row = (n: Node) => n.startPosition.row,
+    pad = (r: number) => /^\s*/.exec(lines[r] ?? '')![0];
   /** Moves work that never changes to the line above the loop. */
   const hoist = (n: Node, loop: Loop, name: string, move: Set<string>): Fix | null => {
-    const s = spot(n, loop.node), a = row(s), b = s.endPosition.row, L = row(loop.node), p = pad(L), whole = s.type === 'expression_statement' ? s.namedChildren[0] : s, decl = whole && (whole.type === 'assignment' ? whole : whole.type === 'lexical_declaration' || whole.type === 'variable_declaration' ? kids(whole)[0] : null); if (a !== b || (loop.node.parent && /else|elif/.test(loop.node.parent.type))) return null;
+    const s = spot(n, loop.node),
+      a = row(s),
+      b = s.endPosition.row,
+      L = row(loop.node),
+      p = pad(L),
+      whole = s.type === 'expression_statement' ? s.namedChildren[0] : s,
+      decl =
+        whole &&
+        (whole.type === 'assignment'
+          ? whole
+          : whole.type === 'lexical_declaration' || whole.type === 'variable_declaration'
+            ? kids(whole)[0]
+            : null);
+    if (a !== b || (loop.node.parent && /else|elif/.test(loop.node.parent.type))) return null;
     const careful = 'The work now happens once even if the loop has nothing to go through.';
-    if (decl && right(decl)?.id === n.id && left(decl)?.type === 'identifier') { const v = left(decl)!.text; let times = 0; all(loop.node, (x) => { if (ASSIGN.has(x.type) && left(x)?.text === v) times++; }); if (times !== 1 || a === L) return null; return { edits: [{ line: L + 1, remove: 0, add: [p + s.text] }, { line: a + 1, remove: 1, add: [] }], changed: 'It’s worked out once, before the loop.', careful }; }
-    if (n.startPosition.row !== n.endPosition.row || some(names(root), new Set([name])) || move.has(name)) return null; const line = lines[a]!, i = n.startPosition.column, j = n.endPosition.column, c = [...line].length === line.length ? line.slice(0, i) + name + line.slice(j) : null; if (!c || a === L) return null;
-    return { edits: [{ line: L + 1, remove: 0, add: [`${p}${py ? '' : 'const '}${name} = ${n.text}${py ? '' : ';'}`] }, { line: a + 1, remove: 1, add: [c] }], changed: 'It’s worked out once, before the loop.', careful };
+    if (decl && right(decl)?.id === n.id && left(decl)?.type === 'identifier') {
+      const v = left(decl)!.text;
+      let times = 0;
+      all(loop.node, (x) => {
+        if (ASSIGN.has(x.type) && left(x)?.text === v) times++;
+      });
+      if (times !== 1 || a === L) return null;
+      return {
+        edits: [
+          { line: L + 1, remove: 0, add: [p + s.text] },
+          { line: a + 1, remove: 1, add: [] },
+        ],
+        changed: 'It’s worked out once, before the loop.',
+        careful,
+      };
+    }
+    if (n.startPosition.row !== n.endPosition.row || some(names(root), new Set([name])) || move.has(name)) return null;
+    const line = lines[a]!,
+      i = n.startPosition.column,
+      j = n.endPosition.column,
+      c = [...line].length === line.length ? line.slice(0, i) + name + line.slice(j) : null;
+    if (!c || a === L) return null;
+    return {
+      edits: [
+        { line: L + 1, remove: 0, add: [`${p}${py ? '' : 'const '}${name} = ${n.text}${py ? '' : ';'}`] },
+        { line: a + 1, remove: 1, add: [c] },
+      ],
+      changed: 'It’s worked out once, before the loop.',
+      careful,
+    };
   };
-  const swap = (n: Node, to: string, changed: string, careful: string): Fix | null => { const r = row(n), l = lines[r]!; return { edits: [{ line: r + 1, remove: 1, add: [l.slice(0, n.startPosition.column) + to + l.slice(n.endPosition.column)] }], changed, careful }; };
-  const guarded = (n: Node) => { for (let p = n.parent; p; p = p.parent) { if (/^(if_statement|conditional_expression|ternary_expression|elif_clause)$/.test(p.type)) return true; if (FN.has(p.type) && /(verbose|debug)/i.test(p.childForFieldName('name')?.text ?? '')) return true; } return false; };
-  const SLEEP = /(^|\.)(sleep|delay|wait|setTimeout)$/i, NET_PY = /^(requests|httpx|session|client|http|self\.(session|client|http)|urllib\.request|aiohttp)\.(get|post|put|patch|delete|request|urlopen|head)$/, NET_JS = /^(fetch|axios|got|ky|(axios|got|ky|http|https|client|api)\.(get|post|put|patch|delete|request))$/;
-  const DB = py ? /(^|\.)(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalar|fetchrow|fetch_one)$|\.objects\.(get|filter)$/ : /(^|\.)(db|pool|client|conn|connection|knex|prisma(\.\w+)?|\w*Model|[A-Z]\w+)\.(query|execute|findOne|findById|findUnique|findFirst|get|raw)$/;
+  const swap = (n: Node, to: string, changed: string, careful: string): Fix | null => {
+    const r = row(n),
+      l = lines[r]!;
+    return {
+      edits: [
+        { line: r + 1, remove: 1, add: [l.slice(0, n.startPosition.column) + to + l.slice(n.endPosition.column)] },
+      ],
+      changed,
+      careful,
+    };
+  };
+  const guarded = (n: Node) => {
+    for (let p = n.parent; p; p = p.parent) {
+      if (/^(if_statement|conditional_expression|ternary_expression|elif_clause)$/.test(p.type)) return true;
+      if (FN.has(p.type) && /(verbose|debug)/i.test(p.childForFieldName('name')?.text ?? '')) return true;
+    }
+    return false;
+  };
+  const SLEEP = /(^|\.)(sleep|delay|wait|setTimeout)$/i,
+    NET_PY =
+      /^(requests|httpx|session|client|http|self\.(session|client|http)|urllib\.request|aiohttp)\.(get|post|put|patch|delete|request|urlopen|head)$/,
+    NET_JS = /^(fetch|axios|got|ky|(axios|got|ky|http|https|client|api)\.(get|post|put|patch|delete|request))$/;
+  const DB = py
+    ? /(^|\.)(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalar|fetchrow|fetch_one)$|\.objects\.(get|filter)$/
+    : /(^|\.)(db|pool|client|conn|connection|knex|prisma(\.\w+)?|\w*Model|[A-Z]\w+)\.(query|execute|findOne|findById|findUnique|findFirst|get|raw)$/;
 
   const visit = (n: Node, loops: Loop[]) => {
     const loop = loopOf(n);
     if (FN.has(n.type)) {
-      const cb = n.parent?.parent, over = cb?.type === CALL && /\.(forEach|map|filter|flatMap|some|every|find)$/.test(fn(cb)) ? cb.childForFieldName('function')?.childForFieldName('object') ?? null : null; twice(n);
-      const inner = over ? [...loops, { node: n, vars: names(n.childForFieldName('parameters') ?? n.childForFieldName('parameter')), kind: 'for' as const, few: count(over), over }] : []; for (const c of kids(n)) visit(c, inner); return;
+      const cb = n.parent?.parent,
+        over =
+          cb?.type === CALL && /\.(forEach|map|filter|flatMap|some|every|find)$/.test(fn(cb))
+            ? (cb.childForFieldName('function')?.childForFieldName('object') ?? null)
+            : null;
+      twice(n);
+      const inner = over
+        ? [
+            ...loops,
+            {
+              node: n,
+              vars: names(n.childForFieldName('parameters') ?? n.childForFieldName('parameter')),
+              kind: 'for' as const,
+              few: count(over),
+              over,
+            },
+          ]
+        : [];
+      for (const c of kids(n)) visit(c, inner);
+      return;
     }
-    const L = loops.at(-1), many = loops.filter((l) => l.few === null || l.few > 20), M = many.at(-1);
-    if (loop) { if (loop.kind === 'while') poll(loop); if (M && loop.kind === 'for' && (loop.few === null || loop.few > 20)) pair(M, loop); }
+    const L = loops.at(-1),
+      many = loops.filter((l) => l.few === null || l.few > 20),
+      M = many.at(-1);
+    if (loop) {
+      if (loop.kind === 'while') poll(loop);
+      if (M && loop.kind === 'for' && (loop.few === null || loop.few > 20)) pair(M, loop);
+    }
     if (n.type === CALL || n.type === 'new_expression') call(n, L, M, loops);
-    if (n.type === 'augmented_assignment' && py && loops.length && loops.every((l) => l.few === null || l.few > 100)) concat(n, loops.at(-1)!);
-    if (n.type === 'import_statement' || n.type === 'import_from_statement' || n.type === 'variable_declarator') heavy(n);
-    if (!py && (n.type === 'pair' || n.type === 'assignment_expression')) { const k = n.childForFieldName('key')?.text ?? n.childForFieldName('left')?.text ?? '', v = right(n); if (/(^|\.)level$/.test(k.replace(/['"]/g, '')) && v && /^['"](debug|trace|silly)['"]$/.test(v.text) && !guarded(n)) out.push({ rule: 'verbose-logging', node: n, sure: 'medium', fix: swap(v, v.text.replace(/debug|trace|silly/, 'info'), 'Everyday messages stay. Debug ones stop.', 'If you read the debug messages somewhere, turn them on there instead.') }); }
-    for (const c of kids(n)) { const body = loop && (n.childForFieldName('right')?.id === c.id || n.childForFieldName('initializer')?.id === c.id); visit(c, loop && !body ? [...loops, loop] : loops); }
+    if (n.type === 'augmented_assignment' && py && loops.length && loops.every((l) => l.few === null || l.few > 100))
+      concat(n, loops.at(-1)!);
+    if (n.type === 'import_statement' || n.type === 'import_from_statement' || n.type === 'variable_declarator')
+      heavy(n);
+    if (!py && (n.type === 'pair' || n.type === 'assignment_expression')) {
+      const k = n.childForFieldName('key')?.text ?? n.childForFieldName('left')?.text ?? '',
+        v = right(n);
+      if (
+        /(^|\.)level$/.test(k.replace(/['"]/g, '')) &&
+        v &&
+        /^['"](debug|trace|silly)['"]$/.test(v.text) &&
+        !guarded(n)
+      )
+        out.push({
+          rule: 'verbose-logging',
+          node: n,
+          sure: 'medium',
+          fix: swap(
+            v,
+            v.text.replace(/debug|trace|silly/, 'info'),
+            'Everyday messages stay. Debug ones stop.',
+            'If you read the debug messages somewhere, turn them on there instead.',
+          ),
+        });
+    }
+    for (const c of kids(n)) {
+      const body =
+        loop && (n.childForFieldName('right')?.id === c.id || n.childForFieldName('initializer')?.id === c.id);
+      visit(c, loop && !body ? [...loops, loop] : loops);
+    }
   };
   const poll = (l: Loop) => {
-    const c = l.node.childForFieldName('condition'), body = l.node.childForFieldName('body'); if (!body) return; const inside = kids(body).filter((x) => x.type !== 'pass_statement' && x.type !== 'empty_statement');
-    if (!inside.length && c && !/^\(?(true|True|1)\)?$/.test(c.text)) { out.push({ rule: 'busy-polling', node: l.node, sure: 'high' }); return; }
-    if (inside.length === 1 && /^(continue_statement)$/.test(inside[0]!.type)) { out.push({ rule: 'busy-polling', node: l.node, sure: 'high' }); return; }
-    const move = moving(l); let hit: Raw | null = null; const seek = (n: Node, first = false) => { if (!first && (WHILE.has(n.type) || FOR.has(n.type))) return; if (n.type === CALL && !hit) { const f = fn(n), a = args(n); if (SLEEP.test(f)) { const arg = /setTimeout$/.test(f) ? a[1] : a[0], v = value(arg), s = num(v) / (py ? 1 : 1000); if (arg && s < 1 && !(arg.type === 'identifier' && (move.has(arg.text) || assigned.get(arg.text)! > 1))) hit = { rule: 'busy-polling', node: n, sure: 'high', fix: arg.type === 'identifier' ? null : swap(arg, py ? '1' : '1000', 'It looks once a second instead of many times.', 'It can notice a change up to a second later than before. Waiting for a signal would be better still.') }; } } for (const c of kids(n)) seek(c); }; seek(body, true); if (hit) out.push(hit);
+    const c = l.node.childForFieldName('condition'),
+      body = l.node.childForFieldName('body');
+    if (!body) return;
+    const inside = kids(body).filter((x) => x.type !== 'pass_statement' && x.type !== 'empty_statement');
+    if (!inside.length && c && !/^\(?(true|True|1)\)?$/.test(c.text)) {
+      out.push({ rule: 'busy-polling', node: l.node, sure: 'high' });
+      return;
+    }
+    if (inside.length === 1 && /^(continue_statement)$/.test(inside[0]!.type)) {
+      out.push({ rule: 'busy-polling', node: l.node, sure: 'high' });
+      return;
+    }
+    const move = moving(l);
+    let hit: Raw | null = null;
+    const seek = (n: Node, first = false) => {
+      if (!first && (WHILE.has(n.type) || FOR.has(n.type))) return;
+      if (n.type === CALL && !hit) {
+        const f = fn(n),
+          a = args(n);
+        if (SLEEP.test(f)) {
+          const arg = /setTimeout$/.test(f) ? a[1] : a[0],
+            v = value(arg),
+            s = num(v) / (py ? 1 : 1000);
+          if (arg && s < 1 && !(arg.type === 'identifier' && (move.has(arg.text) || assigned.get(arg.text)! > 1)))
+            hit = {
+              rule: 'busy-polling',
+              node: n,
+              sure: 'high',
+              fix:
+                arg.type === 'identifier'
+                  ? null
+                  : swap(
+                      arg,
+                      py ? '1' : '1000',
+                      'It looks once a second instead of many times.',
+                      'It can notice a change up to a second later than before. Waiting for a signal would be better still.',
+                    ),
+            };
+        }
+      }
+      for (const c of kids(n)) seek(c);
+    };
+    seek(body, true);
+    if (hit) out.push(hit);
   };
-  const pair = (o: Loop, i: Loop) => { if (o.node.id === i.node.id || o.kind !== 'for' || some(names(i.over), o.vars)) return; const derived = moving({ ...o, vars: new Set(o.vars) }); for (const x of names(i.over)) if (derived.has(x) && !i.vars.has(x)) return; let eq = false; all(i.node, (n) => { if (/^(comparison_operator|binary_expression)$/.test(n.type) && /[^=!<>]={2,3}[^=]/.test(n.text)) { const s = names(n); if (some(s, o.vars) && some(s, i.vars)) eq = true; } }); if (eq) out.push({ rule: 'nested-loop', node: i.node, sure: 'medium' }); };
-  const still = (n: Node, l: Loop) => { const s = names(n), m = moving(l); return ![...s].some((x) => m.has(x)); };
+  const pair = (o: Loop, i: Loop) => {
+    if (o.node.id === i.node.id || o.kind !== 'for' || some(names(i.over), o.vars)) return;
+    const derived = moving({ ...o, vars: new Set(o.vars) });
+    for (const x of names(i.over)) if (derived.has(x) && !i.vars.has(x)) return;
+    let eq = false;
+    all(i.node, (n) => {
+      if (/^(comparison_operator|binary_expression)$/.test(n.type) && /[^=!<>]={2,3}[^=]/.test(n.text)) {
+        const s = names(n);
+        if (some(s, o.vars) && some(s, i.vars)) eq = true;
+      }
+    });
+    if (eq) out.push({ rule: 'nested-loop', node: i.node, sure: 'medium' });
+  };
+  const still = (n: Node, l: Loop) => {
+    const s = names(n),
+      m = moving(l);
+    return ![...s].some((x) => m.has(x));
+  };
   const call = (n: Node, L: Loop | undefined, M: Loop | undefined, loops: Loop[]) => {
-    const f = fn(n), a = args(n);
-    if (/(^|\.)setInterval$/.test(f) && num(value(a[1])) < 250 && !/(requestAnimationFrame|clock|frame|draw|render|tick)/i.test(a[0]?.text ?? '')) { out.push({ rule: 'busy-polling', node: n, sure: 'medium', fix: a[1]!.type === 'number' ? swap(a[1]!, '1000', 'It looks once a second instead of many times.', 'It can notice a change up to a second later than before.') : null }); return; }
-    if (py && /(^|\.)(basicConfig|setLevel)$/.test(f) && /\bDEBUG\b/.test(n.childForFieldName('arguments')!.text) && !guarded(n) && !/environ|getenv|settings|\bif\b/.test(n.text)) { let d: Node | null = null; all(n, (x) => { if (x.type === 'attribute' && /DEBUG$/.test(x.text) || (x.type === 'identifier' && x.text === 'DEBUG' && x.parent?.type !== 'attribute')) d ??= x; }); if (d) out.push({ rule: 'verbose-logging', node: n, sure: 'medium', fix: swap(d, (d as Node).text.replace('DEBUG', 'INFO'), 'Everyday messages stay. Debug ones stop.', 'If you read the debug messages somewhere, turn them on there instead.') }); return; }
+    const f = fn(n),
+      a = args(n);
+    if (
+      /(^|\.)setInterval$/.test(f) &&
+      num(value(a[1])) < 250 &&
+      !/(requestAnimationFrame|clock|frame|draw|render|tick)/i.test(a[0]?.text ?? '')
+    ) {
+      out.push({
+        rule: 'busy-polling',
+        node: n,
+        sure: 'medium',
+        fix:
+          a[1]!.type === 'number'
+            ? swap(
+                a[1]!,
+                '1000',
+                'It looks once a second instead of many times.',
+                'It can notice a change up to a second later than before.',
+              )
+            : null,
+      });
+      return;
+    }
+    if (
+      py &&
+      /(^|\.)(basicConfig|setLevel)$/.test(f) &&
+      /\bDEBUG\b/.test(n.childForFieldName('arguments')!.text) &&
+      !guarded(n) &&
+      !/environ|getenv|settings|\bif\b/.test(n.text)
+    ) {
+      let d: Node | null = null;
+      all(n, (x) => {
+        if (
+          (x.type === 'attribute' && /DEBUG$/.test(x.text)) ||
+          (x.type === 'identifier' && x.text === 'DEBUG' && x.parent?.type !== 'attribute')
+        )
+          d ??= x;
+      });
+      if (d)
+        out.push({
+          rule: 'verbose-logging',
+          node: n,
+          sure: 'medium',
+          fix: swap(
+            d,
+            (d as Node).text.replace('DEBUG', 'INFO'),
+            'Everyday messages stay. Debug ones stop.',
+            'If you read the debug messages somewhere, turn them on there instead.',
+          ),
+        });
+      return;
+    }
     if (!L || !M) return;
-    const batched = loops.some((l) => [...l.vars].some((v) => /^(chunk|batch|page|group)s?$/i.test(v)) || /chunk|batch|,\s*\w*(size|step|\d{2,})\s*\)$/i.test(l.over?.text ?? '')), tries = loops.some((l) => [...l.vars].some((v) => /^(attempt|retry|tries|try_?\w*)$/i.test(v)));
-    if ((py ? NET_PY : NET_JS).test(f) && !batched && !tries) { if (M.kind === 'while') { const m = moving(M); let rests = false; all(M.node, (x) => { if (x.type === CALL && SLEEP.test(fn(x))) rests = true; }); if (rests || a.some((x) => some(names(x), m))) return; } out.push({ rule: 'network-in-loop', node: n, sure: 'high' }); return; }
-    if (DB.test(f) && !batched && !tries && M.kind === 'for' && !/^(Object|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f)) { if (!py && /\.get$/.test(f) && !/^(db|knex)/.test(f)) return; out.push({ rule: 'n-plus-one-query', node: n, sure: 'high' }); return; }
-    if (n.type === 'new_expression' ? f === 'RegExp' : /^(re|regex)\.compile$/.test(f)) { if (a[0] && still(a[0], L)) out.push({ rule: 'regex-in-loop', node: n, sure: 'high', fix: hoist(n, L, 'pattern', moving(L)) }); return; }
-    if (/^(json\.loads?|JSON\.parse|yaml\.safe_load|yaml\.load|tomllib\.loads?)$/.test(f)) { if (a[0] && a[0].type !== 'string' && still(a[0], L)) out.push({ rule: 'parse-in-loop', node: n, sure: 'high', fix: hoist(n, L, 'parsed', moving(L)) }); return; }
-    if ((py ? /^(sorted|sum|max|min|set|sha256|hashlib\.\w+|open|\w*\.read_text)$/ : /^(Object\.(keys|entries|values)|(fs\.)?readFileSync|structuredClone|Math\.(max|min))$/).test(f) && a.length && !['number', 'integer', 'float', 'string'].includes(a[0]!.type) || (!py && /\.(sort|toSorted)$/.test(f) && /^\[\.\.\./.test(f))) { const cnt = a[0] ? count(a[0]) : null; if ((cnt === null || cnt > 20) && still(n, L) && (names(n).size > (py ? 1 : 0) || /readFileSync|open/.test(f)) && !(py && a.length > 1 && /^(max|min)$/.test(f) && a.every((x) => x.type !== 'keyword_argument') && a.length === 2 && names(a[0]!).size < 1)) out.push({ rule: 'uncached-recompute', node: n, sure: 'medium', fix: hoist(n, L, py ? `${f.replace(/\W/g, '_')}_once` : 'once', moving(L)) }); }
+    const batched = loops.some(
+        (l) =>
+          [...l.vars].some((v) => /^(chunk|batch|page|group)s?$/i.test(v)) ||
+          /chunk|batch|,\s*\w*(size|step|\d{2,})\s*\)$/i.test(l.over?.text ?? ''),
+      ),
+      tries = loops.some((l) => [...l.vars].some((v) => /^(attempt|retry|tries|try_?\w*)$/i.test(v)));
+    if ((py ? NET_PY : NET_JS).test(f) && !batched && !tries) {
+      if (M.kind === 'while') {
+        const m = moving(M);
+        let rests = false;
+        all(M.node, (x) => {
+          if (x.type === CALL && SLEEP.test(fn(x))) rests = true;
+        });
+        if (rests || a.some((x) => some(names(x), m))) return;
+      }
+      out.push({ rule: 'network-in-loop', node: n, sure: 'high' });
+      return;
+    }
+    if (
+      DB.test(f) &&
+      !batched &&
+      !tries &&
+      M.kind === 'for' &&
+      !/^(Object|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f)
+    ) {
+      if (!py && /\.get$/.test(f) && !/^(db|knex)/.test(f)) return;
+      out.push({ rule: 'n-plus-one-query', node: n, sure: 'high' });
+      return;
+    }
+    if (n.type === 'new_expression' ? f === 'RegExp' : /^(re|regex)\.compile$/.test(f)) {
+      if (a[0] && still(a[0], L))
+        out.push({ rule: 'regex-in-loop', node: n, sure: 'high', fix: hoist(n, L, 'pattern', moving(L)) });
+      return;
+    }
+    if (/^(json\.loads?|JSON\.parse|yaml\.safe_load|yaml\.load|tomllib\.loads?)$/.test(f)) {
+      if (a[0] && a[0].type !== 'string' && still(a[0], L))
+        out.push({ rule: 'parse-in-loop', node: n, sure: 'high', fix: hoist(n, L, 'parsed', moving(L)) });
+      return;
+    }
+    if (
+      ((py
+        ? /^(sorted|sum|max|min|set|sha256|hashlib\.\w+|open|\w*\.read_text)$/
+        : /^(Object\.(keys|entries|values)|(fs\.)?readFileSync|structuredClone|Math\.(max|min))$/
+      ).test(f) &&
+        a.length &&
+        !['number', 'integer', 'float', 'string'].includes(a[0]!.type)) ||
+      (!py && /\.(sort|toSorted)$/.test(f) && /^\[\.\.\./.test(f))
+    ) {
+      const cnt = a[0] ? count(a[0]) : null;
+      if (
+        (cnt === null || cnt > 20) &&
+        still(n, L) &&
+        (names(n).size > (py ? 1 : 0) || /readFileSync|open/.test(f)) &&
+        !(
+          py &&
+          a.length > 1 &&
+          /^(max|min)$/.test(f) &&
+          a.every((x) => x.type !== 'keyword_argument') &&
+          a.length === 2 &&
+          names(a[0]!).size < 1
+        )
+      )
+        out.push({
+          rule: 'uncached-recompute',
+          node: n,
+          sure: 'medium',
+          fix: hoist(n, L, py ? `${f.replace(/\W/g, '_')}_once` : 'once', moving(L)),
+        });
+    }
   };
   /** A function that calls itself twice with a smaller number does the same sums over and over, unless it remembers them. */
-  const twice = (n: Node) => { const name = n.childForFieldName('name')?.text ?? (n.parent?.type === 'variable_declarator' ? n.parent.childForFieldName('name')?.text : undefined); if (!name) return; const deco = n.parent?.type === 'decorated_definition' ? n.parent.text.slice(0, 200) : ''; if (/cache|memo/i.test(deco) || /memo|cache/i.test(n.text)) return; const hits: Node[] = []; all(n, (x) => { if (x.type === CALL && fn(x) === name && args(x).some((q) => /^\w+\s*-\s*\d+$/.test(q.text))) hits.push(x); }); const b = hits[0]?.parent; if (hits.length < 2 || !b || !/binary/.test(b.type) || !hits.slice(1).some((h) => { for (let p = h.parent; p; p = p.parent) if (p.id === b.id) return true; return false; })) return; const r = row(n), first = lines.findIndex((l) => /^(import|from)\s/.test(l)), has = /^import functools/m.test(text), method = pad(r) !== ''; out.push({ rule: 'uncached-recompute', node: n, sure: 'high', fix: py && !method && !deco ? { edits: [...(has ? [] : [{ line: Math.max(0, first) + 1, remove: 0, add: ['import functools'] }]), { line: r + 1, remove: 0, add: ['@functools.lru_cache(maxsize=None)'] }], changed: 'It remembers answers it has already worked out.', careful: 'It keeps every answer in memory, and it only works for inputs like numbers and text.' } : null }); };
+  const twice = (n: Node) => {
+    const name =
+      n.childForFieldName('name')?.text ??
+      (n.parent?.type === 'variable_declarator' ? n.parent.childForFieldName('name')?.text : undefined);
+    if (!name) return;
+    const deco = n.parent?.type === 'decorated_definition' ? n.parent.text.slice(0, 200) : '';
+    if (/cache|memo/i.test(deco) || /memo|cache/i.test(n.text)) return;
+    const hits: Node[] = [];
+    all(n, (x) => {
+      if (x.type === CALL && fn(x) === name && args(x).some((q) => /^\w+\s*-\s*\d+$/.test(q.text))) hits.push(x);
+    });
+    const b = hits[0]?.parent;
+    if (
+      hits.length < 2 ||
+      !b ||
+      !/binary/.test(b.type) ||
+      !hits.slice(1).some((h) => {
+        for (let p = h.parent; p; p = p.parent) if (p.id === b.id) return true;
+        return false;
+      })
+    )
+      return;
+    const r = row(n),
+      first = lines.findIndex((l) => /^(import|from)\s/.test(l)),
+      has = /^import functools/m.test(text),
+      method = pad(r) !== '';
+    out.push({
+      rule: 'uncached-recompute',
+      node: n,
+      sure: 'high',
+      fix:
+        py && !method && !deco
+          ? {
+              edits: [
+                ...(has ? [] : [{ line: Math.max(0, first) + 1, remove: 0, add: ['import functools'] }]),
+                { line: r + 1, remove: 0, add: ['@functools.lru_cache(maxsize=None)'] },
+              ],
+              changed: 'It remembers answers it has already worked out.',
+              careful: 'It keeps every answer in memory, and it only works for inputs like numbers and text.',
+            }
+          : null,
+    });
+  };
   const concat = (n: Node, l: Loop) => {
-    if (n.childForFieldName('operator')?.text !== '+=' && !/\+=/.test(n.text)) return; const t = n.childForFieldName('left')!, r = right(n)!, init = consts.get(t.text); const stringy = /^(string|concatenated_string)$/.test(r.type) || (r.type === CALL && fn(r) === 'str') || (r.type === 'binary_operator' && /(^|[^\w])f?['"]/.test(r.text)); let start: Node | null = null; all(root, (x) => { if (x.type === 'assignment' && left(x)?.text === t.text && /^f?['"]{2}$/.test(right(x)?.text ?? '')) start = x; }); if (!stringy && !start) return; void init;
-    let fix: Fix | null = null; const s = start as Node | null, st = n.parent!; if (s && t.type === 'identifier' && l.kind === 'for' && s.endPosition.row === row(l.node) - 1 && pad(row(s)) === pad(row(l.node)) && row(st) === st.endPosition.row && lines[row(st)]!.trim() === n.text) { let reads = 0; all(l.node, (x) => { if (x.type === 'identifier' && x.text === t.text) reads++; }); const v = `${t.text}_parts`; if (reads === 1 && !names(root).has(v)) { const p = pad(row(s)), end = l.node.endPosition.row; fix = { edits: [{ line: row(s) + 1, remove: 1, add: [`${p}${v} = []`] }, { line: row(st) + 1, remove: 1, add: [`${pad(row(st))}${v}.append(${r.text})`] }, { line: end + 2, remove: 0, add: [`${p}${t.text} = "".join(${v})`] }], changed: 'It collects the pieces and joins them once at the end.', careful: 'Every piece has to be text already, as it was before.' }; } } out.push({ rule: 'string-concat-loop', node: n, sure: 'medium', fix });
+    if (n.childForFieldName('operator')?.text !== '+=' && !/\+=/.test(n.text)) return;
+    const t = n.childForFieldName('left')!,
+      r = right(n)!,
+      init = consts.get(t.text);
+    const stringy =
+      /^(string|concatenated_string)$/.test(r.type) ||
+      (r.type === CALL && fn(r) === 'str') ||
+      (r.type === 'binary_operator' && /(^|[^\w])f?['"]/.test(r.text));
+    let start: Node | null = null;
+    all(root, (x) => {
+      if (x.type === 'assignment' && left(x)?.text === t.text && /^f?['"]{2}$/.test(right(x)?.text ?? '')) start = x;
+    });
+    if (!stringy && !start) return;
+    void init;
+    let fix: Fix | null = null;
+    const s = start as Node | null,
+      st = n.parent!;
+    if (
+      s &&
+      t.type === 'identifier' &&
+      l.kind === 'for' &&
+      s.endPosition.row === row(l.node) - 1 &&
+      pad(row(s)) === pad(row(l.node)) &&
+      row(st) === st.endPosition.row &&
+      lines[row(st)]!.trim() === n.text
+    ) {
+      let reads = 0;
+      all(l.node, (x) => {
+        if (x.type === 'identifier' && x.text === t.text) reads++;
+      });
+      const v = `${t.text}_parts`;
+      if (reads === 1 && !names(root).has(v)) {
+        const p = pad(row(s)),
+          end = l.node.endPosition.row;
+        fix = {
+          edits: [
+            { line: row(s) + 1, remove: 1, add: [`${p}${v} = []`] },
+            { line: row(st) + 1, remove: 1, add: [`${pad(row(st))}${v}.append(${r.text})`] },
+            { line: end + 2, remove: 0, add: [`${p}${t.text} = "".join(${v})`] },
+          ],
+          changed: 'It collects the pieces and joins them once at the end.',
+          careful: 'Every piece has to be text already, as it was before.',
+        };
+      }
+    }
+    out.push({ rule: 'string-concat-loop', node: n, sure: 'medium', fix });
   };
-  const BIG = py ? /^(pandas|numpy|scipy|tensorflow|torch|sklearn|matplotlib)$/ : /^(lodash|moment|jquery|rxjs|underscore)$/;
+  const BIG = py
+    ? /^(pandas|numpy|scipy|tensorflow|torch|sklearn|matplotlib)$/
+    : /^(lodash|moment|jquery|rxjs|underscore)$/;
   const heavy = (n: Node) => {
-    let mod = '', as = ''; if (py) { const m = /^import\s+([\w.]+)(?:\s+as\s+(\w+))?\s*$/.exec(n.text); if (m) { mod = m[1]!.split('.')[0]!; as = m[2] ?? m[1]!; } } else { const m = /^import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"]([\w-]+)['"]/.exec(n.text) ?? (n.type === 'variable_declarator' ? /^(\w+)\s*=\s*require\(['"]([\w-]+)['"]\)/.exec(n.text) : null); if (m) { as = m[1]!; mod = m[2]!; } }
-    if (!mod || !BIG.test(mod)) return; const k = uses.get(mod) ?? 0; void as; if (k > 0 && k <= 2) out.push({ rule: 'heavy-dependency', node: n, sure: 'medium' });
+    let mod = '',
+      as = '';
+    if (py) {
+      const m = /^import\s+([\w.]+)(?:\s+as\s+(\w+))?\s*$/.exec(n.text);
+      if (m) {
+        mod = m[1]!.split('.')[0]!;
+        as = m[2] ?? m[1]!;
+      }
+    } else {
+      const m =
+        /^import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"]([\w-]+)['"]/.exec(n.text) ??
+        (n.type === 'variable_declarator' ? /^(\w+)\s*=\s*require\(['"]([\w-]+)['"]\)/.exec(n.text) : null);
+      if (m) {
+        as = m[1]!;
+        mod = m[2]!;
+      }
+    }
+    if (!mod || !BIG.test(mod)) return;
+    const k = uses.get(mod) ?? 0;
+    void as;
+    if (k > 0 && k <= 2) out.push({ rule: 'heavy-dependency', node: n, sure: 'medium' });
   };
-  visit(root, []); return out;
+  visit(root, []);
+  return out;
 }
 /** How often each large library is used, over the whole project. */
-export function bigUses(files: { text: string; lang: Lang }[]) { const m = new Map<string, number>(); for (const { text, lang } of files) { if (lang === 'actions') continue; const re = lang === 'python' ? /^\s*import\s+([\w.]+)(?:\s+as\s+(\w+))?\s*$/gm : /(?:import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"]([\w-]+)['"]|(\w+)\s*=\s*require\(['"]([\w-]+)['"]\))/g; for (const x of text.matchAll(re)) { const mod = lang === 'python' ? x[1]!.split('.')[0]! : (x[2] ?? x[4])!, as = lang === 'python' ? x[2] ?? x[1]! : (x[1] ?? x[3])!; m.set(mod, (m.get(mod) ?? 0) + [...text.matchAll(new RegExp(`(?<![\\w.])${as.replace(/[.$]/g, '\\$&')}\\s*[.(]`, 'g'))].length); } } return m; }
+export function bigUses(files: { text: string; lang: Lang }[]) {
+  const m = new Map<string, number>();
+  for (const { text, lang } of files) {
+    if (lang === 'actions') continue;
+    const re =
+      lang === 'python'
+        ? /^\s*import\s+([\w.]+)(?:\s+as\s+(\w+))?\s*$/gm
+        : /(?:import\s+(?:\*\s+as\s+)?(\w+)\s+from\s+['"]([\w-]+)['"]|(\w+)\s*=\s*require\(['"]([\w-]+)['"]\))/g;
+    for (const x of text.matchAll(re)) {
+      const mod = lang === 'python' ? x[1]!.split('.')[0]! : (x[2] ?? x[4])!,
+        as = lang === 'python' ? (x[2] ?? x[1]!) : (x[1] ?? x[3])!;
+      m.set(
+        mod,
+        (m.get(mod) ?? 0) +
+          [...text.matchAll(new RegExp(`(?<![\\w.])${as.replace(/[.$]/g, '\\$&')}\\s*[.(]`, 'g'))].length,
+      );
+    }
+  }
+  return m;
+}
 export type { Edit };

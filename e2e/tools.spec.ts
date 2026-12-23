@@ -10,10 +10,19 @@ test('Clean hours answers, and makes a calendar file and a cron line', async ({ 
   await expect(late).toHaveAttribute('aria-valuenow', '12');
   await page.keyboard.press('Home'); // can't go before the job could finish
   await expect(late).toHaveAttribute('aria-valuenow', '3');
-  const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Get the calendar file' }).click()]);
-  const ics = readFileSync(await d.path(), 'utf8'), start = /DTSTART:(\d{4})(\d\d)(\d\d)T(\d\d)/.exec(ics)!;
+  await expect(page.getByText('there’s nothing to wait for')).toBeVisible(); // it has to start now, so no reminder
+  await page.keyboard.press('End');
+  const early = page.getByRole('slider', { name: 'Not before' });
+  await early.focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+  const [d] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Get the calendar file' }).click(),
+  ]);
+  const ics = readFileSync(await d.path(), 'utf8'),
+    start = /DTSTART:(\d{4})(\d\d)(\d\d)T(\d\d)/.exec(ics)!;
   expect(ics).toContain('END:VCALENDAR');
-  expect(Date.UTC(+start[1]!, +start[2]! - 1, +start[3]!, +start[4]!)).toBeGreaterThan(Date.now() - 3600e3);
+  expect(Date.UTC(+start[1]!, +start[2]! - 1, +start[3]!, +start[4]!)).toBeGreaterThan(Date.now());
   await expect(page.getByText(/^\d\d \d{1,2} \d{1,2} \d{1,2} \* cd/)).toBeVisible();
 });
 
@@ -30,7 +39,9 @@ test('At home keeps your number, and refuses a silly one', async ({ page }) => {
 });
 
 test('two people share a club from start to finish', async ({ browser }) => {
-  const a = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(), b = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(), bad = listen(a);
+  const a = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(),
+    b = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(),
+    bad = listen(a);
   await a.goto('/club');
   await a.getByRole('radio', { name: 'Yellow' }).first().check({ force: true });
   await a.getByRole('button', { name: 'Make the club' }).dblclick(); // twice by mistake still makes one
@@ -57,7 +68,8 @@ test('two people share a club from start to finish', async ({ browser }) => {
 });
 
 test('the server turns away other sites, bad tickets and strangers', async ({ request }) => {
-  const send = (url: string, data: object, origin = 'http://localhost:3050') => request.post(url, { data, headers: { origin } }).then((r) => r.status());
+  const send = (url: string, data: object, origin = 'http://localhost:3050') =>
+    request.post(url, { data, headers: { origin } }).then((r) => r.status());
   expect(await send('/api/club', { sticker: { color: 'sun', animal: 'fox' } }, 'https://evil.example')).toBe(403);
   expect(await send('/api/club', { sticker: { color: '<script>', animal: 'fox' } })).toBe(400);
   expect(await send('/api/tickets', { ticket: 'CS1.' + 'a'.repeat(60) })).toBe(400);
@@ -71,7 +83,12 @@ test('the server turns away other sites, bad tickets and strangers', async ({ re
 });
 
 test('the whole demo works with the internet off', async ({ browser }) => {
-  const c = await browser.newContext({ baseURL: 'http://localhost:3050', viewport: { width: 1440, height: 900 }, serviceWorkers: 'allow' }), page = await c.newPage();
+  const c = await browser.newContext({
+      baseURL: 'http://localhost:3050',
+      viewport: { width: 1440, height: 900 },
+      serviceWorkers: 'allow',
+    }),
+    page = await c.newPage();
   await page.goto('/demo');
   await expect(page.getByText('Saved. This page works with the internet off.')).toBeVisible({ timeout: 25_000 });
   await c.setOffline(true);

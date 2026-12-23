@@ -14,17 +14,33 @@ type Mine = { key: string; owner?: string; sticker: Who };
 const DOWN = 'The club server isn’t answering. Check your internet and try again.';
 
 /** Asks our server, and always comes back with an answer or a plain sentence. */
-async function ask<T>(url: string, body?: object): Promise<{ ok: true; value: T } | { ok: false; status: number; words: string }> {
+async function ask<T>(
+  url: string,
+  body?: object,
+): Promise<{ ok: true; value: T } | { ok: false; status: number; words: string }> {
   try {
-    const r = await fetch(url, { method: body ? 'POST' : 'GET', signal: AbortSignal.timeout(15_000), ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }) });
+    const r = await fetch(url, {
+      method: body ? 'POST' : 'GET',
+      signal: AbortSignal.timeout(15_000),
+      ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    });
     const v = (await r.json()) as T & { error?: string };
     return r.ok ? { ok: true, value: v } : { ok: false, status: r.status, words: v.error ?? DOWN };
   } catch {
     return { ok: false, status: 0, words: DOWN };
   }
 }
-const mineOf = (code: string): Mine | null => { try { return JSON.parse(store.get(`cs-club:${code}`) ?? 'null') as Mine | null; } catch { return null; } };
-const pickAny = (): Who => ({ color: (Object.keys(COLORS) as Color[])[Math.floor(Math.random() * 6)]!, animal: (Object.keys(ANIMALS) as Animal[])[Math.floor(Math.random() * 8)]! });
+const mineOf = (code: string): Mine | null => {
+  try {
+    return JSON.parse(store.get(`cs-club:${code}`) ?? 'null') as Mine | null;
+  } catch {
+    return null;
+  }
+};
+const pickAny = (): Who => ({
+  color: (Object.keys(COLORS) as Color[])[Math.floor(Math.random() * 6)]!,
+  animal: (Object.keys(ANIMALS) as Animal[])[Math.floor(Math.random() * 8)]!,
+});
 
 export function Club() {
   const [on, setOn] = useState<'wait' | 'on' | 'off' | 'down'>('wait');
@@ -33,36 +49,123 @@ export function Club() {
     const read = () => setCode(cleanCode(location.hash.slice(1)));
     read();
     addEventListener('hashchange', read);
-    void ask('/api/club').then((r) => setOn(r.ok ? 'on' : r.words === 'off' || r.status === 404 ? 'off' : 'down'));
+    void ask<{ on: boolean }>('/api/club').then((r) =>
+      setOn(r.ok ? (r.value.on ? 'on' : 'off') : r.status === 404 ? 'off' : 'down'),
+    );
     return () => removeEventListener('hashchange', read);
   }, []);
-  const open = useCallback((c: string) => { location.hash = c; store.set('cs-club', c); window.scrollTo(0, 0); }, []);
-  const leave = useCallback(() => { history.replaceState(null, '', location.pathname); store.set('cs-club', ''); setCode(''); }, []);
+  const open = useCallback((c: string) => {
+    location.hash = c;
+    store.set('cs-club', c);
+    window.scrollTo(0, 0);
+  }, []);
+  const leave = useCallback(() => {
+    history.replaceState(null, '', location.pathname);
+    store.set('cs-club', '');
+    setCode('');
+  }, []);
   if (on === 'wait') return <p aria-live="polite">Asking if clubs are open.</p>;
-  if (on === 'off') return <section className="stack"><h2>Clubs aren’t open yet</h2><p>They need a small database, and this site doesn’t have one yet. Everything else here works without it.</p><p>If you opened this from the helper, look at the Clubs page on the website instead.</p></section>;
-  if (on === 'down') return <p className="warn" role="alert">{DOWN}</p>;
+  if (on === 'off')
+    return (
+      <section className="stack">
+        <h2>Clubs aren’t open yet</h2>
+        <p>They need a small database, and this site doesn’t have one yet. Everything else here works without it.</p>
+        <p>If you opened this from the helper, look at the Clubs page on the website instead.</p>
+      </section>
+    );
+  if (on === 'down')
+    return (
+      <p className="warn" role="alert">
+        {DOWN}
+      </p>
+    );
   return code.length === 6 ? <Board key={code} code={code} leave={leave} /> : <Door open={open} />;
 }
 
 function Door({ open }: { open: (code: string) => void }) {
-  const [who, setWho] = useState<Who>({ color: 'sun', animal: 'fox' }), [typed, setTyped] = useState(''), [said, say] = useState(''), [busy, setBusy] = useState(false), [last, setLast] = useState('');
-  useEffect(() => { setWho(pickAny()); setLast(cleanCode(store.get('cs-club') ?? '')); }, []);
+  const [who, setWho] = useState<Who>({ color: 'sun', animal: 'fox' }),
+    [typed, setTyped] = useState(''),
+    [said, say] = useState(''),
+    [busy, setBusy] = useState(false),
+    [last, setLast] = useState('');
+  useEffect(() => {
+    setWho(pickAny());
+    setLast(cleanCode(store.get('cs-club') ?? ''));
+  }, []);
   const make = async () => {
     if (busy) return;
     setBusy(true);
     const r = await ask<{ code: string; key: string; owner: string }>('/api/club', { sticker: who });
     setBusy(false);
-    if (!r.ok) { say(r.words); return; }
-    store.set(`cs-club:${r.value.code}`, JSON.stringify({ key: r.value.key, owner: r.value.owner, sticker: who } satisfies Mine));
+    if (!r.ok) {
+      say(r.words);
+      return;
+    }
+    store.set(
+      `cs-club:${r.value.code}`,
+      JSON.stringify({ key: r.value.key, owner: r.value.owner, sticker: who } satisfies Mine),
+    );
     open(r.value.code);
   };
   return (
     <>
-      {last.length === 6 && <p className="good">You were in club {last}. <button type="button" className="how" onClick={() => open(last)}>Go back to it</button></p>}
+      {last.length === 6 && (
+        <p className="good">
+          You were in club {last}.{' '}
+          <button type="button" className="how" onClick={() => open(last)}>
+            Go back to it
+          </button>
+        </p>
+      )}
       <div className="two">
-        <section className="stack"><h2>Start a club</h2><p>For a coding club, a class or a hackathon team. You get a code with six letters to share.</p><div className="line" style={{ gap: 24, alignItems: 'center' }}><Sticker {...who} size={150} /><p style={{ flex: '1 1 200px' }}>You’re the <b>{stickerName(who).toLowerCase()}</b>. Nobody types a name here.</p></div><StickerPicker name="make" value={who} onChange={setWho} /><p><button type="button" className="btn" aria-disabled={busy} onClick={make}>{busy ? 'Making it' : 'Make the club'}</button></p></section>
-        <section className="stack"><h2>Open a club</h2><form className="stack" style={{ gap: 14 }} onSubmit={(e) => { e.preventDefault(); const c = cleanCode(typed); if (c.length === 6) open(c); else say('A club code has six letters.'); }}><label className="field">The six letters<input className="text code-in" value={typed} onChange={(e) => setTyped(cleanCode(e.target.value))} maxLength={12} spellCheck={false} autoCapitalize="characters" autoComplete="off" /></label><p><button type="submit" className="btn" data-kind="line">Open it</button></p></form>
-          <Front /></section>
+        <section className="stack">
+          <h2>Start a club</h2>
+          <p>For a coding club, a class or a hackathon team. You get a code with six letters to share.</p>
+          <div className="line" style={{ gap: 24, alignItems: 'center' }}>
+            <Sticker {...who} size={150} />
+            <p style={{ flex: '1 1 200px' }}>
+              You’re the <b>{stickerName(who).toLowerCase()}</b>. Nobody types a name here.
+            </p>
+          </div>
+          <StickerPicker name="make" value={who} onChange={setWho} />
+          <p>
+            <button type="button" className="btn" aria-disabled={busy} onClick={make}>
+              {busy ? 'Making it' : 'Make the club'}
+            </button>
+          </p>
+        </section>
+        <section className="stack">
+          <h2>Open a club</h2>
+          <form
+            className="stack"
+            style={{ gap: 14 }}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const c = cleanCode(typed);
+              if (c.length === 6) open(c);
+              else say('A club code has six letters.');
+            }}
+          >
+            <label className="field">
+              The six letters
+              <input
+                className="text code-in"
+                value={typed}
+                onChange={(e) => setTyped(cleanCode(e.target.value))}
+                maxLength={12}
+                spellCheck={false}
+                autoCapitalize="characters"
+                autoComplete="off"
+              />
+            </label>
+            <p>
+              <button type="submit" className="btn" data-kind="line">
+                Open it
+              </button>
+            </p>
+          </form>
+          <Front />
+        </section>
       </div>
       <p aria-live="polite">{said}</p>
     </>
@@ -70,14 +173,67 @@ function Door({ open }: { open: (code: string) => void }) {
 }
 
 function Front() {
-  const [t, setT] = useState(''), [said, say] = useState('');
-  return <form className="stack" style={{ gap: 14, marginTop: 24 }} onSubmit={async (e) => { e.preventDefault(); if (!t.trim()) return; const r = await ask('/api/tickets', { ticket: t.trim() }); say(r.ok ? 'It’s on the front page now. Thank you.' : r.words); if (r.ok) setT(''); }}><h3><label htmlFor="front">Or show a ticket on the front page</label></h3><p>Paste a ticket code. Everyone can see its numbers. It has no names and no code in it.</p><div className="line"><input id="front" className="text" value={t} onChange={(e) => setT(e.target.value)} placeholder="CS1." spellCheck={false} autoComplete="off" /><button type="submit" className="btn small">Show it</button></div><p aria-live="polite">{said}</p></form>;
+  const [t, setT] = useState(''),
+    [said, say] = useState('');
+  return (
+    <form
+      className="stack"
+      style={{ gap: 14, marginTop: 24 }}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!t.trim()) return;
+        const r = await ask('/api/tickets', { ticket: t.trim() });
+        say(r.ok ? 'It’s on the front page now. Thank you.' : r.words);
+        if (r.ok) setT('');
+      }}
+    >
+      <h3>
+        <label htmlFor="front">Or show a ticket on the front page</label>
+      </h3>
+      <p>Paste a ticket code. Everyone can see its numbers. It has no names and no code in it.</p>
+      <div className="line">
+        <input
+          id="front"
+          className="text"
+          value={t}
+          onChange={(e) => setT(e.target.value)}
+          placeholder="CS1."
+          spellCheck={false}
+          autoComplete="off"
+        />
+        <button type="submit" className="btn small">
+          Show it
+        </button>
+      </div>
+      <p aria-live="polite">{said}</p>
+    </form>
+  );
 }
 
 function Board({ code, leave }: { code: string; leave: () => void }) {
-  const [club, setClub] = useState<ClubView | null>(null), [gone, setGone] = useState(''), [mine, setMine] = useState<Mine | null>(null), [said, say] = useState(''), [ticket, setTicket] = useState(''), [who, setWho] = useState<Who>({ color: 'sun', animal: 'fox' }), busy = useRef(false);
-  const load = useCallback(async () => { const r = await ask<ClubView>(`/api/club/${code}`); if (r.ok) { setClub(r.value); setGone(''); } else setGone(r.words); }, [code]);
-  useEffect(() => { setMine(mineOf(code)); setWho(pickAny()); void load(); const t = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 30_000); return () => clearInterval(t); }, [code, load]);
+  const [club, setClub] = useState<ClubView | null>(null),
+    [gone, setGone] = useState(''),
+    [mine, setMine] = useState<Mine | null>(null),
+    [said, say] = useState(''),
+    [ticket, setTicket] = useState(''),
+    [who, setWho] = useState<Who>({ color: 'sun', animal: 'fox' }),
+    busy = useRef(false);
+  const load = useCallback(async () => {
+    const r = await ask<ClubView>(`/api/club/${code}`);
+    if (r.ok) {
+      setClub(r.value);
+      setGone('');
+    } else setGone(r.words);
+  }, [code]);
+  useEffect(() => {
+    setMine(mineOf(code));
+    setWho(pickAny());
+    void load();
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') void load();
+    }, 30_000);
+    return () => clearInterval(t);
+  }, [code, load]);
   /** One change at a time, so pressing twice can't do it twice. */
   const change = async <T,>(body: object, words: string) => {
     if (busy.current) return null;
@@ -88,24 +244,203 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
     if (r.ok) await load();
     return r.ok ? r.value : null;
   };
-  const total = useMemo(() => (club?.tickets ?? []).map((t) => yearly(shown(t))).reduce((a, y) => ({ kl: a.kl + y.kwh.low, kh: a.kh + y.kwh.high, gl: a.gl + y.grams.low, gh: a.gh + y.grams.high }), { kl: 0, kh: 0, gl: 0, gh: 0 }), [club]);
-  if (!club) return <section className="stack"><p className={gone ? 'warn' : undefined} role={gone ? 'alert' : undefined}>{gone || 'Opening the club.'}</p>{gone && <p><button type="button" className="btn small" onClick={leave}>Try another code</button></p>}</section>;
+  const total = useMemo(
+    () =>
+      (club?.tickets ?? [])
+        .map((t) => yearly(shown(t)))
+        .reduce(
+          (a, y) => ({ kl: a.kl + y.kwh.low, kh: a.kh + y.kwh.high, gl: a.gl + y.grams.low, gh: a.gh + y.grams.high }),
+          { kl: 0, kh: 0, gl: 0, gh: 0 },
+        ),
+    [club],
+  );
+  if (!club)
+    return (
+      <section className="stack">
+        <p className={gone ? 'warn' : undefined} role={gone ? 'alert' : undefined}>
+          {gone || 'Opening the club.'}
+        </p>
+        {gone && (
+          <p>
+            <button type="button" className="btn small" onClick={leave}>
+              Try another code
+            </button>
+          </p>
+        )}
+      </section>
+    );
   const n = club.tickets.length;
   return (
     <>
-      <section className="two wide"><div className="stack"><h2 className="repo clubcode" aria-label={`Club code ${[...code].join(' ')}`}>{code}</h2><p>Share these six letters. Anyone who has them can see this board and join.</p><Command text={code} /><p><button type="button" className="how" onClick={leave}>Leave this page</button></p></div>
-        <div className="stack"><h2>{n === 0 ? 'No proved fixes yet' : `${n} proved ${n === 1 ? 'fix' : 'fixes'}`}</h2>{n > 0 && <p style={{ fontSize: 26, fontWeight: 700 }} className="num">Together they save {kwhWords(total.kl, total.kh)} a year. That’s {gramWords(total.gl, total.gh)} of CO₂.</p>}<p><span className="tag">Estimate</span> <HowWeKnow title="The club’s total"><dl><dt>The formula</dt><dd>Energy saved in one run × runs in a year, added up for {n} {n === 1 ? 'ticket' : 'tickets'}. CO₂ uses EPA’s yearly average for our region, 270 grams for each kWh.</dd><dt>What we check</dt><dd>Our server works every answer out again from the 24 measurements in the ticket, and only takes proved ones. The same fix can’t count twice.</dd><dt>What could be wrong</dt><dd>We can’t see anyone’s computer, so somebody could make up measurements. How often each one runs is that person’s own answer.</dd></dl></HowWeKnow></p>
-          <div className="stickers" role="list" aria-label="Members">{club.members.map((m) => <span role="listitem" key={stickerName(m)}><Sticker {...m} /></span>)}</div></div></section>
-      {!mine ? <section className="box fillc stack"><h2>Join in</h2><div className="line" style={{ gap: 24, alignItems: 'center' }}><Sticker {...who} size={130} /><div style={{ flex: '1 1 300px' }}><StickerPicker name="join" value={who} onChange={setWho} /></div></div><p><button type="button" className="btn" onClick={async () => { const r = await change<{ key: string }>({ do: 'join', sticker: who }, 'You’re in.'); if (r) { const m = { key: r.key, sticker: who }; store.set(`cs-club:${code}`, JSON.stringify(m)); setMine(m); } }}>Join as the {stickerName(who).toLowerCase()}</button></p></section>
-        : <form className="box fillc stack" onSubmit={async (e) => { e.preventDefault(); if (ticket.trim() && (await change({ do: 'add', key: mine.key, ticket: ticket.trim() }, 'Added.'))) setTicket(''); }}><h2><label htmlFor="ticket">Add a ticket</label></h2><p>Prove a fix on the Scan page, tear off the ticket and copy its code. You’re the {stickerName(mine.sticker).toLowerCase()} here.</p><div className="line"><input id="ticket" className="text" value={ticket} onChange={(e) => setTicket(e.target.value)} placeholder="CS1." spellCheck={false} autoComplete="off" /><button type="submit" className="btn small">Add it</button></div></form>}
+      <section className="two wide">
+        <div className="stack">
+          <h2 className="repo clubcode" aria-label={`Club code ${[...code].join(' ')}`}>
+            {code}
+          </h2>
+          <p>Share these six letters. Anyone who has them can see this board and join.</p>
+          <Command text={code} />
+          <p>
+            <button type="button" className="how" onClick={leave}>
+              Leave this page
+            </button>
+          </p>
+        </div>
+        <div className="stack">
+          <h2>{n === 0 ? 'No proved fixes yet' : `${n} proved ${n === 1 ? 'fix' : 'fixes'}`}</h2>
+          {n > 0 && (
+            <p style={{ fontSize: 26, fontWeight: 700 }} className="num">
+              Together they save {kwhWords(total.kl, total.kh)} a year. That’s {gramWords(total.gl, total.gh)} of CO₂.
+            </p>
+          )}
+          <p>
+            <span className="tag">Estimate</span>{' '}
+            <HowWeKnow title="The club’s total">
+              <dl>
+                <dt>The formula</dt>
+                <dd>
+                  Energy saved in one run × runs in a year, added up for {n} {n === 1 ? 'ticket' : 'tickets'}. CO₂ uses
+                  EPA’s yearly average for our region, 270 grams for each kWh.
+                </dd>
+                <dt>What we check</dt>
+                <dd>
+                  Our server works every answer out again from the 24 measurements in the ticket, and only takes proved
+                  ones. The same fix can’t count twice.
+                </dd>
+                <dt>What could be wrong</dt>
+                <dd>
+                  We can’t see anyone’s computer, so somebody could make up measurements. How often each one runs is
+                  that person’s own answer.
+                </dd>
+              </dl>
+            </HowWeKnow>
+          </p>
+          <div className="stickers" role="list" aria-label="Members">
+            {club.members.map((m) => (
+              <span role="listitem" key={stickerName(m)}>
+                <Sticker {...m} />
+              </span>
+            ))}
+          </div>
+        </div>
+      </section>
+      {!mine ? (
+        <section className="box fillc stack">
+          <h2>Join in</h2>
+          <div className="line" style={{ gap: 24, alignItems: 'center' }}>
+            <Sticker {...who} size={130} />
+            <div style={{ flex: '1 1 300px' }}>
+              <StickerPicker name="join" value={who} onChange={setWho} />
+            </div>
+          </div>
+          <p>
+            <button
+              type="button"
+              className="btn"
+              onClick={async () => {
+                const r = await change<{ key: string }>({ do: 'join', sticker: who }, 'You’re in.');
+                if (r) {
+                  const m = { key: r.key, sticker: who };
+                  store.set(`cs-club:${code}`, JSON.stringify(m));
+                  setMine(m);
+                }
+              }}
+            >
+              Join as the {stickerName(who).toLowerCase()}
+            </button>
+          </p>
+        </section>
+      ) : (
+        <form
+          className="box fillc stack"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (ticket.trim() && (await change({ do: 'add', key: mine.key, ticket: ticket.trim() }, 'Added.')))
+              setTicket('');
+          }}
+        >
+          <h2>
+            <label htmlFor="ticket">Add a ticket</label>
+          </h2>
+          <p>
+            Prove a fix on the Scan page, tear off the ticket and copy its code. You’re the{' '}
+            {stickerName(mine.sticker).toLowerCase()} here.
+          </p>
+          <div className="line">
+            <input
+              id="ticket"
+              className="text"
+              value={ticket}
+              onChange={(e) => setTicket(e.target.value)}
+              placeholder="CS1."
+              spellCheck={false}
+              autoComplete="off"
+            />
+            <button type="submit" className="btn small">
+              Add it
+            </button>
+          </div>
+        </form>
+      )}
       <p aria-live="polite">{said}</p>
-      {n > 0 && <section><h2>The tickets</h2><ul className="tickets">{club.tickets.map((t) => <Row key={t.id} t={t} by={t.by} remove={mine?.owner ? () => void change({ do: 'remove-ticket', key: mine.owner, id: t.id }, 'Removed.') : undefined} />)}</ul></section>}
-      <section className="stack"><p className="hint">A club deletes itself, with everything in it, a year after its last visit. We don’t rank people here. {mine && !mine.owner && 'Whoever made the club can remove tickets.'}</p>{mine?.owner && <div className="line" style={{ alignItems: 'center' }}><Hold onDone={async () => { if (await change({ do: 'remove-club', key: mine.owner }, 'Deleted.')) leave(); }}>Hold to delete this club</Hold><span>This removes it for everyone, for good.</span></div>}</section>
+      {n > 0 && (
+        <section>
+          <h2>The tickets</h2>
+          <ul className="tickets">
+            {club.tickets.map((t) => (
+              <Row
+                key={t.id}
+                t={t}
+                by={t.by}
+                remove={
+                  mine?.owner
+                    ? () => void change({ do: 'remove-ticket', key: mine.owner, id: t.id }, 'Removed.')
+                    : undefined
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      <section className="stack">
+        <p className="hint">
+          A club deletes itself, with everything in it, a year after its last visit. We don’t rank people here.{' '}
+          {mine && !mine.owner && 'Whoever made the club can remove tickets.'}
+        </p>
+        {mine?.owner && (
+          <div className="line" style={{ alignItems: 'center' }}>
+            <Hold
+              onDone={async () => {
+                if (await change({ do: 'remove-club', key: mine.owner }, 'Deleted.')) leave();
+              }}
+            >
+              Hold to delete this club
+            </Hold>
+            <span>This removes it for everyone, for good.</span>
+          </div>
+        )}
+      </section>
     </>
   );
 }
 
 function Row({ t, by, remove }: { t: ClubTicket; by: Who | null; remove?: () => void }) {
-  const s = shown(t), y = yearly(s);
-  return <li>{by ? <Sticker {...by} size={72} peel={false} /> : <span style={{ width: 72 }} />}<div><h3>{ruleName(t.rule)}</h3><p className="num">{less(s.proof)}. {pct(t.percent)} saved in each run, on {t.machine}. {gramWords(y.grams.low, y.grams.high)} of CO₂ a year. <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span></p></div>{remove && <button type="button" className="btn small" data-kind="line" onClick={remove}>Remove</button>}</li>;
+  const s = shown(t),
+    y = yearly(s);
+  return (
+    <li>
+      {by ? <Sticker {...by} size={72} peel={false} /> : <span style={{ width: 72 }} />}
+      <div>
+        <h3>{ruleName(t.rule)}</h3>
+        <p className="num">
+          {less(s.proof)}. {pct(t.percent)} saved in each run, on {t.machine}. {gramWords(y.grams.low, y.grams.high)} of
+          CO₂ a year. <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span>
+        </p>
+      </div>
+      {remove && (
+        <button type="button" className="btn small" data-kind="line" onClick={remove}>
+          Remove
+        </button>
+      )}
+    </li>
+  );
 }

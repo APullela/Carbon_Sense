@@ -3,8 +3,62 @@ import { clock, day } from '@cs/grid';
 import { aheadLabel, gridCell, labelOf } from '@/lib/grid';
 import { useCell } from '@/lib/use';
 import { HowWeKnow } from './HowWeKnow';
-export function GridTable() { const s = useCell(gridCell), v = s.grid.next24.map((h) => h.grams), lo = Math.min(...v), hi = Math.max(...v); return <table className="plain"><caption className="vh">Grams of CO₂ per kWh for the next 24 hours</caption><thead><tr><th scope="col">Hour</th><th scope="col">Grams per kWh</th><th scope="col">Note</th></tr></thead><tbody>{s.grid.next24.map((h) => <tr key={h.at}><td>{clock(h.at)}</td><td className="num">{Math.round(h.grams)}</td><td>{h.grams === lo ? 'Cleanest' : h.grams === hi ? 'Dirtiest' : aheadLabel(s)}</td></tr>)}</tbody></table>; }
+export function GridTable() {
+  const s = useCell(gridCell),
+    v = s.grid.next24.map((h) => h.grams),
+    lo = Math.min(...v),
+    hi = Math.max(...v);
+  return (
+    <table className="plain">
+      <caption className="vh">Grams of CO₂ per kWh for the next 24 hours</caption>
+      <thead>
+        <tr>
+          <th scope="col">Hour</th>
+          <th scope="col">Grams per kWh</th>
+          <th scope="col">Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        {s.grid.next24.map((h) => (
+          <tr key={h.at}>
+            <td>{clock(h.at)}</td>
+            <td className="num">{Math.round(h.grams)}</td>
+            <td>{h.grams === lo ? 'Cleanest' : h.grams === hi ? 'Dirtiest' : aheadLabel(s)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
 export function GridWhy() {
   const s = useCell(gridCell);
-  return <HowWeKnow title={`${Math.round(s.grid.now.grams)} g per kWh`}><p><span className="tag">{labelOf(s)}</span></p><dl><dt>Where it comes from</dt><dd>The API our 804 Hacks team built for Virginia. It says itself that this number is an estimate from a model, not a reading from the grid.</dd><dt>When</dt><dd>{day(s.grid.madeAt)}, {clock(s.grid.madeAt)}, Virginia time. We ask once an hour.</dd><dt>What it means</dt><dd>Making one kilowatt-hour right now puts about {Math.round(s.grid.now.grams)} grams of CO₂ in the air.</dd><dt>What could be wrong</dt><dd>The API’s number for now and its forecast don’t always agree with each other. Nobody has checked the forecast against what really happened, so we can’t tell you its usual error. Moving a job to a cleaner hour lowers its share of the average. What it really changes depends on which power plant turns down, and only the grid operator can see that.</dd></dl><h3 style={{ fontSize: 22, fontWeight: 750, margin: '20px 0 6px' }}>The next 24 hours as a table</h3><GridTable /></HowWeKnow>;
+  return (
+    <HowWeKnow title={`${Math.round(s.grid.now.grams)} g per kWh`}>
+      <p>
+        <span className="tag">{labelOf(s)}</span>
+      </p>
+      <dl>
+        <dt>Where it comes from</dt>
+        <dd>
+          The API our 804 Hacks team built for Virginia. It says itself that this number is an estimate from a model,
+          not a reading from the grid.
+        </dd>
+        <dt>When</dt>
+        <dd>
+          {day(s.grid.madeAt)}, {clock(s.grid.madeAt)}, Virginia time. We ask once an hour.
+        </dd>
+        <dt>What it means</dt>
+        <dd>Making one kilowatt-hour right now puts about {Math.round(s.grid.now.grams)} grams of CO₂ in the air.</dd>
+        <dt>What could be wrong</dt>
+        <dd>
+          The API’s number for now and its forecast don’t always agree with each other. Nobody has checked the forecast
+          against what really happened, so we can’t tell you its usual error. Moving a job to a cleaner hour lowers its
+          share of the average. What it really changes depends on which power plant turns down, and only the grid
+          operator can see that.
+        </dd>
+      </dl>
+      <h3 style={{ fontSize: 22, fontWeight: 750, margin: '20px 0 6px' }}>The next 24 hours as a table</h3>
+      <GridTable />
+    </HowWeKnow>
+  );
 }

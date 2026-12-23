@@ -2,14 +2,21 @@ import { expect, test } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { hold, listen } from './help';
 
-let helper: ChildProcess, address = '';
+let helper: ChildProcess,
+  address = '';
 test.beforeAll(async () => {
   helper = spawn('node', ['tools/helper.mjs', '--no-open', 'sample/lemonade']);
   let out = '';
-  helper.stdout!.on('data', (d) => { out += d; });
-  await expect.poll(() => (address = /http:\/\/127\.0\.0\.1:\d+\/scan#t=\S+/.exec(out)?.[0] ?? ''), { timeout: 30_000 }).not.toBe('');
+  helper.stdout!.on('data', (d) => {
+    out += d;
+  });
+  await expect
+    .poll(() => (address = /http:\/\/127\.0\.0\.1:\d+\/scan#t=\S+/.exec(out)?.[0] ?? ''), { timeout: 30_000 })
+    .not.toBe('');
 });
-test.afterAll(() => { helper.kill('SIGINT'); });
+test.afterAll(() => {
+  helper.kill('SIGINT');
+});
 
 test('scan, fix and prove the sample for real', async ({ page }) => {
   test.setTimeout(120_000);

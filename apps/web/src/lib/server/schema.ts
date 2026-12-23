@@ -12,7 +12,9 @@ export const members = pgTable(
   'members',
   {
     id: text('id').primaryKey(),
-    club: text('club').notNull().references(() => clubs.code, { onDelete: 'cascade' }),
+    club: text('club')
+      .notNull()
+      .references(() => clubs.code, { onDelete: 'cascade' }),
     animal: text('animal').notNull(),
     color: text('color').notNull(),
     memberKey: text('member_key').notNull(),

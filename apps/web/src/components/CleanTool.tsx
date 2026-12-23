@@ -1,7 +1,7 @@
 'use client';
 import { bestWindow, clock, day, tierOf } from '@cs/grid';
 import { useEffect, useMemo, useState } from 'react';
-import { PUBLISHED } from '@/content/helper';
+import { PUBLISHED, RUN } from '@/content/helper';
 import { store } from '@/lib/env';
 import { aheadLabel, gridCell } from '@/lib/grid';
 import { useCell } from '@/lib/use';
@@ -11,24 +11,247 @@ import { Flap } from './Flap';
 import { GridTable, GridWhy } from './GridWhy';
 import { Strip } from './Strip';
 import { TrimRange } from './TrimRange';
-const pad = (n: number) => String(n).padStart(2, '0'), stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+const pad = (n: number) => String(n).padStart(2, '0'),
+  stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
+/** The next time the clock says this hour. Our copy of the grid can be from yesterday, and nobody can use a reminder in the past. */
+const next = (d: Date) => {
+  const t = new Date(d);
+  while (t.getTime() < Date.now()) t.setDate(t.getDate() + 1);
+  return t;
+};
 /** Lines in a calendar file may be at most 75 bytes, and commas need a slash. */
-const ics = (start: Date, end: Date, what: string) => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//CarbonSense//Clean hours//EN', 'BEGIN:VEVENT', `UID:${stamp(start)}-clean@carbonsense`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`, `SUMMARY:${what.replace(/[\\;,]/g, '\\$&')}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Clean hours start now', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+const ics = (start: Date, end: Date, what: string) =>
+  [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//CarbonSense//Clean hours//EN',
+    'BEGIN:VEVENT',
+    `UID:${stamp(start)}-clean@carbonsense`,
+    `DTSTAMP:${stamp(new Date())}`,
+    `DTSTART:${stamp(start)}`,
+    `DTEND:${stamp(end)}`,
+    `SUMMARY:${what.replace(/[\\;,]/g, '\\$&')}`,
+    'BEGIN:VALARM',
+    'ACTION:DISPLAY',
+    'DESCRIPTION:Clean hours start now',
+    'TRIGGER:PT0M',
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR',
+    '',
+  ].join('\r\n');
 export function CleanTool() {
-  const s = useCell(gridCell), h = s.grid.next24, v = h.map((x) => x.grams), [len, setLen] = useState(3), [from, setFrom] = useState(0), [to, setTo] = useState(24), [ready, setReady] = useState(false);
-  useEffect(() => { try { const o = JSON.parse(store.get('cs-job') ?? '{}') as { len?: number; from?: number; to?: number }; if (o.len && o.len >= 0.5 && o.len <= 12) setLen(o.len); if (Number.isInteger(o.from) && Number.isInteger(o.to) && o.from! >= 0 && o.to! <= 24 && o.to! - o.from! >= (o.len ?? 3)) { setFrom(o.from!); setTo(o.to!); } } catch { /* start fresh */ } setReady(true); }, []);
-  useEffect(() => { if (ready) store.set('cs-job', JSON.stringify({ len, from, to })); }, [ready, len, from, to]);
-  const turn = (n: number) => { setLen(n); const need = Math.ceil(n); if (to - from < need) { if (from + need <= 24) setTo(from + need); else { setTo(24); setFrom(24 - need); } } }, best = useMemo(() => { const part = v.slice(from, to); return bestWindow(part, len, to - from); }, [s.grid, from, to, len]); // eslint-disable-line react-hooks/exhaustive-deps
-  const start = from + (best?.start ?? 0), nowAvg = bestWindow(v, len, len)?.now ?? 0, cleaner = best ? ((nowAvg - best.average) / nowAvg) * 100 : 0, easy = !best || cleaner < 5, rest = start === 0 || (easy && from === 0), at = new Date(h[start]!.at), end = new Date(at.getTime() + len * 3600e3), edge = (i: number) => (i >= 24 ? `${clock(new Date(new Date(h[23]!.at).getTime() + 3600e3))} ${day(new Date(new Date(h[23]!.at).getTime() + 3600e3))}` : i === 0 ? 'Now' : clock(h[i]!.at)), local = new Date(at), lo = Math.min(...v), hi = Math.max(...v);
-  const by = to >= 24 ? '' : ` --by ${clock(h[to]!.at).replace(' ', '').toLowerCase()}`, file = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics(at, end, 'Clean hours: start the heavy job')], { type: 'text/calendar' })); a.download = 'clean-hours.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-  return <>
-    <section className="two wide" aria-label="Your job"><div className="stack"><h2>I have a job that takes</h2><Dial value={len} onChange={turn} label="How long the job takes" /></div><div className="stack"><h2>It can run between</h2><TrimRange from={from} to={to} max={24} gap={Math.ceil(len)} name={edge} onChange={(a, b) => { setFrom(a); setTo(b); }} /><p className="hint">Drag the two ends, or use the arrow keys.</p></div></section>
-    <section className="stack" aria-live="polite"><div className="line" style={{ alignItems: 'center', gap: 26 }}><Flap text={rest ? 'NOW' : clock(at)} size={92} /><Flap text={`${Math.round(rest ? nowAvg : best?.average ?? 0)} G`} size={58} /></div>
-      <h2 style={{ fontSize: 46 }}>{start > 0 && !easy ? `Start at ${clock(at)}. That’s about ${Math.round(cleaner)}% cleaner than starting now.` : from > 0 ? cleaner < -5 ? `Start at ${clock(at)}. It’s the cleanest time you allowed, but now is cleaner.` : `Start at ${clock(at)}. It’s about as good as now.` : 'Now is about as good as any time. Go ahead.'}</h2>
-      <p className="num">Starting now averages {Math.round(nowAvg)} g per kWh. {best && start > 0 ? `The cleanest start you allowed, ${clock(at)}, averages ${Math.round(best.average)}.` : 'Nothing you allowed beats it.'} <span className="tag">{aheadLabel(s)}</span> <GridWhy /></p></section>
-    <section className="stack" aria-label="The next 24 hours"><Strip grid={s.grid} from={start} length={len} /><p className="line" aria-hidden="true" style={{ gap: 22 }}>{([['clean', '#3ED6A8', 'low and clean'], ['middle', '#FFCB1F', 'middle'], ['dirty', '#FF6A4D', 'high and dirty']] as const).map(([k, c, w]) => <span key={k}><i style={{ display: 'inline-block', width: 18, height: 18, background: c, border: '3px solid #0A1F44', verticalAlign: -3, marginRight: 8 }} />{w}, {v.filter((g) => tierOf(g, lo, hi) === k).length} hours</span>)}</p><p><span className="tag">{aheadLabel(s)}</span></p><details><summary style={{ fontWeight: 700 }}>Show it as a table</summary><div style={{ maxWidth: 640, marginTop: 12 }}><GridTable /></div></details></section>
-    <section className="stack"><h2>Take it with you</h2><div className="two"><div><h3>Let your computer wait</h3><p>It waits for the cleanest hours, keeps your Mac awake, runs the job, and tells you what it used.</p><Command text={`npx carbonsense run${by} --for ${len}h -- npm run build`} /><p className="hint" style={{ marginTop: 10 }}>Change what comes after the two dashes to your own command. {!PUBLISHED && 'The helper isn’t in the npm store yet, so for now this works inside our repo’s folder.'}</p></div>
-      <div className="stack" style={{ gap: 26 }}><div><h3>Put it in your calendar</h3><p style={{ marginBottom: 12 }}>{day(at)}, {clock(at)} to {clock(end)}, with a reminder.</p><button type="button" className="btn small" onClick={file}>Get the calendar file</button></div><div><h3>A line for cron</h3><p>Cron starts jobs on a Mac or Linux computer. This one is for {day(at)} only, in your computer’s own time.</p><Command text={ready ? `${pad(local.getMinutes())} ${local.getHours()} ${local.getDate()} ${local.getMonth() + 1} * cd ~/my-project && npm run build` : 'One moment'} /></div></div></div></section>
-    <section className="two"><div className="good"><h3>When this helps</h3><p>Training, backups, big builds, video exports, and anything else that’s heavy and can wait. It works for computers on this grid, in Virginia and its neighbors.</p></div><div className="warn"><h3>When it doesn’t</h3><p>Work you need now, and work that’s tiny. GitHub’s own machines may be somewhere else, with another grid.</p></div></section>
-  </>;
+  const s = useCell(gridCell),
+    h = s.grid.next24,
+    v = h.map((x) => x.grams),
+    [len, setLen] = useState(3),
+    [from, setFrom] = useState(0),
+    [to, setTo] = useState(24),
+    [ready, setReady] = useState(false);
+  useEffect(() => {
+    try {
+      const o = JSON.parse(store.get('cs-job') ?? '{}') as { len?: number; from?: number; to?: number };
+      if (o.len && o.len >= 0.5 && o.len <= 12) setLen(o.len);
+      if (
+        Number.isInteger(o.from) &&
+        Number.isInteger(o.to) &&
+        o.from! >= 0 &&
+        o.to! <= 24 &&
+        o.to! - o.from! >= (o.len ?? 3)
+      ) {
+        setFrom(o.from!);
+        setTo(o.to!);
+      }
+    } catch {
+      /* start fresh */
+    }
+    setReady(true);
+  }, []);
+  useEffect(() => {
+    if (ready) store.set('cs-job', JSON.stringify({ len, from, to }));
+  }, [ready, len, from, to]);
+  const turn = (n: number) => {
+      setLen(n);
+      const need = Math.ceil(n);
+      if (to - from < need) {
+        if (from + need <= 24) setTo(from + need);
+        else {
+          setTo(24);
+          setFrom(24 - need);
+        }
+      }
+    },
+    best = useMemo(() => {
+      const part = v.slice(from, to);
+      return bestWindow(part, len, to - from);
+    }, [s.grid, from, to, len]); // eslint-disable-line react-hooks/exhaustive-deps
+  const start = from + (best?.start ?? 0),
+    nowAvg = bestWindow(v, len, len)?.now ?? 0,
+    cleaner = best ? ((nowAvg - best.average) / nowAvg) * 100 : 0,
+    easy = !best || cleaner < 5,
+    rest = start === 0 || (easy && from === 0),
+    at = ready && start > 0 ? next(new Date(h[start]!.at)) : new Date(h[start]!.at),
+    end = new Date(at.getTime() + len * 3600e3),
+    edge = (i: number) =>
+      i >= 24
+        ? `${clock(new Date(new Date(h[23]!.at).getTime() + 3600e3))} ${day(new Date(new Date(h[23]!.at).getTime() + 3600e3))}`
+        : i === 0
+          ? 'Now'
+          : clock(h[i]!.at),
+    local = new Date(at),
+    lo = Math.min(...v),
+    hi = Math.max(...v);
+  const by = to >= 24 ? '' : ` --by ${clock(h[to]!.at).replace(' ', '').toLowerCase()}`,
+    file = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(
+        new Blob([ics(at, end, 'Clean hours: start the heavy job')], { type: 'text/calendar' }),
+      );
+      a.download = 'clean-hours.ics';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    };
+  return (
+    <>
+      <section className="two wide" aria-label="Your job">
+        <div className="stack">
+          <h2>I have a job that takes</h2>
+          <Dial value={len} onChange={turn} label="How long the job takes" />
+        </div>
+        <div className="stack">
+          <h2>It can run between</h2>
+          <TrimRange
+            from={from}
+            to={to}
+            max={24}
+            gap={Math.ceil(len)}
+            name={edge}
+            onChange={(a, b) => {
+              setFrom(a);
+              setTo(b);
+            }}
+          />
+          <p className="hint">Drag the two ends, or use the arrow keys.</p>
+        </div>
+      </section>
+      <section className="stack" aria-live="polite">
+        <div className="line" style={{ alignItems: 'center', gap: 26 }}>
+          <Flap text={rest ? 'NOW' : clock(at)} size={92} />
+          <Flap text={`${Math.round(rest ? nowAvg : (best?.average ?? 0))} G`} size={58} />
+        </div>
+        <h2 style={{ fontSize: 46 }}>
+          {start > 0 && !easy
+            ? `Start at ${clock(at)}. That’s about ${Math.round(cleaner)}% cleaner than starting now.`
+            : from > 0
+              ? cleaner < -5
+                ? `Start at ${clock(at)}. It’s the cleanest time you allowed, but now is cleaner.`
+                : `Start at ${clock(at)}. It’s about as good as now.`
+              : 'Now is about as good as any time. Go ahead.'}
+        </h2>
+        <p className="num">
+          Starting now averages {Math.round(nowAvg)} g per kWh.{' '}
+          {best && start > 0
+            ? `The cleanest start you allowed, ${clock(at)}, averages ${Math.round(best.average)}.`
+            : 'Nothing you allowed beats it.'}{' '}
+          <span className="tag">{aheadLabel(s)}</span> <GridWhy />
+        </p>
+      </section>
+      <section className="stack" aria-label="The next 24 hours">
+        <Strip grid={s.grid} from={start} length={len} />
+        <p className="line" aria-hidden="true" style={{ gap: 22 }}>
+          {(
+            [
+              ['clean', '#3ED6A8', 'low and clean'],
+              ['middle', '#FFCB1F', 'middle'],
+              ['dirty', '#FF6A4D', 'high and dirty'],
+            ] as const
+          ).map(([k, c, w]) => (
+            <span key={k}>
+              <i
+                style={{
+                  display: 'inline-block',
+                  width: 18,
+                  height: 18,
+                  background: c,
+                  border: '3px solid #0A1F44',
+                  verticalAlign: -3,
+                  marginRight: 8,
+                }}
+              />
+              {w}, {v.filter((g) => tierOf(g, lo, hi) === k).length} hours
+            </span>
+          ))}
+        </p>
+        <p>
+          <span className="tag">{aheadLabel(s)}</span>
+        </p>
+        <details>
+          <summary style={{ fontWeight: 700 }}>Show it as a table</summary>
+          <div style={{ maxWidth: 640, marginTop: 12 }}>
+            <GridTable />
+          </div>
+        </details>
+      </section>
+      <section className="stack">
+        <h2>Take it with you</h2>
+        <div className="two">
+          <div>
+            <h3>Let your computer wait</h3>
+            <p>It waits for the cleanest hours, keeps your Mac awake, runs the job, and tells you what it used.</p>
+            <Command text={`${RUN}${by} --for ${len}h -- npm run build`} />
+            <p className="hint" style={{ marginTop: 10 }}>
+              Change what comes after the two dashes to your own command.{' '}
+              {!PUBLISHED && 'The helper isn’t in the npm store yet, so for now type this inside our repo’s folder.'}
+            </p>
+          </div>
+          <div className="stack" style={{ gap: 26 }}>
+            <div>
+              <h3>Put it in your calendar</h3>
+              {start > 0 ? (
+                <>
+                  <p style={{ marginBottom: 12 }}>
+                    {day(at)}, {clock(at)} to {clock(end)}, with a reminder.
+                  </p>
+                  <button type="button" className="btn small" onClick={file}>
+                    Get the calendar file
+                  </button>
+                </>
+              ) : (
+                <p>The cleanest time you allowed starts now, so there’s nothing to wait for.</p>
+              )}
+            </div>
+            <div hidden={start === 0}>
+              <h3>A line for cron</h3>
+              <p>
+                Cron starts jobs on a Mac or Linux computer. This one is for {day(at)} only, in your computer’s own
+                time.
+              </p>
+              <Command
+                text={
+                  ready
+                    ? `${pad(local.getMinutes())} ${local.getHours()} ${local.getDate()} ${local.getMonth() + 1} * cd ~/my-project && npm run build`
+                    : 'One moment'
+                }
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+      <section className="two">
+        <div className="good">
+          <h3>When this helps</h3>
+          <p>
+            Training, backups, big builds, video exports, and anything else that’s heavy and can wait. It works for
+            computers on this grid, in Virginia and its neighbors.
+          </p>
+        </div>
+        <div className="warn">
+          <h3>When it doesn’t</h3>
+          <p>
+            Work you need now, and work that’s tiny. GitHub’s own machines may be somewhere else, with another grid.
+          </p>
+        </div>
+      </section>
+    </>
+  );
 }

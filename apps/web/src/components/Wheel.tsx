@@ -6,25 +6,172 @@ import { click } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { spin, viewCell } from '@/ride/state';
 import { cabAt, cabPath, cabsOf, WHEELS, type WheelKind } from '@/ride/wheel-shape';
-let users = 0, raf = 0; const steps = new Set<() => void>();
+let users = 0,
+  raf = 0;
+const steps = new Set<() => void>();
 /** One clock turns every wheel: once a minute, and it stops while you point at it. */
-function turn() { let last = performance.now(), notch = 0; const f = (now: number) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!spin.held && !stillPlease()) spin.a += (dt * Math.PI * 2) / 60; const n = Math.floor(spin.a / (Math.PI / 4)); if (n !== notch) { notch = n; click(); } if (viewCell.get() !== 'ride') steps.forEach((s) => s()); raf = requestAnimationFrame(f); }; raf = requestAnimationFrame(f); }
+function turn() {
+  let last = performance.now(),
+    notch = 0;
+  const f = (now: number) => {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (!spin.held && !stillPlease()) spin.a += (dt * Math.PI * 2) / 60;
+    const n = Math.floor(spin.a / (Math.PI / 4));
+    if (n !== notch) {
+      notch = n;
+      click();
+    }
+    if (viewCell.get() !== 'ride') steps.forEach((s) => s());
+    raf = requestAnimationFrame(f);
+  };
+  raf = requestAnimationFrame(f);
+}
+/** The paper bulbs round the ring, in the same places as in 3D. */
+const BULBS = Array.from({ length: 32 }, (_, i) => {
+  const a = ((i + 0.5) / 32) * Math.PI * 2;
+  return [+Math.sin(a).toFixed(4), +(-Math.cos(a)).toFixed(4)] as const;
+});
 export function Wheel({ kind }: { kind: WheelKind }) {
-  const { grid } = useCell(gridCell), p = useCell(pickedCell), g = useCell(giveCell), Q = WHEELS[kind], cabs = useMemo(() => cabsOf(kind, grid), [kind, grid]), on = kind === 'give' ? g : pickedCabin(grid, p).i, root = useRef<HTMLDivElement>(null);
+  const { grid } = useCell(gridCell),
+    p = useCell(pickedCell),
+    g = useCell(giveCell),
+    Q = WHEELS[kind],
+    cabs = useMemo(() => cabsOf(kind, grid), [kind, grid]),
+    on = kind === 'give' ? g : pickedCabin(grid, p).i,
+    root = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = root.current!, spokes = el.querySelectorAll<SVGLineElement>('[data-spoke]'), gs = el.querySelectorAll<SVGGElement>('[data-cab]'), bs = el.querySelectorAll<HTMLButtonElement>('.cab');
-    const step = () => gs.forEach((c, i) => { const [x, y] = cabAt(kind, i, spin.a), X = Q.cx + x, Y = Q.cy + y; c.setAttribute('transform', `translate(${X.toFixed(2)} ${Y.toFixed(2)})`); spokes[i]!.setAttribute('x2', X.toFixed(2)); spokes[i]!.setAttribute('y2', Y.toFixed(2)); bs[i]!.style.left = `${((X - Q.cabW / 2) / Q.box) * 100}%`; bs[i]!.style.top = `${((Y - 14) / Q.h) * 100}%`; });
-    step(); steps.add(step); if (users++ === 0) turn(); return () => { steps.delete(step); if (--users === 0) cancelAnimationFrame(raf); };
+    const el = root.current!,
+      spokes = el.querySelectorAll<SVGLineElement>('[data-spoke]'),
+      gs = el.querySelectorAll<SVGGElement>('[data-cab]'),
+      bs = el.querySelectorAll<HTMLButtonElement>('.cab'),
+      bulbs = el.querySelector<SVGGElement>('[data-bulbs]')!;
+    const step = () => {
+      bulbs.setAttribute('transform', `translate(${Q.cx} ${Q.cy}) rotate(${((spin.a * 180) / Math.PI).toFixed(2)})`);
+      gs.forEach((c, i) => {
+        const [x, y] = cabAt(kind, i, spin.a),
+          X = Q.cx + x,
+          Y = Q.cy + y;
+        c.setAttribute('transform', `translate(${X.toFixed(2)} ${Y.toFixed(2)})`);
+        spokes[i]!.setAttribute('x2', X.toFixed(2));
+        spokes[i]!.setAttribute('y2', Y.toFixed(2));
+        bs[i]!.style.left = `${((X - Q.cabW / 2) / Q.box) * 100}%`;
+        bs[i]!.style.top = `${((Y - 14) / Q.h) * 100}%`;
+      });
+    };
+    step();
+    steps.add(step);
+    if (users++ === 0) turn();
+    return () => {
+      steps.delete(step);
+      if (--users === 0) cancelAnimationFrame(raf);
+    };
   }, [kind, Q, cabs]);
-  const pick = (i: number) => (kind === 'give' ? giveCell : pickedCell).set(i), key = (e: React.KeyboardEvent, i: number) => { const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? 7 : 0; if (!d) return; e.preventDefault(); root.current!.querySelectorAll<HTMLButtonElement>('.cab')[(i + d) % 8]!.focus(); };
-  return <div ref={root} className="wheel" data-stand="wheel" data-wheel={kind} data-row={kind === 'hours' ? 1 : 1} data-grow="1.12" role="group" aria-label={kind === 'hours' ? 'The next 24 hours, eight cabins of three hours' : 'Eight ways to help'} onPointerEnter={() => { spin.held = true; }} onPointerLeave={() => { spin.held = false; }}>
-    <svg viewBox={`0 0 ${Q.box} ${Q.h}`} aria-hidden="true">
-      <g stroke="#0A1F44" strokeWidth="14" strokeLinecap="round"><path d={`M${Q.cx} ${Q.cy}L${Q.cx - Q.foot} ${Q.base}M${Q.cx} ${Q.cy}L${Q.cx + Q.foot} ${Q.base}M${Q.cx - Q.foot - 50} ${Q.base}H${Q.cx + Q.foot + 50}`} /></g>
-      <circle cx={Q.cx} cy={Q.cy} r={Q.ring} fill="none" stroke="#0A1F44" strokeWidth="10" /><circle cx={Q.cx} cy={Q.cy} r={Q.inner} fill="none" stroke="#0A1F44" strokeWidth="10" />
-      {cabs.map((c) => <line key={c.i} data-spoke="" x1={Q.cx} y1={Q.cy} x2={Q.cx} y2={Q.cy} stroke="#0A1F44" strokeWidth="7" />)}
-      {cabs.map((c) => <g key={c.i} data-cab={c.i}><path d={cabPath(Q.cabW, Q.cabH)} fill={c.i === on && kind === 'give' ? '#FFCB1F' : c.fill} stroke="#0A1F44" strokeWidth={c.i === on ? 9 : c.best ? 7 : 4} strokeLinejoin="round" /><text textAnchor="middle" y={Q.cabH * 0.46} fontSize={Q.top} fontWeight="800" fill="#0A1F44">{c.top}</text><text textAnchor="middle" y={Q.cabH * 0.46 + Q.sub + 6} fontSize={Q.sub} fontWeight={c.tall ? 800 : 650} fill="#0A1F44">{c.sub}</text>{c.best && <path d="M0 -12V-50M2 -50L36 -40L2 -30Z" fill="#fff" stroke="#0A1F44" strokeWidth="4" strokeLinejoin="round" />}</g>)}
-      <circle cx={Q.cx} cy={Q.cy} r={Q.hub} fill={kind === 'hours' ? '#FF93C9' : '#FFCB1F'} stroke="#0A1F44" strokeWidth="10" /><text x={Q.cx} y={Q.cy - 3} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0A1F44">{Q.hubText[0]}</text><text x={Q.cx} y={Q.cy + 22} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0A1F44">{Q.hubText[1]}</text>
-    </svg>
-    {cabs.map((c) => <button key={c.i} type="button" className="cab" style={{ width: `${(Q.cabW / Q.box) * 100}%`, height: `${((Q.cabH + 16) / Q.h) * 100}%` }} aria-pressed={c.i === on} aria-label={`${c.say}, button ${c.i + 1} of 8`} onClick={() => pick(c.i)} onKeyDown={(e) => key(e, c.i)} onFocus={() => { spin.focus[kind] = c.i; spin.held = true; }} onBlur={() => { spin.focus[kind] = -1; spin.held = false; }} />)}
-  </div>;
+  const pick = (i: number) => (kind === 'give' ? giveCell : pickedCell).set(i),
+    key = (e: React.KeyboardEvent, i: number) => {
+      const d =
+        e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? 7 : 0;
+      if (!d) return;
+      e.preventDefault();
+      root.current!.querySelectorAll<HTMLButtonElement>('.cab')[(i + d) % 8]!.focus();
+    };
+  return (
+    <div
+      ref={root}
+      className="wheel"
+      data-stand="wheel"
+      data-wheel={kind}
+      data-row={kind === 'hours' ? 1 : 1}
+      data-grow="1.12"
+      role="group"
+      aria-label={kind === 'hours' ? 'The next 24 hours, eight cabins of three hours' : 'Eight ways to help'}
+      onPointerEnter={() => {
+        spin.held = true;
+      }}
+      onPointerLeave={() => {
+        spin.held = false;
+      }}
+    >
+      <svg viewBox={`0 0 ${Q.box} ${Q.h}`} aria-hidden="true">
+        <g stroke="#0A1F44" strokeWidth="14" strokeLinecap="round">
+          <path
+            d={`M${Q.cx} ${Q.cy}L${Q.cx - Q.foot} ${Q.base}M${Q.cx} ${Q.cy}L${Q.cx + Q.foot} ${Q.base}M${Q.cx - Q.foot - 50} ${Q.base}H${Q.cx + Q.foot + 50}`}
+          />
+        </g>
+        <circle cx={Q.cx} cy={Q.cy} r={Q.ring} fill="none" stroke="#0A1F44" strokeWidth="10" />
+        <circle cx={Q.cx} cy={Q.cy} r={Q.inner} fill="none" stroke="#0A1F44" strokeWidth="10" />
+        <g data-bulbs="" transform={`translate(${Q.cx} ${Q.cy})`}>
+          {BULBS.map(([x, y], i) => (
+            <circle key={i} cx={x * Q.ring} cy={y * Q.ring} r="4.6" fill={i % 2 ? '#FFCB1F' : '#fff'} />
+          ))}
+        </g>
+        {cabs.map((c) => (
+          <line key={c.i} data-spoke="" x1={Q.cx} y1={Q.cy} x2={Q.cx} y2={Q.cy} stroke="#0A1F44" strokeWidth="7" />
+        ))}
+        {cabs.map((c) => (
+          <g key={c.i} data-cab={c.i}>
+            <path
+              d={cabPath(Q.cabW, Q.cabH)}
+              fill={c.i === on && kind === 'give' ? '#FFCB1F' : c.fill}
+              stroke="#0A1F44"
+              strokeWidth={c.i === on ? 9 : c.best ? 7 : 4}
+              strokeLinejoin="round"
+            />
+            <text textAnchor="middle" y={Q.cabH * 0.46} fontSize={Q.top} fontWeight="800" fill="#0A1F44">
+              {c.top}
+            </text>
+            <text
+              textAnchor="middle"
+              y={Q.cabH * 0.46 + Q.sub + 6}
+              fontSize={Q.sub}
+              fontWeight={c.tall ? 800 : 650}
+              fill="#0A1F44"
+            >
+              {c.sub}
+            </text>
+            {c.best && (
+              <>
+                <path d="M0 -8V-52" stroke="#0A1F44" strokeWidth="4" />
+                <path d="M2 -52L36 -42L2 -32Z" fill="#fff" />
+              </>
+            )}
+          </g>
+        ))}
+        <circle
+          cx={Q.cx}
+          cy={Q.cy}
+          r={Q.hub}
+          fill={kind === 'hours' ? '#FF93C9' : '#FFCB1F'}
+          stroke="#0A1F44"
+          strokeWidth="10"
+        />
+        <text x={Q.cx} y={Q.cy - 3} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0A1F44">
+          {Q.hubText[0]}
+        </text>
+        <text x={Q.cx} y={Q.cy + 22} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0A1F44">
+          {Q.hubText[1]}
+        </text>
+      </svg>
+      {cabs.map((c) => (
+        <button
+          key={c.i}
+          type="button"
+          className="cab"
+          style={{ width: `${(Q.cabW / Q.box) * 100}%`, height: `${((Q.cabH + 16) / Q.h) * 100}%` }}
+          aria-pressed={c.i === on}
+          aria-label={`${c.say}, button ${c.i + 1} of 8`}
+          onClick={() => pick(c.i)}
+          onKeyDown={(e) => key(e, c.i)}
+          onFocus={() => {
+            spin.focus[kind] = c.i;
+            spin.held = true;
+          }}
+          onBlur={() => {
+            spin.focus[kind] = -1;
+            spin.held = false;
+          }}
+        />
+      ))}
+    </div>
+  );
 }

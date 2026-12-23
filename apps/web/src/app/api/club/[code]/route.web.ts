@@ -16,7 +16,8 @@ async function code({ params }: Where) {
   return q.data;
 }
 
-export const GET = (req: Request, at: Where) => answer(req, { what: 'look', most: 400, minutes: 10 }, async (db) => look(db, await code(at)));
+export const GET = (req: Request, at: Where) =>
+  answer(req, { what: 'look', most: 400, minutes: 10 }, async (db) => look(db, await code(at)));
 export const POST = (req: Request, at: Where) =>
   answer(req, { what: 'change', most: 150, minutes: 60, body: Do }, async (db, b) => {
     const c = await code(at);
