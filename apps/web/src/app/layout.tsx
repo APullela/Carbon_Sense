@@ -1,0 +1,11 @@
+import '@fontsource-variable/climate-crisis';
+import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@fontsource-variable/atkinson-hyperlegible-mono';
+import './globals.css';
+import type { Metadata, Viewport } from 'next';
+import type { ReactNode } from 'react';
+import { FIRST } from '@/ride/first';
+import { SiteNav } from '@/components/SiteNav';
+export const metadata: Metadata = { title: { default: 'CarbonSense', template: '%s, CarbonSense' }, description: 'Find the waste in your code. Fix it. Prove it. Run what’s left when Virginia’s power is cleanest.' };
+export const viewport: Viewport = { themeColor: '#0A1F44' };
+export default function Layout({ children }: { children: ReactNode }) { return <html lang="en" suppressHydrationWarning><body><script dangerouslySetInnerHTML={{ __html: FIRST }} /><div className="ride-first" id="first" aria-hidden="true" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: '' }} /><script dangerouslySetInnerHTML={{ __html: "window.__first&&window.__first(document.getElementById('first'))" }} /><SiteNav />{children}</body></html>; }
