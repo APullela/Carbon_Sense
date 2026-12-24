@@ -125,6 +125,7 @@ type Hot = { kind: WheelKind | 'lever'; i: number; far?: boolean };
 
 const HOT = STOPS.findIndex((x) => x.id === 'wasted');
 
+const PASSED = new Color();
 export class Ride {
   private gl: WebGLRenderer;
   private scene = new Scene();
@@ -1216,7 +1217,11 @@ export class Ride {
   private goal(i: Item, near: number) {
     const f = (near - i.front) / this.G,
       early = this.W < 600 ? (i.meter ? 0.42 : 0.2) : 0;
-    return clamp((f + 0.12 + early - (i.kind === 'word' ? 0.05 : 0)) / 0.2) * clamp((1.5 - f) / 0.3);
+    return (
+      clamp((f + 0.12 + early - (i.kind === 'word' ? 0.05 : 0)) / 0.2) *
+      // A title lies down again before the next one stands up in front of it, or you'd read both at once.
+      clamp(((i.kind === 'word' ? 1.16 : 1.5) - f) / (i.kind === 'word' ? 0.24 : 0.3))
+    );
   }
   private raise(i: Item, e: number, dt: number, near: number) {
     const G = this.G,
@@ -1268,13 +1273,18 @@ export class Ride {
         hot = i.stop === HOT ? clamp(this.heat.x) : 0,
         glow = U.uGlow.value;
       // The faces stay plain so they can be read. The sides glow, more after dark, and where waste is shown they flicker like a coal.
-      w.face.emissiveIntensity = 0.5 * glow * e;
+      // A title that lies down behind you takes the color of the road, so only one is ever there to read.
+      const st = this.stops[i.stop]!,
+        gone = near - i.front > 0.5 * G ? clamp((0.7 - i.pop) / 0.6) * clamp((e - 0.8) / 0.2) : 0;
+      w.face.color.set(GROUND[STOPS[i.stop]!.ground].word).lerp(PASSED.set(st.color), gone);
+      w.face.emissive.copy(w.face.color);
+      w.face.emissiveIntensity = 0.5 * glow * e * (1 - gone);
       // Lying down it has no rim: pressed that thin, the two would fight for the same place.
       const rim = clamp((e - 0.1) / 0.3) * clamp((up - 0.12) / 0.3);
       w.rim.opacity = rim;
       w.rim.visible = rim > 0.01;
       const flicker = hot > 0.4 && !stillPlease() ? 0.7 + 0.5 * Math.sin(performance.now() / 70) : 1;
-      w.side.emissiveIntensity = (0.35 + 0.4 * glow) * flicker * e;
+      w.side.emissiveIntensity = (0.35 + 0.4 * glow) * flicker * e * (1 - gone);
       if (hot > 0.01 && !stillPlease()) w.group.rotation.z = Math.sin(performance.now() / 46) * 0.004 * hot;
     }
     if (i.meter) i.meter.set(meter.j, leverCell.get() === 'on' ? 1 : 0, dt, clamp((0.3 - e) / 0.18));

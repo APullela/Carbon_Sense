@@ -2,9 +2,17 @@
 
 **Where:** `apps/web/src/components/Demo.tsx` and `apps/web/src/app/sw.js/`
 
-`/demo` is for showing CarbonSense to a room. The text is bigger, the sample project is already scanned, and **Start over** puts everything back for the next person.
+`/demo` is for showing CarbonSense to a room. The text is bigger, everything is loaded, and **Start over** puts it back for the next person. It goes from top to bottom:
 
-**The proof in the demo is a recording.** A website can't measure your computer, so the demo shows a real measurement we made earlier, with its date and the chip it ran on. It says so.
+1. **Find the repeats.** 445 real checks of one well-known project. Press the button and the 70 repeats light up. Press again and the gate stops them.
+2. **Is it safe to skip?** Press **Write its gate**. The AI, or our plain rules when it's off, says which jobs only look at files. Our code writes the lines.
+3. **Make what's left lighter.** Hold the button to accept a fix.
+4. **Prove it.** The measurement for that fix shows up, with the answer.
+5. **Run the rest when power is cleaner.** The best hours of the next day.
+
+If somebody asks "does it work for real?", open `/repeats`, press **Carbon_Sense** and show the check that our own gate stopped. That part needs the internet.
+
+**The repeats and the proof in the demo are recordings.** The 445 checks were read from GitHub on December 23, 2026 and are saved in the site. A website can't measure your computer, so the demo shows a real measurement we made earlier, with its date and the chip it ran on. It says so.
 
 **With the internet off.** Browsers let a site leave a small helper script behind, called a service worker. It sits between the page and the internet. Ours keeps a copy of the pages you have opened. When you're online, you get the new page. When you aren't, you get the copy.
 

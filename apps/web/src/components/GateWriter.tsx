@@ -149,6 +149,11 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
             ? 'Pressing the button sends this one file to Groq, whose computers run the AI. We look for passwords first.'
             : 'The AI isn’t switched on here, so our own plain rules read the file. They say “not sure” more often.'}
       </p>
+      {pick === 'sample' && !out && (
+        <pre className="diff" aria-label="The sample check" tabIndex={0}>
+          {LEMONADE.trim()}
+        </pre>
+      )}
       <div aria-live="polite">{said && <p className={state === 'error' ? 'warn' : ''}>{said}</p>}</div>
       {out && (
         <>

@@ -80,7 +80,33 @@ const Balloon = ({ x, y, to, c }: { x: number; y: number; to: [number, number]; 
   </>
 );
 const cabins = [SUN, PINK, MINT, SKY, CORAL, LIME, SUN, PINK];
+/** A computer that has checked its files. */
+const Checked = ({ x, y, c }: { x: number; y: number; c: string }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <path d="M-16 96H16L22 128H-22Z" fill={WOOD} />
+    <path d="M-42 128H42" strokeWidth="13" />
+    <rect x="-82" y="-26" width="164" height="124" rx="10" fill={INK} />
+    <rect x="-70" y="-14" width="140" height="100" rx="3" fill={c} />
+    <path d="M-34 38L-10 62L38 10" strokeWidth="19" />
+  </g>
+);
 const SCENES: Record<string, ReactNode> = {
+  // The same check twice. The second one is lit, and the gate holds it back.
+  Repeats: (
+    <>
+      <Tree x={16} y={314} k={0.8} />
+      <Checked x={112} y={176} c={CREAM} />
+      <Checked x={362} y={176} c={SUN} />
+      <rect x="216" y="214" width="34" height="108" rx="4" fill={INK} />
+      <g className="scene-arm" style={spin(233, 236)}>
+        <path d="M186 236H474" strokeWidth="30" />
+        <path d="M190 236H470" stroke="#fff" strokeWidth="20" />
+        <path d="M262 236h26M322 236h26M382 236h26M442 236h26" stroke={SKY} strokeWidth="20" strokeLinecap="butt" />
+        <path d="M178 218h26v36h-26Z" fill={INK} />
+      </g>
+      <circle cx="233" cy="236" r="12" fill={SUN} />
+    </>
+  ),
   // A board of code under a magnifying glass. One line is hot.
   Scan: (
     <>

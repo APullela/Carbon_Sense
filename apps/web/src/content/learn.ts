@@ -69,16 +69,17 @@ export const LESSONS: Lesson[] = [
     title: 'Code and carbon',
     color: 'var(--color-sun)',
     words: [
-      'Every line of code runs on a chip, and the chip runs on electricity. A loop that asks “ready yet?” all day keeps it awake for nothing.',
+      'Every line of code runs on a chip, and the chip runs on electricity. When a computer checks the same files twice, the second time tells nobody anything new. We counted: 1 in 12 checks was like that.',
       'A lot of the world’s code runs here. In 2024, Northern Virginia had about 13% of all the data center space that’s in use anywhere.',
-      'Researchers in Roskilde, Denmark, measured laptops while people browsed: about 10 watts for the whole machine. One wasteful script is tiny. The habit isn’t, because code gets copied and runs again and again.',
+      'Researchers in Roskilde, Denmark, measured laptops while people browsed: about 10 watts for the whole machine. One run is tiny. All of them together aren’t.',
     ],
-    try: { text: 'Find the waste in our sample, or in your own project.', label: 'Scan some code', href: '/scan' },
+    try: { text: 'Find the repeats in a project you know.', label: 'Open Repeats', href: '/repeats' },
     sources: [
       {
         name: 'JLARC, Data Centers in Virginia (2024)',
         url: 'https://jlarc.virginia.gov/landing-2024-data-centers-in-virginia.asp',
       },
+      { name: 'Our count of 44 projects', url: '/repeats#study' },
       { name: 'Kirkeby and Lagermann, laptop power (2025)', url: 'https://arxiv.org/abs/2510.12566v2' },
     ],
   },
@@ -87,7 +88,7 @@ export const LESSONS: Lesson[] = [
     title: 'What helps',
     color: 'var(--color-cool)',
     words: [
-      'Do less work: cache it, batch it, or wait for a signal instead of asking again.',
+      'Do less work. Skip a check that already passed on the same files. Keep an answer you’ll need again.',
       'Then check. Some fixes that look clever change nothing. We measured three on our sample project, and only one made a real difference.',
       'Move heavy jobs to cleaner hours.',
       'And join in. The biggest changes come from cleaner power plants, and people who build things together get heard.',

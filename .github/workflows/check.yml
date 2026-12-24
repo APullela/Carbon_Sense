@@ -33,3 +33,17 @@ jobs:
         run: npm run types
       - if: steps.gate.outputs.needed == 'true'
         run: npm run unit
+  # The same gate with only what GitHub allows by default, because that's what other people have.
+  defaults:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./gate
+        id: gate
+      - if: steps.gate.outputs.needed == 'true'
+        run: node --check gate/gate.mjs

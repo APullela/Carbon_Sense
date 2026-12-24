@@ -16,22 +16,42 @@ export default function RepeatsPage() {
   return (
     <Page word="Repeats" lead="Type a project. See which checks ran again on files that had already passed.">
       <Repeats />
-      <section className="stack night burn" id="study">
-        <h2>1 in {ONE_IN}: passed, merged, checked again</h2>
-        <p>
-          On December 23, 2026 we read the newest finished runs, up to 1,000 each, of {study.projects} public projects.
-          We took the ones with the most stars on GitHub, in order, that had 200 runs or more.
-        </p>
-        <p>
-          {n(study.checks)} of those runs checked code. <b>{n(study.repeats)} of them</b> ran again after the same check
-          had passed on the same files. In {n(study.merged)} cases it was a change that had just passed and then went
-          in, usually about {study.wait} minutes later. The repeats ran for {study.hours} hours. Only {study.other} of
-          them ended differently.
-        </p>
-        <p>
-          Our first count was higher, 1 in 11. We then left out timers, security checks and tests that try random
-          things, because doing those again has a point.
-        </p>
+      <section className="two night burn" id="study">
+        <div className="stack">
+          <h2>1 in {ONE_IN}: passed, merged, checked again</h2>
+          <p>
+            On December 23, 2026 we read the newest finished runs, up to 1,000 each, of {study.projects} public
+            projects. We took the ones with the most stars on GitHub, in order, that had 200 runs or more.
+          </p>
+          <p>
+            {n(study.checks)} of those runs checked code. <b>{n(study.repeats)} of them</b> ran again after the same
+            check had passed on the same files. In {n(study.merged)} cases it was a change that had just passed and then
+            went in, usually about {study.wait} minutes later. The repeats ran for {study.hours} hours. Only{' '}
+            {study.other} of them ended differently.
+          </p>
+          <p>
+            Our first count was higher, 1 in 11. We then left out timers, security checks and tests that try random
+            things, because doing those again has a point.
+          </p>
+        </div>
+        <dl className="numbers">
+          <div>
+            <dt>code checks read</dt>
+            <dd>{n(study.checks)}</dd>
+          </div>
+          <div>
+            <dt>were repeats</dt>
+            <dd>{n(study.repeats)}</dd>
+          </div>
+          <div>
+            <dt>hours of running</dt>
+            <dd>{study.hours}</dd>
+          </div>
+          <div>
+            <dt>ended differently</dt>
+            <dd>{study.other}</dd>
+          </div>
+        </dl>
       </section>
       <section className="stack">
         <h2>Project by project</h2>

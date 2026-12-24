@@ -959,6 +959,7 @@ input[type='range']::-moz-range-thumb {
 }
 .finder-try {
   display: flex;
+  align-items: baseline;
   flex-wrap: wrap;
   gap: 2px 14px;
   margin: 10px 0 12px;
@@ -2502,4 +2503,75 @@ main [id]:not([data-stop]) {
 }
 .sheetpage .two > div:not(.stack) > * + h2 {
   margin-top: 40px;
+}
+/* On a phone the small meter would lie on top of what you're reading. The big one is one scroll away. */
+@media (max-width: 599px) {
+  .smallmeter {
+    display: none;
+  }
+}
+#wasted .code .diff {
+  margin: 14px 0 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene-arm {
+    animation: arm 1.5s cubic-bezier(0.3, 1.5, 0.5, 1) 0.5s backwards;
+  }
+}
+@keyframes arm {
+  from {
+    transform: rotate(-68deg);
+  }
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 26px 40px;
+  margin: 0;
+  align-content: center;
+  justify-content: start;
+}
+.numbers div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.numbers dd {
+  margin: 0;
+  font: 400 clamp(44px, 5.6vw, 88px) / 1 var(--font-word);
+  letter-spacing: -0.02em;
+}
+.numbers dt {
+  margin-top: 6px;
+  font-weight: 650;
+}
+.writer > pre.diff {
+  max-height: 340px;
+  padding: 10px 16px;
+  margin: 0;
+  overflow: auto;
+}
+.sheetpage section > ul:not([class]) {
+  display: grid;
+  gap: 12px;
+  max-width: 62ch;
+  padding-left: 1.2em;
+  list-style: square;
+}
+.sheetpage section > ul:not([class]) ::marker {
+  color: var(--color-sun);
+}
+@media (max-width: 599px) {
+  .writer .finder-ask {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+@media (max-width: 599px) {
+  .numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 16px;
+  }
+  .numbers dd {
+    font-size: clamp(30px, 10vw, 44px);
+  }
 }
