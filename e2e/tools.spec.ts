@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { hold, listen, ticketCode } from './help';
 
@@ -226,4 +226,52 @@ test('the first press on the bell does what it says, also when the sound was on 
   await expect(page.locator('.nav-track')).toHaveAttribute('data-bones', 'fill');
   await bell.click({ delay: 120 });
   await expect(bell).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the dial, the range, the switch, the coaster and the ticket all follow your hand', async ({ page }) => {
+  const bad = listen(page),
+    see = async (l: Locator) => {
+      await l.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.waitForTimeout(150);
+      return (await l.boundingBox())!;
+    },
+    drag = async (x: number, y: number, X: number, Y: number) => {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(X, Y, { steps: 6 });
+      await page.mouse.up();
+    };
+  await page.goto('/clean-hours');
+  const dial = page.getByRole('slider', { name: 'How long the job takes' });
+  await expect(dial).toHaveAttribute('aria-valuetext', '3 hours');
+  let r = await see(dial);
+  await drag(r.x + r.width / 2, r.y + 20, r.x + r.width - 25, r.y + r.height / 2);
+  await expect(dial).toHaveAttribute('aria-valuetext', '10 hours');
+  const from = page.getByRole('slider', { name: 'Not before' }),
+    to = page.getByRole('slider', { name: 'Must be done by' });
+  r = await see(page.locator('.trim'));
+  const y = r.y + r.height / 2;
+  await drag(r.x + 2, y, r.x + r.width * 0.25, y);
+  await expect(from).toHaveAttribute('aria-valuenow', '6');
+  await drag(r.x + r.width - 2, y, r.x + r.width * 0.75, y);
+  await expect(to).toHaveAttribute('aria-valuenow', '18');
+  await drag(r.x + r.width * 0.25, y, r.x + r.width * 0.95, y); // too far: the job still has to fit
+  await expect(from).toHaveAttribute('aria-valuenow', '8');
+  await page.locator('.segment a').nth(1).click();
+  await expect(page).toHaveURL(/\/home$/);
+  const car = page.locator('.track-line g g').first(),
+    was = await car.getAttribute('transform');
+  await see(page.locator('.track'));
+  await page.locator('.track').click();
+  await expect(car).not.toHaveAttribute('transform', was!);
+  await page.goto('/demo');
+  await page.locator('.finds button', { hasText: 'Unpacks the same data' }).click();
+  await hold(page, 'Hold to accept');
+  const stub = page.locator('.tk-stub').first();
+  r = await see(stub);
+  await drag(r.x + 30, r.y + 20, r.x + 150, r.y + 60);
+  await expect(stub).toHaveAttribute('data-torn', '');
+  await page.getByRole('button', { name: 'Start over' }).click();
+  await expect(page.getByText('1 fix ready')).toHaveCount(0);
+  expect(bad).toEqual([]);
 });

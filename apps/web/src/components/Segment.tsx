@@ -9,13 +9,16 @@ export function Segment({ items, at, label }: { items: { name: string; href: str
     go = useRef<(i: number, jump?: boolean) => void>(() => {}),
     router = useRouter();
   useEffect(() => {
-    const a = new Spring(0),
+    // Held on to, because one more frame can come after the page has let go of them.
+    const nav = el.current!,
+      dark = bar.current!,
+      a = new Spring(0),
       b = new Spring(0);
     let raf = 0,
       last = 0;
     const draw = () => {
-        bar.current!.style.transform = `translateX(${a.x}px)`;
-        bar.current!.style.width = `${Math.max(0, b.x - a.x)}px`;
+        dark.style.transform = `translateX(${a.x}px)`;
+        dark.style.width = `${Math.max(0, b.x - a.x)}px`;
       },
       run = (now: number) => {
         const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
@@ -26,7 +29,7 @@ export function Segment({ items, at, label }: { items: { name: string; href: str
         raf = p || q ? requestAnimationFrame(run) : 0;
       };
     go.current = (i, jump) => {
-      const t = el.current!.querySelectorAll('a')[i];
+      const t = nav.querySelectorAll('a')[i];
       if (!t) return;
       const right = t.offsetLeft > a.to;
       a.to = t.offsetLeft;

@@ -87,7 +87,9 @@ export function Track() {
     };
   }, [grid, W, small, H, LOW, RISE]);
   useEffect(() => {
-    const cars = [...train.current!.children] as SVGGElement[],
+    // Held on to, because one more frame can come after the page has let go of it.
+    const el = box.current!,
+      cars = [...train.current!.children] as SVGGElement[],
       put = (d: number) =>
         cars.forEach((c, i) => {
           const s = at(d - i * GAP);
@@ -99,7 +101,7 @@ export function Track() {
       rest = () => {
         // It starts near the left and is over the last hill just as this strip leaves the top of the window.
         const all = document.documentElement.scrollHeight - innerHeight,
-          away = box.current!.getBoundingClientRect().bottom + scrollY - 90;
+          away = el.getBoundingClientRect().bottom + scrollY - 90;
         return length * (0.1 + 0.9 * clamp(scrollY / Math.max(1, Math.min(all, away))));
       };
     let raf = 0,
@@ -141,7 +143,6 @@ export function Track() {
       },
       follow = () => (stillPlease() ? put(rest()) : wake());
     put(d);
-    const el = box.current!;
     el.addEventListener('click', run);
     addEventListener('scroll', follow, { passive: true });
     return () => {
