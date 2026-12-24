@@ -1,6 +1,8 @@
-/** Shapes from code we didn't write, where the scanner was once wrong. Shortened from Python's own library, npm and vitest. */
-import { beforeAll, expect, it } from 'vitest';
-import { scan, type Tools } from './index.ts';
+/** Shapes from code we didn't write, where the scanner was once wrong. Shortened from Python's own library, npm, vitest, webpack, eslint, excalidraw,
+ * requests, Django, mocha, Vite and FastAPI. */
+import { beforeAll, describe, expect, it } from 'vitest';
+import { isLock, isTest, scan, wanted, type Tools } from './index.ts';
+import { apply } from './patch.ts';
 import { nodeTools } from './node.ts';
 let tools: Tools;
 beforeAll(async () => {
@@ -81,4 +83,184 @@ it.each([
 it('counts text built in one function once, however many lines add to it', async () => {
   const code = 'def f(rows):\n    s = ""\n    for r in rows:\n        s += r.name\n        s += "\\n"\n    return s\n';
   expect((await look('a.py', code)).rules).toEqual(['string-concat-loop']);
+});
+it.each([
+  [
+    'fills a table to tell how far two words are apart',
+    'a.js',
+    'const editDistance = (a, b) => {\n  for (let i = 1; i <= a.length; i++)\n    for (let j = 1; j <= b.length; j++) t[i][j] = a[i - 1] === b[j - 1] ? 0 : 1;\n};\n',
+  ],
+  [
+    'leaves out the thing itself',
+    'a.js',
+    'for (const a of parts) {\n  for (const b of parts) {\n    if (a === b) continue;\n    join(a, b);\n  }\n}\n',
+  ],
+  [
+    'takes the smallest of three numbers',
+    'a.js',
+    'while (pos < len) {\n  step(pos);\n  const near = Math.min(first, second, third);\n  pos += near;\n}\n',
+  ],
+  ['does its work in the question', 'a.js', 'while (merge(items, texts) && drop(items, texts));\n'],
+  ['makes text with String.raw', 'a.js', 'for (const c of cases) test(String.raw`a${c}`);\n'],
+  [
+    'shows how far along it is',
+    'a.js',
+    'const updateProgress = () => {\n  bar.value = done;\n};\nsetInterval(updateProgress, 80);\n',
+  ],
+  [
+    'asks again after a pause, because the answer changes',
+    'a.js',
+    'async function f() {\n  for (let i = 0; i < 400; i++) {\n    const paths = Object.keys(watcher.getWatched());\n    if (want.every((d) => paths.includes(d))) return;\n    await rest(5);\n  }\n}\n',
+  ],
+  [
+    'reads it once and remembers',
+    'a.js',
+    'let m;\nfor (const o of outputs) {\n  m ??= JSON.parse(source);\n  use(m[o]);\n}\n',
+  ],
+  [
+    'reads it once and remembers, in Python',
+    'a.py',
+    'import json\nm = None\nfor o in outputs:\n    if m is None:\n        m = json.loads(source)\n    use(m[o])\n',
+  ],
+  [
+    'works it out right before it stops',
+    'a.py',
+    'import sys\nfor r in rows:\n    if r.ok:\n        best = sorted(names)\n        print(best)\n        sys.exit(0)\n',
+  ],
+  ['runs a list of different statements', 'a.py', 'for sql in statements:\n    cursor.execute(sql)\n'],
+  [
+    'fills in and runs a list of different statements',
+    'a.py',
+    'for t in statements:\n    stmt = t % names\n    cursor.execute(stmt)\n',
+  ],
+  [
+    'looks in a different table each time',
+    'a.py',
+    'for t in tables:\n    cursor.execute("SELECT count(*) FROM %s" % t)\n',
+  ],
+  [
+    'uses a big library only if it’s there',
+    'a.py',
+    'try:\n    import numpy\nexcept ImportError:\n    numpy = None\nif numpy:\n    numpy.array(x)\n',
+  ],
+  ['is a test that asks a server many times', 'tests/test_app.py', 'for p in pages:\n    client.get(p)\n'],
+])('leaves other people’s code alone that %s', async (_, path, code) => {
+  expect((await look(path, code)).rules).toEqual([]);
+});
+it.each([
+  [
+    'one question for every person',
+    'a.py',
+    'for u in users:\n    cursor.execute("SELECT * FROM orders WHERE user = ?", [u])\n',
+    'n-plus-one-query',
+  ],
+  [
+    'reading the same text every time',
+    'a.py',
+    'import json\nfor r in rows:\n    d = json.loads(source)\n    use(d, r)\n',
+    'parse-in-loop',
+  ],
+  [
+    'comparing two lists',
+    'a.js',
+    'for (const a of olds) {\n  for (const b of news) {\n    if (a.id === b.id) keep(a, b);\n  }\n}\n',
+    'nested-loop',
+  ],
+  [
+    'the biggest of a list, asked for every time',
+    'a.js',
+    'for (const r of rows) draw(r / Math.max(...rows));\n',
+    'uncached-recompute',
+  ],
+])('still finds %s', async (_, path, code, rule) => {
+  expect((await look(path, code)).rules).toContain(rule);
+});
+it('offers no fix when it can’t see what the code it asks does', async () => {
+  const text =
+      'for (const r of rows) {\n  const all = Object.keys(store.current());\n  console.log(all.length, r);\n}\n',
+    f = await scan([{ path: 'a.js', text }], tools);
+  expect(f.map((x) => [x.rule, x.fix])).toEqual([['uncached-recompute', null]]);
+});
+it('knows test files and lock files by name', () => {
+  for (const p of ['tests/a.py', 'src/__tests__/a.ts', 'a.spec.tsx', 'x/test_a.py', 'bench/a.js'])
+    expect(isTest(p)).toBe(true);
+  for (const p of ['src/latest.js', 'contest/a.py', 'src/attest.ts', 'testing.md.js']) expect(isTest(p)).toBe(false);
+  for (const p of ['yarn.lock', 'web/package-lock.json', 'poetry.lock']) expect(isLock(p)).toBe(true);
+  for (const p of ['node_modules/a/yarn.lock', 'package.json', 'src/lock.ts']) expect(isLock(p)).toBe(false);
+  expect(wanted('src/__fixtures__/a.js', 9)).toBe(false);
+});
+describe('GitHub Actions files', () => {
+  const flow = async (
+      on: string,
+      steps: string,
+      o: { size?: number; locks?: string[]; name?: string; job?: string } = {},
+    ) => {
+      const text = `name: ${o.name ?? 'checks'}\non:\n${on}\njobs:\n  one:\n${o.job ?? ''}    runs-on: ubuntu-latest\n    steps:\n${steps}`,
+        f = await scan([{ path: '.github/workflows/a.yml', text }], tools, { size: o.size ?? 1, locks: o.locks });
+      return { text, found: f, rules: f.map((x) => x.rule).sort() };
+    },
+    TIMED = "  schedule:\n    - cron: '0 5 * * *'",
+    NODE = '      - uses: actions/setup-node@v6\n        with:\n          node-version: 24\n';
+  it.each([
+    ['one tool for the whole computer', `${NODE}      - run: npm install -g vercel\n`],
+    ['one tool by name', `${NODE}      - run: npm install lighthouse\n`],
+    ['packages with no lock file', `${NODE}      - run: npm install\n`],
+    ['one Python tool', '      - uses: actions/setup-python@v6\n      - run: pip install build\n'],
+    [
+      'packages with uv, which keeps them itself',
+      '      - uses: astral-sh/setup-uv@v7\n      - run: pip install -r a.txt\n',
+    ],
+    [
+      'packages where keeping them was turned off',
+      '      - uses: actions/setup-node@v6\n        with:\n          package-manager-cache: false\n      - run: npm ci\n',
+    ],
+  ])('doesn’t ask to keep %s', async (_, steps) => {
+    expect((await flow(TIMED, steps)).rules).toEqual([]);
+  });
+  it('doesn’t keep packages in a run that publishes', async () => {
+    expect((await flow(TIMED, `${NODE}      - run: npm ci\n`, { name: 'release' })).rules).toEqual([]);
+  });
+  it('puts the fix at the job that needs it, and says where the lock file is', async () => {
+    const { text, found } = await flow(TIMED, `${NODE}      - run: npm install\n`, {
+      locks: ['web/package-lock.json'],
+    });
+    expect(found.map((f) => f.rule)).toEqual(['ci-no-cache']);
+    expect(apply(text, found[0]!.fix!.edits)).toContain(
+      '        with:\n          cache: npm\n          cache-dependency-path: web/package-lock.json\n          node-version: 24\n',
+    );
+  });
+  it('adds `with` where there was none', async () => {
+    const { text, found } = await flow(
+      TIMED,
+      '      - uses: actions/setup-python@v6\n      - run: |\n          echo hi\n          pip install -r requirements.txt\n',
+    );
+    expect(found[0]!.line).toBe(text.split('\n').findIndex((l) => l.includes('pip install')) + 1);
+    expect(apply(text, found[0]!.fix!.edits)).toContain(
+      'setup-python@v6\n        with:\n          cache: pip\n          cache-dependency-path: requirements.txt\n      - run',
+    );
+  });
+  const PR = '  pull_request:',
+    TEST = '      - run: make test\n';
+  it.each([
+    ['tests on every pull request', PR, TEST, {}, ['ci-no-cancel', 'ci-no-path-filter']],
+    ['a job that only adds a label', PR, '      - uses: actions/labeler@v6\n', {}, []],
+    ['a run that sends something away', PR, '      - run: make test && git push\n', {}, []],
+    ['pushes to one branch, where each needs its answer', '  push:\n    branches: [main]', TEST, {}, []],
+    [
+      'a job that waits for a label',
+      PR,
+      TEST,
+      { job: "    if: contains(github.event.label.name, 'bench')\n" },
+      ['ci-no-cancel'],
+    ],
+    [
+      'a workflow that cancels old runs itself',
+      PR,
+      `      - uses: styfle/cancel-workflow-action@v1\n${TEST}`,
+      {},
+      ['ci-no-path-filter'],
+    ],
+  ] as const)('%s', async (_, on, steps, o, rules) => {
+    expect((await flow(on, steps, { size: 100, ...o })).rules).toEqual(rules);
+  });
 });

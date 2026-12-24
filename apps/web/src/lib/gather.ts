@@ -1,19 +1,26 @@
-import { wanted, type SourceFile } from '@cs/scan';
+import { isLock, wanted, type SourceFile } from '@cs/scan';
 export type Got = {
   name: string;
   files: SourceFile[];
   all: number;
+  /** Paths of the lock files, so we know whether packages can be kept. */ locks?: string[];
   from: 'files' | 'github' | 'sample' | 'helper';
   note?: string;
 };
 const MOST = 3000;
-async function read(list: { path: string; file: File }[], name: string, all: number): Promise<Got> {
+async function read(
+  list: { path: string; file: File }[],
+  name: string,
+  all: number,
+  locks = list.map((x) => x.path).filter(isLock),
+): Promise<Got> {
   const keep = list.filter((x) => wanted(x.path, x.file.size)),
     files = await Promise.all(keep.slice(0, MOST).map(async (x) => ({ path: x.path, text: await x.file.text() })));
   return {
     name,
     files,
     all,
+    locks,
     from: 'files',
     note: keep.length > MOST ? `Only the first ${MOST.toLocaleString('en-US')} files were read.` : undefined,
   };
@@ -40,11 +47,13 @@ export async function fromDrop(data: DataTransfer) {
   const tops = [...data.items].map((i) => i.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => !!x);
   if (!tops.length) return fromInput(data.files);
   const out: { path: string; file: File }[] = [];
+  const locks: string[] = [];
   let all = 0;
   const walk = async (e: FileSystemEntry, at: string): Promise<void> => {
     if (all > 60000) return;
     if (e.isFile) {
       all++;
+      if (isLock(at)) locks.push(at);
       if (!wanted(at, 1)) return;
       await new Promise<void>((ok) =>
         (e as FileSystemFileEntry).file(
@@ -67,7 +76,7 @@ export async function fromDrop(data: DataTransfer) {
   };
   const one = tops.length === 1 && tops[0]!.isDirectory;
   for (const t of tops) await walk(t, one ? '' : t.name);
-  return read(out, one ? tops[0]!.name : tops.length === 1 ? tops[0]!.name : 'Your files', all);
+  return read(out, one ? tops[0]!.name : tops.length === 1 ? tops[0]!.name : 'Your files', all, locks);
 }
 /** Reads a public repo straight from GitHub to this browser. Our server never sees it. */
 export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: string) => void): Promise<Got> {
@@ -122,6 +131,7 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
     name: m[2]!,
     files: files.sort((a, b) => a.path.localeCompare(b.path)),
     all: blobs.length,
+    locks: blobs.map((x) => x.path).filter(isLock),
     from: 'github',
     note: notes || undefined,
   };

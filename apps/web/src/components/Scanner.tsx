@@ -148,7 +148,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
       w.onerror = () => {
         set({ kind: 'error', words: 'The scanner stopped. Try again, or scan a smaller folder.' });
       };
-      w.postMessage({ files: g.files, size: g.all });
+      w.postMessage({ files: g.files, size: g.all, locks: g.locks });
     },
     [say],
   );
@@ -341,7 +341,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
                     onClick={() =>
                       void from(async () => {
                         const r = await helperFiles();
-                        return { name: helper.name, files: r.files, all: r.all, from: 'helper' };
+                        return { name: helper.name, files: r.files, all: r.all, locks: r.locks, from: 'helper' };
                       }, 'Reading the folder')
                     }
                   >

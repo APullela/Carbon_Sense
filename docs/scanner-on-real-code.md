@@ -16,12 +16,12 @@ We fixed these, and each one is now a test in `packages/scan/src/real.test.ts`.
 
 ## What it finds now
 
-34 finds, and no file skipped. Claude read each one in its place in the code and sorted them. No person has checked that sorting yet.
+32 finds, and no file skipped. Claude read each one in its place in the code and sorted them. No person has checked that sorting yet.
 
 | Answer                                | How many |
 | ------------------------------------- | -------- |
-| Worth a look                          | 9        |
-| Really there, but too small to matter | 23       |
+| Worth a look                          | 8        |
+| Really there, but too small to matter | 22       |
 | Wrong                                 | 2        |
 
 ### Worth a look
@@ -31,7 +31,6 @@ We fixed these, and each one is now a test in `packages/scan/src/real.test.ts`.
 | Python `pydoc.py:2432`                               | Asks "ready yet?" 100 times a second                                                    |
 | Python `ast.py:326`                                  | Builds text one letter at a time                                                        |
 | Python `email/quoprimime.py:246`                     | Builds text piece by piece. A comment there says it could be done much more efficiently |
-| npm `lib/utils/allow-scripts-writer.js:215`          | Lists the same object again for every package                                           |
 | npm `@npmcli/arborist/lib/query-selector-all.js:808` | Goes through every link for every package it compares                                   |
 | npm `@npmcli/arborist/lib/tracker.js:64`             | Makes the same search pattern for every key                                             |
 | npm `node-gyp/gyp/pylib/gyp/input.py:2580`           | Compares every item to leave out with every item in the list                            |
@@ -49,7 +48,27 @@ We fixed these, and each one is now a test in `packages/scan/src/real.test.ts`.
 
 Python: `modulefinder.py:291`, `html/parser.py:149`, `calendar.py:365`, `difflib.py:1008`, `difflib.py:1009`, `email/_header_value_parser.py:2168`, `email/_header_value_parser.py:2379`, `gettext.py:118`, `logging/config.py:387`, `netrc.py:127`, `sre_parse.py:264`, `sre_parse.py:281`, `sre_parse.py:641`, `tarfile.py:1034`, `unittest/mock.py:1239`, `warnings.py:87`.
 
-npm: `@tufjs/models/dist/file.js:145`, `lib/utils/get-workspaces.js:25`, `@npmcli/arborist/lib/query-selector-all.js:800`, `node-gyp/gyp/pylib/gyp/generator/make.py:1222`, `node-gyp/gyp/pylib/gyp/generator/make.py:2609`, `node-gyp/gyp/pylib/gyp/msvs_emulation.py:1146`, `node-gyp/gyp/pylib/packaging/_parser.py:229`.
+npm: `lib/utils/get-workspaces.js:25`, `@npmcli/arborist/lib/query-selector-all.js:800`, `node-gyp/gyp/pylib/gyp/generator/make.py:1222`, `node-gyp/gyp/pylib/gyp/generator/make.py:2609`, `node-gyp/gyp/pylib/gyp/msvs_emulation.py:1146`, `node-gyp/gyp/pylib/packaging/_parser.py:229`.
+
+## Then five projects it had never seen
+
+Those numbers are kind, because we fixed the scanner on the same code we counted. So we froze the rules and ran them **once** on five projects nobody had tuned them for: axios, Django, FastAPI, Mocha and Vite (6,314 files, 907,943 lines, December 23, 2026).
+
+| Answer                                | How many of 48 |
+| ------------------------------------- | -------------- |
+| Worth a look                          | 10             |
+| Really there, but too small to matter | 26             |
+| Wrong                                 | 12             |
+
+**One in four was wrong.** One of the wrong ones, in Mocha's `lib/cli/watch-run.js:410`, came with a fix that would have broken the code.
+
+Worth a look: nine settings for automatic checks (four in axios, three in FastAPI, one each in Django and Mocha), where an old check keeps running after a newer one starts, or a check runs for changes that can't matter. And one line of Django, `sqlite3/introspection.py:103`.
+
+Wrong: Django `sites/management.py:47`, `loaddata.py:138`, `base/operations.py:494`, `mysql/base.py:340`, `oracle/creation.py:336`, `sqlite3/base.py:222`, `sql/compiler.py:1936`, `gis/shortcuts.py:10`, and the path filter in `benchmark.yml`. FastAPI `add_latest_release_date.py:31`. Mocha `lib/cli/watch-run.js:410`. Vite `manifest.ts:129`.
+
+We then fixed what caused those 12. The same five projects give 33 finds now, without the wrong ones. That second number is kind again, for the same reason as before. **The honest guess for your code is the first one: about one in four is wrong.**
+
+The biggest lesson: most of what was worth a look in good projects wasn't slow code. It was **automatic checks that run when they don't need to**. That led to the repeat finder. See `docs/problem.md`.
 
 ## What this doesn't tell
 

@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { basename, extname, join, relative, sep } from 'node:path';
 import type { AddressInfo } from 'node:net';
-import { wanted } from '@cs/scan/files';
+import { isLock, wanted } from '@cs/scan/files';
 import { about, putOnBranch } from './branch.ts';
 import { checkFolder, type Change } from './copies.ts';
 import { getGrid } from './grid.ts';
@@ -40,7 +40,8 @@ async function body(req: IncomingMessage) {
 }
 /** Files worth reading in the project. At most 3,000, and never through a link. */
 export async function projectFiles(folder: string) {
-  const out: { path: string; text: string }[] = [];
+  const out: { path: string; text: string }[] = [],
+    locks: string[] = [];
   let all = 0;
   const walk = async (d: string) => {
     for (const e of await readdir(d, { withFileTypes: true })) {
@@ -51,13 +52,14 @@ export async function projectFiles(folder: string) {
         await walk(full);
       } else if (e.isFile()) {
         all++;
+        if (isLock(path)) locks.push(path);
         if (out.length < 3000 && wanted(path, (await stat(full)).size))
           out.push({ path, text: await readFile(full, 'utf8') });
       }
     }
   };
   await walk(folder);
-  return { files: out, all };
+  return { files: out, all, locks };
 }
 export async function serve(folder: string, site: string, o: { port?: number; prove?: typeof prove } = {}) {
   checkFolder(folder);

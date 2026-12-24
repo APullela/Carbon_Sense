@@ -76,9 +76,11 @@ export default function How() {
             small to matter, and {real.wrong} are wrong.
           </p>
           <p>
-            The first try gave {real.first}, and many were wrong. We fixed the scanner on this same code, so it will do
-            worse on yours. Claude read and sorted them, and no person has checked that yet. Nobody knows how much it
-            missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
+            Then we ran it once on {real.fresh.projects} projects it had never seen: axios, Django, FastAPI, Mocha and
+            Vite. It found {real.fresh.found} places. <b>{real.fresh.wrong} of them, one in four, were wrong.</b> We
+            fixed what caused those, but expect about the same on yours. Claude read and sorted them, and no person has
+            checked that yet. Nobody knows how much it missed.{' '}
+            <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
           </p>
         </div>
         <div className="stack" id="sample">

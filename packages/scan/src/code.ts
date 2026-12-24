@@ -245,6 +245,24 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     });
     return ok;
   };
+  /** Does the loop pause? Then other code runs in between, and what we ask for can be different the next time. */
+  const pauses = (l: Loop) => {
+    let yes = false;
+    all(l.node, (x) => {
+      if (/^(await|await_expression|yield|yield_expression)$/.test(x.type) || (x.type === CALL && SLEEP.test(fn(x))))
+        yes = true;
+    });
+    return yes;
+  };
+  /** Does it ask code we can't see, as in keys(watcher.getWatched())? That may answer something else every time. */
+  const asksOther = (n: Node) => {
+    let yes = false;
+    for (const q of args(n))
+      all(q, (x) => {
+        if (x.type === CALL && !LOOKS.test(fn(x)) && !READS.test(/(\w+)$/.exec(fn(x))?.[1] ?? '')) yes = true;
+      });
+    return yes;
+  };
   /** Moves work that never changes to the line above the loop. */
   const hoist = (made: Node, loop: Loop, name: string, move: Set<string>): Fix | null => {
     const n = finished(made, loop),
@@ -263,7 +281,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
             : null);
     if (a !== b || (loop.node.parent && /else|elif/.test(loop.node.parent.type))) return null;
     // An open file is used up after one round, and a pattern with g or y remembers where it stopped.
-    if (/\bopen\s*\(/.test(n.text)) return null;
+    if (/\bopen\s*\(/.test(n.text) || asksOther(n)) return null;
     // Patterns themselves never change.
     const frozen = n.type === 'new_expression' || /^(re|regex)\.compile$/.test(fn(n));
     if (n.type === 'new_expression' && args(n)[1] && !/^['"][imsu]*['"]$/.test(args(n)[1]!.text)) return null;
@@ -396,8 +414,14 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       if (x.type === 'update_expression' || x.type === 'named_expression' || ASSIGN.has(x.type)) yes = true;
       if (x.type !== CALL) return;
       const last = /(\w+)\]?$/.exec(fn(x))?.[1] ?? '';
+      // merge(items, rules) does something. exists(path) only asks.
       if (
-        /(^|_)(read(?!y)|recv|receive|next|pop|shift|acquire|take|drain|flush|process|consume|advance|step|exec|write|eat|skip|feed)|(Next|Pop|Shift|Read|SHIFT)$|^[A-Z_]*(FLUSH|PROCESS|READ(?!Y)|WRITE)/.test(
+        args(x).length &&
+        !/^(is|has|can|should|check|poll|test|includes|get|access|stat)|ready|done|exist|finish/i.test(last)
+      )
+        yes = true;
+      if (
+        /(^|_)(read(?!y)|recv|receive|next|pop|shift|acquire|take|drain|flush|process|consume|advance|step|exec|write|eat|skip|feed|call$|apply$)|(Next|Pop|Shift|Read|SHIFT)$|^[A-Z_]*(FLUSH|PROCESS|READ(?!Y)|WRITE)/.test(
           last,
         )
       )
@@ -464,7 +488,26 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     seek(body, true);
     if (hit) out.push(hit);
   };
+  /** Walking up a chain, for (n = first; n; n = n.parent), isn't a second list. */
+  const chain = (l: Loop) => {
+    const step = l.node.childForFieldName('increment');
+    return step
+      ? step.type === 'assignment_expression'
+      : l.node.type === 'for_statement' && !!l.node.childForFieldName('condition');
+  };
+  const within = (n: Node) => {
+    for (let p = n.parent; p; p = p.parent)
+      if (FN.has(p.type))
+        return (
+          p.childForFieldName('name')?.text ??
+          (p.parent?.type === 'variable_declarator' ? p.parent.childForFieldName('name')?.text : '') ??
+          ''
+        );
+    return '';
+  };
   const pair = (o: Loop, i: Loop) => {
+    // How far two words are apart can only be found by comparing every letter with every letter.
+    if (chain(i) || /distance|levenshtein|similar|\blcs\b/i.test(within(i.node))) return;
     if (o.node.id === i.node.id || o.kind !== 'for' || some(names(i.over), o.vars)) return;
     const derived = moving({ ...o, vars: new Set(o.vars) });
     for (const x of names(i.over)) if (derived.has(x) && !i.vars.has(x)) return;
@@ -481,12 +524,21 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
           k.some((x) => /^binary_(operator|expression)$/.test(x.type) && split(x, deep + 1))
         );
       };
+    // `if (a === b) continue` only leaves out the thing itself.
+    const itself = (n: Node) => {
+      let p = n.parent;
+      while (p?.type === 'parenthesized_expression') p = p.parent;
+      const then = p?.type === 'if_statement' ? p.childForFieldName('consequence') : null,
+        first = then && (/^(block|statement_block)$/.test(then.type) ? kids(then)[0] : then);
+      return kids(n).every((x) => x.type === 'identifier') && /^(continue|break)_statement$/.test(first?.type ?? '');
+    };
     let eq = false;
     all(i.node, (n) => {
       if (
         /^(comparison_operator|binary_expression)$/.test(n.type) &&
         n.children.some((x) => x && /^={2,3}$/.test(x.type)) &&
-        split(n)
+        split(n) &&
+        !itself(n)
       )
         eq = true;
     });
@@ -503,7 +555,9 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     if (
       /(^|\.)setInterval$/.test(f) &&
       num(value(a[1])) < 250 &&
-      !/(requestAnimationFrame|clock|frame|draw|render|tick)/i.test(a[0]?.text ?? '')
+      !/(requestAnimationFrame|clock|frame|draw|render|tick|animat|progress|percent)/i.test(
+        `${a[0]?.text} ${value(a[0])?.text}`,
+      )
     ) {
       out.push({
         rule: 'busy-polling',
@@ -550,7 +604,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         });
       return;
     }
-    if (!L || !M) return;
+    if (!L || !M || lazy(n, L) || (L === M && last(n, L))) return;
     const batched = loops.some(
         (l) =>
           [...l.vars].some((v) => /^(chunk|batch|page|group)s?$/i.test(v)) ||
@@ -566,7 +620,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         });
         if (rests || a.some((x) => some(names(x), m))) return;
       }
-      out.push({ rule: 'network-in-loop', node: n, sure: 'high' });
+      // Sent all at once, they at least don't wait for each other.
+      out.push({ rule: 'network-in-loop', node: n, sure: M.node.type === 'arrow_function' ? 'medium' : 'high' });
       return;
     }
     if (
@@ -574,9 +629,10 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       !batched &&
       !tries &&
       M.kind === 'for' &&
-      !/^(Object|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f)
+      !/^(Object|String|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f)
     ) {
       if (!py && /\.get$/.test(f) && !/^(db|knex)/.test(f)) return;
+      if (a[0] && separate(a[0], M)) return;
       out.push({ rule: 'n-plus-one-query', node: n, sure: 'high' });
       return;
     }
@@ -600,6 +656,10 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       (!py && /\.(sort|toSorted)$/.test(f) && /^\[\.\.\./.test(f))
     ) {
       const cnt = a[0] ? count(a[0]) : null;
+      // The bigger of two numbers is nothing to save. Listing a thing right before going through it costs no more than going through it.
+      if (/^(Math\.)?(max|min)$/.test(f) && a.filter((x) => x.type !== 'keyword_argument').length > 1) return;
+      if (/^Object\./.test(f) && gone(n)) return;
+      if (once(n, L) || (pauses(L) && (asksOther(n) || /readFileSync|open|read_text/.test(f)))) return;
       if (
         (cnt === null || cnt > 20) &&
         still(n, L) &&
@@ -620,6 +680,80 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
           fix: hoist(n, L, py ? `${f.replace(/\W/g, '_')}_once` : 'once', moving(L)),
         });
     }
+  };
+  /** Is this list gone through on the spot? */
+  const gone = (n: Node) => {
+    const p = n.parent;
+    if (!p) return false;
+    if (FOR.has(p.type)) return p.childForFieldName('right')?.id === n.id;
+    return (
+      p.type === 'member_expression' &&
+      /^(forEach|map|filter|flatMap|some|every|find|findIndex|reduce)$/.test(
+        p.childForFieldName('property')?.text ?? '',
+      )
+    );
+  };
+  /** Right before a return or a break, or in one, it happens once. */
+  const last = (n: Node, l: Loop) => {
+    if (FN.has(l.node.type)) return false;
+    const ends = /^(return_statement|break_statement|raise_statement|throw_statement)$/;
+    for (let c: Node | null = n; c && c.id !== l.node.id; c = c.parent) {
+      if (ends.test(c.type)) return true;
+      if (!/^(block|statement_block)$/.test(c.parent?.type ?? '')) continue;
+      for (let s = c.nextNamedSibling; s; s = s.nextNamedSibling)
+        if (ends.test(s.type) || /^(sys\.exit|exit|quit|os\._exit|process\.exit)\(/.test(s.text)) return true;
+    }
+    return false;
+  };
+  /** `x ??= parse(y)` and `if x is None: x = parse(y)` already remember the answer. */
+  const lazy = (n: Node, l: Loop) => {
+    let to = '';
+    for (let c = n, p = n.parent; p && c.id !== l.node.id; c = p, p = p.parent) {
+      if (ASSIGN.has(p.type)) {
+        if (/^(\?\?=|\|\|=)$/.test(p.childForFieldName('operator')?.text ?? '')) return true;
+        to ||= left(p)?.text ?? '';
+      }
+      if (!/^(if_statement|elif_clause)$/.test(p.type) || p.childForFieldName('consequence')?.id !== c.id) continue;
+      const q = p.childForFieldName('condition')?.text.replace(/^\(|\)$/g, '') ?? '';
+      if (
+        to &&
+        [`!${to}`, `not ${to}`, `${to} is None`, `${to} === undefined`, `${to} === null`, `${to} == null`].includes(q)
+      )
+        return true;
+    }
+    return false;
+  };
+  /** Different statements can't be asked in one go: a list of them, one for each table, or one that sets something up. */
+  const separate = (q: Node, l: Loop) => {
+    let from: Node | null = q;
+    if (q.type === 'identifier' && !l.vars.has(q.text)) {
+      from = null;
+      all(l.node, (x) => {
+        if (ASSIGN.has(x.type) && left(x)?.text === q.text) from = right(x);
+      });
+    }
+    const whole = from as Node | null;
+    if (!whole) return false;
+    const head = whole.type === 'binary_operator' ? kids(whole)[0]! : whole;
+    return (
+      (head.type === 'identifier' && l.vars.has(head.text)) ||
+      /^[rbuf]*["'`]+\s*(PRAGMA|CREATE|ALTER|DROP|SET|GRANT|ANALYZE|VACUUM)\b/i.test(whole.text) ||
+      /\b(FROM|INTO|UPDATE|TABLE)\s+["'`]?(%s|\{|\$\{)/i.test(whole.text)
+    );
+  };
+  /** Inside `if (key === "size")` it happens for one trip round the loop, not for all of them. */
+  const once = (n: Node, l: Loop) => {
+    for (let c = n, p = n.parent; p && c.id !== l.node.id; c = p, p = p.parent) {
+      if (!/^(if_statement|elif_clause)$/.test(p.type) || p.childForFieldName('consequence')?.id !== c.id) continue;
+      let q = p.childForFieldName('condition');
+      while (q?.type === 'parenthesized_expression') q = q.namedChildren[0] ?? null;
+      const k = q ? kids(q) : [];
+      if (k.length === 2 && q!.children.some((x) => x && /^={2,3}$/.test(x.type))) {
+        const [x, y] = k as [Node, Node];
+        if ((l.vars.has(x.text) && still(y, l)) || (l.vars.has(y.text) && still(x, l))) return true;
+      }
+    }
+    return false;
   };
   /** A function that calls itself twice with a smaller number does the same sums over and over, unless it remembers them. */
   const twice = (n: Node) => {
@@ -750,6 +884,9 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       }
     }
     if (!mod || !BIG.test(mod)) return;
+    // It's there if you have it, and fine if you don't.
+    for (let p = n.parent; p; p = p.parent)
+      if (p.type === 'try_statement' && /except\s*\(?\s*(ImportError|ModuleNotFoundError)/.test(p.text)) return;
     const k = uses.get(mod) ?? 0;
     void as;
     if (k > 0 && k <= 2) out.push({ rule: 'heavy-dependency', node: n, sure: 'medium' });

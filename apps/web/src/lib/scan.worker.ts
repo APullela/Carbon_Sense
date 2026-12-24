@@ -17,7 +17,7 @@ async function load(): Promise<Tools> {
   };
 }
 const say = (m: Say) => postMessage(m);
-addEventListener('message', (e: MessageEvent<{ files: SourceFile[]; size: number }>) => {
+addEventListener('message', (e: MessageEvent<{ files: SourceFile[]; size: number; locks?: string[] }>) => {
   void (async () => {
     try {
       const skipped: { path: string; why: string }[] = [],
@@ -25,6 +25,7 @@ addEventListener('message', (e: MessageEvent<{ files: SourceFile[]; size: number
         ready = await (tools ??= load()),
         found = await scan(e.data.files, ready, {
           size: e.data.size,
+          locks: e.data.locks,
           skip: (path, why) => skipped.push({ path, why }),
           progress: (done, all, path) => say({ kind: 'progress', done, all, path }),
         });

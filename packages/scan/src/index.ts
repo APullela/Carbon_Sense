@@ -2,7 +2,7 @@ import type { Language, Parser } from 'web-tree-sitter';
 import { RUNS, type Runs } from '@cs/energy';
 import { readActions } from './actions.ts';
 import { bigUses, readCode } from './code.ts';
-import { langOf, minified } from './files.ts';
+import { isTest, langOf, minified } from './files.ts';
 import { RULES } from './rules.ts';
 import type { Finding, Lang, SourceFile } from './types.ts';
 export * from './types.ts';
@@ -17,7 +17,13 @@ const BIG = 500_000;
 export async function scan(
   files: SourceFile[],
   tools: Tools,
-  o: { size?: number; progress?: Progress; stop?: () => boolean; skip?: (path: string, why: string) => void } = {},
+  o: {
+    size?: number;
+    locks?: string[];
+    progress?: Progress;
+    stop?: () => boolean;
+    skip?: (path: string, why: string) => void;
+  } = {},
 ): Promise<Finding[]> {
   const list = files.flatMap((f) => {
       const lang = langOf(f.path);
@@ -59,7 +65,7 @@ export async function scan(
     // One odd file must never stop the others.
     if (f.lang === 'actions') {
       try {
-        for (const r of readActions(f.text, f.path, size)) add(r.rule, r.line, r.line + 1, r.sure, r.fix);
+        for (const r of readActions(f.text, f.path, size, o.locks)) add(r.rule, r.line, r.line + 1, r.sure, r.fix);
       } catch {
         o.skip?.(f.path, 'it isn’t valid YAML');
       }
@@ -70,7 +76,8 @@ export async function scan(
     if (!tree) continue;
     try {
       for (const r of readCode(tree.rootNode, f.lang, f.text, uses))
-        add(r.rule, r.node.startPosition.row + 1, r.node.endPosition.row + 1, r.sure, r.fix ?? null);
+        if (r.rule === 'busy-polling' || !isTest(f.path))
+          add(r.rule, r.node.startPosition.row + 1, r.node.endPosition.row + 1, r.sure, r.fix ?? null);
     } catch {
       o.skip?.(f.path, 'its code is nested too deep for us');
     } finally {

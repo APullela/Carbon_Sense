@@ -69,8 +69,8 @@ export const RULES: Record<RuleId, Rule> = {
   },
   'ci-no-path-filter': {
     name: 'Tests everything for a typo',
-    why: 'Changing a word in the README runs the whole test suite.',
-    fineWhen: 'The project is small.',
+    why: 'Changing a word in the README runs all of this again.',
+    fineWhen: 'The project is small, or this check has to pass before a change can go in.',
     weight: 3,
   },
   'ci-no-cancel': {

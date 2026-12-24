@@ -5,8 +5,18 @@
   "files": 1750,
   "lines": 495450,
   "first": 122,
-  "found": 34,
-  "worth": 9,
-  "small": 23,
-  "wrong": 2
+  "found": 32,
+  "worth": 8,
+  "small": 22,
+  "wrong": 2,
+  "fresh": {
+    "projects": 5,
+    "files": 6314,
+    "lines": 907943,
+    "found": 48,
+    "worth": 10,
+    "small": 26,
+    "wrong": 12,
+    "after": 33
+  }
 }

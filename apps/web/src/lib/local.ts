@@ -57,7 +57,9 @@ export const hello = async (): Promise<Hello | null> => {
   }
 };
 export const files = async () =>
-  good<{ files: SourceFile[]; all: number }>(await ask('files', undefined, AbortSignal.timeout(60_000)));
+  good<{ files: SourceFile[]; all: number; locks?: string[] }>(
+    await ask('files', undefined, AbortSignal.timeout(60_000)),
+  );
 export const branch = async (changes: Change[], message: string) =>
   good<{ branch: string; commit: string }>(await ask('branch', { yes: true, changes, message }));
 export async function* prove(
