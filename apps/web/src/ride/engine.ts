@@ -417,22 +417,15 @@ export class Ride {
     this.unworld(key !== this.landKey);
     this.track = buildCoaster(grid, W, H, G, this.total, best);
     yield;
-    this.edges = buildEdges(
-      grid,
-      W,
-      H,
-      G,
-      this.total,
-      this.track,
-      (y) =>
-        GROUND[
-          STOPS[
-            Math.max(
-              0,
-              this.stops.findIndex((s) => y < s.y1),
-            )
-          ]!.ground
-        ].word,
+    this.edges = buildEdges(grid, W, H, G, this.total, this.track, (y) =>
+      inkFor(
+        STOPS[
+          Math.max(
+            0,
+            this.stops.findIndex((s) => y < s.y1),
+          )
+        ]!.ground,
+      ),
     );
     this.pieces = [...this.track.parts, ...this.edges.curb];
     this.scene.add(...this.pieces.map((c) => c.o), this.track.shine, this.edges.hours);

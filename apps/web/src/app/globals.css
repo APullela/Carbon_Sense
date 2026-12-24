@@ -510,6 +510,9 @@ pre {
 .stop > .word {
   color: inherit;
 }
+.stop[data-ground='blue'] > .word {
+  color: var(--color-sun);
+}
 .stop[data-ground='blue'] {
   background: var(--color-blue);
   color: var(--color-pale);
@@ -1203,23 +1206,24 @@ input[type='range']::-moz-range-thumb {
 }
 /* Printed twice, a little off, like a cheap poster. The numbers are small steps so the edge has no gaps. */
 [data-view='flat'] .stop {
-  --off: var(--color-sun);
+  --off: var(--color-ink);
 }
 [data-view='flat'] .stop[data-ground='paper'] {
-  --off: var(--color-blue);
+  --off: var(--color-sun);
 }
 [data-view='flat'] .stop[data-ground='ember'] {
   --off: var(--color-paper);
 }
 [data-view='flat'] .stop > .word {
+  /* As deep as the letters are big, or small letters drown in it. */
+  --d: max(1px, 0.0085em);
   text-shadow:
-    1px 1px 0 var(--off),
-    2px 2px 0 var(--off),
-    3px 3px 0 var(--off),
-    4px 4px 0 var(--off),
-    5px 5px 0 var(--off),
-    6px 6px 0 var(--off),
-    7px 7px 0 var(--off);
+    var(--d) var(--d) 0 var(--off),
+    calc(2 * var(--d)) calc(2 * var(--d)) 0 var(--off),
+    calc(3 * var(--d)) calc(3 * var(--d)) 0 var(--off),
+    calc(4 * var(--d)) calc(4 * var(--d)) 0 var(--off),
+    calc(5 * var(--d)) calc(5 * var(--d)) 0 var(--off),
+    calc(6 * var(--d)) calc(6 * var(--d)) 0 var(--off);
 }
 [data-view='flat'] .stop > :is(.card, .sign) {
   box-shadow:
@@ -1393,8 +1397,12 @@ table.plain {
   margin-top: 14px;
   font-size: 25px;
 }
+.lost .word {
+  color: var(--color-sun);
+}
 .band .word {
   overflow-wrap: anywhere;
+  color: var(--color-sun);
 }
 .track {
   position: absolute;

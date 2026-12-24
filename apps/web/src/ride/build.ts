@@ -143,7 +143,7 @@ export function buildWord(w: Lettering, cx: number, tone: { word: string; side: 
   m.scale.z = w.size * 0.24;
   m.castShadow = m.receiveShadow = true;
   // A rim in the opposite shade, so a word can be read in front of anything that happens to stand behind it.
-  const rim = matte(tone.word === C.paper ? C.ink : C.paper, { transparent: true }),
+  const rim = matte(tone.word === C.ink ? C.paper : C.ink, { transparent: true }),
     edge = new Mesh(
       mergeGeometries(
         w.letters.map((l) =>
