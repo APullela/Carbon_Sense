@@ -83,11 +83,15 @@ Claude then read the 23 fixes outside the workflow files. Four were bad ideas, a
 
 ## Does the program still say the same?
 
-Being readable isn't enough. So we wrote 28 small programs with awkward but ordinary code, such as text that may be broken inside a `try`, two things on one line, or a list that can be empty. A test runs each one before and after its fix and compares every answer, errors included.
+Being readable isn't enough. So we wrote 80 small programs with awkward but ordinary code, such as text that may be broken inside a `try`, two things on one line, or a list that a helper function changes in secret. A test runs each one before and after its fix and compares every answer, errors included. They are in `packages/scan/src/programs.ts`.
 
-**The fixes changed what 21 of the 28 did, or stopped them from starting.** That was on December 24, 2026, and all 28 give the same answers now. Where a fix can't be sure, there is none, and the find still shows. On the real code from the part above, no fix was lost.
+**The first time, the fixes changed what 41 of the 80 did, or stopped them from starting.** That was on December 24, 2026. Now 79 give the same answers. When the scanner can't be sure, there is no fix, and the find still shows.
 
-We thought of those 28 ourselves, so there are surely shapes we didn't think of. That's why the last step is always the same: run your project's own tests, and prove the fix.
+One still goes wrong: a list that can only be read once. The code looks the same as for any other list, so no rule can see it.
+
+On the 16,417 real files from the part above, none of the 19 fixes was lost. Four finds went away, and all four were wrong: that loop runs again because its list has changed.
+
+We thought of the 80 ourselves, so there are surely shapes we didn't think of. That's why the last step is always the same: run your project's own tests, and prove the fix.
 
 ## What this doesn't tell
 

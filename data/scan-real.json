@@ -21,7 +21,8 @@
   },
   "programs": {
     "date": "2026-12-24",
-    "tried": 28,
-    "broke": 21
+    "tried": 80,
+    "broke": 41,
+    "left": 1
   }
 }

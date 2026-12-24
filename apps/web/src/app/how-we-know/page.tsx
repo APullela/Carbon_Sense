@@ -211,8 +211,10 @@ export default function How() {
             say={`${real.programs.tried} programs, with the ${real.programs.broke} that broke the first time lit`}
           />
           <p>
-            We corrected that, and now all {real.programs.tried} give the same answers. We thought of them ourselves, so
-            run your own tests too. <a href={`${REPO}/blob/main/packages/scan/src/runs.test.ts`}>See the programs</a>
+            We corrected that. Now {real.programs.tried - real.programs.left} of them give the same answers. One still
+            doesn’t: it reads a list that can only be read once, and code doesn’t show that. We thought of all of them
+            ourselves, so run your own tests too.{' '}
+            <a href={`${REPO}/blob/main/packages/scan/src/programs.ts`}>See the programs</a>
           </p>
         </div>
       </section>

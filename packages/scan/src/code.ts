@@ -273,6 +273,17 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     }
     return false;
   };
+  /** Does it stand in an `if`, so it doesn't happen on every trip? */
+  const only = (n: Node, loop: Node) => {
+    for (let p = n.parent; p && p.id !== loop.id; p = p.parent)
+      if (
+        /^(if_statement|elif_clause|else_clause|conditional_expression|ternary_expression|boolean_operator|switch_case|case_clause)$/.test(
+          p.type,
+        )
+      )
+        return true;
+    return false;
+  };
   /** `if raw:` before `json.loads(raw)` protects it. Moved above the loop, nothing would. */
   const protectedBy = (n: Node, loop: Node) => {
     const mine = new Set(args(n).flatMap((x) => [...names(x)]));
@@ -676,6 +687,67 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       m = moving(l);
     return ![...s].some((x) => m.has(x));
   };
+  /** Every word in it, the ones after a dot too: `self.xs` has two. */
+  const words = (n: Node | null) => {
+    const s = new Set<string>();
+    if (n) all(n, (x) => void (/identifier$|^this$/.test(x.type) && s.add(x.text)));
+    return s;
+  };
+  /** Every place where a thing gets a second name. Found once for the whole file, because going through it for each find is slow. */
+  let renamed: [Node, Node][] | null = null;
+  const renames = () => {
+    const l: [Node, Node][] = [];
+    all(root, (x) => {
+      if (!ASSIGN.has(x.type)) return;
+      const a = left(x),
+        b = right(x);
+      if (a && b && /^(identifier|attribute|member_expression)$/.test(b.type)) l.push([a, b]);
+    });
+    return l;
+  };
+  const CHANGES =
+    /\.(append|extend|add|pop|push|remove|insert|update|clear|splice|shift|unshift|sort|reverse|set|delete|discard|setdefault|popitem|popleft|appendleft|fill)$/;
+  /**
+   * A list can change without getting a new name: through a second name for it, `del`, or a function that gets it. "yes" means we see it
+   * happen in the loop, so the work isn't the same every time. "maybe" means somebody else gets hold of it, so there is no fix.
+   */
+  const changes = (n: Node, l: Loop): 'yes' | 'maybe' | 'no' => {
+    const mine = new Set(args(n).flatMap((x) => [...words(x)]));
+    for (let i = 0; i < 2; i++)
+      for (const [a, b] of (renamed ??= renames()))
+        // A name it gets after the loop is too late to matter.
+        if (a.startIndex < l.node.endIndex && (mine.has(b.text) || (mine.has(a.text) && a.type === 'identifier')))
+          for (const w of [...words(a), ...words(b)]) mine.add(w);
+    let is: 'yes' | 'maybe' | 'no' = 'no';
+    all(l.node, (x) => {
+      if (is === 'yes' || x.id === n.id) return;
+      if (x.type === 'delete_statement' || (x.type === 'unary_expression' && /^delete\b/.test(x.text))) {
+        if (some(words(x), mine)) is = 'yes';
+      } else if (
+        ASSIGN.has(x.type) &&
+        /^(subscript|attribute|member_expression|subscript_expression)$/.test(left(x)?.type ?? '')
+      ) {
+        if (some(words(left(x)), mine)) is = 'yes';
+      } else if (x.type === CALL) {
+        const f = x.childForFieldName('function'),
+          name = fn(x);
+        if (f && inside(n, f)) return; // Object.keys(prices).sort() sorts a new list, not the prices.
+        if (CHANGES.test(name) && some(words(f?.namedChildren[0] ?? null), mine))
+          is = f?.namedChildren[0]?.type === CALL ? 'maybe' : 'yes';
+        else if (/^Object\.(assign|define\w+)$/.test(name) && some(words(args(x)[0] ?? null), mine)) is = 'yes';
+        else if (
+          !LOOKS.test(name) &&
+          !READS.test(/(\w+)$/.exec(name)?.[1] ?? '') &&
+          !/^(set|list|dict|tuple|enumerate|range|zip|Object\.\w+)$/.test(name) &&
+          !CHANGES.test(name) &&
+          (args(x).some((q) => !FN.has(q.type) && some(words(q), mine)) ||
+            (/^(self|this)\./.test(name) && (mine.has('self') || mine.has('this'))))
+        )
+          is = 'maybe';
+      }
+    });
+    return is;
+  };
   const call = (n: Node, L: Loop | undefined, M: Loop | undefined, loops: Loop[]) => {
     const f = fn(n),
       a = args(n);
@@ -760,8 +832,14 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       return;
     }
     if (/^(json\.loads?|JSON\.parse|yaml\.safe_load|yaml\.load|tomllib\.loads?)$/.test(f)) {
-      if (a[0] && a[0].type !== 'string' && still(a[0], L))
-        out.push({ rule: 'parse-in-loop', node: n, sure: 'high', fix: hoist(n, L, 'parsed', moving(L)) });
+      if (a[0] && a[0].type !== 'string' && still(a[0], L) && !once(n, L))
+        // Broken text is an error. In an `if`, that error may never have come.
+        out.push({
+          rule: 'parse-in-loop',
+          node: n,
+          sure: 'high',
+          fix: only(n, L.node) ? null : hoist(n, L, 'parsed', moving(L)),
+        });
       return;
     }
     if (
@@ -790,13 +868,16 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
           a.length === 2 &&
           names(a[0]!).size < 1
         )
-      )
+      ) {
+        const c = changes(n, L);
+        if (c === 'yes') return;
         out.push({
           rule: 'uncached-recompute',
           node: n,
           sure: 'medium',
-          fix: hoist(n, L, py ? `${f.replace(/\W/g, '_')}_once` : 'once', moving(L)),
+          fix: c === 'maybe' ? null : hoist(n, L, py ? `${f.replace(/\W/g, '_')}_once` : 'once', moving(L)),
         });
+      }
     }
   };
   /** Is this list gone through on the spot? */
@@ -873,6 +954,45 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     }
     return false;
   };
+  /**
+   * An answer can only be kept if the function does nothing but work it out: it gets numbers that go down, calls nobody else, and reads
+   * nothing that can change.
+   */
+  const simple = (n: Node, name: string) => {
+    const body = n.childForFieldName('body'),
+      given = kids(n.childForFieldName('parameters')!).map((p) =>
+        p.type === 'identifier' ? p.text : p.type === 'typed_parameter' ? (p.namedChildren[0]?.text ?? '') : '',
+      ),
+      own = new Set(given),
+      down = new Set<string>();
+    if (!body || given.includes('')) return false;
+    let ok = true;
+    all(body, (x) => {
+      if (x.type === 'assignment' && left(x)?.type === 'identifier') own.add(left(x)!.text);
+      if (x.type === CALL && fn(x) === name)
+        for (const q of args(x)) if (/^\w+\s*-\s*\d+$/.test(q.text)) down.add(/^\w+/.exec(q.text)![0]);
+    });
+    all(body, (x) => {
+      if (
+        /^(global_statement|nonlocal_statement|yield|await|list|dictionary|set|\w+_comprehension|subscript|keyword_argument|lambda)$/.test(
+          x.type,
+        )
+      )
+        ok = false;
+      if (ASSIGN.has(x.type) && left(x)?.type !== 'identifier') ok = false;
+      if (x.type === CALL && fn(x) !== name && !/^(len|min|max|abs|int|float|str|round|sum|pow)$/.test(fn(x)))
+        ok = false;
+      if (
+        x.type === 'identifier' &&
+        !own.has(x.text) &&
+        x.text !== name &&
+        x.parent?.type !== CALL &&
+        (assigned.get(x.text) ?? 0) !== 1
+      )
+        ok = false;
+    });
+    return ok && given.every((p) => down.has(p));
+  };
   /** A function that calls itself twice with a smaller number does the same sums over and over, unless it remembers them. */
   const twice = (n: Node) => {
     const name =
@@ -917,7 +1037,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       node: n,
       sure: 'high',
       fix:
-        py && !method && !deco && (has || free)
+        py && !method && !deco && (has || free) && simple(n, name)
           ? {
               edits: [
                 ...(has ? [] : [{ line: row(top[at]!) + 1, remove: 0, add: ['import functools'] }]),
@@ -973,6 +1093,12 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         if (x.type === 'identifier' && x.text === t.text) reads++;
       });
       const v = `${t.text}_parts`;
+      // Somebody inside this function, or everybody, can look at the text while it grows.
+      all(home, (x) => {
+        if (/^(global|nonlocal)_statement$/.test(x.type) && names(x).has(t.text)) reads = 9;
+        if (x.type !== 'identifier' || x.text !== t.text) return;
+        for (let p = x.parent; p && p.id !== home.id; p = p.parent) if (FN.has(p.type)) reads = 9;
+      });
       if (reads === 1 && !everyName().has(v) && !caught(l.node, null)) {
         const p = pad(row(s)),
           end = l.node.endPosition.row;
