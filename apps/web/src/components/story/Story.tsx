@@ -6,7 +6,7 @@ import { clamp } from '@/lib/env';
 import { refresh } from '@/lib/grid';
 import { readLast } from '@/lib/last';
 import { perCell, stage, type Scene } from '@/lib/lights/stage';
-import { clusters, lanes, molecule, pilesOf, planet, tree } from '@/lib/lights/shapes';
+import { clusters, molecule, pilesOf, rope, thirteen, tree } from '@/lib/lights/shapes';
 import { stopCell } from '@/lib/page';
 import { useCell } from '@/lib/use';
 import { Foot } from '../Foot';
@@ -24,8 +24,8 @@ import { NAME, Yours } from './Yours';
 export const SCENES: Record<string, Scene> = {
   start: { shape: (v) => molecule(v, 'start') },
   projects: { shape: clusters, fly: 7 },
-  reveal: { shape: planet, fly: 2 },
-  gate: { shape: lanes, fly: 3, gate: true },
+  reveal: { shape: (v) => thirteen(v) },
+  gate: { shape: rope, fly: 3, gate: true },
   reads: { shape: pilesOf('reads') },
   proof: { shape: pilesOf('proof') },
   clean: HOURS,
@@ -69,7 +69,7 @@ export function Story() {
         vh = innerHeight;
         marks = parts.map((p) => ({ id: p.id, top: p.offsetTop }));
         // The places for their lights have moved.
-        for (const id of ['start', 'projects', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
+        for (const id of ['start', 'projects', 'reveal', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
         look();
       },
       look = () => {
@@ -142,8 +142,11 @@ export function Story() {
             <span className="reveal-n">1 in {ONE_IN}</span> had already passed on the same files.
           </h2>
           <p>
-            {n(study.repeats)} of {n(study.checks)} checks told nobody anything new. <Each />.{' '}
-            <a href="/how-we-know#count">How we counted</a>
+            {n(study.repeats)} of {n(study.checks)} checks told nobody anything new. Every ball holds as many checks as
+            the orange one. <Each />.{' '}
+            <a href="/how-we-know#count" style={{ whiteSpace: 'nowrap' }}>
+              How we counted
+            </a>
           </p>
         </div>
       </Part>

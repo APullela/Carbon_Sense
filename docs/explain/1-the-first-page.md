@@ -10,8 +10,8 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 
 - **Molecule.** CO₂. The repeats are its carbon, and the other checks are its oxygen. That's a picture, not a measurement: we don't know how much CO₂ those checks made.
 - **Circles.** One for each project that had checks, 41 of the 44. The orange part is its repeats.
-- **Planet.** All repeats are the ball, and all other checks are the rings.
-- **Gate.** The lights stream by, and you drag a gate over them. The orange ones go out, and the number goes down to 0.
+- **Thirteen balls.** Each holds the same number of checks. The orange one is all the repeats, so you can see what 1 in 13 means.
+- **Gate.** The lights stream by as a rope with one strand for each project, and you drag a gate over them. On a phone the strands lie flat, because a rope needs more lights. The orange ones go out, and the number goes down to 0.
 - **Bars.** Our own check without the gate and with it. Here each light is a tenth of a second.
 - **Ring.** The next 24 hours. A longer bar is a cleaner hour.
 - **Tree.** The repeats are its leaves, and they're green, because a gate can stop them. The other checks are the wood.

@@ -3,7 +3,7 @@ import { HOT, LIGHTS, N, PROJECTS, random } from './data';
 /**
  * A shape says where every light goes. `p`: x, y, z and size. `c`: heat, how bright, mint, and how late it leaves.
  * The camera stands 10 in front of the middle, so the window shows about 9.3 from top to bottom.
- * Everything stands in rows, rings, lanes or spirals. Order is what makes 14,303 dots look like one thing.
+ * Everything stands in rows, balls, lanes or spirals. Order is what makes 14,303 dots look like one thing.
  */
 export type Shape = {
   p: Float32Array;
@@ -320,62 +320,45 @@ export function clusters(v: View, room?: Room): Shape {
     ];
   });
 }
-/** 3. All repeats together in one ball, and every other check in rings around it. */
-export const planet = (v: View): Shape => {
-  const x = v.tall ? 0 : v.w * 0.53,
-    y = v.tall ? 1.15 : -0.35,
-    big = v.tall ? 1.05 : Math.min(1.5, v.w * 0.17);
-  const hotNth = new Map(HOT.map((i, k) => [i, k])),
-    RINGS = 20;
-  // Every project keeps its own piece of the rings, about where its disc was.
-  const left = PROJECTS.map((p) => p.checks - p.repeats),
-    all = left.reduce((a, b) => a + b, 0),
-    from = new Map<number, number>();
-  let sum = 0;
-  for (const p of ORDER) {
-    from.set(p, sum);
-    sum += left[p]!;
-  }
-  return build(
-    [0, 0, 0.09, 0.36],
-    (i) => {
-      const k = hotNth.get(i);
-      if (k !== undefined) {
-        const [a, b] = even(k),
-          up = b * 2 - 1,
-          s = Math.sqrt(1 - up * up);
-        return [
-          x + Math.cos(a * TAU) * s * big,
-          y + up * big,
-          Math.sin(a * TAU) * s * big,
-          v.tall ? 1.1 : 1.5,
-          1,
-          1,
-          0,
-          (k / HOT.length) * 0.6,
-        ];
-      }
-      const l = LIGHTS[i]!,
-        j = from.get(l.project)! + l.nth - PROJECTS[l.project]!.repeats,
-        ring = Math.floor(part((j + 0.5) * 0.6180339887) * RINGS),
-        // A gap in the middle, like the one in Saturn's rings.
-        d = big * (1.42 + ring * 0.062 + (ring > 12 ? 0.13 : 0)) * (v.tall ? 0.86 : 1),
-        a = ((j + 0.5) / all) * TAU;
-      return [
-        x + Math.cos(a) * d,
-        y,
-        Math.sin(a) * d,
-        0.5,
-        0,
-        0.34 + 0.4 * part(ring * 0.37),
-        0,
-        0.1 + (j / all) * 0.8,
-      ];
-    },
-    [x, y],
-    big,
-  );
-};
+/** 3. "1 in 13" as a picture: thirteen balls with the same number of checks in each, and one of them is all the repeats. */
+export function thirteen(v: View, id = 'reveal'): Shape {
+  const r = free(v, id),
+    rows = [4, 5, 4],
+    u = Math.min(r.w / 5, r.h / 2.74),
+    spots = rows.flatMap((n, q) =>
+      Array.from({ length: n }, (_, k) => [(k - (n - 1) / 2) * 2, (1 - q) * 1.74] as const),
+    ),
+    mid = 6,
+    rest = spots.filter((_, i) => i !== mid),
+    // A phone draws the first quarter of the lights, and they have to fill the balls too.
+    some = v.few ? 4 : 1,
+    big = 0.9 * u,
+    dot = Math.min(1, u * 1.1) * (v.few ? 1.25 : 1);
+  return build(STILL, (i) => {
+    const k = NTH[i]!,
+      hot = LIGHTS[i]!.hot,
+      [cx, cy] = hot ? spots[mid]! : rest[k % rest.length]!,
+      m = hot ? k : Math.floor(k / rest.length),
+      n = (hot ? HOT.length : (N - HOT.length) / rest.length) / some,
+      // Only the side that can be seen, so every light is in view and the ball looks solid.
+      out = 1 - Math.min(1, (m + 0.5) / n),
+      q = Math.sqrt(1 - out * out),
+      x = Math.cos(m * GOLD) * q,
+      y = Math.sin(m * GOLD) * q,
+      // Light falls on it from the top left.
+      lit = Math.max(0, x * -0.45 + y * 0.6 + out * 0.66);
+    return [
+      r.x + cx * u + x * big,
+      r.y + cy * u + y * big,
+      out * big,
+      (hot ? 1.05 : 0.68) * dot * (0.75 + 0.4 * lit),
+      hot ? 1 : 0,
+      hot ? 0.4 + 0.6 * lit : 0.24 + 0.76 * lit,
+      0,
+      hot ? 0.4 : (cx / 8 + 0.5) * 0.7,
+    ];
+  });
+}
 /** 4. A stream with one lane for each project, the busiest in the middle. Everything runs towards the gate. */
 export const lanes = (v: View): Shape => {
   const place = new Map<number, number>();
@@ -399,6 +382,35 @@ export const lanes = (v: View): Shape => {
       l.hot ? 1 : 0.4 + 0.35 * Math.min(1, n / 500),
       0,
       (x / v.w + 1) * 0.3 + Math.abs(lane) / 60,
+    ];
+  });
+};
+/** 4, on a computer: the same lanes wound into a rope that twists towards the gate. Too fine for the few lights of a phone. */
+export const rope = (v: View): Shape => {
+  if (v.few || v.tall) return lanes(v);
+  const lane = new Map(
+      PROJECTS.map((p, i) => ({ i, n: p.checks }))
+        .sort((a, b) => b.n - a.n)
+        .map(({ i }, k) => [i, k]),
+    ),
+    big = 1.55;
+  return build([0, 0.32, 0, 0], (i) => {
+    const l = LIGHTS[i]!,
+      k = lane.get(l.project)!,
+      // As in the lanes: the file doesn't say when a repeat ran, so they are spread evenly.
+      x = part((l.nth + 0.5) * 0.6180339887 + k * 0.137) * 2 - 1,
+      a = part(k * 0.6180339887) * TAU + x * 5,
+      near = Math.cos(a);
+    return [
+      x * v.w * 1.04,
+      -0.35 + Math.sin(a) * big,
+      near * big,
+      l.hot ? 1.25 : 0.62,
+      l.hot ? 1 : 0,
+      // The far side is dim, so the near one reads as a surface.
+      l.hot ? 0.65 + 0.35 * near : 0.14 + 0.68 * ((near + 1) / 2) ** 2,
+      0,
+      (x + 1) * 0.3,
     ];
   });
 };

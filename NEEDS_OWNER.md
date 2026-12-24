@@ -35,7 +35,7 @@ When a branch has a pull request and also runs its checks on every push, the gat
 The key is in `apps/web/.env.local`, and only there. Nobody has scored the AI yet, so do this once:
 
 1. If the site was already running when you added the key, stop it with Ctrl and C, and start it again with `npm run dev`.
-2. Open `/repeats`, choose the lemonade stand and press **Write its gate**. It should say "Read by the AI, then checked by our code".
+2. Open `/repeats`, choose the lemonade stand and press **Write its gate**. It should say "The AI read this" above the file.
 3. Then see how often it's right. This sends 24 made-up checks to Groq with your key and takes about a minute:
    ```
    npm run ai
@@ -43,7 +43,7 @@ The key is in `apps/web/.env.local`, and only there. Nobody has scored the AI ye
 
 Groq's site says it keeps nothing by default, except for up to 30 days when it looks into errors or misuse. You can switch that off under **Data Controls**. Its price list says $0.33 for a million pieces of text in and $0.71 out. One check is roughly 2,000 pieces in, so far less than a cent.
 
-**Not tested on purpose yet.** On December 24 one browser test used your key by accident and most likely sent Groq one made-up check from the tests. The tests can't see your keys any more. Later that day Claude pressed **Write its gate** once by mistake while taking pictures, and that sent the made-up lemonade check to Groq with your key. It answered the way we'd expect for all three jobs. That's one try, not a score. The copy of the site Claude works on can't see your keys now either.
+**Not tested on purpose yet.** On December 24 one browser test used your key by accident and most likely sent Groq one made-up check from the tests. The tests can't see your keys any more. Later that day Claude pressed **Write its gate** once by mistake while taking pictures, and that sent the made-up lemonade check to Groq with your key. It answered the way we'd expect for all three jobs. In the evening Claude pressed it once more on purpose, with the same made-up check, to see the new picture of the file. That's two tries, not a score.
 
 ## A button to show me
 
