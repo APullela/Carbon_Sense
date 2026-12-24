@@ -39,7 +39,7 @@ The track is a long list of points. Each point also has an "up" direction. On a 
 
 **Between the stops** stand carbon dioxide, coal, graphite, a nanotube, a diamond's atoms, a buckyball and a cut diamond. `forms.ts` works out where each atom goes and puts a rod between every two that touch. They turn with your scrolling.
 
-**The first moment.** 3D takes a second or two to load. Until then `first.ts` draws the empty road and the land with the same math, so nothing jumps when the real thing arrives.
+**The first moment.** 3D takes a second or two to load. Until then `first.ts` draws the empty road and the land with the same math, so nothing jumps when the real thing arrives. The ride is built in small steps, with a short break after each, so the page keeps listening while it's being built. You can press Flat view at any time.
 
 **Flat view** lays everything down again. Someone who asked their computer for less motion gets the flat page straight away.
 

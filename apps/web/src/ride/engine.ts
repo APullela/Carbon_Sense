@@ -1408,7 +1408,7 @@ export class Ride {
       up = stand(clamp(this.open * 1.6 - 0.5)) * (e < 1 ? clamp((e - 0.3) / 0.7) : 1);
     w.group.visible = e > 0.1 && s < 4.4 * G && up > 0.01;
     if (!w.group.visible) return;
-    bend(slim ? 0 : W * 0.115, 2, y, w.group.position);
+    bend(slim ? 0 : W * 0.18, 2, y, w.group.position);
     w.group.rotation.x = tip(y) + (RIDE.wheel - Math.PI / 2);
     w.group.scale.set(k, k * Math.max(0.01, up), k);
     this.turnWheel(w, dt, up);

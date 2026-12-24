@@ -15,6 +15,10 @@ Git gives every state of a project a number, called the **tree**. Change one let
 - **Two runs side by side.** The finder looks at when a run started, not at when the one before it ended. About 7 of 100 repeats started while the first was still going. Then nobody knew the answer yet, so it wasn't really a repeat.
 - **Pull requests.** GitHub tests a pull request mixed with the newest main branch, but its number for the files is the one without the mix. In 239 of 240 merges we looked up, the two were the same. The gate can still be fooled when a branch has a pull request and also runs its checks on every push.
 
+## It isn't a new idea
+
+A free tool called [skip-duplicate-actions](https://github.com/fkirc/skip-duplicate-actions) has skipped repeats since 2020. It compares the same number for the files. But only 1 of the 44 projects we read has it in its checks, and with this very part switched off. So the missing piece isn't the skipping. It's that nobody sees the repeats, and that adding a skip by hand is scary, because a wrong one hides mistakes. That's what the finder and the gate writer are for. `tools/others.mjs` does the counting.
+
 ## A mistake that a test found
 
 Git saves time by looking at a file's length and time before it reads the file. `once` works on a copy of git's list, and the copy was newer than the original. So when somebody changed `one` to `two` in the same second, git believed nothing had changed. Now the copy keeps the old time, and git reads the file when it isn't sure.
