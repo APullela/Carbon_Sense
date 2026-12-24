@@ -26,7 +26,7 @@ On December 23, 2026 a fresh Claude, which hadn't built the site, went through i
 | 20 | Learn, How we know and Demo were hard to find | They are in the phone menu and in the footer |
 | 21 | Colors showed an hour's rank, not its number | Color follows the grams, also in the legend |
 | 22 | "Right now" could be over an hour old | Every new hour is asked for by itself |
-| 23 | Things cover each other on the ride | Better, not gone. The coaster can still pass in front of its own sign for a moment |
+| 23 | Things cover each other on the ride | The train's sign now hangs in front of the loops, and the boards at the data centers stand on their roofs. Big words can still cover a corner of what's far behind them |
 | 24 | Proved promised "a ticket like this" and showed none | It shows our sample's real measurement, marked Sample |
 | 25 | Three odd sentences on About and How we know | Rewritten |
 | 26 | One sample fix still sorted a list every time | The sorting moves with it |

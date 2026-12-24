@@ -22,6 +22,7 @@ import { glow, type Lamp } from './glow';
 import { haze, type Light } from './light';
 import { bumps, dice, lit, painted } from './paper';
 import { buildLand, diamond, gem, molecules, plumes, RIDES_ALONG, shard, sparks, type Pad, type Stack } from './land';
+import { form } from './forms';
 import { onRoad, roadDepth, U } from './shape';
 import { board, hall, homeShape, LIT_WINDOWS, plant } from './shapes';
 
@@ -92,7 +93,8 @@ export const tint = (l: Light, view: Matrix4) => {
   (U.uFog.value as Color).copy(l.fog);
   SUN.value.copy(l.sun.position).sub(l.sun.target.position).transformDirection(view);
 };
-export type Zone = { id: StopId; y0: number; y1: number };
+/** `side` is where its big word stands: -1 left, 1 right. `top` is how far back its first card leans. */
+export type Zone = { id: StopId; y0: number; y1: number; side: number; top: number };
 type Kind = 'plant' | 'hot' | 'calm' | 'homes' | 'solar' | 'gems';
 type Place = Pad & { kind: Kind; side: number };
 
@@ -305,6 +307,13 @@ export function buildWorld(
         slim ? 0.72 : 1.35,
       );
   }
+  // Between the stops the road was empty. On a phone it's too narrow: there they would stand behind the big words.
+  if (!slim)
+    zones.slice(1).forEach((z, n) => {
+      const pale = STOPS.find((s) => s.id === z.id)!.ground === 'paper',
+        k = Math.min(1, W / (1500 * u));
+      put(form(n, pale), -z.side * W * 0.27, Math.min(z.y0 + 0.35 * G, z.top - 130 * u), 0, k * 0.92);
+    });
   const named = new Set<Kind>();
   for (const p of places) {
     if (p.kind !== 'hot' && p.kind !== 'calm') continue;
@@ -329,9 +338,10 @@ export function buildWorld(
       named.add(p.kind);
       put(
         board(hot ? 'Before the fix' : 'After the fix'),
-        p.x - p.side * (slim ? 24 : 50) * u,
-        p.y + p.r * 0.92,
-        p.h * u + 8 * u,
+        // On the roof of the far hall. Beside the halls the window's edge cut the words off.
+        p.x - p.side * (slim ? 24 : 40) * u,
+        p.y - 84 * k * u,
+        (p.h + 92 * k) * u,
         slim ? 0.72 : 1.35,
       );
     }

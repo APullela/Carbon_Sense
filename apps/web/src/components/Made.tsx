@@ -45,7 +45,7 @@ el.style.transform =
   },
   {
     name: 'The land',
-    says: 'Carbon atoms like to sit in six-sided rings. The road is one flat sheet of them, called graphene, and beside the road the same rings become columns. The dirtier the power in an hour, the more the ground there glows. The number of CO₂ molecules follows it too: one for every 4 grams per kilowatt-hour.',
+    says: 'Carbon atoms like to sit in six-sided rings. The road is one flat sheet of them, called graphene, and beside the road the same rings become columns. The dirtier the power in an hour, the more the ground there glows. The number of CO₂ molecules follows it too: one for every 4 grams per kilowatt-hour. On a wide screen, seven things made with carbon stand between the stops.',
     code: `const n = Math.round(grams / GRAMS); // GRAMS = 4
 outgoingLight += ember * heat * flicker
   * smoothstep(12., 150., deep);`,

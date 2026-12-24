@@ -420,7 +420,13 @@ export class Ride {
         G,
         this.total,
         this.track,
-        this.stops.map((s, n) => ({ id: STOPS[n]!.id, y0: s.y0, y1: s.y1 })),
+        this.stops.map((s, n) => ({
+          id: STOPS[n]!.id,
+          y0: s.y0,
+          y1: s.y1,
+          top: Math.min(...s.items.map((i) => (i.kind === 'word' ? 1e9 : i.foot - i.h * i.S * Math.cos(i.lean)))),
+          side: (s.items.find((i) => i.kind === 'word')?.cx ?? 0) > 0 ? 1 : -1,
+        })),
       );
       this.scene.add(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o), this.land.air.mesh);
     }
@@ -1165,6 +1171,11 @@ export class Ride {
       seen.x = most;
       this.tell.mesh.position.copy(seen.unproject(this.cam));
     }
+    // It hangs a little nearer to you than the train, and is that much smaller, so it looks the same but no loop can run through it.
+    const near = this.tell.mesh.position.distanceTo(this.cam.position),
+      off = clamp((340 * k) / Math.max(1, near), 0, 0.45);
+    this.tell.mesh.position.lerp(this.cam.position, off);
+    this.tell.mesh.scale.multiplyScalar(1 - off);
     const m = (T.platform.from + T.platform.to) / 2;
     this.go3.set(['Get on here', `${hourName(g.grid, T.platform.from)}, the cleanest`, ''], 0, '#9EBCE2');
     this.go3.step(1e12);

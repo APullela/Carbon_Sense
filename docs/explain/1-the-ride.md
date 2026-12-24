@@ -33,6 +33,8 @@ The track is a long list of points. Each point also has an "up" direction. On a 
 
 **The sky** follows the train. `lib/sun.ts` works out how high the sun stands over Richmond at that hour, with the same math astronomers use, so it gets dark at the right time in summer and in winter.
 
+**Between the stops** stand carbon dioxide, coal, graphite, a nanotube, a diamond's atoms, a buckyball and a cut diamond. `forms.ts` works out where each atom goes and puts a rod between every two that touch. They turn with your scrolling.
+
 **The first moment.** 3D takes a second or two to load. Until then `first.ts` draws the empty road and the land with the same math, so nothing jumps when the real thing arrives.
 
 **Flat view** lays everything down again. Someone who asked their computer for less motion gets the flat page straight away.
