@@ -1,0 +1,181 @@
+/*
+ * Buttons: a solid pill, sharp words, and a thin rim of light around it. The rim is brightest on the side of the mouse
+ * (`--a`, set by Rims.tsx) and runs from orange over cool white to green. What a button stands on only says which colors it takes.
+ */
+@property --a {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 315deg;
+}
+:root {
+  /* The body is dark everywhere, so the light on the rim can be seen. */
+  --btn: #1a262c;
+  --btn-text: #ffffff;
+  --btn-quiet: #0f171b;
+  --btn-quiet-text: #ffffff;
+  --rim-rest: #4a5b64;
+  --rim-cool: #ffffff;
+  --rim-green: var(--color-clean);
+  --ring: var(--color-ink);
+}
+:is([data-sky='dark'], .foot, .card.dark, .explore, .menu) {
+  --ring: var(--color-cream);
+}
+:is(.card:not(.dark), .box, .tk, .sheet, .sheetpage, .file, .gate-code, .askbox-form, dialog:not(.explore, .menu)) {
+  --ring: var(--color-ink);
+}
+:where(.btn, .go, .explore-btn, .bell, .brand) {
+  position: relative;
+}
+:is(.btn, .go, .explore-btn, .bell, .brand) {
+  --body: var(--btn);
+  --text: var(--btn-text);
+  /* How far out the rim is, how thick, and how much of it glows. */
+  --off: 1px;
+  --rim: 2.5px;
+  --glow: 0.5;
+  --round: 99px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--body);
+  color: var(--text);
+  /* Orange and green leave the edge at two sides of the streak, like light through the edge of a lens. */
+  box-shadow:
+    calc(sin(var(--a) - 28deg) * 8px) calc(cos(var(--a) - 28deg) * -8px) 20px -3px
+      rgb(255 107 43 / calc(var(--glow) * 0.9)),
+    calc(sin(var(--a) + 28deg) * 8px) calc(cos(var(--a) + 28deg) * -8px) 20px -3px
+      rgb(61 204 163 / calc(var(--glow) * 0.9));
+  transition:
+    --a 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.22s,
+    background-color 0.2s;
+}
+/* One bright streak on the side of the mouse, split into its colors, and a weaker one on the other side. */
+:is(.btn, .go, .explore-btn, .bell, .brand)::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--off) * -1);
+  padding: var(--rim);
+  border-radius: calc(var(--round) + var(--off));
+  background: conic-gradient(
+    from calc(var(--a) - 180deg),
+    var(--rim-green) 0deg,
+    #9fb4be 14deg,
+    var(--rim-rest) 50deg,
+    var(--rim-rest) 84deg,
+    var(--color-heat) 122deg,
+    var(--color-peach) 152deg,
+    var(--rim-cool) 172deg,
+    var(--rim-cool) 188deg,
+    var(--rim-green) 210deg,
+    var(--rim-green) 236deg,
+    var(--rim-rest) 276deg,
+    var(--rim-rest) 310deg,
+    var(--color-heat) 346deg,
+    var(--rim-green) 360deg
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+  transition:
+    inset 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    padding 0.2s,
+    opacity 0.2s;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 12px 26px;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.15;
+  text-decoration: none;
+  text-align: center;
+}
+.btn.small {
+  min-height: 46px;
+  padding: 8px 20px;
+  font-size: 17px;
+}
+.btn.large {
+  min-height: 62px;
+  padding: 0 34px;
+  font-size: 21px;
+}
+/* The quieter kind: a thinner rim, and hardly any glow until you point at it. */
+:is(.btn[data-kind='line'], .explore-btn, .bell, .brand) {
+  --body: var(--btn-quiet);
+  --text: var(--btn-quiet-text);
+  --rim: 1.5px;
+  --glow: 0.12;
+}
+:is(.btn, .go, .explore-btn, .bell, .brand):hover:not(:disabled, [aria-disabled='true']) {
+  --glow: 1;
+  --rim: 3.5px;
+  --off: 2px;
+  text-decoration: none;
+}
+:is(.btn[data-kind='line'], .explore-btn, .bell, .brand):hover:not(:disabled, [aria-disabled='true']) {
+  --glow: 0.6;
+  --rim: 2.5px;
+  --off: 1.5px;
+}
+:is(.btn, .btn[data-kind='line'], .go, .explore-btn, .bell, .brand):active:not(:disabled, [aria-disabled='true']) {
+  --glow: 0.35;
+  --rim: 2.5px;
+  --off: -3px;
+}
+/* The ring for keyboards is a second line, outside the rim. */
+:is(.btn, .go, .explore-btn, .bell, .brand):focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 7px;
+}
+/* The menu floats over dark and light parts, so its ring has both. */
+.nav :is(.btn, .bell, .brand):focus-visible {
+  box-shadow: 0 0 0 8px var(--color-paper);
+}
+.btn[aria-pressed='true'] {
+  --body: var(--color-yellow);
+  --text: var(--color-ink);
+}
+:is(.btn, .go):is([aria-disabled='true'], :disabled) {
+  opacity: 0.55;
+  cursor: default;
+}
+:is(.btn, .go):is([aria-disabled='true'], :disabled)::before {
+  background: var(--rim-rest);
+}
+.go {
+  --round: 12px;
+  margin: 5px;
+  padding: 0 30px;
+  min-height: 54px;
+  font-weight: 600;
+  font-size: 19px;
+}
+.explore-btn {
+  --round: 14px;
+  min-height: 48px;
+  padding: 0 22px;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.btn, .go, .explore-btn, .bell, .brand),
+  :is(.btn, .go, .explore-btn, .bell, .brand)::before {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  :is(.btn, .go, .explore-btn, .bell, .brand) {
+    border: 2px solid ButtonText;
+  }
+}
+@media (max-width: 699px) {
+  .go {
+    padding: 0 22px;
+  }
+}

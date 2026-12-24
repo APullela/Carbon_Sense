@@ -1,18 +1,16 @@
 'use client';
-import { bestWindow, clock, day, tierOf, weekday } from '@cs/grid';
+import { bestWindow, clock, day, weekday } from '@cs/grid';
 import { useEffect, useMemo, useState } from 'react';
 import { PUBLISHED, RUN } from '@/content/helper';
 import { store } from '@/lib/env';
-import { toneOf } from '@/lib/tone';
 import { OLD, tooOld, WORTH, aheadLabel, askLater, gridCell, laterCell, threeDays } from '@/lib/grid';
 import { useCell } from '@/lib/use';
 import { Command } from './Copy';
 import { Dial } from './Dial';
-import { Flap } from './Flap';
 import { GridTable, GridWhy } from './GridWhy';
-import { Strip, Stretched } from './Strip';
+import { Each, Pile, usePiles } from './Pile';
+import { Segment } from './Segment';
 import { TrimRange } from './TrimRange';
-import { Versus } from './Versus';
 const pad = (n: number) => String(n).padStart(2, '0'),
   stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
 /** The next time the clock says this hour. Our copy of the grid can be from yesterday, and nobody can use a reminder in the past. */
@@ -139,26 +137,88 @@ export function CleanTool() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     };
-  // When nothing beats now, the other column is the worst start of the day.
-  const worst = v.reduce(
-      (w, _, i) => {
-        if (i + Math.ceil(len) > v.length) return w;
-        const g = bestWindow(v.slice(i), len, len)?.now ?? 0;
-        return g > w.g ? { g, i } : w;
-      },
-      { g: 0, i: 0 },
-    ),
-    other =
-      best && start > 0 ? { grams: best.average, name: clock(at) } : { grams: worst.g, name: clock(h[worst.i]!.at) };
+  const each = long ? 3 : 1;
+  usePiles(`${max} ${start} ${len} ${v.join()}`, 1);
   return (
     <>
-      <section className="two wide" aria-label="Your job">
-        <div className="stack">
-          <h2>I have a job that takes</h2>
-          <Dial value={len} onChange={turn} label="How long the job takes" />
+      <header className="sky sky-clock" data-lights="" data-sky="dark">
+        <div className="clock-top">
+          <div className="clock-set">
+            <h1>Clean hours</h1>
+            <Segment
+              items={[
+                { name: 'Code', href: '/clean-hours' },
+                { name: 'At home', href: '/home' },
+              ]}
+              at={0}
+              label="What are you timing?"
+            />
+            <div className="clock-long">
+              <Dial value={len} onChange={turn} label="How long the job takes" />
+              <p>
+                <b>My job takes</b> Drag the dial, or use the arrow keys.
+              </p>
+            </div>
+          </div>
+          <div className="clock-say" aria-live="polite">
+            <h2>
+              {tooOld(s) && !long
+                ? OLD
+                : start > 0 && !easy
+                  ? `Start at ${when}. That’s about ${Math.round(cleaner)}% cleaner than now.`
+                  : from > 0
+                    ? cleaner < -5
+                      ? `Start at ${when}. It’s the cleanest time you allowed, but now is cleaner.`
+                      : `Start at ${when}. It’s about as good as now.`
+                    : 'Today is flat. Run it now.'}
+            </h2>
+            <p className="num">
+              Starting now averages {Math.round(nowAvg)}&nbsp;g per kWh.{' '}
+              {best && start > 0
+                ? `The cleanest start for a ${len} hour job, ${when}, averages ${Math.round(best.average)}.`
+                : 'Nothing you allowed beats it.'}{' '}
+              <span className="tag">{tag}</span> <GridWhy />
+            </p>
+          </div>
         </div>
-        <div className="stack">
-          <h2>It can run between</h2>
+        <div
+          className="columns"
+          data-long={long ? '' : undefined}
+          role="img"
+          aria-label={`Grams of CO₂ for one kWh in each hour. The lowest is ${Math.round(lo)} and the highest ${Math.round(hi)}. The table below has every hour.`}
+        >
+          {h.map((x, i) => (
+            <div key={i} data-off={i < from || i >= to ? '' : undefined}>
+              <Pile
+                n={Math.round(x.grams / each)}
+                mint={!rest && i >= start && i < start + len ? Math.round(x.grams / each) : 0}
+                dim={i < from || i >= to}
+              />
+              {i % (long ? 12 : 3) === 0 && <span>{i ? clock(x.at) : 'Now'}</span>}
+            </div>
+          ))}
+        </div>
+        <div className="clock-range">
+          <p>
+            <b>It can run between</b>
+          </p>
+          <TrimRange
+            from={from}
+            to={to}
+            max={max}
+            gap={Math.ceil(len)}
+            name={edge}
+            onChange={(a, b) => {
+              setFrom(a);
+              setTo(b);
+            }}
+          />
+        </div>
+        <div className="clock-foot">
+          <p className="quiet">
+            <Each what="gram of CO₂ for one kWh" many="grams of CO₂ for one kWh" of={each} />. The columns start at
+            zero, so you see how small the difference is.
+          </p>
           <fieldset className="choice">
             <legend className="vh">How far ahead to look</legend>
             {(
@@ -173,159 +233,94 @@ export function CleanTool() {
               </label>
             ))}
           </fieldset>
-          <TrimRange
-            from={from}
-            to={to}
-            max={max}
-            gap={Math.ceil(len)}
-            name={edge}
-            onChange={(a, b) => {
-              setFrom(a);
-              setTo(b);
-            }}
-          />
-          <p className="hint" role="status">
+          <p role="status">
             {wide && later.is === 'asking'
               ? 'Asking for the three-day forecast. If the API was asleep, this can take a minute.'
               : wide && later.is === 'gone'
                 ? 'The three-day forecast didn’t answer, so this is still one day. Pick One day and then Three days to try again.'
-                : 'Drag the two ends, or use the arrow keys.'}
+                : ''}
           </p>
         </div>
-      </section>
-      <section className="night verdict" aria-live="polite">
-        <div className="stack">
-          <div className="line" style={{ alignItems: 'center', gap: 26 }}>
-            <Flap text={rest ? 'NOW' : clock(at)} size={92} />
-            <Flap text={`${Math.round(rest ? nowAvg : (best?.average ?? 0))} G`} size={58} />
-          </div>
-          <h2 style={{ fontSize: 46 }}>
-            {tooOld(s) && !long
-              ? OLD
-              : start > 0 && !easy
-                ? `Start at ${when}. That’s about ${Math.round(cleaner)}% cleaner than starting now.`
-                : from > 0
-                  ? cleaner < -5
-                    ? `Start at ${when}. It’s the cleanest time you allowed, but now is cleaner.`
-                    : `Start at ${when}. It’s about as good as now.`
-                  : 'Now is about as good as any time. Go ahead.'}
-          </h2>
-          <p className="num">
-            Starting now averages {Math.round(nowAvg)}&nbsp;g per kWh.{' '}
-            {best && start > 0
-              ? `The cleanest start you allowed, ${when}, averages ${Math.round(best.average)}.`
-              : 'Nothing you allowed beats it.'}{' '}
-            <span className="tag">{tag}</span> <GridWhy />
-          </p>
-        </div>
-        <Versus a={{ grams: nowAvg, name: 'Now' }} b={other} />
-      </section>
-      <section className="stack" aria-label={long ? 'The next three days' : 'The next 24 hours'}>
-        <Strip grid={s.grid} hours={h} from={start} length={len} />
-        <Stretched grid={s.grid} hours={h} />
-        <p className="line" aria-hidden="true" style={{ gap: 22 }}>
-          {(
-            [
-              ['clean', toneOf(lo, lo, hi), 'low and clean'],
-              ['middle', toneOf((lo + hi) / 2, lo, hi), 'middle'],
-              ['dirty', toneOf(hi, lo, hi), 'high and dirty'],
-            ] as const
-          ).map(([k, c, w]) => (
-            <span key={k}>
-              <i
-                style={{
-                  display: 'inline-block',
-                  width: 18,
-                  height: 18,
-                  background: c,
-                  border: '3px solid #171B1D',
-                  verticalAlign: -3,
-                  marginRight: 8,
-                }}
-              />
-              {w}, {v.filter((g) => tierOf(g, lo, hi) === k).length} hours
-            </span>
-          ))}
-        </p>
-        <p>
-          <span className="tag">{tag}</span>
-        </p>
-        <details>
-          <summary style={{ fontWeight: 700 }}>Show it as a table</summary>
-          <div style={{ maxWidth: 640, marginTop: 12 }}>
-            <GridTable hours={h} label={tag} />
-          </div>
-        </details>
-      </section>
-      <section className="stack">
-        <h2>Take it with you</h2>
-        <div className="two">
-          <div>
-            <h3>Let your computer wait</h3>
-            <p>
-              It waits for the cleanest hours, keeps your Mac awake, runs the job, and tells you what it used. If now is
-              about as good, it starts right away.
-            </p>
-            <Command text={`${RUN}${by} --for ${len}h -- npm run build`} />
-            {far && (
-              <p style={{ marginTop: 10 }}>
-                This one looks one day ahead at most. For a day further on, use the calendar file or the cron line.
-              </p>
-            )}
-            <p className="hint" style={{ marginTop: 10 }}>
-              {!PUBLISHED && 'Change ~/my-project to your project’s folder. '}Change what comes after the last two
-              dashes to your own command.{' '}
-              {!PUBLISHED && 'The helper isn’t in the npm store yet, so for now type this inside our repo’s folder.'}
-            </p>
-          </div>
-          <div className="stack" style={{ gap: 26 }}>
+      </header>
+      <div className="sheetpage">
+        <section>
+          <details>
+            <summary>Every hour as a table</summary>
+            <div style={{ maxWidth: 640, marginTop: 12 }}>
+              <GridTable hours={h} label={tag} />
+            </div>
+          </details>
+        </section>
+        <section className="stack">
+          <h2>Take it with you</h2>
+          <div className="two">
             <div>
-              <h3>Put it in your calendar</h3>
-              {start > 0 ? (
-                <>
-                  <p style={{ marginBottom: 12 }}>
-                    {day(at)}, {clock(at)} to {clock(end)}, with a reminder.
-                  </p>
-                  <button type="button" className="btn small" onClick={file}>
-                    Get the calendar file
-                  </button>
-                </>
-              ) : (
-                <p>The cleanest time you allowed starts now, so there’s nothing to wait for.</p>
-              )}
-            </div>
-            <div hidden={start === 0}>
-              <h3>A line for cron</h3>
+              <h3>Let your computer wait</h3>
               <p>
-                Cron starts jobs on a Mac or Linux computer. This one is for {day(at)} only, in your computer’s own
-                time.
+                It waits for the cleanest hours, keeps your Mac awake, runs the job, and tells you what it used. If now
+                is about as good, it starts right away.
               </p>
-              <Command
-                text={
-                  ready
-                    ? `${pad(local.getMinutes())} ${local.getHours()} ${local.getDate()} ${local.getMonth() + 1} * cd ~/my-project && npm run build`
-                    : 'One moment'
-                }
-              />
+              <Command text={`${RUN}${by} --for ${len}h -- npm run build`} />
+              {far && (
+                <p style={{ marginTop: 10 }}>
+                  This one looks one day ahead at most. For a day further on, use the calendar file or the cron line.
+                </p>
+              )}
+              <p className="hint" style={{ marginTop: 10 }}>
+                {!PUBLISHED && 'Change ~/my-project to your project’s folder. '}Change what comes after the last two
+                dashes to your own command.{' '}
+                {!PUBLISHED && 'The helper isn’t in the npm store yet, so for now type this inside our repo’s folder.'}
+              </p>
+            </div>
+            <div className="stack" style={{ gap: 26 }}>
+              <div>
+                <h3>Put it in your calendar</h3>
+                {start > 0 ? (
+                  <>
+                    <p style={{ marginBottom: 12 }}>
+                      {day(at)}, {clock(at)} to {clock(end)}, with a reminder.
+                    </p>
+                    <button type="button" className="btn small" onClick={file}>
+                      Get the calendar file
+                    </button>
+                  </>
+                ) : (
+                  <p>The cleanest time you allowed starts now, so there’s nothing to wait for.</p>
+                )}
+              </div>
+              <div hidden={start === 0}>
+                <h3>A line for cron</h3>
+                <p>
+                  Cron starts jobs on a Mac or Linux computer. This one is for {day(at)} only, in your computer’s own
+                  time.
+                </p>
+                <Command
+                  text={
+                    ready
+                      ? `${pad(local.getMinutes())} ${local.getHours()} ${local.getDate()} ${local.getMonth() + 1} * cd ~/my-project && npm run build`
+                      : 'One moment'
+                  }
+                />
+              </div>
             </div>
           </div>
-        </div>
-      </section>
-      <section className="two night burn">
-        <div className="good">
-          <h3>When this helps</h3>
-          <p>
-            Training, backups, big builds, video exports, and anything else that’s heavy and can wait. It works for
-            computers on this grid, in Virginia and its neighbors.
-          </p>
-        </div>
-        <div className="warn">
-          <h3>When it doesn’t</h3>
-          <p>
-            Work you need now, and work that’s tiny. GitHub’s own machines may be somewhere else, with another grid.
-          </p>
-        </div>
-      </section>
+        </section>
+        <section className="two">
+          <div className="good">
+            <h3>When this helps</h3>
+            <p>
+              Training, backups, big builds, video exports, and anything else that’s heavy and can wait. It works for
+              computers on this grid, in Virginia and its neighbors.
+            </p>
+          </div>
+          <div className="warn">
+            <h3>When it doesn’t</h3>
+            <p>
+              Work you need now, and work that’s tiny. GitHub’s own machines may be somewhere else, with another grid.
+            </p>
+          </div>
+        </section>
+      </div>
     </>
   );
 }

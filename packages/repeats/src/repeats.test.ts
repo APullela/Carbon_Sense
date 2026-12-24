@@ -38,6 +38,17 @@ describe('what counts as a repeat', () => {
     ])
       expect(repeats(two).repeats).toHaveLength(0);
   });
+  it('is not: a check that started before the first one had ended, or when nobody knows its end', () => {
+    const at = (m: number) => new Date(Date.UTC(2026, 11, 2, 0, m)).toISOString();
+    expect(repeats([run({ at: at(0), secs: 600 }), run({ at: at(9) })]).repeats).toHaveLength(0);
+    expect(repeats([run({ at: at(0), secs: 600 }), run({ at: at(10) })]).repeats).toHaveLength(1);
+    expect(repeats([run({ at: at(0), secs: 0 }), run({ at: at(50) })]).repeats).toHaveLength(0);
+    // Somebody ran the first one again, so it ended much later than it was made.
+    expect(repeats([run({ at: at(0), secs: 60, done: at(30) }), run({ at: at(20) })]).repeats).toHaveLength(0);
+    // The second pass was over before the first, so the third is a repeat of the second.
+    const [a, b, c] = [run({ at: at(0), secs: 3000 }), run({ at: at(1) }), run({ at: at(5) })];
+    expect(repeats([a, b, c]).repeats.map((x) => [x.run.id, x.first.id])).toEqual([[c.id, b.id]]);
+  });
   it('leaves out jobs that send things, and timers that never look at code', () => {
     expect(repeats([run({ name: 'Deploy' }), run({ name: 'Deploy' })]).checks).toHaveLength(0);
     expect(repeats([run({ event: 'schedule' }), run({ event: 'schedule' })]).checks).toHaveLength(0);

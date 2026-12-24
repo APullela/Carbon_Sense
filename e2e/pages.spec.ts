@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { hold, listen, PATHS } from './help';
+import { listen, PATHS } from './help';
 
 for (const path of PATHS) {
   test(`${path} opens cleanly at every size`, async ({ page }) => {
@@ -22,7 +22,6 @@ for (const path of PATHS) {
   test(`${path} has no serious accessibility problems`, async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'the rules read the page, so one browser is enough');
     await page.goto(path);
-    if (path === '/demo') await page.getByText('Worst first').waitFor();
     await page.waitForTimeout(1200);
     const r = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -49,8 +48,8 @@ for (const path of PATHS) {
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         if (!/\b(g per kWh|g, clean|g, dirty)\b/.test(n.parentElement!.textContent ?? '')) continue;
         if (
-          ![...(n.parentElement!.closest('section, article, header')?.querySelectorAll('.tag') ?? [])].some((t) =>
-            label.test(t.textContent!.trim()),
+          ![...(n.parentElement!.closest('section, article, header, details')?.querySelectorAll('.tag') ?? [])].some(
+            (t) => label.test(t.textContent!.trim()),
           )
         )
           out.push(n.textContent!.trim());
@@ -79,7 +78,7 @@ test.describe('after an update of the site', () => {
       if (r.isNavigationRequest()) old = false;
     });
     await page.locator('header a[href="/repeats"]').first().click();
-    await expect(page.locator('#main .numbers')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Which checks ran twice?' })).toBeVisible();
     await expect(page).toHaveURL(/repeats/);
     expect(missed).toBeGreaterThan(0);
   });
@@ -101,15 +100,18 @@ test.describe('after an update of the site', () => {
     await page.route('**/*', (r) =>
       /worker/i.test(r.request().url()) ? r.fulfill({ status: 404, body: '' }) : r.continue(),
     );
-    await page.goto('/demo');
+    await page.goto('/scan');
+    await page.getByRole('button', { name: 'Scan Lemonade' }).click();
     await expect(page.getByText('A part of this page didn’t load.')).toBeVisible();
   });
 });
-test('a wrong address shows the broken track and a way back', async ({ page }) => {
+test('a wrong address says so, and still finds repeats', async ({ page }) => {
   const r = await page.goto('/nothing-here');
   expect(r!.status()).toBe(404);
-  await page.getByRole('link', { name: 'Back to the start' }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'This page isn’t here.' })).toBeVisible();
+  await page.getByLabel('A public project on GitHub').fill('a/b');
+  await page.getByRole('button', { name: 'Find repeats', exact: true }).click();
+  await expect(page).toHaveURL(/\/repeats\?of=a\/b$/);
 });
 
 test('the words we promised not to use are nowhere, and no bits of code either', async ({ page, browserName }) => {
@@ -161,7 +163,7 @@ test('going back through a page with the keyboard, what you are on is never unde
   test.slow();
   for (const [path, width, height] of [
     ['/repeats', 1440, 790],
-    ['/demo', 390, 844],
+    ['/how-we-know', 390, 844],
     ['/', 390, 844],
   ] as const) {
     await page.setViewportSize({ width, height });
@@ -192,7 +194,8 @@ test('going back through a page with the keyboard, what you are on is never unde
 
 test('pressing something at the edge of the window with the mouse does not move the page', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 790 });
-  await page.goto('/demo');
+  await page.goto('/scan');
+  await page.getByRole('button', { name: 'Scan Lemonade' }).click();
   await page.waitForTimeout(500);
   const button = page.locator('fieldset label').nth(1);
   // Its lower edge a hair above the end of the window.
@@ -209,16 +212,39 @@ test('pressing something at the edge of the window with the mouse does not move 
 test('nothing moves by itself when somebody asked for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.waitForTimeout(700);
-  const look = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll('.wheel-arm, .lane-one')].map((c) => getComputedStyle(c).transform).join(),
-    );
-  const a = await look();
-  await page.waitForTimeout(700);
-  expect(await look()).toBe(a);
-  // Standing still, the cabins still hang all round the wheel.
-  expect(new Set(a.split('matrix')).size).toBeGreaterThan(8);
+  for (const id of ['start', 'reveal', 'proof']) {
+    await page.locator(`#${id}`).evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
+    await page.waitForTimeout(1500);
+    const a = await page.screenshot();
+    await page.waitForTimeout(500);
+    expect(a.equals(await page.screenshot()), id).toBe(true);
+  }
+  // Nobody has to wait for the end of the race.
+  await expect(page.locator('.race b').first()).toContainText('39');
+});
+
+test('without a graphics chip the tools work and the lights are a drawing', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
+  await page.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext as (this: HTMLCanvasElement, ...a: unknown[]) => unknown;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...a: unknown[]) {
+      return kind.startsWith('webgl') ? null : real.call(this, kind, ...a);
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  const bad = listen(page);
+  await page.goto('/');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const c = document.querySelector<HTMLCanvasElement>('.lights')!;
+        return c
+          .getContext('2d')!
+          .getImageData(0, 0, c.width, c.height)
+          .data.filter((v, i) => i % 4 === 3 && v > 12).length;
+      }),
+    )
+    .toBeGreaterThan(2000);
+  expect(bad).toEqual([]);
 });
 
 test('the white words in the bar sit exactly on the dark ones', async ({ page }) => {
@@ -232,14 +258,17 @@ test('the white words in the bar sit exactly on the dark ones', async ({ page })
   expect(off).toBeLessThan(0.6);
 });
 
-test('a proof in the demo can be read too', async ({ page, browserName }) => {
+test('every slide of the demo can be read by everybody', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'the rules read the page, so one browser is enough');
   await page.goto('/demo');
-  await hold(page, 'Hold to accept');
-  await page.locator('.tk-main').waitFor();
-  await page.waitForTimeout(1200);
-  const r = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  for (;;) {
+    await page.waitForTimeout(900);
+    const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    const next = page.getByRole('button', { name: 'Next', exact: true });
+    if (await next.isDisabled()) break;
+    await next.click();
+  }
 });
 
 test('a shared link has a picture and a title', async ({ page, request, browserName }) => {
@@ -247,7 +276,7 @@ test('a shared link has a picture and a title', async ({ page, request, browserN
   await page.goto('/repeats');
   const of = (p: string) => page.locator(`meta[property="og:${p}"]`).first().getAttribute('content');
   expect(await of('title')).toContain('Repeats');
-  expect(await of('image:alt')).toContain('Stop doing it twice');
+  expect(await of('image:alt')).toContain('Stop testing the same code twice');
   const r = await request.get(new URL((await of('image'))!).pathname);
   expect(r.status()).toBe(200);
   expect(r.headers()['content-type']).toBe('image/jpeg');
@@ -278,55 +307,66 @@ test('every page tells a shared link what it is, and no two say the same', async
   expect(new Set(said).size).toBe(all.length);
 });
 
-test('a lesson’s button leads to the place it names', async ({ page, browserName }) => {
+test('every lesson leads to a place that exists', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'the same words everywhere');
   await page.goto('/learn');
-  const to = await page
-    .locator('.lesson .btn')
-    .evaluateAll((l) => l.map((a) => [a.textContent!.trim(), a.getAttribute('href')!] as const));
-  expect(to).toHaveLength(5);
-  for (const [label, href] of to.filter(([l]) => l.startsWith('Open '))) {
-    await page.goto(href);
-    const id = href.split('#')[1],
-      title = page.locator(id ? `#${id} .word` : 'h1').first();
-    // The big titles break over two lines.
-    expect((await title.textContent())!.replace(/\s+/g, ' ').trim(), label).toContain(label.slice(5));
+  const to = await page.locator('main a[href^="/"]').evaluateAll((l) => l.map((a) => a.getAttribute('href')!));
+  expect(to.length).toBeGreaterThanOrEqual(5);
+  for (const href of to) {
+    expect((await page.goto(href))?.status() ?? 200, href).toBe(200);
+    const id = href.split('#')[1];
+    if (id) await expect(page.locator(`#${id}`), href).toBeAttached();
   }
 });
 
 test('without any code yet, the first page is already whole', async ({ page }) => {
   await page.route(/\/_next\/static\/chunks\/.*\.js/, () => {});
   await page.goto('/', { waitUntil: 'commit' });
-  await expect(page.getByRole('heading', { name: 'Stop doing it twice' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'At home.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Stop testing the same code twice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Want to do more?' })).toBeVisible();
 });
 
-test('the big number and the gate’s lines stay inside their cards', async ({ page, browserName }) => {
+test('no words on the first page are cut off or lie on each other', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
-  for (const width of [360, 390, 820, 1024, 1180, 1440]) {
-    await page.setViewportSize({ width, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height] of [
+    [360, 740],
+    [390, 844],
+    [820, 1180],
+    [1024, 768],
+    [1366, 625],
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    await page.setViewportSize({ width, height });
     await page.goto('/');
-    const out = await page.evaluate(() => {
-      const right = (el: Element) => {
-          const r = document.createRange();
-          r.selectNodeContents(el);
-          return r.getBoundingClientRect().right;
-        },
-        edge = (el: Element) => {
-          const c = el.closest('.card') ?? el.parentElement!;
-          return c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight);
-        },
-        big = document.querySelector('#now .word')!,
-        code = document.querySelector('#wasted .diff')!;
-      return {
-        big: Math.round(right(big) - edge(big)),
-        rows: Math.round(big.getBoundingClientRect().height / parseFloat(getComputedStyle(big).fontSize)),
-        box: Math.round(code.getBoundingClientRect().right - edge(code)),
-      };
+    await page.waitForTimeout(300);
+    const wrong = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const part of document.querySelectorAll('.scene')) {
+        const p = part.getBoundingClientRect(),
+          all = [
+            ...part.querySelectorAll<HTMLElement>(
+              'h1, h2, p, .askbox-form, .btn, .explore-btn, .gate-count, .gate-code, .file, .race-bar, .hourring, .lightkey',
+            ),
+          ].filter((e) => e.getBoundingClientRect().width && !e.closest('details:not([open]) > :not(summary)'));
+        const say = (e: Element) => `${part.id} ${e.className || e.tagName} "${e.textContent!.trim().slice(0, 24)}"`;
+        all.forEach((e, i) => {
+          const a = e.getBoundingClientRect();
+          if (a.left < -1 || a.right > innerWidth + 1 || a.bottom > p.bottom + 1 || a.top < p.top - 1)
+            out.push(`${say(e)} is cut off`);
+          for (const f of all.slice(i + 1)) {
+            if (e.contains(f) || f.contains(e)) continue;
+            const b = f.getBoundingClientRect(),
+              x = Math.min(a.right, b.right) - Math.max(a.left, b.left),
+              y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (x > 3 && y > 3) out.push(`${say(e)} lies on ${say(f)}`);
+          }
+        });
+      }
+      return out;
     });
-    expect(out.big, `the number at ${width}`).toBeLessThanOrEqual(1);
-    expect(out.rows, `lines of the number at ${width}`).toBe(1);
-    expect(out.box, `the gate’s lines at ${width}`).toBeLessThanOrEqual(1);
+    expect(wrong, `${width} by ${height}`).toEqual([]);
   }
 });
 

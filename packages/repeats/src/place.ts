@@ -11,6 +11,8 @@ export type Judged = {
   because: string;
   /** The words in the file it rests on, or nothing. */
   quote: string;
+  /** What the AI had said, when our code didn't accept it. */
+  was?: { verdict: Verdict; quote: string };
 };
 export type Edit = { line: number; remove: number; add: string[] };
 export type Job = { id: string; name: string; steps: { name: string; uses: string; run: string }[] };
@@ -107,17 +109,26 @@ export function checkAnswer(src: string, jobs: Job[], said: Judged[]): Judged[] 
       a = mine[0];
     if (!a || mine.length > 1)
       return { job: j.id, verdict: 'not-sure', because: 'The AI gave no clear answer for this job.', quote: '' };
-    const out = sends(j);
-    if (out && a.verdict !== 'does-more')
+    const out = sends(j),
+      q = flat(a.quote),
+      real = q.length >= 3 && whole.includes(q),
+      was = { verdict: a.verdict, quote: q.slice(0, 160) };
+    if (out && (a.verdict !== 'does-more' || !real))
       return {
         job: j.id,
         verdict: 'does-more',
         because: 'It sends something out. Our own rule decided this.',
         quote: out,
+        was,
       };
-    const q = flat(a.quote);
-    if (a.verdict !== 'not-sure' && (q.length < 3 || !whole.includes(q)))
-      return { job: j.id, verdict: 'not-sure', because: 'The AI pointed at words that aren’t in the file.', quote: '' };
+    if (a.verdict !== 'not-sure' && !real)
+      return {
+        job: j.id,
+        verdict: 'not-sure',
+        because: 'The AI pointed at words that aren’t in the file.',
+        quote: '',
+        was,
+      };
     return { ...a, quote: q };
   });
 }

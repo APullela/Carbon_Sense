@@ -2,16 +2,15 @@
 
 Nothing here is urgent, and the site works on your computer without any of it.
 
-**Where things stand, December 24, 2026:** every step of `SPEC.md` that doesn't need you is built, tested and on GitHub. The three things that help most now:
+**Where things stand, December 24, 2026:** every step of `SPEC.md` that doesn't need you is built, tested and on GitHub. The two things that help most now:
 
-1. Say yes to [the fix for the counting rule](#a-fix-that-needs-your-yes), so the main number is right.
-2. [Try the AI](#try-the-ai-your-key-is-in-place) once with your key, and score it.
-3. Show it to people. No outside person has used it yet, and nothing Claude does can replace that.
+1. [Try the AI](#try-the-ai-your-key-is-in-place) once with your key, and score it.
+2. Show it to people. No outside person has used it yet, and nothing Claude does can replace that.
 
 ## Before anybody else sees it
 
 - [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
-- [ ] **Say if the new design is what you meant.** On December 24 you asked for a site as simple as your AI receptionist one, with calmer colors. The 3D ride is gone. The old design is still in the project's history on GitHub, so nothing is lost.
+- [ ] **Say if the new design is what you meant.** On December 24 you asked for a site as simple as your AI receptionist one, with calmer colors, and later for lights that fly from picture to picture. The old designs are still in the project's history on GitHub, so nothing is lost.
 - [ ] **Ask one person with a GitHub project to put the gate in it.** So far only this project uses it. The finder on `/repeats` shows what the gate stopped.
 - [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone. Do this at home, not on a public Wi-Fi:
   1. Start the site with `npm run dev`. It prints a line that starts with **Network:** and an address made of numbers.
@@ -25,13 +24,11 @@ Nothing here is urgent, and the site works on your computer without any of it.
 - [ ] **Change the line under the project's name.** It still says "Carbon Sense for MacOS". Open the project on GitHub, press the small gear next to **About**, and write what it does. For example: "Finds computer checks that run twice, stops them, and runs the rest when power is cleaner."
 - [ ] **Give links a picture.** In the project, open **Settings**, scroll to **Social preview**, and add `docs/pictures/start.jpg`. Then a link to it shows the first page.
 
-## A fix that needs your yes
+## A small gap in the gate
 
-Our count of repeats has a small mistake. It also counts a check that started before the first one had ended, about 7 of every 100. The right number is about **1 in 13**, not 1 in 12. The change to the counting rule and its tests (`packages/repeats/src`) was stopped by Claude Code's permission check, so it isn't made. The site says so in plain words on `/repeats` and `/how-we-know`.
+When a branch has a pull request and also runs its checks on every push, the gate can take the pull request's pass as proof, although GitHub tested it with main mixed in. In 239 of 240 merges we looked up, that made no difference.
 
-- [ ] Tell Claude Code: "Fix the counting rule in packages/repeats so the first check has to be over before the second one starts, and count again."
-
-The gate has a similar small gap. When a branch has a pull request and also runs its checks on every push, the gate can take the pull request's pass as proof, although GitHub tested it with main mixed in. Ask for that in the same message.
+- [ ] If you want it closed, tell Claude Code: "Close the pull request gap in gate/gate.mjs."
 
 ## Try the AI (your key is in place)
 
@@ -50,7 +47,7 @@ Groq's site says it keeps nothing by default, except for up to 30 days when it l
 
 ## A button to show me
 
-- [ ] You asked for the "chromatic button" from "dev creates". That site couldn't be found (devcreates.com is an empty page). The buttons now have a rim of colored light that follows the mouse. If you meant another one, paste its link or a screenshot.
+- [ ] You asked for the chromatic button "from procreate dev reacts". The closest thing we found is the free **Specular Button** from React Bits. The buttons now work like it: a dark button, and a streak of light on its edge that follows the mouse, split into orange, white and green. It's our own code, because the original starts a graphics program for each button, and browsers only allow about 16 on a page. If you meant another one, paste its link or a screenshot.
 
 ## Putting it online
 
@@ -81,11 +78,11 @@ Claude sorted 80 finds in well-known code into worth a look, too small and wrong
 
 ## Looking at shared tickets
 
-Visitors can send a proof for the front page. Nobody else sees it until you say yes.
+Visitors can show a proof to everybody, on the Clubs page. Nobody else sees it until you say yes.
 
 1. In Vercel, add `OWNER_KEY` the same way as the extras above. Make up at least 16 letters, and keep them to yourself.
 2. Open your site's address with `/owner` at the end, and type the same words.
-3. Press **Show it** or **Delete it** for each ticket. The page is also where you take one off the front page later.
+3. Press **Show it** or **Delete it** for each ticket. The page is also where you take one off again later.
 
 Without `OWNER_KEY`, tickets wait and none of them show.
 

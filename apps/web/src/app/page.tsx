@@ -1,4 +1,4 @@
-import { Landing } from '@/components/Landing';
+import { Story } from '@/components/story/Story';
 export default function Page() {
-  return <Landing />;
+  return <Story />;
 }

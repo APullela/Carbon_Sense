@@ -1,0 +1,83 @@
+'use client';
+import { projectOf } from '@cs/repeats';
+import { useRouter } from 'next/navigation';
+import { useEffect, useId, useState } from 'react';
+export const TRY = ['twbs/bootstrap', 'freeCodeCamp/freeCodeCamp', 'microsoft/vscode'];
+/** Type a project, or take one of three. The answer opens on its own page, with its own address. */
+export function ProjectBox({
+  onLook,
+  busy,
+  value,
+  more = [],
+}: {
+  /** On the Repeats page the answer comes right here. */
+  onLook?: (text: string) => void;
+  busy?: boolean;
+  value?: string;
+  more?: string[];
+}) {
+  const [typed, type] = useState(value ?? ''),
+    [bad, setBad] = useState(false),
+    router = useRouter(),
+    id = useId();
+  useEffect(() => {
+    if (value) type(value);
+  }, [value]);
+  useEffect(() => {
+    if (!onLook) router.prefetch('/repeats');
+  }, [router, onLook]);
+  const look = (text: string) => {
+    if (onLook) return onLook(text);
+    const of = projectOf(text);
+    setBad(!of);
+    if (of) router.push(`/repeats?of=${of}`);
+  };
+  return (
+    <div className="askbox" data-calm="12">
+      <label htmlFor={id}>A public project on GitHub</label>
+      <form
+        className="askbox-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          look(typed);
+        }}
+      >
+        <input
+          id={id}
+          type="text"
+          value={typed}
+          placeholder="owner/project"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={bad || undefined}
+          aria-describedby={bad ? `${id}-bad` : undefined}
+          onChange={(e) => type(e.target.value)}
+        />
+        <button type="submit" className="go">
+          {busy ? 'Looking' : 'Find repeats'}
+        </button>
+      </form>
+      <p className="askbox-try">
+        <span>Or try</span>
+        {[...TRY, ...more].map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => {
+              type(t);
+              look(t);
+            }}
+          >
+            {t.split('/')[1]}
+          </button>
+        ))}
+      </p>
+      {bad && (
+        <p id={`${id}-bad`} role="alert" className="askbox-bad">
+          Type it like owner/project, or paste the address from GitHub.
+        </p>
+      )}
+    </div>
+  );
+}

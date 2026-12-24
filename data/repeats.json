@@ -3,22 +3,17 @@
  "projects": 44,
  "read": 40733,
  "checks": 14303,
- "repeats": 1162,
+ "repeats": 1076,
  "other": 8,
- "merged": 1117,
- "hours": 72,
+ "merged": 1033,
+ "hours": 67,
  "wait": 5,
- "middle": 4.2,
+ "middle": 4,
  "list": [
   {
    "repo": "ultraworkers/claw-code",
    "checks": 885,
    "repeats": 424
-  },
-  {
-   "repo": "mattpocock/skills",
-   "checks": 155,
-   "repeats": 53
   },
   {
    "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
@@ -36,6 +31,11 @@
    "repeats": 111
   },
   {
+   "repo": "mattpocock/skills",
+   "checks": 155,
+   "repeats": 18
+  },
+  {
    "repo": "microsoft/vscode",
    "checks": 301,
    "repeats": 32
@@ -51,24 +51,9 @@
    "repeats": 28
   },
   {
-   "repo": "f/prompts.chat",
-   "checks": 487,
-   "repeats": 45
-  },
-  {
    "repo": "anomalyco/opencode",
    "checks": 349,
    "repeats": 31
-  },
-  {
-   "repo": "freeCodeCamp/freeCodeCamp",
-   "checks": 399,
-   "repeats": 35
-  },
-  {
-   "repo": "ohmyzsh/ohmyzsh",
-   "checks": 344,
-   "repeats": 28
   },
   {
    "repo": "morluto/rea",
@@ -76,9 +61,14 @@
    "repeats": 22
   },
   {
-   "repo": "avelino/awesome-go",
-   "checks": 153,
-   "repeats": 11
+   "repo": "f/prompts.chat",
+   "checks": 487,
+   "repeats": 38
+  },
+  {
+   "repo": "ohmyzsh/ohmyzsh",
+   "checks": 344,
+   "repeats": 26
   },
   {
    "repo": "firecrawl/firecrawl",
@@ -91,9 +81,14 @@
    "repeats": 8
   },
   {
-   "repo": "vinta/awesome-python",
-   "checks": 447,
-   "repeats": 31
+   "repo": "avelino/awesome-go",
+   "checks": 153,
+   "repeats": 10
+  },
+  {
+   "repo": "freeCodeCamp/freeCodeCamp",
+   "checks": 399,
+   "repeats": 24
   },
   {
    "repo": "affaan-m/ECC",
@@ -101,14 +96,14 @@
    "repeats": 19
   },
   {
-   "repo": "langgenius/dify",
-   "checks": 496,
-   "repeats": 21
-  },
-  {
    "repo": "msitarzewski/agency-agents",
    "checks": 733,
    "repeats": 30
+  },
+  {
+   "repo": "langgenius/dify",
+   "checks": 496,
+   "repeats": 20
   },
   {
    "repo": "react/react",
@@ -118,12 +113,12 @@
   {
    "repo": "farion1231/cc-switch",
    "checks": 406,
-   "repeats": 12
+   "repeats": 10
   },
   {
-   "repo": "Significant-Gravitas/AutoGPT",
-   "checks": 314,
-   "repeats": 8
+   "repo": "vinta/awesome-python",
+   "checks": 447,
+   "repeats": 9
   },
   {
    "repo": "n8n-io/n8n",
@@ -136,9 +131,14 @@
    "repeats": 6
   },
   {
+   "repo": "Significant-Gravitas/AutoGPT",
+   "checks": 314,
+   "repeats": 4
+  },
+  {
    "repo": "open-webui/open-webui",
    "checks": 475,
-   "repeats": 6
+   "repeats": 5
   },
   {
    "repo": "Graphify-Labs/graphify",

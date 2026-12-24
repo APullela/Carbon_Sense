@@ -1,0 +1,103 @@
+'use client';
+import study from '@data/repeats.json';
+import { useEffect, useRef, useState } from 'react';
+import { GATE } from '@/content/gate';
+import { clamp } from '@/lib/env';
+import { stage } from '@/lib/lights/stage';
+import { low, tick } from '@/lib/sound';
+import { CopyButton } from '../Copy';
+const START = 0.06,
+  n = (x: number) => x.toLocaleString('en-US');
+/** Pull the line of light across. Every repeat it passes goes out, and the counter runs down. */
+export function Gate() {
+  const [at, set] = useState(START),
+    box = useRef<HTMLDivElement>(null),
+    drag = useRef(false),
+    ends = useRef(false);
+  const go = (v: number) => {
+    const x = clamp(v, START, 0.97);
+    stage.gate = x > 0.965 ? 1.02 : x;
+    set(x);
+    if (x > 0.965 !== ends.current) {
+      ends.current = !ends.current;
+      if (ends.current) low();
+    }
+  };
+  useEffect(() => {
+    stage.gate = START;
+  }, []);
+  const to = (x: number) => {
+      const r = box.current!.getBoundingClientRect();
+      go((x - r.left) / r.width);
+    },
+    share = clamp((at - START) / (0.965 - START)),
+    left = Math.round(study.repeats * (1 - share)),
+    out = left === 0;
+  return (
+    <div ref={box} className="gate" data-out={out || undefined}>
+      <div className="gate-words" data-calm="10">
+        <h2>Stop them with three lines.</h2>
+        <p>
+          {out
+            ? 'Done. Every check that was needed still runs.'
+            : 'Drag the gate. Each orange repeat it passes never has to run.'}
+        </p>
+      </div>
+      <div
+        className="gate-line"
+        role="slider"
+        tabIndex={0}
+        aria-label="The gate"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(share * 100)}
+        aria-valuetext={`${n(left)} repeats left`}
+        style={{ left: `${at * 100}%` }}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = true;
+          tick();
+          stage.mouse.on = 0;
+        }}
+        onPointerMove={(e) => {
+          e.stopPropagation();
+          stage.mouse.on = 0;
+          if (drag.current) to(e.clientX);
+        }}
+        onPointerUp={() => (drag.current = false)}
+        onPointerCancel={() => (drag.current = false)}
+        onKeyDown={(e) => {
+          const d = {
+            ArrowRight: 0.05,
+            ArrowUp: 0.05,
+            ArrowLeft: -0.05,
+            ArrowDown: -0.05,
+            PageUp: 0.2,
+            PageDown: -0.2,
+          }[e.key];
+          if (!d && e.key !== 'Home' && e.key !== 'End') return;
+          e.preventDefault();
+          go(e.key === 'Home' ? 0 : e.key === 'End' ? 1 : at + d!);
+        }}
+      >
+        <i aria-hidden="true" />
+        <span aria-hidden="true">
+          <svg viewBox="0 0 34 20" width="34" height="20" fill="none" stroke="currentColor" strokeWidth="3.4">
+            <path d="M11 2 3 10l8 8M23 2l8 8-8 8" />
+          </svg>
+        </span>
+      </div>
+      <p className="gate-count" aria-hidden="true">
+        <b className="num">{n(left)}</b> {left === 1 ? 'repeat' : 'repeats'} left
+      </p>
+      <div className="gate-code">
+        <pre aria-label="What you add to a check">
+          {GATE.split('\n')
+            .slice(1, 4)
+            .map((l) => `${l}\n`)}
+        </pre>
+        <CopyButton text={GATE} />
+      </div>
+    </div>
+  );
+}

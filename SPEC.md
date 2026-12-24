@@ -170,6 +170,8 @@ An outside review found these after it was "done". Get them right the first time
 
 ---
 
+> **Sections 4 to 8 describe the first design, a 3D ride. It's gone.** What the site looks like now is in [DECISIONS.md](DECISIONS.md), at the top, and in [docs/explain/1-the-first-page.md](docs/explain/1-the-first-page.md). The rules about words (4.7) and controls (3.2) still count.
+
 ## 4. The look
 
 ### 4.1 The idea: a pop-up fairground

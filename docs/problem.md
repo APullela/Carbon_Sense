@@ -10,11 +10,11 @@ Everybody who keeps code on GitHub with automatic checks: open projects, compani
 
 ## How big is it
 
-- **1 in 12.** We read 40,733 finished runs of 44 of the most-starred projects on GitHub on December 23, 2026. 14,303 of them checked code. 1,162 of those ran again after the same check had passed on the same files, letter for letter. One busy project, ultraworkers/claw-code, made 424 of them. Without it the count is 1 in 18.
-- **It's probably 1 in 13.** On December 24 we read the same projects again and found a mistake in our own rule. It compares files, but doesn't ask whether the first check had ended when the second one started. In 83 of 1,177 repeats it hadn't, so nobody knew the answer yet. Without those, 1,094 of 14,303 are left. The site and the finder still use the first rule.
+- **1 in 13.** We read 40,733 finished runs of 44 of the most-starred projects on GitHub on December 23, 2026. 14,303 of them checked code. 1,076 of those ran again after the same check had passed on the same files, letter for letter. One busy project, ultraworkers/claw-code, made 424 of them. Without it the count is 1 in 21.
+- **We first said 1 in 12.** Our rule compared files, but didn't ask whether the first check had ended when the second one started. In those cases nobody knew the answer yet, so they weren't repeats. On December 24 we fixed the rule and counted again.
 - **Did both runs really see the same files?** GitHub tests a pull request mixed with the newest main branch. We looked at 240 of the merges, picked at random. In 239 the change already had all of main in it, so the files were the same.
-- **1,117 of the 1,162 came with a merge.** The change had just passed. In the middle case, the second run came 5 minutes after the first.
-- **Only 8 of the 1,162 ended differently.** So the other 1,154 told nobody anything new.
+- **1,033 of the 1,076 came with a merge.** The change had just passed. In the middle case, the second run came 5 minutes after the first.
+- **Only 8 of the 1,076 ended differently.** So the other 1,068 told nobody anything new.
 - **One run is small, all of them aren't.** Researchers measured the checks of 396 Java projects on one computer: 10 Wh for an average run, 0.8 Wh for the one in the middle, and 22 kWh for an average project with all its runs. [Perez and others, 2024](https://arxiv.org/html/2410.15816v2)
 
 - **All of GitHub.** Researchers estimate 457 tonnes of CO₂ for the checks of all public projects in 2024. It could be anything from 151 to 995, because GitHub doesn't say where its computers stand. [Saavedra and others, 2025](https://arxiv.org/html/2510.26413v2) That's like 99 [typical cars](https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle) for a year, so it isn't huge. Nobody has counted how much of it is repeats, and we can't work it out from our 44 projects.

@@ -15,7 +15,8 @@
     "@cs/grid": "*",
     "@cs/repeats": "*",
     "@cs/scan": "*",
-    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
     "@neondatabase/serverless": "^1.2.2",
     "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",
@@ -25,7 +26,6 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

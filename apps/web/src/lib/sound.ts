@@ -40,3 +40,13 @@ export function click() {
 export function rattle(level: number) {
   if (soundCell.get()) for (let i = 0; i < 3; i++) tone(170 + level * 260, i * 0.05, 0.05, 0.05, 'square');
 }
+/** A soft tick, as when a light lands. */
+export function tick(k = 0) {
+  if (soundCell.get()) tone(1300 + k * 500, 0, 0.05, 0.018, 'sine');
+}
+/** One low note: the gate has closed. */
+export function low() {
+  if (!soundCell.get()) return;
+  tone(110, 0, 1.4, 0.16);
+  tone(165, 0.02, 0.9, 0.05);
+}

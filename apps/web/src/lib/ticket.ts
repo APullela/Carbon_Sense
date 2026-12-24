@@ -105,21 +105,21 @@ export function picture(t: Ticket, file: string | null) {
   c.height = 630;
   const g = c.getContext('2d')!,
     p = t.proof,
-    ink = '#171B1D',
-    body = '"Archivo Variable", Arial, sans-serif',
+    ink = '#12181B',
+    body = '"Geist Variable", Arial, sans-serif',
     y = yearly(t);
-  g.fillStyle = '#1F6B50';
+  g.fillStyle = '#0D1418';
   g.fillRect(0, 0, 1200, 630);
-  g.fillStyle = '#CFE0D5';
+  g.fillStyle = '#F3F5F5';
   g.strokeStyle = ink;
   g.lineWidth = 7;
   g.fillRect(50, 60, 820, 510);
   g.strokeRect(50, 60, 820, 510);
-  g.fillStyle = '#F7C843';
+  g.fillStyle = '#FF8F5C';
   g.fillRect(870, 60, 280, 510);
   g.strokeRect(870, 60, 280, 510);
   g.fillStyle = ink;
-  g.font = '92px "Archivo Title", "Arial Black", sans-serif';
+  g.font = '92px "Geist Variable", "Arial Black", sans-serif';
   g.fillText('Proved', 88, 176);
   const line = (s: string, at: number, size: number, w = 600) => {
     let f = size;
@@ -155,7 +155,7 @@ export function picture(t: Ticket, file: string | null) {
   g.font = `650 28px ${body}`;
   g.fillText('of CO₂ a year', 1010, 350, 240);
   g.fillText('Estimate', 1010, 390, 240);
-  g.font = '30px "Archivo Title", "Arial Black", sans-serif';
+  g.font = '30px "Geist Variable", "Arial Black", sans-serif';
   g.fillText('CarbonSense', 1010, 520, 240);
   return c;
 }

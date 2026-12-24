@@ -8,14 +8,23 @@ import { useCell } from '@/lib/use';
 import { stopCell } from '@/lib/page';
 import { Magnet } from './Magnet';
 const ITEMS = [
-  { label: 'Problem', stop: 'now', href: '/#now' },
-  { label: 'Repeats', stop: 'wasted', href: '/repeats' },
+  { label: 'Problem', stop: 'reveal', href: '/#reveal' },
+  { label: 'Repeats', stop: 'gate', href: '/repeats' },
   { label: 'Clean hours', stop: 'clean', href: '/clean-hours' },
-  { label: 'Proved', stop: 'proof', href: '/#proof' },
+  { label: 'Proof', stop: 'proof', href: '/#proof' },
   { label: 'Give back', stop: 'give', href: '/#give' },
 ];
 /** Every part of the first page belongs to a word, so the pill has a place to be. At the very top there is none. */
-const WHERE: Record<string, number> = { now: 0, wasted: 1, clean: 2, home: 2, proof: 3, give: 4 },
+const WHERE: Record<string, number> = {
+    projects: 0,
+    reveal: 0,
+    gate: 1,
+    reads: 1,
+    clean: 2,
+    proof: 3,
+    give: 4,
+    yours: 4,
+  },
   PAGES: Record<string, number> = { '/repeats': 1, '/scan': 1, '/clean-hours': 2, '/home': 2 };
 export function Bell() {
   const on = useCell(soundCell);
@@ -57,6 +66,7 @@ export function SiteNav() {
     stop = useCell(stopCell),
     track = useRef<HTMLDivElement>(null),
     menu = useRef<HTMLDialogElement>(null),
+    head = useRef<HTMLElement>(null),
     go = useRef<(i: number, jump?: boolean) => void>(() => {}),
     ready = useRef(false),
     wait = useRef(0);
@@ -120,6 +130,20 @@ export function SiteNav() {
   useEffect(() => {
     menu.current?.close();
   }, [path]);
+  // On the way down the menu gets out of the way, and one step back up brings it back.
+  useEffect(() => {
+    let y = scrollY,
+      small = false;
+    const see = () => {
+      const d = scrollY - y;
+      if (Math.abs(d) < 8) return;
+      y = scrollY;
+      const now = d > 0 && y > 120;
+      if (now !== small) head.current!.toggleAttribute('data-small', (small = now));
+    };
+    addEventListener('scroll', see, { passive: true });
+    return () => removeEventListener('scroll', see);
+  }, []);
   const follow = useCallback((e: React.MouseEvent, id: string) => {
     const to = location.pathname === '/' && !e.metaKey && !e.ctrlKey && document.getElementById(id);
     if (!to) return;
@@ -146,7 +170,7 @@ export function SiteNav() {
   const hrefOf = (i: (typeof ITEMS)[number]) => i.href,
     jumps = (i: (typeof ITEMS)[number]) => i.href.startsWith('/#');
   return (
-    <header className="nav">
+    <header ref={head} className="nav">
       <div ref={track} className="nav-track" data-bones="" onPointerLeave={() => soon(null, 140)}>
         <ul className="nav-face">
           {ITEMS.map((i, n) => (

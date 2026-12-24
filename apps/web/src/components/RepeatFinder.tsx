@@ -1,12 +1,18 @@
 'use client';
 import { projectOf, repeats, type Found } from '@cs/repeats';
-import study from '@data/repeats.json';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ONE_IN } from '@/content/repeats';
-import { pace, roughly } from '@/lib/pace';
+import { useEffect, useRef, useState } from 'react';
+import { clamp, stillPlease } from '@/lib/env';
 import { NoAnswer } from '@/lib/github';
+import { keepLast } from '@/lib/last';
+import { clusters, own, type Mine } from '@/lib/lights/shapes';
+import { drawnCell, show, stage, type Scene } from '@/lib/lights/stage';
+import { pace, roughly } from '@/lib/pace';
+import { copyLink, giveAway, picture } from '@/lib/picture';
 import { readRuns, stoppedByGate } from '@/lib/runs';
 import { saved } from '@/lib/saved';
+import { low, tick } from '@/lib/sound';
+import { useCell } from '@/lib/use';
+import { ProjectBox, TRY } from './ProjectBox';
 import { RunField } from './RunField';
 export const share = (n: number, of: number) => {
   const p = (n / Math.max(1, of)) * 100;
@@ -27,85 +33,149 @@ const EVENT: Record<string, string> = {
   merge_group: 'a merge',
 };
 export const eventName = (e: string) => EVENT[e] ?? e;
-const TRY = ['twbs/bootstrap', 'freeCodeCamp/freeCodeCamp', 'microsoft/vscode'];
-const FEW = Array.from({ length: ONE_IN }, (_, i) => i === ONE_IN - 4);
 /** `stopped`: repeats that the project's own gate already ended after a few seconds. `from`: the day, if this is an answer we saved. */
 export type Answer = Found & { repo: string; total: number; read: number; stopped: Set<number>; from?: string };
 /** Looking twice at the same project in ten minutes asks GitHub once. It only allows 60 questions an hour. */
 const seen = new Map<string, { at: number; a: Answer }>(),
-  FRESH = 600_000;
-/** Type a project, and see which of its automatic checks ran again on files that had already passed. */
-export function RepeatFinder({
-  pages = 5,
-  onAnswer,
+  FRESH = 600_000,
+  PAGES = 5;
+const dayOf = (d: string) =>
+  new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+/** The part of the window that belongs to the visitor's lights: from the menu down to the words. */
+const field = () => {
+  const end = (document.querySelector<HTMLElement>('.look-field')?.offsetHeight ?? innerHeight * 0.48) - 26,
+    top = 92;
+  return { x: 0, y: 1 - (top + end) / innerHeight, w: 0.91, h: (end - top) / innerHeight };
+};
+const theirs = (mine: Mine[], lit: boolean, gate = false): Scene => ({
+  shape: (v) => own(v, mine, field(), lit),
+  open: true,
+  once: true,
   gate,
-  link,
-  more,
-}: {
-  pages?: number;
-  onAnswer?: (a: Answer | null) => void;
-  gate?: boolean;
-  /** Keeps the project in the page's address, so the answer can be sent to somebody. */
-  link?: boolean;
-  more?: ReactNode;
-}) {
+});
+/** Before anybody has asked: all the projects we read, waiting above the box. */
+const IDLE: Scene = {
+  shape: (v) => {
+    const f = field();
+    return clusters(v, { x: 0, y: f.y * v.h, w: v.w * 0.93, h: f.h * v.h });
+  },
+  open: true,
+  fly: 4,
+};
+/** Type a project, and see which of its automatic checks ran again on files that had already passed. Every light is one of them. */
+export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
   const [typed, type] = useState(''),
     [state, set] = useState<'idle' | 'busy' | 'done' | 'error'>('idle'),
     [said, say] = useState(''),
+    [came, setCame] = useState(0),
     [a, answer] = useState<Answer | null>(null),
+    /** What the big number shows while it counts up. */
+    [up, setUp] = useState(0),
+    /** 0: nothing, 1: the gate is on its way, 2: it's through. */
+    [gate, setGate] = useState<0 | 1 | 2>(0),
+    [gave, give] = useState(''),
+    drawn = useCell(drawnCell),
     stop = useRef<AbortController | null>(null),
-    asking = useRef('');
-  useEffect(
-    () => () => {
+    asking = useRef(''),
+    raf = useRef(0);
+  useEffect(() => {
+    stage.gate = 0;
+    if (!new URLSearchParams(location.search).get('of')) show(IDLE);
+    return () => {
       stop.current?.abort();
       asking.current = '';
-    },
-    [],
-  );
+      cancelAnimationFrame(raf.current);
+    };
+  }, []);
+  const over = (secs: number, each: (k: number) => void) => {
+    cancelAnimationFrame(raf.current);
+    if (stillPlease()) return each(1);
+    const t0 = performance.now(),
+      run = (t: number) => {
+        const k = clamp((t - t0) / 1000 / secs);
+        each(k);
+        if (k < 1) raf.current = requestAnimationFrame(run);
+      };
+    raf.current = requestAnimationFrame(run);
+  };
   const look = async (text: string) => {
     const repo = projectOf(text);
     // Pressing twice must not ask twice. GitHub counts every question.
     if (repo && asking.current === repo) return;
     stop.current?.abort();
+    cancelAnimationFrame(raf.current);
     asking.current = '';
     answer(null);
-    onAnswer?.(null);
+    onAnswer(null);
+    setGate(0);
+    setUp(0);
+    setCame(0);
+    stage.gate = 0;
     if (!repo) {
       set('error');
-      say('Type it like owner/name, or paste the address from GitHub.');
+      say('Type it like owner/project, or paste the address from GitHub.');
       return;
     }
-    if (link) history.replaceState(history.state, '', `?of=${repo}`);
+    type(repo);
+    history.replaceState(history.state, '', `?of=${repo}`);
     const c = (stop.current = new AbortController());
     set('busy');
-    say('Asking GitHub');
+    say(`Reading the newest checks of ${repo}`);
     asking.current = repo;
-    const show = (out: Answer) => {
+    const result = (out: Answer) => {
+        const hot = new Set(out.repeats.map((r) => r.run.id)),
+          m = hot.size,
+          zero = !m && out.checks.length > 0,
+          mine = out.checks.map((r) => ({
+            hot: hot.has(r.id) && !out.stopped.has(r.id),
+            mint: zero || out.stopped.has(r.id),
+          }));
+        keepLast(repo);
         answer(out);
-        onAnswer?.(out);
+        onAnswer(out);
         set('done');
+        // First they are all there, and then the repeats catch fire one after another while the number runs up.
+        show(theirs(mine, true), 2.3);
+        let last = 0;
+        over(2.1, (k) => {
+          const x = Math.round(m * k);
+          if (x !== last) tick(k);
+          last = x;
+          setUp(x);
+        });
       },
-      key = `${pages} ${repo.toLowerCase()}`,
+      key = repo.toLowerCase(),
       had = seen.get(key);
     if (had && Date.now() - had.at < FRESH) {
       asking.current = '';
-      show(had.a);
+      result(had.a);
       return;
     }
+    show(theirs([], false), 0.9);
     try {
-      const got = await readRuns(repo, pages, c.signal, (n) => say(`${n} runs read`)),
+      const got = await readRuns(repo, PAGES, c.signal, (n, runs) => {
+          setCame(n);
+          const { checks } = repeats(runs);
+          show(
+            theirs(
+              checks.map(() => ({ hot: false })),
+              false,
+            ),
+            0.9,
+          );
+        }),
         found = repeats(got.runs),
         stopped = await stoppedByGate(repo, found.repeats, c.signal),
         out = { ...found, repo, total: got.total, read: got.runs.length, stopped };
       if (c.signal.aborted) return;
       seen.set(key, { at: Date.now(), a: out });
-      show(out);
+      result(out);
     } catch (e) {
       if (c.signal.aborted) return;
       const old = e instanceof NoAnswer ? await saved(repo).catch(() => null) : null;
       if (c.signal.aborted) return;
       if (old) {
-        show({
+        result({
           ...repeats(old.runs),
           repo,
           total: old.total,
@@ -115,6 +185,7 @@ export function RepeatFinder({
         });
         return;
       }
+      show(IDLE);
       set('error');
       say(e instanceof Error ? e.message : 'That didn’t work. Try again.');
     } finally {
@@ -123,114 +194,174 @@ export function RepeatFinder({
   };
   const first = useRef(look);
   useEffect(() => {
-    const of = link && projectOf(new URLSearchParams(location.search).get('of') ?? '');
-    if (!of) return;
-    type(of);
-    void first.current(of);
-  }, [link]);
-  const hot = new Set(a?.repeats.map((r) => r.run.id)),
-    n = a?.checks.length ?? 0,
+    const of = projectOf(new URLSearchParams(location.search).get('of') ?? '');
+    if (of) void first.current(of);
+  }, []);
+  const n = a?.checks.length ?? 0,
     m = a?.repeats.length ?? 0,
     k = a?.stopped.size ?? 0,
-    secs = a?.repeats.reduce((s, r) => s + r.run.secs, 0) ?? 0,
-    month = link && a && !k ? pace(a) : null;
+    left = m - k,
+    secs = a?.repeats.reduce((s, r) => s + (a.stopped.has(r.run.id) ? 0 : r.run.secs), 0) ?? 0,
+    month = a && !k ? pace(a) : null,
+    hot = new Set(a?.repeats.map((r) => r.run.id)),
+    zero = state === 'done' && n > 0 && !m;
+  const close = () => {
+    if (!a || gate) return;
+    setGate(1);
+    show(
+      theirs(
+        a.checks.map((r) => ({ hot: hot.has(r.id) && !a.stopped.has(r.id), mint: a.stopped.has(r.id) })),
+        true,
+        true,
+      ),
+      0.05,
+    );
+    over(2.2, (k) => {
+      stage.gate = k * 1.04;
+      if (k === 1) {
+        low();
+        setGate(2);
+      }
+    });
+  };
+  const wait = (what: Promise<string>) =>
+    void what.then(give, () => give('That didn’t work')).then(() => setTimeout(() => give(''), 1800));
   return (
-    <div className="finder">
-      <form
-        className="finder-ask"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void look(typed);
-        }}
-      >
-        <label className="field">
-          A public project on GitHub
-          <input
-            type="text"
-            value={typed}
-            placeholder="owner/name"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            onChange={(e) => type(e.target.value)}
-          />
-        </label>
-        <button type="submit" className="btn" data-kind="ink">
-          {state === 'busy' ? 'Looking' : 'Look'}
-        </button>
-      </form>
-      <p className="finder-try">
-        Or try{' '}
-        {(link ? [...TRY, 'APullela/Carbon_Sense'] : TRY).map((t) => (
-          <button
-            key={t}
-            type="button"
-            className="how"
-            onClick={() => {
-              type(t);
-              void look(t);
-            }}
-          >
-            {t.split('/')[1]}
-          </button>
-        ))}
-      </p>
-      <div className="finder-out" data-state={state}>
-        {n ? (
+    <section className="look" data-state={state} data-sky="dark" data-lights="" aria-label="Find repeats">
+      <div className="look-field">
+        {gate === 1 && <i className="look-gate" aria-hidden="true" />}
+        {/* Without the lights, the same picture is drawn as dots. */}
+        {drawn === '' && a && n > 0 && (
           <RunField
-            cells={a!.checks.map((r) => (a!.stopped.has(r.id) ? 'stopped' : hot.has(r.id)))}
-            gate={gate}
-            shape={link ? undefined : 4.4}
-            say={`${n} checks, ${m} of them repeats`}
+            cells={a.checks.map((r) => (a.stopped.has(r.id) ? 'stopped' : hot.has(r.id)))}
+            gate={gate === 2}
+            say=""
           />
-        ) : (
-          <RunField cells={FEW} gate={gate} say={`${ONE_IN} checks, one of them a repeat`} wide={link ? ONE_IN : 6} />
         )}
-        <div aria-live="polite">
-          {state === 'busy' || state === 'error' ? (
-            <p className="finder-say">{said}</p>
-          ) : !a ? (
-            <p className="finder-say">
-              <b>1 in {ONE_IN}</b> was a repeat at {study.projects} well-known projects.
-            </p>
-          ) : !a.read ? (
-            <p className="finder-say">{a.repo} has no automatic checks on GitHub.</p>
+        {a && n > 0 && (
+          <span className="vh">
+            {n} lights, one for each check. {m} of them are repeats.
+          </span>
+        )}
+      </div>
+      <div className="look-words">
+        <div className="look-answer" aria-live="polite" data-calm="8">
+          {state === 'idle' ? (
+            <h1>Which checks ran twice?</h1>
+          ) : state === 'busy' ? (
+            <>
+              <h1>
+                <b className="num">{came}</b> runs read
+              </h1>
+              <p>{said}</p>
+            </>
+          ) : state === 'error' ? (
+            <>
+              <h1>That didn’t work.</h1>
+              <p>
+                {said}{' '}
+                <button type="button" className="how" onClick={() => void look(TRY[0]!)}>
+                  Try bootstrap
+                </button>
+                , it works without GitHub too.
+              </p>
+            </>
+          ) : !a!.read ? (
+            <h1>{a!.repo} has no automatic checks on GitHub.</h1>
           ) : !n ? (
-            <p className="finder-say">We read {a.read} runs and none of them check the code.</p>
+            <h1>We read {a!.read} runs, and none of them check the code.</h1>
+          ) : zero ? (
+            <>
+              <h1>Nothing repeated in what we read.</h1>
+              <p>
+                {n} checks of {a!.repo}, and every one had something new to look at.
+              </p>
+            </>
+          ) : gate === 2 ? (
+            <>
+              <h1>
+                <b className="num">
+                  {n} to {n - left}
+                </b>{' '}
+                checks
+              </h1>
+              <p>
+                That’s what a gate could skip: {left} {left === 1 ? 'check' : 'checks'} and {long(secs)} of running.
+              </p>
+            </>
           ) : (
-            <p className="finder-say num">
-              <b>
-                {m} of {n}
-              </b>{' '}
-              {k
-                ? `had already passed on the same files. This project has the gate, and it stopped ${k === m ? (k === 1 ? 'it' : `all ${k}`) : `${k} of them`}.`
-                : m
-                  ? gate
-                    ? `would have been skipped. That’s ${share(m, n)} of this project’s newest checks, and ${long(secs)} of running.`
-                    : `ran again on files that had already passed. That’s ${share(m, n)}, and ${long(secs)} of running.`
-                  : 'checks were repeats. This project is doing fine.'}
-            </p>
-          )}
-          {a?.from && state === 'done' && (
-            <p>
-              GitHub didn’t answer just now, so this is what we read on{' '}
-              {new Date(`${a.from}T12:00`).toLocaleDateString('en-US', {
-                month: 'long',
-                day: 'numeric',
-                year: 'numeric',
-              })}
-              .
-            </p>
-          )}
-          {month && state === 'done' && (
-            <p className="num">
-              We read {month.days} days. At that pace it’s about <b>{roughly(month.secs)} a month</b> that a gate could
-              skip. <span className="tag">Estimate</span>
-            </p>
+            <>
+              <h1>
+                <span aria-hidden="true">
+                  <b className="num">
+                    {up} of {n}
+                  </b>{' '}
+                  checks were repeats
+                </span>
+                <span className="vh">
+                  {m} of {n} checks were repeats
+                </span>
+              </h1>
+              <p>
+                {k
+                  ? `This project has the gate, and it stopped ${k === m ? (k === 1 ? 'it' : `all ${k}`) : `${k} of them`}.`
+                  : `They ran for ${long(secs)} on files that had already passed.`}
+              </p>
+            </>
           )}
         </div>
+        {state === 'done' && n > 0 && (
+          <div className="look-do">
+            {left > 0 && gate < 2 && (
+              <button type="button" className="btn large" onClick={close} aria-disabled={gate === 1 || undefined}>
+                Stop these
+              </button>
+            )}
+            {gate === 2 && (
+              <a href="#gate" className="btn large">
+                Get the lines
+              </a>
+            )}
+            <button
+              type="button"
+              className="btn"
+              data-kind="line"
+              onClick={() =>
+                wait(
+                  picture({
+                    repo: a!.repo,
+                    hot: a!.checks.map((r) => hot.has(r.id)),
+                    day: a!.from
+                      ? dayOf(a!.from)
+                      : new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+                  }).then((b) => giveAway(b, a!.repo)),
+                )
+              }
+            >
+              Save a picture
+            </button>
+            <button
+              type="button"
+              className="btn"
+              data-kind="line"
+              onClick={() => wait(copyLink(a!.repo).then(() => 'Copied'))}
+            >
+              Copy the link
+            </button>
+            <span role="status">{gave}</span>
+          </div>
+        )}
+        {state === 'done' && a?.from && (
+          <p className="look-note">GitHub didn’t answer just now, so this is what we read on {dayOf(a.from)}.</p>
+        )}
+        {state === 'done' && month && (
+          <p className="look-note num">
+            We read {month.days} days. At that pace it’s about <b>{roughly(month.secs)} a month</b>.{' '}
+            <span className="tag">Estimate</span>
+          </p>
+        )}
+        <ProjectBox onLook={(t) => void look(t)} busy={state === 'busy'} value={typed} />
       </div>
-      {more}
-    </div>
+    </section>
   );
 }

@@ -14,7 +14,7 @@ export const PATHS = [
   '/demo',
   '/owner',
 ];
-export const IDS = ['start', 'now', 'wasted', 'clean', 'home', 'proof', 'give'];
+export const IDS = ['start', 'projects', 'reveal', 'gate', 'reads', 'proof', 'clean', 'give', 'yours'];
 
 /** Collects every error a page reports. A missing answer from our own optional servers isn't a page error. */
 export function listen(page: Page) {

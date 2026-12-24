@@ -71,15 +71,15 @@ test('a repeat that a real gate stopped is told apart from one that ran', async 
     });
   });
   await page.goto('/repeats?of=a/b');
-  await expect(page.locator('.finder-say')).toContainText('This project has the gate, and it stopped 1 of them.');
+  await expect(page.locator('.look-answer')).toContainText('This project has the gate, and it stopped 1 of them.');
   await expect(page.locator('.replist')).toContainText('The gate stopped it.');
   await expect(page.getByRole('button', { name: 'Copy a note for the project' })).toHaveCount(0);
 });
 test('a link opens with its project already looked up', async ({ page, context, browserName }) => {
   await github(page);
   await page.goto('/repeats?of=a/b');
-  await expect(page.locator('.finder-say')).toContainText('2 of 4 ran again');
-  await expect(page.locator('.finder-say')).toContainText('2 min of running');
+  await expect(page.locator('.look-answer')).toContainText('2 of 4 checks were repeats');
+  await expect(page.locator('.look-answer')).toContainText('2 min');
   // Copying needs a yes from the browser, and only this one can be told to give it.
   if (browserName === 'chromium') {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -89,14 +89,14 @@ test('a link opens with its project already looked up', async ({ page, context, 
     expect(note).toContain('https://github.com/a/b/actions/runs/4');
   }
   await page.goto('/repeats?of=<script>');
-  await expect(page.getByText('was a repeat at')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Which checks ran twice?' })).toBeVisible();
 });
 test('finds repeats, and writes a gate only for the job that is safe', async ({ page }) => {
   await github(page);
   await page.goto('/repeats');
   await page.getByLabel('A public project on GitHub').fill('https://github.com/a/b/tree/main');
-  await page.getByRole('button', { name: 'Look', exact: true }).click();
-  await expect(page.locator('.finder-say')).toContainText('2 of 4 ran again');
+  await page.getByRole('button', { name: 'Find repeats', exact: true }).click();
+  await expect(page.locator('.look-answer')).toContainText('2 of 4 checks were repeats');
   await expect(page.locator('.replist li')).toHaveCount(2);
   await page.getByRole('button', { name: 'Write its gate' }).click();
   await expect(page.locator('.judged li').nth(0)).toContainText('Safe to skip');
@@ -113,10 +113,10 @@ test('finds repeats, and writes a gate only for the job that is safe', async ({ 
 test('says what went wrong', async ({ page }) => {
   await github(page, 403);
   await page.goto('/repeats');
-  const say = page.locator('.finder-say'),
-    look = page.getByRole('button', { name: 'Look', exact: true });
+  const say = page.locator('.look-answer'),
+    look = page.getByRole('button', { name: 'Find repeats', exact: true });
   await look.click();
-  await expect(say).toContainText('owner/name');
+  await expect(say).toContainText('owner/project');
   await page.getByLabel('A public project on GitHub').fill('a/b');
   await look.click();
   await expect(say).toContainText('60 times an hour');
@@ -137,12 +137,12 @@ test('when GitHub is silent, the suggested projects show what we read earlier, w
   await page.goto('/repeats');
   await page.getByRole('button', { name: 'bootstrap' }).click();
   await expect(page.getByText('GitHub didn’t answer just now, so this is what we read on December')).toBeVisible();
-  await expect(page.locator('.finder-say')).toContainText('ran again on files that had already passed');
-  await expect(page.locator('.replist li')).toHaveCount(6);
+  await expect(page.locator('.look-answer')).toContainText('checks were repeats');
+  await expect(page.locator('.replist li')).toHaveCount(4);
   // A project we never read gets no made-up answer.
   await page.getByLabel('A public project on GitHub').fill('a/b');
-  await page.getByRole('button', { name: 'Look', exact: true }).click();
-  await expect(page.locator('.finder-say')).toContainText('GitHub didn’t answer.');
+  await page.getByRole('button', { name: 'Find repeats', exact: true }).click();
+  await expect(page.locator('.look-answer')).toContainText('GitHub didn’t answer.');
   await expect(page.locator('.replist')).toHaveCount(0);
 });
 test('the sample works without asking anybody', async ({ page }) => {
@@ -166,17 +166,22 @@ test('the sample works without asking anybody', async ({ page }) => {
   await page.getByLabel('Which check?').selectOption('own');
   await expect(page.locator('.judged')).toHaveCount(0);
 });
-test('the project you looked at on the first page comes with you', async ({ page }) => {
+test('the project you typed on the first page opens with its answer', async ({ page }) => {
   await github(page);
   await page.goto('/');
-  const stop = page.locator('#wasted');
-  await expect(stop.getByRole('link', { name: 'See every repeat' })).toHaveAttribute('href', '/repeats');
-  await stop.getByLabel('A public project on GitHub').fill('a/b');
-  await stop.getByRole('button', { name: 'Look', exact: true }).click();
-  await expect(stop.locator('.finder-say')).toContainText('2 of 4');
-  await stop.getByRole('link', { name: 'See every repeat' }).click();
+  const start = page.locator('#start');
+  await start.getByLabel('A public project on GitHub').fill('not a project');
+  await start.getByRole('button', { name: 'Find repeats', exact: true }).click();
+  await expect(start.getByRole('alert')).toContainText('owner/project');
+  await start.getByLabel('A public project on GitHub').fill('a/b');
+  await start.getByRole('button', { name: 'Find repeats', exact: true }).click();
   await expect(page).toHaveURL(/\/repeats\?of=a\/b$/);
+  await expect(page.locator('.look-answer')).toContainText('2 of 4 checks were repeats');
   await expect(page.locator('.replist li')).toHaveCount(2);
+  // The gate closes over their own lights, and says what is left.
+  await page.getByRole('button', { name: 'Stop these' }).click();
+  await expect(page.locator('.look-answer')).toContainText('4 to 2 checks');
+  await expect(page.getByRole('link', { name: 'Get the lines' })).toBeVisible();
 });
 test('pressing Look twice asks GitHub once', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
@@ -192,7 +197,7 @@ test('pressing Look twice asks GitHub once', async ({ page, browserName }) => {
   await page.getByLabel('A public project on GitHub').press('Enter');
   await page.getByRole('button', { name: 'Looking' }).click();
   await page.getByRole('button', { name: 'Looking' }).click();
-  await expect(page.locator('.finder-say')).toContainText('2 of 4 ran again');
+  await expect(page.locator('.look-answer')).toContainText('2 of 4 checks were repeats');
   expect(asked).toBe(1);
 });
 test('copying works where the browser hides the clipboard, as on a phone over Wi-Fi', async ({ page, browserName }) => {

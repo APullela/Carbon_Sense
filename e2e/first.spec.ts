@@ -8,92 +8,148 @@ test('the menu takes you to each part, and shows where you are', async ({ page }
   await expect(page.locator('.nav-track')).toHaveAttribute('data-bones', 'fill');
   await expect(page.locator('.nav-track')).toHaveAttribute('data-pill', '');
   for (const [name, id] of [
-    ['Problem', 'now'],
-    ['Repeats', 'wasted'],
-    ['Clean hours', 'clean'],
-    ['Proved', 'proof'],
+    ['Problem', 'reveal'],
+    ['Proof', 'proof'],
     ['Give back', 'give'],
   ] as const) {
+    // Scrolling down puts the bar away, and pointing at its place brings it back.
+    await page.mouse.move(720, 40);
+    await page.evaluate(() => scrollBy(0, -30));
     await page.locator('.nav-track').getByRole('link', { name, exact: true }).click();
     await expect
       .poll(() => page.locator(`#${id}`).evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top))))
-      .toBeLessThan(200); // the last part can't reach the very top
+      .toBeLessThan(200);
     await expect(page.locator('.nav-track [aria-current]')).toHaveText(name);
   }
+  await page.evaluate(() => scrollBy(0, -200));
   await page.locator('.brand').click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 });
 
-test('every photo on the page is really there', async ({ page }) => {
+test('the lights are drawn, and every part of the page can be scrolled through', async ({ page }) => {
   const bad = listen(page);
   await page.goto('/');
-  for (const id of IDS) await page.locator(`#${id}`).scrollIntoViewIfNeeded();
-  await expect
-    .poll(() =>
-      page.evaluate(() => [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src)),
-    )
-    .toEqual([]);
-  expect(await page.evaluate(() => document.images.length)).toBeGreaterThan(60);
+  const lit = () =>
+    page.evaluate(
+      () =>
+        new Promise<number>((ok) =>
+          requestAnimationFrame(() => {
+            const from = document.querySelector<HTMLCanvasElement>('.lights')!,
+              c = document.createElement('canvas');
+            c.width = 200;
+            c.height = 120;
+            const x = c.getContext('2d')!;
+            x.drawImage(from, 0, 0, 200, 120);
+            ok(x.getImageData(0, 0, 200, 120).data.filter((v, i) => i % 4 === 3 && v > 12).length);
+          }),
+        ),
+    );
+  for (const id of IDS) {
+    await page.locator(`#${id}`).evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
+    await expect.poll(lit, { message: id }).toBeGreaterThan(40);
+  }
   expect(bad).toEqual([]);
 });
 
-test('an object comes up off its shadow when you point at it', async ({ page }) => {
+test('the projects can be chosen by mouse and by keyboard, and open their own page', async ({ page }) => {
+  await page.route('https://api.github.com/**', (r) => r.abort());
   await page.goto('/');
-  const one = page.locator('.dozen .obj').first(),
-    where = (q: string) =>
-      one.locator(q).evaluate((e) => {
-        const r = e.getBoundingClientRect();
-        return r.y + r.height / 2;
-      });
-  await one.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(700);
-  const top = await where('.obj-top'),
-    dark = await where('.obj-shadow');
-  await one.hover();
-  await expect.poll(() => where('.obj-top')).toBeLessThan(top - 1);
-  await expect.poll(() => where('.obj-shadow')).toBeGreaterThan(dark + 1);
-});
-
-test('the gate takes out repeats, and can be paused or taken away', async ({ page }) => {
-  await page.goto('/');
-  const lane = page.locator('.lane-box'),
-    arm = page.locator('.lane-arm'),
-    where = () => page.locator('.lane-one').first().getAttribute('style');
-  // It comes down for a repeat, and goes up again for the next check.
-  await expect(arm).toHaveAttribute('data-down', '', { timeout: 15_000 });
-  await expect(arm).not.toHaveAttribute('data-down', '', { timeout: 15_000 });
-  await lane.getByRole('button', { name: 'Pause' }).click();
-  await page.waitForTimeout(100);
-  const a = await where();
-  await page.waitForTimeout(400);
-  expect(await where()).toBe(a);
-  await lane.getByRole('button', { name: 'Pause' }).click();
-  await expect.poll(where).not.toBe(a);
-  await lane.getByRole('button', { name: 'Take it away' }).click();
-  await expect(lane.getByText('No gate. Every check runs again.')).toBeVisible();
-});
-
-test('a cabin of the wheel can be picked by mouse and by keyboard', async ({ page }) => {
-  await page.goto('/');
-  const says = page.locator('.wheel-says'),
-    cabs = page.locator('.cab');
-  await page.locator('.wheel').scrollIntoViewIfNeeded();
-  await expect(cabs).toHaveCount(8);
-  await cabs.nth(3).click({ force: true });
-  await expect(cabs.nth(3)).toHaveAttribute('aria-pressed', 'true');
-  await expect(says).toContainText('You picked');
-  await cabs.nth(3).focus();
+  const names = page.locator('.names a'),
+    open = page.locator('.names-say .btn');
+  await expect(names).toHaveCount(41);
+  await page.locator('#projects').evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
+  // The rings land together with the lights.
+  await expect
+    .poll(() => names.evaluateAll((l) => l.every((e) => !(e as HTMLElement).style.transform)), { timeout: 12_000 })
+    .toBe(true);
+  await expect(open).toHaveText('Open claw-code');
+  await names.nth(2).hover();
+  await expect(open).toHaveText('Open bootstrap');
+  await names.nth(2).focus();
   await page.keyboard.press('ArrowRight');
-  await expect(cabs.nth(4)).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(cabs.nth(4)).toHaveAttribute('aria-pressed', 'true');
+  await expect(names.nth(3)).toBeFocused();
+  await names.nth(2).click();
+  await expect(page).toHaveURL(/\/repeats\?of=twbs\/bootstrap$/);
 });
 
-test('the gate on the Repeats part can be tried', async ({ page }) => {
+test('the gate takes the repeats out, by hand and by keyboard', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Try the gate' }).click();
-  await expect(page.getByText('The repeats are out.')).toBeVisible();
-  await expect(page.locator('#wasted .runs')).toHaveAttribute('data-gate', '');
+  const gate = page.getByRole('slider', { name: 'The gate' });
+  await page.locator('#gate').evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
+  await expect(gate).toHaveAttribute('aria-valuetext', '1,076 repeats left');
+  const r = (await gate.boundingBox())!;
+  await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(720, r.y + r.height / 2, { steps: 5 });
+  await page.mouse.up();
+  const left = Number((await gate.getAttribute('aria-valuetext'))!.replace(/\D/g, ''));
+  expect(left).toBeGreaterThan(400);
+  expect(left).toBeLessThan(700);
+  await gate.press('End');
+  await expect(gate).toHaveAttribute('aria-valuetext', '0 repeats left');
+  await expect(page.getByText('Done. Every check that was needed still runs.')).toBeVisible();
+});
+
+test('our own check runs at its real speed, and can be skipped to the end', async ({ page }) => {
+  await page.goto('/');
+  const race = page.locator('.race');
+  await race.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect.poll(async () => parseInt(await race.locator('b').first().innerText()), { timeout: 12_000 }).toBe(3);
+  await race.getByRole('button', { name: 'Skip to the end' }).click();
+  await expect(race.locator('b').nth(0)).toContainText('39');
+  await expect(race.locator('b').nth(1)).toContainText('6');
+  await race.getByRole('button', { name: 'Watch it again' }).click();
+  await expect(race.getByRole('button', { name: 'Skip to the end' })).toBeVisible();
+});
+
+test('the ring of hours turns by hand and by keyboard', async ({ page }) => {
+  await page.goto('/');
+  const ring = page.getByRole('slider', { name: 'The next 24 hours' });
+  await ring.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(1800);
+  const now = async () => Number(await ring.getAttribute('aria-valuenow')),
+    was = await now();
+  await ring.press('ArrowRight');
+  await expect.poll(now).toBe((was + 1) % 24);
+  const r = (await ring.boundingBox())!;
+  await page.mouse.move(r.x + r.width / 2, r.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(r.x + r.width - 20, r.y + r.height / 2, { steps: 8 });
+  await page.mouse.up();
+  // A quarter of the way round is six hours.
+  await expect.poll(async () => Math.abs((((await now()) - was - 1 - 18 + 60) % 24) - 12)).toBeLessThan(2);
+});
+
+test('the lights can be explored, and Escape brings you back', async ({ page }) => {
+  const bad = listen(page);
+  await page.goto('/');
+  await page.waitForTimeout(1000);
+  const b = page.getByRole('button', { name: 'Explore the lights' });
+  await b.click();
+  await expect(page.locator('dialog.explore')).toBeVisible();
+  await expect(page.locator('.explore li a').first()).toBeAttached();
+  await page.mouse.move(700, 450);
+  await page.mouse.wheel(0, -300);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog.explore')).toBeHidden();
+  await expect(b).toBeFocused();
+  expect(bad).toEqual([]);
+});
+
+test('the rim of a button turns towards the mouse', async ({ page }) => {
+  await page.goto('/about');
+  const bell = page.getByRole('button', { name: 'Sound' }),
+    turned = () => bell.evaluate((e) => (e as HTMLElement).style.getPropertyValue('--a'));
+  await expect
+    .poll(async () => {
+      await page.mouse.move(200, 600);
+      await page.mouse.move(210, 600);
+      return turned();
+    })
+    .not.toBe('');
+  const a = parseFloat(await turned());
+  await page.mouse.move(1439, 40);
+  await expect.poll(async () => Math.abs(parseFloat(await turned()) - a)).toBeGreaterThan(40);
 });
 
 test('the menu opens as big words on a phone and gives focus back', async ({ page }) => {
@@ -106,40 +162,42 @@ test('the menu opens as big words on a phone and gives focus back', async ({ pag
   await expect(b).toBeFocused();
 });
 
-test('the meter counts, the lever wastes power on purpose, and the loop always stops', async ({ page }) => {
-  await page.goto('/');
-  const count = async () => Number((await page.locator('.leverline .num').innerText()).replace(/\D/g, '')),
+test('the meter counts, and the lever wastes power on purpose and always stops', async ({ page }) => {
+  await page.goto('/how-we-know');
+  const box = page.locator('.gauge');
+  await box.evaluate((e) => {
+    for (let d = e.closest('details'); d; d = d.parentElement!.closest('details')) d.open = true;
+  });
+  const count = async () => Number((await box.locator('.gauge-count').innerText()).replace(/\D/g, '')),
     before = await count();
   await page.getByRole('button', { name: 'Pull the lever' }).click();
   await expect(page.getByRole('button', { name: 'Let it rest' })).toBeVisible();
   await expect.poll(count, { timeout: 6000 }).toBeGreaterThan(before + 5);
-  await expect(page.getByText(/That loop asked [\d,]+ times\. The fixed one asks once\./)).toBeVisible({
-    timeout: 9000,
-  });
-  await expect(page.getByRole('button', { name: 'Pull the lever' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pull the lever' })).toBeVisible({ timeout: 9000 });
 });
 
 test('going back puts you where you were', async ({ page }) => {
   await page.goto('/');
-  const link = page.locator('#home').getByRole('link', { name: 'Change the numbers' });
+  const link = page.locator('#clean').getByRole('link', { name: 'Plan a job' });
   await link.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   const y = await page.evaluate(() => scrollY);
   await link.click();
-  await expect(page).toHaveURL(/\/home$/);
+  await expect(page).toHaveURL(/\/clean-hours$/);
   await page.goBack();
   await expect.poll(() => page.evaluate((y) => Math.abs(scrollY - y), y)).toBeLessThan(40);
 });
 
-test('leaving while the lever is down and the wheel turns breaks nothing', async ({ page }) => {
+test('leaving while the lights fly breaks nothing', async ({ page }) => {
   const bad = listen(page);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Pull the lever' }).click();
-  await expect(page.getByRole('button', { name: 'Let it rest' })).toBeVisible();
+  await page.locator('#proof').evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
+  await page.waitForTimeout(500);
   await page.locator('footer').getByRole('link', { name: 'At home' }).click();
   await expect(page).toHaveURL(/\/home$/);
-  await page.locator('.thing', { hasText: 'Dryer' }).click();
-  await page.locator('header a[href="/repeats"]').first().click();
+  await page.locator('.brand').click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.locator('.nav .cta').click();
   await expect(page).toHaveURL(/\/repeats$/);
   await page.waitForTimeout(1600);
   expect(bad).toEqual([]);

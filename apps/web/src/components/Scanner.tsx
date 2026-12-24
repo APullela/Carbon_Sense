@@ -1,9 +1,11 @@
 'use client';
 import { apply, askClaude, rank, RULES, toPatch, type Edit, type Finding } from '@cs/scan';
 import { RUNS, type Runs } from '@cs/energy';
-import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import real from '@data/scan-real.json';
+import score from '@data/scan-score.json';
 import lemonade from '@/content/lemonade.json';
+import { N } from '@/lib/lights/data';
 import { store } from '@/lib/env';
 import { fromDrop, fromGitHub, fromInput, type Got } from '@/lib/gather';
 import { branch, files as helperFiles, hello, type Hello } from '@/lib/local';
@@ -13,6 +15,7 @@ import { GONE } from '@/lib/gone';
 import { AskClaude } from './AskClaude';
 import { Code, Diff } from './Diff';
 import { Hold } from './Hold';
+import { Pile, usePiles } from './Pile';
 import { HowToHelper, Prove, type Chosen } from './Prove';
 type State =
   | { kind: 'empty' }
@@ -30,7 +33,7 @@ function Looks() {
   const all = Object.entries(RULES),
     list = (ci: boolean) => all.filter(([id]) => id.startsWith('ci-') === ci).map(([, r]) => r);
   return (
-    <section className="night stack" aria-labelledby="looks" style={{ gap: 36 }}>
+    <section className="stack" aria-labelledby="looks" style={{ gap: 36 }}>
       <h2 id="looks">What it looks for</h2>
       {[false, true].map((ci) => (
         <div key={String(ci)} className="stack" style={{ gap: 18 }}>
@@ -66,7 +69,7 @@ const clash = (a: Edit[], b: Edit[]) =>
   a.some(
     (x) => x.remove > 0 && b.some((y) => y.remove > 0 && x.line < y.line + y.remove && y.line < x.line + x.remove),
   );
-export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: string[]) => void }) {
+export function Scanner() {
   const [state, set] = useState<State>({ kind: 'empty' }),
     [got, setGot] = useState<Got | null>(null),
     [found, setFound] = useState<Finding[]>([]),
@@ -147,7 +150,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
           else {
             const l = rank(m.found.map((f) => ({ ...f, runs: often[f.file] ?? null })));
             setFound(l);
-            setAt((demo && l.find((f) => f.rule === 'parse-in-loop')?.id) || (l.find((f) => !kept[mark(f)])?.id ?? ''));
+            setAt(l.find((f) => !kept[mark(f)])?.id ?? '');
             set({ kind: 'done', ms: m.ms, skipped: m.skipped });
           }
         }
@@ -162,7 +165,6 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
     },
     [say],
   );
-  useEffect(() => onFixes?.(Object.keys(ok)), [ok, onFixes]);
   const from = async (get: (tell: (words: string) => void) => Promise<Got>, words: string) => {
     const mine = ++turn.current;
     set({ kind: 'reading', words });
@@ -174,9 +176,6 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
       set({ kind: 'error', words: e instanceof Error ? e.message : 'We couldn’t read that.' });
     }
   };
-  useEffect(() => {
-    if (demo) scan(SAMPLE);
-  }, [demo, scan]);
   const list = useMemo(() => rank(found.map((f) => ({ ...f, runs: runs[f.file] ?? null }))), [found, runs]),
     live = list.filter((f) => !fine[mark(f)]),
     hidden = list.filter((f) => fine[mark(f)]),
@@ -197,8 +196,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
       return [...by.values()];
     }, [list, ok]),
     count = Object.keys(ok).length,
-    open = live.filter((f) => !ok[f.id]).length,
-    heat = Math.min(1, open / 7);
+    open = live.filter((f) => !ok[f.id]).length;
   const pick = (id: string) => {
     setAt(id);
     if (innerWidth < 940) requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'start' }));
@@ -251,10 +249,35 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     say('Saved to your downloads. In your project’s folder, type git apply and then the file’s name.', 'fixes');
   };
+  const busy = state.kind === 'reading' || state.kind === 'scanning',
+    lines = got?.files.map((f) => f.text.split('\n').length) ?? [],
+    total = lines.reduce((a, b) => a + b, 0),
+    /** Small projects get a light for each line of code, and big ones a light for each file. */
+    byLine = total <= N,
+    wide = (l: Finding[]) =>
+      byLine
+        ? new Set(
+            l.flatMap((f) =>
+              f.code
+                .trimEnd()
+                .split('\n')
+                .map((_, k) => `${f.file}:${f.line + k}`),
+            ),
+          ).size
+        : new Set(l.map((f) => f.file)).size,
+    pile =
+      state.kind === 'done' && got
+        ? {
+            n: byLine ? total : Math.min(N, got.files.length),
+            hot: wide(live.filter((f) => !ok[f.id])),
+            mint: wide(live.filter((f) => ok[f.id])),
+          }
+        : null;
+  usePiles(`${state.kind} ${JSON.stringify(pile)}`, 1);
   if (state.kind !== 'done' || !got)
     return (
       <>
-        <div className="two wide" ref={top}>
+        <header className="sky sky-scan" data-lights="" data-sky="dark" ref={top}>
           <div
             className="drop"
             data-over={over ? '' : undefined}
@@ -270,9 +293,15 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
               void from(() => fromDrop(d), 'Opening the folder');
             }}
           >
-            {state.kind === 'reading' || state.kind === 'scanning' ? (
+            <h1>
+              {busy
+                ? state.kind === 'reading'
+                  ? state.words
+                  : 'Reading your code'
+                : 'Drop a folder. Its waste lights up.'}
+            </h1>
+            {busy ? (
               <>
-                <h2 aria-live="polite">{state.kind === 'reading' ? state.words : 'Reading your code'}</h2>
                 {state.kind === 'scanning' && (
                   <>
                     <div
@@ -297,7 +326,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
               </>
             ) : (
               <>
-                <h2 id="drop">Drop a folder here</h2>
+                <p className="big">Your files stay on this computer. The scanner runs here, in your browser.</p>
                 <div className="line">
                   <button type="button" className="btn" onClick={() => folder.current?.click()}>
                     Choose a folder
@@ -305,10 +334,16 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
                   <button type="button" className="btn" data-kind="line" onClick={() => file.current?.click()}>
                     Choose files
                   </button>
+                  <button type="button" className="btn" data-kind="line" onClick={() => scan(SAMPLE)}>
+                    Scan Lemonade
+                  </button>
                 </div>
-                <p>Python, JavaScript, TypeScript and GitHub Actions. We skip installed packages and built files.</p>
+                <p className="quiet">
+                  Python, JavaScript, TypeScript and GitHub Actions. Lemonade is a small made-up app.{' '}
+                  <span className="tag">Sample</span>
+                </p>
                 {state.kind === 'error' && (
-                  <p className="warn" role="alert">
+                  <p className="askbox-bad" role="alert">
                     {state.words}
                   </p>
                 )}
@@ -339,138 +374,156 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
               }}
             />
           </div>
-          <div className="stack" style={{ gap: 34 }}>
-            {helper && (
-              <div className="box fillc">
-                <h3>The helper is on</h3>
-                <p>
-                  It can read <b style={{ overflowWrap: 'anywhere' }}>{helper.folder}</b>
-                </p>
-                <p>
-                  <button
-                    type="button"
-                    className="btn small"
-                    onClick={() =>
-                      void from(async () => {
-                        const r = await helperFiles();
-                        return { name: helper.name, files: r.files, all: r.all, locks: r.locks, from: 'helper' };
-                      }, 'Reading the folder')
-                    }
-                  >
-                    Scan this folder
-                  </button>
-                </p>
-              </div>
-            )}
-            {!helper && (
-              <form
-                className="stack"
-                style={{ gap: 12 }}
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const typed = String(new FormData(e.currentTarget).get('repo') ?? '');
-                  if (!typed.trim()) return;
-                  setRepo(typed);
-                  const c = (stop.current = new AbortController());
-                  void from((tell) => fromGitHub(typed, c.signal, tell), 'Asking GitHub');
-                }}
-              >
-                <h3>
-                  <label htmlFor="repo">Or read a public GitHub repo</label>
-                </h3>
-                <div className="line">
-                  <input
-                    id="repo"
-                    name="repo"
-                    className="text"
-                    placeholder="owner/name"
-                    value={repo}
-                    onChange={(e) => setRepo(e.target.value)}
-                    spellCheck={false}
-                    autoCapitalize="off"
-                    autoComplete="off"
-                  />
-                  <button type="submit" className="btn small">
-                    Read it
-                  </button>
-                </div>
-                <p className="hint">Your browser asks GitHub for the files. They don’t go through us.</p>
-              </form>
-            )}
+          <figure className="scan-test">
             <div>
-              <h3>Or try our sample</h3>
-              <p>
-                Lemonade is a small made-up order app. It has six real problems and four things that only look like
-                problems. <span className="tag">Sample</span>
-              </p>
-              <p>
-                <button type="button" className="btn small" data-kind="line" onClick={() => scan(SAMPLE)}>
-                  Scan Lemonade
-                </button>
-              </p>
+              <Pile n={score.waste} hot={score.found} />
+            </div>
+            <div>
+              <Pile n={score.traps} hot={score.fooled} />
+            </div>
+            <figcaption>
+              <span>
+                <b className="num">
+                  {score.found} of {score.waste}
+                </b>{' '}
+                wasteful pieces of our own test found
+              </span>
+              <span>
+                <b className="num">{score.fooled}</b> of {score.traps} harmless ones mistaken for waste
+              </span>
+            </figcaption>
+            <p className="quiet">
+              We wrote that test ourselves. On new projects, {real.fresh.wrong} of {real.fresh.found} finds were wrong.{' '}
+              <a href="/how-we-know#scanner">How we know</a>
+            </p>
+          </figure>
+        </header>
+        <div className="sheetpage">
+          <div className="two">
+            <div className="stack">
+              {helper && (
+                <div className="box fillc">
+                  <h3>The helper is on</h3>
+                  <p>
+                    It can read <b style={{ overflowWrap: 'anywhere' }}>{helper.folder}</b>
+                  </p>
+                  <p>
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() =>
+                        void from(async () => {
+                          const r = await helperFiles();
+                          return { name: helper.name, files: r.files, all: r.all, locks: r.locks, from: 'helper' };
+                        }, 'Reading the folder')
+                      }
+                    >
+                      Scan this folder
+                    </button>
+                  </p>
+                </div>
+              )}
+              {!helper && (
+                <form
+                  className="stack"
+                  style={{ gap: 12 }}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const typed = String(new FormData(e.currentTarget).get('repo') ?? '');
+                    if (!typed.trim()) return;
+                    setRepo(typed);
+                    const c = (stop.current = new AbortController());
+                    void from((tell) => fromGitHub(typed, c.signal, tell), 'Asking GitHub');
+                  }}
+                >
+                  <h3>
+                    <label htmlFor="repo">Or read a public GitHub repo</label>
+                  </h3>
+                  <div className="line">
+                    <input
+                      id="repo"
+                      name="repo"
+                      className="text"
+                      placeholder="owner/name"
+                      value={repo}
+                      onChange={(e) => setRepo(e.target.value)}
+                      spellCheck={false}
+                      autoCapitalize="off"
+                      autoComplete="off"
+                    />
+                    <button type="submit" className="btn small">
+                      Read it
+                    </button>
+                  </div>
+                  <p className="hint">Your browser asks GitHub for the files. They don’t go through us.</p>
+                </form>
+              )}
             </div>
             <div id="prove">
               <h3>Want to prove a fix?</h3>
               <p>
-                Proving takes three steps. Scan your project here. Accept a fix. Then our helper measures it on your
-                computer, which needs Node 22.18 or newer. This page shows you how once you’ve accepted one.
+                Scan your project here and accept a fix. Then our helper measures it on your computer, which needs Node
+                22.18 or newer. This page shows you how once you’ve accepted one.
               </p>
               <p>
-                Only want to see one? <Link href="/demo">Look at the demo</Link>
+                On Lemonade, one fix made the job do 4 times less work. <span className="tag">Sample</span>{' '}
+                <a href="/how-we-know#sample">How we measured it</a>
               </p>
             </div>
           </div>
+          <Looks />
         </div>
-        {!demo && <Looks />}
       </>
     );
-  return (
-    <div className="stack" style={{ gap: 48 }} ref={top}>
-      <div className="line" style={{ justifyContent: 'space-between', alignItems: 'end' }}>
-        <div style={{ minWidth: 0 }}>
-          <h2 className="repo" style={{ '--heat': heat } as React.CSSProperties}>
-            {got.name}
-          </h2>
-          <p className="num" style={{ marginTop: 12 }} aria-live="polite">
-            {live.length === 0
-              ? 'Nothing here wastes work, as far as we can tell.'
-              : open === 0
-                ? 'Every fix is in, and the name has cooled down.'
-                : `${open} ${open === 1 ? 'thing wastes' : 'things waste'} work.`}{' '}
-            We read {got.files.length} {got.files.length === 1 ? 'file' : 'files'} in{' '}
-            {state.ms < 100 ? 'less than a tenth of a second' : `${(state.ms / 1000).toFixed(1)} seconds`}.{' '}
-            {open > 0 && 'The name stays marked until the waste is fixed.'}{' '}
-            {got.from === 'sample' && <span className="tag">Sample</span>} {got.note}
+  const title = (
+    <>
+      <div style={{ minWidth: 0 }}>
+        <h1 className="repo">{got.name}</h1>
+        <p className="num" style={{ marginTop: 12 }} aria-live="polite">
+          {live.length === 0
+            ? 'Nothing here wastes work, as far as we can tell.'
+            : open === 0
+              ? 'Every fix is in, and nothing is orange any more.'
+              : `${open} ${open === 1 ? 'thing wastes' : 'things waste'} work.`}{' '}
+          We read {got.files.length} {got.files.length === 1 ? 'file' : 'files'} in{' '}
+          {state.ms < 100 ? 'less than a tenth of a second' : `${(state.ms / 1000).toFixed(1)} seconds`}.{' '}
+          {got.from === 'sample' && <span className="tag">Sample</span>} {got.note}
+        </p>
+        {pile && (
+          <p className="quiet">
+            Each light is one {byLine ? 'line of code' : 'file'}. Orange wastes work, and green is fixed.
           </p>
-          {state.skipped.length > 0 && (
-            <details style={{ marginTop: 10 }}>
-              <summary>
-                We couldn’t read {state.skipped.length} {state.skipped.length === 1 ? 'file' : 'files'}
-              </summary>
-              <ul>
-                {state.skipped.map((x) => (
-                  <li key={x.path} style={{ overflowWrap: 'anywhere' }}>
-                    {x.path}, because {x.why}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
-        {!demo && (
-          <button
-            type="button"
-            className="btn small"
-            data-kind="line"
-            onClick={() => {
-              set({ kind: 'empty' });
-              setFound([]);
-            }}
-          >
-            Scan something else
-          </button>
+        )}
+        {state.skipped.length > 0 && (
+          <details style={{ marginTop: 10 }}>
+            <summary>
+              We couldn’t read {state.skipped.length} {state.skipped.length === 1 ? 'file' : 'files'}
+            </summary>
+            <ul>
+              {state.skipped.map((x) => (
+                <li key={x.path} style={{ overflowWrap: 'anywhere' }}>
+                  {x.path}, because {x.why}
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </div>
+      <button
+        type="button"
+        className="btn small"
+        data-kind="line"
+        onClick={() => {
+          set({ kind: 'empty' });
+          setFound([]);
+        }}
+      >
+        Scan something else
+      </button>
+    </>
+  );
+  const rest = (
+    <>
       {list.length > 0 && (
         <div className="bench">
           <nav aria-label="Findings">
@@ -702,16 +755,23 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
               }}
             />
           ) : (
-            !demo && (
-              <section className="stack" aria-labelledby="proveit">
-                <h2 id="proveit">Prove it</h2>
-                <HowToHelper />
-              </section>
-            )
+            <section className="stack" aria-labelledby="proveit">
+              <h2 id="proveit">Prove it</h2>
+              <HowToHelper />
+            </section>
           )}
         </>
       )}
-    </div>
+    </>
+  );
+  return (
+    <>
+      <header className="sky sky-scanned" data-lights="" data-sky="dark" ref={top}>
+        <div className="scanned-words">{title}</div>
+        <div className="scanned-pile">{pile && <Pile {...pile} />}</div>
+      </header>
+      <div className="sheetpage">{rest}</div>
+    </>
   );
 }
 export { apply };

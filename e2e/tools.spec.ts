@@ -71,8 +71,8 @@ test('two people share a club from start to finish', async ({ browser }) => {
     b = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(),
     bad = listen(a);
   await a.goto('/club');
-  await a.getByRole('radio', { name: 'Yellow' }).first().check({ force: true });
-  await a.getByRole('button', { name: 'Make the club' }).dblclick(); // twice by mistake still makes one
+  await a.getByRole('radio', { name: 'Peach' }).first().check({ force: true });
+  await a.getByRole('button', { name: /^Make a club/ }).dblclick(); // twice by mistake still makes one
   await expect(a.locator('.clubcode')).toBeVisible();
   const code = (await a.locator('.clubcode').textContent())!;
   await b.clock.install();
@@ -84,16 +84,16 @@ test('two people share a club from start to finish', async ({ browser }) => {
   await b.getByRole('button', { name: /^Join as the mint/ }).click();
   await b.getByLabel('Add a ticket').fill(ticketCode(Date.now()));
   await b.getByRole('button', { name: 'Add it' }).click();
-  await expect(b.getByRole('heading', { name: '1 proved fix' })).toBeVisible();
+  await expect(b.getByText('1 proved fix.')).toBeVisible();
   await expect(b.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
   await a.reload();
-  await expect(a.getByRole('heading', { name: '1 proved fix' })).toBeVisible();
-  await expect(a.getByRole('img', { name: /with 1 filled spot,/ })).toBeVisible();
+  await expect(a.getByText('1 proved fix.')).toBeVisible();
+  await expect(a.getByRole('img', { name: /with 1 light lit/ })).toBeVisible();
   await expect(a.locator('.tickets li').first()).toContainText(/(\d k?g|a gram) of CO₂ a year\./);
   await a.locator('.tickets').getByRole('button', { name: 'Remove' }).click();
-  await expect(a.getByRole('heading', { name: 'No proved fixes yet' })).toBeVisible();
+  await expect(a.getByText('No proved fixes yet.')).toBeVisible();
   await hold(a, 'Hold to delete this club');
-  await expect(a.getByRole('button', { name: 'Make the club' })).toBeVisible();
+  await expect(a.getByRole('button', { name: /^Make a club/ })).toBeVisible();
   // The other person still has the page open. It asks again every half a minute.
   await b.clock.fastForward(31_000);
   await expect(b.getByText('There’s no club with that code. This is the club as we last saw it.')).toBeVisible();
@@ -102,17 +102,17 @@ test('two people share a club from start to finish', async ({ browser }) => {
   expect(bad).toEqual([]);
 });
 
-test('a shared ticket shows on the front page only after the owner says yes', async ({ page, browserName }) => {
+test('a shared ticket shows to everybody only after the owner says yes', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'all browsers share one small database here');
   const bad = listen(page),
-    seen = page.getByText('Shared by a visitor.');
+    seen = page.getByText('Shared by visitors.');
   await page.goto('/club');
-  await page.getByLabel('Or show a ticket on the front page').fill(ticketCode(Date.now() + 5));
-  await expect(page.locator('#front')).toHaveCSS('color', 'rgb(23, 27, 29)'); // it was once pale on white
+  await page.getByLabel('Show a ticket to everybody').fill(ticketCode(Date.now() + 5));
+  await expect(page.locator('#front')).toHaveCSS('color', 'rgb(18, 24, 27)'); // it was once pale on white
   await page.getByRole('button', { name: 'Send it' }).click();
-  await expect(page.getByText('The site’s owner looks at it first, and then it can show')).toBeVisible();
-  await page.goto('/');
-  await expect(page.getByText('We measured this one on Lemonade')).toBeVisible();
+  await expect(page.getByText('Somebody checks it first, and then it shows on this page')).toBeVisible();
+  await page.goto('/club');
+  await expect(page.getByRole('heading', { name: 'Open a club' })).toBeVisible();
   await expect(seen).toHaveCount(0);
   await page.goto('/owner');
   const words = page.getByLabel('The words you put in OWNER_KEY');
@@ -122,17 +122,17 @@ test('a shared ticket shows on the front page only after the owner says yes', as
   await words.fill('only-for-tests-on-this-computer');
   await page.getByRole('button', { name: 'Open the list' }).click();
   await page.getByRole('button', { name: 'Show it' }).click();
-  await expect(page.getByText('It’s on the front page now.')).toBeVisible();
+  await expect(page.getByText('Everybody can see it now.')).toBeVisible();
   const owner = page.url();
-  await page.goto('/');
+  await page.goto('/club');
   await expect(seen).toBeVisible();
   await page.goto(owner);
   await words.fill('only-for-tests-on-this-computer');
   await page.getByRole('button', { name: 'Open the list' }).click();
   await page.getByRole('button', { name: 'Delete it' }).click();
   await expect(page.getByText('It’s deleted.')).toBeVisible();
-  await page.goto('/');
-  await expect(page.getByText('We measured this one on Lemonade')).toBeVisible();
+  await page.goto('/club');
+  await expect(page.getByRole('heading', { name: 'Open a club' })).toBeVisible();
   expect(bad.filter((b) => !b.includes('403'))).toEqual([]); // the browser writes down the one refusal we asked for
 });
 
@@ -163,66 +163,21 @@ test('the whole demo works with the internet off', async ({ browser }) => {
   await expect(page.getByText('Saved. This page works with the internet off.')).toBeVisible({ timeout: 25_000 });
   await c.setOffline(true);
   await page.reload();
-  await page.getByRole('button', { name: 'Find the repeats' }).click();
-  await expect(page.getByText('70 of them had already passed on the same files.')).toBeVisible();
-  await page.getByRole('button', { name: 'Put the gate in front' }).click();
-  await expect(page.getByText('70 checks never start.')).toBeVisible();
-  await page.getByRole('button', { name: 'Write its gate' }).click();
-  await expect(page.getByText('Read by our own rules, without AI.')).toBeVisible();
-  await expect(page.locator('.finds li')).toHaveCount(6);
-  await hold(page, 'Hold to accept');
-  await expect(page.getByRole('heading', { name: 'Proved', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Run the rest when power is cleaner' })).toBeVisible();
-  await expect(page.getByText('Accept a fix above')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Stop testing the same code twice' })).toBeVisible();
+  for (const what of ['What we read', 'What we found', 'The gate', 'The AI', 'Cleaner hours', 'Your project']) {
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.deck-bar')).toContainText(what);
+  }
+  await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Start over' }).click();
-  // Back at the start, the measurement we made earlier is the one that shows, and it says so.
-  await expect(page.getByText('Accept a fix above')).toBeVisible();
+  await expect(page.locator('.deck-bar')).toContainText('1 of 7');
+  // The tools were kept too.
+  await page.goto('/scan');
+  await page.getByRole('button', { name: 'Scan Lemonade' }).click();
+  await expect(page.locator('.finds li')).toHaveCount(6);
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Stop doing it twice' })).toBeVisible();
-  // The photos are kept too.
-  expect(
-    await page
-      .locator('.lane-one img')
-      .first()
-      .evaluate((i: HTMLImageElement) => i.naturalWidth),
-  ).toBeGreaterThan(0);
+  await expect(page.getByRole('heading', { name: 'Stop testing the same code twice' })).toBeVisible();
   await c.close();
-});
-
-test('a thing you pick up lands on the hour you drop it on, and a dryer never lands at night', async ({ page }) => {
-  await page.goto('/');
-  const says = page.locator('#home .home-says'),
-    drop = async (name: string, part: number) => {
-      const thing = page.locator('#home .thing', { hasText: name });
-      await thing.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
-      const a = (await thing.boundingBox())!;
-      await page.mouse.move(a.x + 40, a.y + 40);
-      await page.mouse.down();
-      await page.mouse.move(a.x + 70, a.y + 60, { steps: 3 });
-      const chart = page.locator('.droptray svg.strip');
-      await expect(chart).toBeInViewport({ ratio: 0.99 }); // wherever you are, the chart comes to you
-      await page.waitForTimeout(300);
-      const r = (await chart.boundingBox())!;
-      await page.mouse.move(r.x + r.width * part, r.y + r.height / 2, { steps: 3 });
-      await page.mouse.up();
-      await expect(chart).toHaveCount(0);
-    };
-  const picks = new Set<string>();
-  for (const part of [0.2, 0.5, 0.8]) {
-    await drop('Washing machine', part);
-    picks.add((await says.textContent())!);
-  }
-  expect(picks.size).toBe(3);
-  for (const part of [0.05, 0.3, 0.55, 0.8, 0.97]) {
-    await drop('Dryer', part);
-    const at = /(\d+) (AM|PM) is your pick/.exec((await says.textContent())!);
-    if (!at) continue; // it landed on the best hour, and that one is always by day
-    const hour = (Number(at[1]) % 12) + (at[2] === 'PM' ? 12 : 0);
-    expect(hour).toBeGreaterThanOrEqual(8);
-    expect(hour).toBeLessThanOrEqual(21);
-  }
-  await page.locator('#home .thing', { hasText: 'Dryer' }).click();
-  await expect(says).not.toContainText('is your pick');
 });
 
 test('the first press on the bell does what it says, also when the sound was on last time', async ({ page }) => {
@@ -235,7 +190,7 @@ test('the first press on the bell does what it says, also when the sound was on 
   await expect(bell).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the dial, the range, the switch, the car and the ticket all follow your hand', async ({ page }) => {
+test('the dial, the range and the switch all follow your hand', async ({ page }) => {
   const bad = listen(page),
     see = async (l: Locator) => {
       await l.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -264,28 +219,25 @@ test('the dial, the range, the switch, the car and the ticket all follow your ha
   await expect(to).toHaveAttribute('aria-valuenow', '18');
   await drag(r.x + r.width * 0.25, y, r.x + r.width * 0.95, y); // too far: the job still has to fit
   await expect(from).toHaveAttribute('aria-valuenow', '8');
-  // Ten hours only fit from 8 to 6 PM now, so the car on the chart has to stand at 8. Later than that, it drives on.
-  const car = page.locator('.strip g:has(> image)').first(),
-    where = async () => Number(/translate\(([\d.]+)/.exec((await car.getAttribute('transform'))!)![1]);
-  await page.waitForTimeout(1600);
-  const was = await where();
+  // Ten hours only fit from 8 to 6 PM now, and every wish shows in the answer.
+  const title = page.locator('.clock-say h2'),
+    was = await title.textContent();
   r = await see(page.locator('.trim'));
   const Y = r.y + r.height / 2;
   await drag(r.x + r.width * 0.75, Y, r.x + r.width - 2, Y);
   await expect(to).toHaveAttribute('aria-valuenow', '24');
   await drag(r.x + r.width * (8 / 24), Y, r.x + r.width * 0.95, Y);
   await expect(from).toHaveAttribute('aria-valuenow', '14');
-  await expect.poll(where).toBeGreaterThan(was + 100);
+  await expect(title).not.toHaveText(was!);
   await page.locator('.segment a').nth(1).click();
   await expect(page).toHaveURL(/\/home$/);
-  await page.goto('/demo');
-  await page.locator('.finds button', { hasText: 'Unpacks the same data' }).click();
-  await hold(page, 'Hold to accept');
-  const stub = page.locator('.tk-stub').first();
-  r = await see(stub);
-  await drag(r.x + 30, r.y + 20, r.x + 150, r.y + 60);
-  await expect(stub).toHaveAttribute('data-torn', '');
-  await page.getByRole('button', { name: 'Start over' }).click();
-  await expect(page.getByText('1 fix ready')).toHaveCount(0);
+  // At home an hour can be picked by hand too, and the orange lights say what it costs.
+  await page.getByRole('button', { name: 'Dryer' }).click();
+  const hour = page.locator('.home-hour input'),
+    grams = page.locator('.home-big'),
+    before = await grams.textContent();
+  await hour.focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+  await expect(grams).not.toHaveText(before!);
   expect(bad).toEqual([]);
 });

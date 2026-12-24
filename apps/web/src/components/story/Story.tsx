@@ -1,0 +1,171 @@
+'use client';
+import study from '@data/repeats.json';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { ONE_IN } from '@/content/repeats';
+import { clamp } from '@/lib/env';
+import { refresh } from '@/lib/grid';
+import { readLast } from '@/lib/last';
+import { perCell, stage, type Scene } from '@/lib/lights/stage';
+import { calm, clusters, lanes, molecule, pilesOf, planet } from '@/lib/lights/shapes';
+import { stopCell } from '@/lib/page';
+import { useCell } from '@/lib/use';
+import { Foot } from '../Foot';
+import { ProjectBox } from '../ProjectBox';
+import { AiReads } from './AiReads';
+import { Explore } from './Explore';
+import { Gate } from './Gate';
+import { Names } from './Names';
+import { Picks } from './Picks';
+import { Race } from './Race';
+import { HOURS, Ring } from './Ring';
+import { Tags } from './Tags';
+import { NAME, Yours } from './Yours';
+/** The parts of the page, from top to bottom. The page scrolls like any other, and whenever a new part comes, the lights fly to its picture. */
+export const SCENES: Record<string, Scene> = {
+  start: { shape: (v) => molecule(v, 'start') },
+  projects: { shape: clusters, fly: 7 },
+  reveal: { shape: planet, fly: 2 },
+  gate: { shape: lanes, fly: 3, gate: true },
+  reads: { shape: pilesOf('reads') },
+  proof: { shape: pilesOf('proof') },
+  clean: HOURS,
+  give: { shape: (v) => calm(v, 'give') },
+  yours: NAME,
+};
+/** One part of the page. Each is a window on the same lights. */
+export function Part({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <section id={id} className={`scene scene-${id}`} data-lights="" data-sky="dark">
+      {children}
+    </section>
+  );
+}
+const n = (x: number) => x.toLocaleString('en-US');
+export function Each() {
+  const per = useCell(perCell);
+  return per > 1 ? <>Each light is {per} real checks</> : <>Each light is one real check</>;
+}
+/** The opening picture says what it is. */
+export const Molecule = () => (
+  <Tags
+    scene={SCENES.start!}
+    names={[
+      ['Oxygen', 'other checks'],
+      ['Carbon', `${n(study.repeats)} repeats`],
+      ['Oxygen', 'other checks'],
+    ]}
+  />
+);
+export function Story() {
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    refresh();
+    readLast();
+    const box = main.current!,
+      parts = [...box.querySelectorAll<HTMLElement>('.scene')];
+    let marks: { id: string; top: number }[] = [],
+      vh = innerHeight;
+    const measure = () => {
+        vh = innerHeight;
+        marks = parts.map((p) => ({ id: p.id, top: p.offsetTop }));
+        // The places for their lights have moved.
+        for (const id of ['start', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
+        look();
+      },
+      look = () => {
+        const at = marks.findLast((m) => m.top <= scrollY + vh * 0.5);
+        if (at) stopCell.set(at.id);
+      };
+    stage.soon = Object.values(SCENES);
+    // The scrolling only says which part comes next. The lights leave while the old picture is still in the window, and fly in their own time.
+    let here = 0,
+      was = scrollY,
+      way = 0;
+    stage.story = () => {
+      const y = scrollY,
+        d = y - was;
+      was = y;
+      // Which way somebody scrolls. A few pixels back don't count, so a trembling finger changes nothing.
+      way = d * way < 0 ? d : clamp(way + d, -400, 400);
+      const top = (i: number) => (marks[i]!.top - y) / vh;
+      // The next picture's turn comes while the old one is still in the window. Turning round takes a real move, so stopping or trembling halfway changes nothing.
+      if (marks.length) {
+        const down = way > 110 ? 0.68 : 0.5,
+          up = way < -110 ? 0.5 : 0.76;
+        while (here < marks.length - 1 && top(here + 1) < down) here++;
+        while (here > 0 && top(here) > up) here--;
+      }
+      const m = marks[here];
+      return { scene: SCENES[m?.id ?? 'start']!, top: m?.top ?? 0 };
+    };
+    const size = new ResizeObserver(measure);
+    size.observe(box);
+    addEventListener('scroll', look, { passive: true });
+    addEventListener('resize', measure);
+    measure();
+    return () => {
+      size.disconnect();
+      removeEventListener('scroll', look);
+      removeEventListener('resize', measure);
+      stage.story = null;
+      stopCell.set('start');
+    };
+  }, []);
+  return (
+    <main ref={main} id="main" className="story">
+      <Part id="start">
+        <div className="start-in">
+          <h1 data-calm="">
+            Stop testing the <br />
+            same code twice.
+          </h1>
+          <p className="big" data-calm="">
+            Every repeat wastes power. CarbonSense finds them on GitHub, and gives you three lines that stop them.
+          </p>
+          <ProjectBox />
+        </div>
+        <Molecule />
+        <p className="start-key" data-calm="14">
+          CO₂, made of {n(study.checks)} real checks. <b>The orange ones</b> had already passed.
+        </p>
+        <Explore />
+      </Part>
+      <Part id="projects">
+        <Names scene={SCENES.projects!} />
+        <h2 data-calm="">
+          We read {n(study.checks)} checks at {study.projects} projects. Orange means repeat.
+        </h2>
+      </Part>
+      <Part id="reveal">
+        <div className="reveal-in" data-calm="">
+          <h2>
+            <span className="reveal-n">1 in {ONE_IN}</span> had already passed on the same files.
+          </h2>
+          <p>
+            {n(study.repeats)} of {n(study.checks)} checks told nobody anything new. <Each />.{' '}
+            <a href="/how-we-know#count">How we counted</a>
+          </p>
+        </div>
+      </Part>
+      <Part id="gate">
+        <Gate />
+      </Part>
+      <Part id="reads">
+        <AiReads />
+      </Part>
+      <Part id="proof">
+        <Race />
+      </Part>
+      <Part id="clean">
+        <Ring />
+      </Part>
+      <Part id="give">
+        <Picks />
+      </Part>
+      <Part id="yours">
+        <Yours />
+      </Part>
+      <Foot />
+    </main>
+  );
+}

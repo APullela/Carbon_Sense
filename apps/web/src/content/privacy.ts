@@ -5,7 +5,7 @@ export const PRIVACY: { q: string; a: string }[] = [
   },
   {
     q: 'Are there exceptions?',
-    a: 'Two, and both start only when you press a button. “Write its gate” can send that one check file to Groq, whose computers run the AI. Groq may keep it for up to 30 days, for errors and abuse. And if this site’s owner has switched on fixes written by Claude, you can send a few lines to Anthropic, who may also keep them for up to 30 days. You see those lines first and have to say yes. If anything looks like a key or a password, we don’t send it. We can miss one, so look yourself too.',
+    a: 'Two, and both start only when you press a button. “Write its gate” can send that one check file to Groq, whose computers run the AI. Groq may keep it for up to 30 days, for errors and abuse. And where fixes written by Claude are switched on, you can send a few lines to Anthropic, who may also keep them for up to 30 days. You see those lines first and have to say yes. If anything looks like a key or a password, we don’t send it. We can miss one, so look yourself too.',
   },
   {
     q: 'What do you know about me?',
@@ -13,7 +13,7 @@ export const PRIVACY: { q: string; a: string }[] = [
   },
   {
     q: 'What does my browser remember?',
-    a: 'Your last settings, which findings you said are fine, and your club’s key. The demo page also keeps a copy of itself, so it works with the internet off. All of it stays in this browser. Clearing its site data removes it.',
+    a: 'Your last settings, the last project you looked up, which findings you said are fine, and your club’s key. The demo page also keeps a copy of itself, so it works with the internet off. All of it stays in this browser. Clearing its site data removes it.',
   },
   {
     q: 'What is in a ticket?',

@@ -38,7 +38,7 @@ export function Owner() {
             <button
               type="button"
               className="btn small"
-              onClick={() => void go({ do: 'show', id: t.id }, 'It’s on the front page now.')}
+              onClick={() => void go({ do: 'show', id: t.id }, 'Everybody can see it now.')}
             >
               Show it
             </button>
@@ -96,7 +96,7 @@ export function Owner() {
             )}
           </section>
           <section className="stack night">
-            <h2>On the front page</h2>
+            <h2>On the Clubs page</h2>
             <p>The newest four show there.</p>
             {lists.front.length ? (
               <ul className="shared">{lists.front.map((t) => row(t, false))}</ul>

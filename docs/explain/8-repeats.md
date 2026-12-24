@@ -6,13 +6,12 @@
 
 Git gives every state of a project a number, called the **tree**. Change one letter in one file and the tree changes. Put the letter back and the old tree comes back. So two runs with the same tree looked at exactly the same files.
 
-- `packages/repeats/src/index.ts` sorts the runs by time, remembers which check passed on which tree, and calls a later run with the same pair a repeat.
+- `packages/repeats/src/index.ts` sorts the runs by time, remembers which check passed on which tree, and calls a later run with the same pair a repeat, if the first one had ended before the later one started. Without that last part our first count was too high.
 - `gate/gate.mjs` runs on GitHub, in front of a check. It asks GitHub for earlier runs of the same check with the same tree. It only skips if every step of this job really ran back then. A run that was skipped itself doesn't count.
 - `packages/helper/src/once.ts` does the same on your computer, and also looks at files you haven't added to git yet.
 
 ## What it still gets wrong
 
-- **Two runs side by side.** The finder looks at when a run started, not at when the one before it ended. About 7 of 100 repeats started while the first was still going. Then nobody knew the answer yet, so it wasn't really a repeat.
 - **Pull requests.** GitHub tests a pull request mixed with the newest main branch, but its number for the files is the one without the mix. In 239 of 240 merges we looked up, the two were the same. The gate can still be fooled when a branch has a pull request and also runs its checks on every push.
 - **What `once` can't see.** It compares your files, a few settings files such as `.env`, and the installed packages. It doesn't see a variable you set in the terminal, any other file git ignores, or what a website answers. If your command depends on one of those, add `--again`.
 

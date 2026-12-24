@@ -10,12 +10,16 @@ test('the first page is there at once, and it stays light', async ({ page }) => 
   });
   const t0 = Date.now();
   await page.goto('/', { waitUntil: 'commit' });
-  await expect(page.getByRole('heading', { name: 'Stop doing it twice' })).toBeVisible();
-  await page.waitForFunction(() => document.querySelector<HTMLImageElement>('.lane-one img')?.naturalWidth);
+  await expect(page.getByRole('heading', { name: 'Stop testing the same code twice' })).toBeVisible();
+  await page.getByLabel('A public project on GitHub').first().fill('a/b'); // the box works before the lights do
   const real = Date.now() - t0;
+  // Then the lights: the canvas isn't empty any more.
+  await page.waitForFunction(() => document.querySelector<HTMLCanvasElement>('.lights')!.width > 300);
+  const lights = Date.now() - t0;
   await page.waitForLoadState('networkidle');
-  console.log(`first page in ${real} ms, ${Math.round(bytes / 1024)} KB`);
+  console.log(`first page in ${real} ms, lights in ${lights} ms, ${Math.round(bytes / 1024)} KB`);
   expect(real).toBeLessThan(2000);
+  expect(lights).toBeLessThan(2500);
   expect(bytes).toBeLessThan(2_000_000);
   expect(bad).toEqual([]);
 });

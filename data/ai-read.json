@@ -1,0 +1,25 @@
+{
+ "date": "2026-12-24",
+ "model": "openai/gpt-oss-120b",
+ "file": "Sample: a lemonade stand",
+ "jobs": [
+  {
+   "job": "recipes",
+   "verdict": "only-checks",
+   "because": "It only runs the test suite on the code.",
+   "quote": "run: npm test"
+  },
+  {
+   "job": "build and send",
+   "verdict": "does-more",
+   "because": "It sends a POST request to an external service.",
+   "quote": "run: 'curl -X POST https://chat.example.com/hook -d \"built\"'"
+  },
+  {
+   "job": "taste",
+   "verdict": "not-sure",
+   "because": "The script's actions are not visible in the workflow.",
+   "quote": "run: ./scripts/taste.sh"
+  }
+ ]
+}

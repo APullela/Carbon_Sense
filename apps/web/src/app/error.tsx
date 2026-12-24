@@ -21,11 +21,11 @@ export default function Broken({ error }: { error: Error }) {
     setTried(true);
   }, [error]);
   return (
-    <main id="main" className="lost" data-tone="brick">
+    <main id="main" className="sky lost" data-lights="" data-sky="dark">
       {tried && (
-        <div className="wrap">
-          <h1 className="word">Off the rails</h1>
-          <p className="lead">This page didn’t load the way it should. Check your internet and reload it.</p>
+        <div>
+          <h1>This page didn’t load the way it should.</h1>
+          <p className="big">Check your internet and reload it.</p>
           <p>
             <button className="btn" onClick={() => location.reload()}>
               Reload the page

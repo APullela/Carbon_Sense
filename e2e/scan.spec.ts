@@ -88,7 +88,7 @@ test('says so when there is nothing to read', async ({ page }) => {
     .locator('input[type=file]')
     .last()
     .setInputFiles([{ name: 'photo.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') }]);
-  await expect(page.locator('.warn[role=alert]')).toContainText('found none here');
+  await expect(page.locator('.askbox-bad[role=alert]')).toContainText('found none here');
 });
 
 test('says so when GitHub doesn’t answer', async ({ page }) => {
@@ -96,7 +96,7 @@ test('says so when GitHub doesn’t answer', async ({ page }) => {
   await page.goto('/scan');
   await page.getByLabel('Or read a public GitHub repo').fill('someone/something');
   await page.getByRole('button', { name: 'Read it' }).click();
-  await expect(page.locator('.warn[role=alert]')).toBeVisible();
+  await expect(page.locator('.askbox-bad[role=alert]')).toBeVisible();
 });
 
 test('Cancel is final, even when the files arrive later', async ({ page }) => {
@@ -110,18 +110,18 @@ test('Cancel is final, even when the files arrive later', async ({ page }) => {
   await page.getByLabel('Or read a public GitHub repo').fill('someone/something');
   await page.getByRole('button', { name: 'Read it' }).click();
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(page.getByRole('heading', { name: 'Drop a folder here' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Drop a folder.' })).toBeVisible();
   await page.waitForTimeout(1800);
   expect(asked).toBeGreaterThan(0);
-  await expect(page.getByRole('heading', { name: 'Drop a folder here' })).toBeVisible();
-  await expect(page.locator('.warn[role=alert]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Drop a folder.' })).toBeVisible();
+  await expect(page.locator('.askbox-bad[role=alert]')).toHaveCount(0);
 });
 
 test('the same file can be chosen again', async ({ page }) => {
   await page.goto('/scan');
   const input = page.locator('input[type=file]').last();
   await input.setInputFiles([{ name: 'photo.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') }]);
-  await expect(page.locator('.warn[role=alert]')).toContainText('found none here');
+  await expect(page.locator('.askbox-bad[role=alert]')).toContainText('found none here');
   // A browser says nothing when the same file is chosen twice, unless the first choice was cleared.
   expect(await input.evaluate((i: HTMLInputElement) => i.value)).toBe('');
 });

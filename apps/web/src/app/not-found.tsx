@@ -1,20 +1,13 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Thing } from '@/components/Thing';
-export const metadata: Metadata = { title: 'Out of track' };
+import { LightWord } from '@/components/Pile';
+import { ProjectBox } from '@/components/ProjectBox';
+export const metadata: Metadata = { title: 'Page not found' };
 export default function NotFound() {
   return (
-    <main id="main" className="lost" data-tone="brick">
-      <div className="wrap">
-        <h1 className="word">Out of track</h1>
-        <p className="lead">This page isn’t here. The car stopped just in time.</p>
-        <p>
-          <Link className="btn" href="/">
-            Back to the start
-          </Link>
-        </p>
-        <Thing name="front" />
-      </div>
+    <main id="main" className="sky lost" data-lights="" data-sky="dark">
+      <LightWord text="404" />
+      <h1>This page isn’t here. The repeats are.</h1>
+      <ProjectBox />
     </main>
   );
 }

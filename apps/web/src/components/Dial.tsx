@@ -1,8 +1,7 @@
 'use client';
 import { useRef } from 'react';
 import { clamp } from '@/lib/env';
-import { Thing } from './Thing';
-const R = 92;
+const R = 84;
 /** Turn it to say how long a job takes. Half an hour to 12 hours, by pointer or arrow keys. */
 export function Dial({
   value,
@@ -25,15 +24,10 @@ export function Dial({
       100 - Math.cos((deg * Math.PI) / 180) * r,
     ];
   const move = (e: React.PointerEvent) => {
-    const p = el.current!.querySelector('svg')!;
-    const m = p.getScreenCTM();
-    let x = 0,
-      y = 0;
-    if (m) {
-      const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-      x = q.x - 100;
-      y = q.y - 100;
-    }
+    // Measured in shares of the knob's own size.
+    const r = el.current!.querySelector('svg')!.getBoundingClientRect(),
+      x = (e.clientX - r.left) / r.width - 0.5,
+      y = (e.clientY - r.top) / r.height - 0.5;
     let d = (Math.atan2(x, -y) * 180) / Math.PI;
     d = clamp(d, -135, 135);
     onChange(clamp(Math.round((min + ((d + 135) / 270) * (max - min)) * 2) / 2, min, max));
@@ -54,8 +48,6 @@ export function Dial({
   const [x0, y0] = pt(-135, R),
     [x1, y1] = pt(a, R),
     [xe, ye] = pt(135, R),
-    [mx, my] = pt(a, 50),
-    [nx, ny] = pt(a, 40),
     words = `${value} ${value === 1 ? 'hour' : 'hours'}`;
   return (
     <div
@@ -77,28 +69,27 @@ export function Dial({
         if (e.buttons) move(e);
       }}
     >
-      <Thing name="knob" />
       <svg viewBox="0 0 200 200" aria-hidden="true">
         <path
           d={`M${x0} ${y0}A${R} ${R} 0 1 1 ${xe} ${ye}`}
           fill="none"
-          stroke="#171B1D"
-          strokeOpacity=".16"
+          stroke="currentColor"
+          strokeOpacity=".25"
           strokeWidth="6"
           strokeLinecap="round"
         />
         <path
           d={`M${x0} ${y0}A${R} ${R} 0 ${a + 135 > 180 ? 1 : 0} 1 ${x1} ${y1}`}
           fill="none"
-          stroke="#171B1D"
+          stroke="currentColor"
           strokeWidth="6"
           strokeLinecap="round"
         />
-        <path d={`M${mx} ${my}L${nx} ${ny}`} stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
-        <text x="100" y="106" textAnchor="middle" fontSize="34" fontWeight="800" fill="#FFFFFF">
+        <circle cx={x1} cy={y1} r="13" fill="currentColor" />
+        <text x="100" y="112" textAnchor="middle" fontSize="62" fontWeight="700" fill="currentColor">
           {value}
         </text>
-        <text x="100" y="124" textAnchor="middle" fontSize="15" fontWeight="650" fill="#FFFFFF">
+        <text x="100" y="140" textAnchor="middle" fontSize="22" fontWeight="600" fill="currentColor">
           {value === 1 ? 'hour' : 'hours'}
         </text>
       </svg>

@@ -1,5 +1,24 @@
 # Decisions
 
+## Lights, evening of December 24, 2026
+
+`IMPROVE.md` and the owner's messages after it replaced the flat pictures below. Where they disagree, the newest message won.
+
+- **Every light is one real check.** 14,303 of them, on one canvas for the whole site. The other pages use their own data: seconds, grams, hours, findings.
+- **The page opens with a molecule of CO₂**, because the owner asked for something about carbon. We compared three: this one, a ball of 60 carbon atoms, and a carbon atom with its electrons. Everybody has seen CO₂ drawn like this, and its orange middle can be the repeats. Names under the balls say so. It isn't a measurement of CO₂, and the page doesn't say it is.
+- **The headline says what the site does:** "Stop testing the same code twice." It was "Stop doing it twice", and "it" could be anything. The box has a label, and its button says "Find repeats" and not "Look".
+- **Colors: cool grays, orange and green.** Orange is a repeat or waste. Green is saved or clean. A test fails if another color slips in. Purple, peach and yellow are gone.
+- **Geist is the font**, with Geist Mono for code. The heavy Archivo didn't look professional to the owner.
+- **Scrolling is ordinary.** An earlier version held the page still while a picture played, and the owner didn't like it. Now the scrolling only says which picture comes next.
+- **Between two pictures the lights fly in one stream.** It takes about a second and a half. It took 2.8 seconds before, and the owner found that too long. A sudden change was wrong too.
+- **Stopping halfway changes nothing.** Before, the page changed its mind after 0.9 seconds, and the lights turned round by themselves. Now only a real move of about 110 dots turns them round, and then the same flight plays backwards.
+- **No light is drawn behind words.** There are no dark patches or see-through covers.
+- **Buttons are dark with a streak of colored light on the edge.** It turns towards the mouse, is stronger when you point, and tighter when you press. On white buttons nobody could see it. The model is the free Specular Button from React Bits. We wrote our own in CSS, because one graphics program for each button is too much for a page.
+- **The best hour is always for a three hour job on the first page**, and the page says so. When the hours are nearly equal it says "Today is flat. Run it now."
+- **Three of the 44 projects had no code checks** in what we read, so there are 41 circles.
+
+**Not tested:** a real phone, a real Windows computer, the Safari app itself (only its engine), and a screen reader with a person using it.
+
 ## A simple site, afternoon of December 24, 2026
 
 The owner didn't like the look at all, and asked to redo everything as simple as their AI receptionist site, flat on the page, with something happening when you point at it. This replaces every earlier note here about the ride, the flat view, the land, the big 3D letters and the electric colors.

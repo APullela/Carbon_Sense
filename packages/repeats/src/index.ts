@@ -1,5 +1,6 @@
 /**
- * A repeat is a check that runs again on exactly the same files after it has already passed on them.
+ * A repeat is a check that starts again on exactly the same files after it has already passed on them. The first one has to be over, because
+ * before that nobody knew the answer.
  * Git gives every state of a project's files its own number, the tree. The same tree means that every file is the same, letter for letter.
  */
 export type Run = {
@@ -15,6 +16,8 @@ export type Run = {
   at: string;
   /** Seconds from start to end, or 0 when that isn't known. */
   secs: number;
+  /** When it ended, or nothing when that isn't known. */
+  done?: string;
   url: string;
 };
 /** What GitHub sends for one run. Only the parts we read. */
@@ -44,9 +47,12 @@ export const toRun = (r: Raw): Run => {
     at: r.created_at,
     // GitHub changes the end time when somebody deletes a log later, so a time longer than six hours, its own limit for a job, means nothing.
     secs: s > 0 && s < 6 * 3600 ? Math.round(s) : 0,
+    ...(s > 0 && s < 6 * 3600 ? { done: r.updated_at! } : {}),
     url: r.html_url,
   };
 };
+/** When a run was over. A run we don't know the end of was never over, so nothing counts as a repeat of it. */
+const over = (r: Run) => (r.done ? Date.parse(r.done) : r.secs ? Date.parse(r.at) + r.secs * 1000 : Infinity);
 /**
  * Doing these again can be the point, so they never count: checks that put something online or write to the project, security checks, whose
  * lists of dangers change every day, and tests that try random things.
@@ -78,8 +84,9 @@ export function repeats(all: Run[]): Found {
     const k = `${r.flow} ${r.tree}`,
       first = passed.get(k);
     // A pull request is tested together with the newest main branch, and GitHub doesn't tell us that mix. So it never counts as a repeat.
-    if (first && r.event !== 'pull_request') out.push({ run: r, first });
-    if (r.end === 'success' && !first) passed.set(k, r);
+    if (first && over(first) <= Date.parse(r.at) && r.event !== 'pull_request') out.push({ run: r, first });
+    // The pass that was over first is the one that made the others pointless.
+    if (r.end === 'success' && (!first || over(r) < over(first))) passed.set(k, r);
   }
   return { checks, repeats: out };
 }

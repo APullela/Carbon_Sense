@@ -1,10 +1,10 @@
 export const COLORS = {
-  yellow: { name: 'Yellow', fill: '#F7C843' },
-  sand: { name: 'Sand', fill: '#EFE3B8' },
-  green: { name: 'Green', fill: '#2E7F5E' },
-  mint: { name: 'Mint', fill: '#CFE0D5' },
+  yellow: { name: 'Peach', fill: '#FFAE7D' },
+  sand: { name: 'Sand', fill: '#E2DDD3' },
+  green: { name: 'Green', fill: '#1F9C78' },
+  mint: { name: 'Mint', fill: '#A6E3D2' },
   white: { name: 'White', fill: '#FFFFFF' },
-  brick: { name: 'Brick', fill: '#D4552B' },
+  brick: { name: 'Brick', fill: '#FF6B2B' },
 } as const;
 export const ANIMALS = {
   fox: 'fox',

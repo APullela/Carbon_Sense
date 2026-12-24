@@ -1,9 +1,13 @@
-import '@fontsource-variable/archivo/wdth.css';
-import '@fontsource-variable/atkinson-hyperlegible-mono';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
 import './globals.css';
+import './buttons.css';
+import './lights.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { Lights } from '@/components/Lights';
 import { Offline } from '@/components/Offline';
+import { Rims } from '@/components/Rims';
 import { SiteNav } from '@/components/SiteNav';
 export const metadata: Metadata = {
   title: { default: 'CarbonSense', template: '%s, CarbonSense' },
@@ -13,13 +17,15 @@ export const metadata: Metadata = {
   openGraph: { siteName: 'CarbonSense', type: 'website' },
   twitter: { card: 'summary_large_image' },
 };
-export const viewport: Viewport = { themeColor: '#17543E' };
+export const viewport: Viewport = { themeColor: '#0D1418' };
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       {/* Browser add-ons such as Grammarly write on these two tags before React starts. That is not our bug, so React needn't warn. */}
       <body suppressHydrationWarning>
+        <Lights />
         <SiteNav />
+        <Rims />
         <Offline />
         {children}
       </body>

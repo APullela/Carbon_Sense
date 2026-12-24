@@ -1,0 +1,174 @@
+'use client';
+import { bestWindow, clock } from '@cs/grid';
+import Link from 'next/link';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { stillPlease } from '@/lib/env';
+import { aheadLabel, gridCell, OLD, tooOld, WORTH } from '@/lib/grid';
+import { cloth, ring } from '@/lib/lights/shapes';
+import { stage, type Scene } from '@/lib/lights/stage';
+import { tick } from '@/lib/sound';
+import { useCell } from '@/lib/use';
+/** One job length for every "best hour" on the first page, and it's always said next to the hour. */
+const JOB = 3,
+  STEP = (Math.PI * 2) / 24;
+const best = () => {
+  const v = gridCell.get().grid.next24.map((h) => h.grams);
+  return { v, b: bestWindow(v, JOB, 24)! };
+};
+export const HOURS: Scene = {
+  shape: (v) => {
+    const { v: g, b } = best(),
+      lo = Math.min(...g),
+      hi = Math.max(...g);
+    if (g.length !== 24) return cloth(v);
+    return ring(
+      v,
+      g.map((x) => (hi - x) / Math.max(1, hi - lo)),
+      b.start,
+      JOB,
+    );
+  },
+  fly: 5,
+  turns: true,
+};
+/** The next 24 hours as a ring of lights. Turn it, and the page goes from night to day with it. */
+export function Ring() {
+  const s = useCell(gridCell),
+    h = s.grid.next24,
+    b = useMemo(
+      () =>
+        bestWindow(
+          h.map((x) => x.grams),
+          JOB,
+          24,
+        )!,
+      [h],
+    ),
+    [turn, set] = useState(0),
+    box = useRef<HTMLDivElement>(null),
+    drag = useRef<{ a: number; from: number } | null>(null),
+    goal = useRef(0),
+    raf = useRef(0),
+    old = tooOld(s),
+    flat = b.start === 0 || b.cleanerBy < WORTH,
+    i = ((Math.round(turn) % 24) + 24) % 24,
+    here = h[i]!;
+  const spin = (to: number) => {
+    goal.current = to;
+    if (raf.current) return;
+    let last = performance.now();
+    const run = (t: number) => {
+      const dt = Math.min(0.05, (t - last) / 1000),
+        now = stage.spin / STEP,
+        d = goal.current - now,
+        next = Math.abs(d) < 0.004 || stillPlease() ? goal.current : now + d * (1 - Math.exp(-dt * 11));
+      last = t;
+      stage.spin = next * STEP;
+      set((x) => {
+        if (Math.round(x) !== Math.round(next)) tick();
+        return next;
+      });
+      raf.current = next === goal.current ? 0 : requestAnimationFrame(run);
+    };
+    raf.current = requestAnimationFrame(run);
+  };
+  // It starts at the answer.
+  useEffect(() => {
+    stage.forget?.(HOURS);
+    spin(b.start);
+  }, [b.start, h]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
+      stage.spin = 0;
+    },
+    [],
+  );
+  const angle = (e: React.PointerEvent) => {
+    const r = box.current!.querySelector('.hourring')!.getBoundingClientRect();
+    return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);
+  };
+  return (
+    <div ref={box} className="hours">
+      <div className="hours-words" data-calm="">
+        <h2>Run the rest when power is cleaner.</h2>
+        <p className="hours-answer">
+          {old ? (
+            OLD
+          ) : flat ? (
+            <>Today is flat. Run it now.</>
+          ) : (
+            <>
+              Cleanest start for a {JOB} hour job: <b>{clock(h[b.start]!.at)}</b>, about {Math.round(b.cleanerBy)}%
+              cleaner than now.
+            </>
+          )}{' '}
+          <span className="tag">{aheadLabel(s)}</span>
+        </p>
+        <p className="lightkey">
+          Longer bars are cleaner hours. <b>Green</b> is the cleanest {JOB} in a row.
+        </p>
+        <Link href="/clean-hours" className="btn">
+          Plan a job
+        </Link>
+      </div>
+      <div
+        className="hourring"
+        role="slider"
+        tabIndex={0}
+        aria-label="The next 24 hours"
+        aria-valuemin={0}
+        aria-valuemax={23}
+        aria-valuenow={i}
+        aria-valuetext={`${clock(here.at)}, ${Math.round(here.grams)} grams per kilowatt-hour${!old && i === b.start ? `, the cleanest start for a ${JOB} hour job` : ''}`}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { a: angle(e), from: goal.current };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          let k = angle(e) - d.a;
+          if (k > Math.PI) k -= Math.PI * 2;
+          if (k < -Math.PI) k += Math.PI * 2;
+          d.a += k;
+          d.from -= k / STEP;
+          spin(d.from);
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+          spin(Math.round(goal.current));
+        }}
+        onPointerCancel={() => {
+          drag.current = null;
+          spin(Math.round(goal.current));
+        }}
+        onKeyDown={(e) => {
+          const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+          if (!d) return;
+          e.preventDefault();
+          spin(Math.round(goal.current) + d);
+        }}
+      >
+        <i className="ring-mark" aria-hidden="true" />
+        {h.map((x, k) =>
+          k % 3 ? null : (
+            <span
+              key={k}
+              aria-hidden="true"
+              style={{ '--a': `${((k + 0.5 - turn) / 24) * 360}deg` } as React.CSSProperties}
+            >
+              <i>{clock(x.at)}</i>
+            </span>
+          ),
+        )}
+        <div className="ring-in" aria-hidden="true">
+          <b>{clock(here.at)}</b>
+          <span className="num">{Math.round(here.grams)} g per kWh</span>
+          <small>Turn the ring</small>
+        </div>
+      </div>
+    </div>
+  );
+}

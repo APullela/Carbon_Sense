@@ -21,3 +21,21 @@ export function Command({ text }: { text: string }) {
     </div>
   );
 }
+export function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
+  const [done, set] = useState('');
+  return (
+    <button
+      type="button"
+      className="btn small"
+      onClick={() => {
+        copyText(text).then(
+          () => set('Copied'),
+          () => set('Your browser said no'),
+        );
+        setTimeout(() => set(''), 1800);
+      }}
+    >
+      <span aria-live="polite">{done || label}</span>
+    </button>
+  );
+}

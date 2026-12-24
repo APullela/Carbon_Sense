@@ -2,13 +2,13 @@
 
 **When people change code, computers test it. Then they test the very same files again. CarbonSense finds those repeats, stops them, and runs what's left when Virginia's power is cleaner.**
 
-![The first page: the words Stop doing it twice on dark green. Under them white coins with check marks slide by, one yellow coin is a repeat, and a small striped gate waits for it.](docs/pictures/start.jpg)
+![The first page: the words Stop testing the same code twice beside a molecule of CO₂ made of small lights. Its carbon is orange, for the checks that had already passed.](docs/pictures/start.jpg)
 
 ## The problem
 
 Somebody changes a project. The checks run and pass. Then the change is merged, nothing in it is different, and a computer runs the same checks again.
 
-We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub. Of 14,303 code checks, 1,162 ran again on files that had already passed. That's **1 in 12**. Only 8 of those ended differently the second time. One project made 424 of the repeats, and without it the count is 1 in 18. In about 7 of 100 repeats the first check hadn't ended yet when the second started. Leaving those out makes it 1 in 13. [How we counted](docs/problem.md)
+We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub. Of 14,303 code checks, 1,076 ran again on files that had already passed. That's **1 in 13**. Only 8 of those ended differently the second time. One project made 424 of the repeats, and without it the count is 1 in 21. [How we counted](docs/problem.md)
 
 ## What already exists
 
@@ -18,13 +18,13 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 
 |                      |                                                                                                                                                                                                                 |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Find**             | Type a public project and see its repeats, one dot for each run.                                                                                                                                                |
+| **Find**             | Type a public project and see its repeats, one light for each check.                                                                                                                                            |
 | **Stop**             | A gate for GitHub Actions. If the check already passed on exactly these files, it's skipped. If anything is unclear, it runs.                                                                                   |
 | **AI, for one step** | Is this job safe to skip, or does it also send or publish something? Our plain rules couldn't decide 502 of 598 real jobs, so a language model reads the file. Our code checks its answer and writes the lines. |
 | **Lighten**          | For the work that's left: a scanner for 13 kinds of waste, and a measured before and after. It says so when nothing changed.                                                                                    |
 | **Wait**             | The best time in the next 24 hours for a heavy job.                                                                                                                                                             |
 
-![Real checks of one project as rows of green dots. The repeats among them are yellow.](docs/pictures/repeats.jpg)
+![The checks of one project as small lights in a pile. The repeats among them are orange.](docs/pictures/repeats.jpg)
 
 ### Put the gate in front of your own check
 
@@ -40,7 +40,7 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 
 ## The first page
 
-Checks slide by, and a small gate takes out the repeats. A Ferris wheel shows the next 24 hours, with the cleanest cabin in green. The coaster is a chart: high track is dirtier power. An electric meter counts the work the page itself gives your computer. Every object is modeled in code and photographed from above in Blender. [How it's made](docs/explain/1-the-first-page.md)
+It's drawn with 14,303 lights, one for each check we read. They start as a molecule of CO₂ whose carbon is the repeats. As you scroll, the same lights fly on: into one circle for each project, a planet, a stream with a gate you drag yourself, and the next 24 hours. Orange is a repeat, green is saved or clean. Phones draw every fourth light. [How it's made](docs/explain/1-the-first-page.md)
 
 It is made for Technovation 2027. The idea and the grid API come from the 804 Hacks CarbonSense team, October 2026, and are used with their yes.
 
@@ -99,7 +99,7 @@ It can't see a variable you set in the terminal, most files git ignores, or what
 
 - **The AI step hasn't been scored yet.** Without a key the site uses plain rules, which skip less. `npm run ai` scores both.
 - **The gate has only run in this project.** We put it into 959 jobs of 1,010 real workflow files on our own computer, and nothing else in those files changed (`node tools/places.mjs`). [actionlint](https://github.com/rhysd/actionlint), which knows GitHub's rules, found no new mistake. We didn't run them.
-- **A gate can hide something.** 8 of the 1,162 repeats ended differently. So a pass only counts for seven days, and checks on a timer always run.
+- **A gate can hide something.** 8 of the 1,076 repeats ended differently. So a pass only counts for seven days, and checks on a timer always run.
 - **We count runs, not electricity.** GitHub doesn't say how much each run uses, or where.
 - **The grid numbers are estimates.** Our API says itself that they aren't real readings yet. Every number on the site has a label that says what it is.
 - **The differences between hours are small right now**, often under 5%. When now is about as good as any time, the site says so.
@@ -111,7 +111,7 @@ It can't see a variable you set in the terminal, most files git ignores, or what
 
 | Folder             | What's in it                                                  |
 | ------------------ | ------------------------------------------------------------- |
-| `apps/web`         | The website, made with Next.js and Three.js                   |
+| `apps/web`         | The website, made with Next.js. The lights are our own WebGL  |
 | `gate`             | The gate for GitHub Actions, in one file without any packages |
 | `packages/repeats` | The rule for what a repeat is, and where a gate can go        |
 | `packages/scan`    | The scanner and its rules                                     |

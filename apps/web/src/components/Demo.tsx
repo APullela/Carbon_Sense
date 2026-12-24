@@ -1,57 +1,109 @@
 'use client';
-import { bestWindow, clock } from '@cs/grid';
-import saved from '@data/demo-repeats.json';
-import proofs from '@data/sample-proofs.json';
-import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
-import { aheadLabel, gridCell, WORTH } from '@/lib/grid';
-import type { Ticket } from '@/lib/ticket';
-import { useCell } from '@/lib/use';
-import { Flap } from './Flap';
-import { GateWriter } from './GateWriter';
-import { GridWhy } from './GridWhy';
-import { Magnet } from './Magnet';
-import { ProofTicket } from './ProofTicket';
-import { share } from './RepeatFinder';
-import { RunField } from './RunField';
-import { Scanner } from './Scanner';
-import { Strip, Stretched } from './Strip';
-import { WhoDoes } from './WhoDoes';
-
-const CELLS = [...saved.cells].map((c) => c === '1'),
-  NONE = CELLS.map(() => false),
-  STEPS = [
-    ['', 'Find the repeats'],
-    [
-      `${saved.repeats} of them had already passed on the same files. Merging a change ran them all again.`,
-      'Put the gate in front',
-    ],
-    [
-      `${saved.repeats} checks never start. That’s ${share(saved.repeats, CELLS.length)} of these checks. ${saved.other} of them did end differently the second time, so a gate isn’t perfect.`,
-      'Take the gate away',
-    ],
-  ] as const;
-const SAVED = proofs as unknown as (Ticket & { id: string; command: string })[],
-  FIRST = SAVED.find((p) => p.proof.answer === 'proved')!;
-
-/** Everything a talk needs on one page: the sample is loaded, the text is big, and it works with the internet off. */
+import study from '@data/repeats.json';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ONE_IN } from '@/content/repeats';
+import { refresh } from '@/lib/grid';
+import { show, stage } from '@/lib/lights/stage';
+import { AiReads } from './story/AiReads';
+import { Gate } from './story/Gate';
+import { Names } from './story/Names';
+import { Ring } from './story/Ring';
+import { Each, Molecule, Part, SCENES } from './story/Story';
+import { Yours } from './story/Yours';
+const n = (x: number) => x.toLocaleString('en-US'),
+  LIMIT = 90;
+/** The first page for a talk: seven pictures, one at a time, big enough for the back row. */
+const SLIDES: { id: string; name: string; body: ReactNode }[] = [
+  {
+    id: 'start',
+    name: 'The problem',
+    body: (
+      <>
+        <Molecule />
+        <div className="start-in">
+          <h1 data-calm="">
+            Stop testing the <br />
+            same code twice.
+          </h1>
+          <p className="big" data-calm="">
+            Every repeat wastes power. CarbonSense finds them on GitHub, and gives you three lines that stop them.
+          </p>
+        </div>
+      </>
+    ),
+  },
+  {
+    id: 'projects',
+    name: 'What we read',
+    body: (
+      <>
+        <Names scene={SCENES.projects!} />
+        <h2 data-calm="">
+          We read {n(study.checks)} checks at {study.projects} projects. Orange means repeat.
+        </h2>
+      </>
+    ),
+  },
+  {
+    id: 'reveal',
+    name: 'What we found',
+    body: (
+      <div className="reveal-in" data-calm="">
+        <h2>
+          <span className="reveal-n">1 in {ONE_IN}</span> had already passed on the same files.
+        </h2>
+        <p>
+          {n(study.repeats)} of {n(study.checks)} checks told nobody anything new. <Each />.
+        </p>
+      </div>
+    ),
+  },
+  { id: 'gate', name: 'The gate', body: <Gate /> },
+  { id: 'reads', name: 'The AI', body: <AiReads /> },
+  { id: 'clean', name: 'Cleaner hours', body: <Ring /> },
+  { id: 'yours', name: 'Your project', body: <Yours /> },
+];
 export function Demo() {
-  const [turn, setTurn] = useState(0),
-    [fixed, setFixed] = useState<string[]>([]),
-    [step, setStep] = useState<0 | 1 | 2>(0),
-    [kept, setKept] = useState<'' | 'saving' | 'yes' | 'no'>('');
-  const again = () => {
-    try {
-      localStorage.removeItem('cs-fine:Lemonade');
-      localStorage.removeItem('cs-runs:Lemonade');
-    } catch {
-      /* private window */
-    }
-    setFixed([]);
-    setStep(0);
-    setTurn((t) => t + 1);
-    window.scrollTo(0, 0);
-  };
+  const [at, set] = useState(0),
+    [kept, setKept] = useState<'' | 'saving' | 'yes' | 'no'>(''),
+    [secs, setSecs] = useState(0),
+    began = useRef(0),
+    before = useRef(-1),
+    slide = SLIDES[at]!;
+  const go = useCallback((to: number) => {
+    if (to < 0 || to >= SLIDES.length) return;
+    if (!began.current) began.current = Date.now();
+    set(to);
+    scrollTo(0, 0);
+  }, []);
+  useEffect(() => {
+    refresh();
+    stage.soon = Object.values(SCENES);
+    const t = setInterval(() => {
+      if (began.current) setSecs(Math.floor((Date.now() - began.current) / 1000));
+    }, 500);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => {
+    const to = SCENES[SLIDES[at]!.id];
+    // The words of this slide stand somewhere else than those of the last one.
+    if (to && at !== before.current) stage.forget?.(to);
+    if (to) show(to, 2.6, at < before.current ? -1 : 1);
+    before.current = at;
+  }, [at]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      // The gate and the ring use the arrow keys themselves while they have the focus.
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.target as HTMLElement).closest('input, textarea, dialog, [role=slider]')) return;
+      const d = { ArrowRight: 1, PageDown: 1, ArrowLeft: -1, PageUp: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      go(at + d);
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [at, go]);
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator) || process.env.NEXT_PUBLIC_HELPER)
       return;
@@ -67,109 +119,48 @@ export function Demo() {
       navigator.serviceWorker.removeEventListener('message', heard);
     };
   }, []);
-  const onFixes = useCallback((ids: string[]) => setFixed(ids), []);
-  const s = useCell(gridCell),
-    best = bestWindow(
-      s.grid.next24.map((h) => h.grams),
-      3,
-      24,
-    )!,
-    at = s.grid.next24[best.start]!.at;
-  const shownProofs = SAVED.filter((p) => fixed.includes(p.id));
   return (
-    <div className="demo">
-      <div className="line" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <p aria-live="polite">
+    <main id="main" className="story deck">
+      <Part key={slide.id} id={slide.id}>
+        {slide.body}
+      </Part>
+      <nav className="deck-bar" aria-label="The talk">
+        <button type="button" className="btn small" disabled={at === 0} onClick={() => go(at - 1)}>
+          Back
+        </button>
+        <button type="button" className="btn small" disabled={at === SLIDES.length - 1} onClick={() => go(at + 1)}>
+          Next
+        </button>
+        <p>
+          <span aria-live="polite">
+            <b>{slide.name}</b>, {at + 1} of {SLIDES.length}.
+          </span>{' '}
+          <span className="num" data-late={secs > LIMIT ? '' : undefined}>
+            {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')} of 1:30
+          </span>
+        </p>
+        <button
+          type="button"
+          className="how"
+          onClick={() => {
+            began.current = 0;
+            setSecs(0);
+            set(0);
+            stage.gate = 0.06;
+          }}
+        >
+          Start over
+        </button>
+        <small>
           {kept === 'yes'
             ? 'Saved. This page works with the internet off.'
             : kept === 'saving'
               ? 'Saving this page for when the internet is off.'
               : kept === 'no'
                 ? 'Some parts didn’t save, so keep the internet on.'
-                : 'Five steps, from top to bottom.'}
-        </p>
-        <button type="button" className="btn" onClick={again}>
-          Start over
-        </button>
-      </div>
-      <section className="stack">
-        <h2>Find the repeats</h2>
-        <p>
-          The newest {CELLS.length} code checks of <a href={`https://github.com/${saved.repo}/actions`}>{saved.repo}</a>
-          . Each dot is one real run. We read them on December 23, 2026.
-        </p>
-        <div className="finderbox demo-field">
-          <RunField
-            cells={step ? CELLS : NONE}
-            gate={step === 2}
-            say={step ? `${CELLS.length} checks, ${saved.repeats} of them repeats` : `${CELLS.length} checks`}
-            wide={60}
-          />
-        </div>
-        <div className="line" style={{ alignItems: 'center', gap: 24 }}>
-          <Magnet onClick={() => setStep(step === 1 ? 2 : 1)} pressed={step === 2}>
-            {STEPS[step][1]}
-          </Magnet>
-          <p aria-live="polite" className="demo-say">
-            {STEPS[step][0]}
-          </p>
-        </div>
-      </section>
-      <section className="two wide night">
-        <div className="stack">
-          <h2>Is it safe to skip?</h2>
-          <p>Some jobs only look at files. Others send a message or publish something, and those must always run.</p>
-          <WhoDoes />
-          <p>If the AI isn’t there, plain rules decide, and they skip less.</p>
-        </div>
-        <div className="box">
-          <GateWriter key={turn} repo="" checks={[]} />
-        </div>
-      </section>
-      <section className="stack" aria-label="Find and fix">
-        <h2>Make what’s left lighter</h2>
-        <Scanner key={turn} demo onFixes={onFixes} />
-      </section>
-      <section className="stack night burn">
-        <h2>Prove it</h2>
-        {!fixed.length && (
-          <>
-            <p>
-              Accept a fix above, and its measurement shows here. Until then, this is what we measured for “Unpacks the
-              same data in a loop” in Lemonade, our sample project.
-            </p>
-            <ProofTicket t={{ ...FIRST, runs: 'hourly' }} file={FIRST.file} share={false} quiet />
-          </>
-        )}
-        {fixed.length > 0 && !shownProofs.length && (
-          <p>We haven’t measured this fix by itself. Try “Unpacks the same data in a loop”.</p>
-        )}
-        {shownProofs.map((p) => (
-          <ProofTicket key={`${turn}${p.id}`} t={{ ...p, runs: 'hourly' }} file={p.file} share={false} />
-        ))}
-        {(shownProofs.length > 0 || !fixed.length) && (
-          <p>
-            We measured {shownProofs.length > 1 ? 'these' : 'this'} earlier with <code>npm run busy</code>. A website
-            can’t run code on your computer. The helper can, and it measures in front of you.{' '}
-            <Link href="/scan">How to get the helper</Link>
-          </p>
-        )}
-      </section>
-      <section className="stack">
-        <h2>Run the rest when power is cleaner</h2>
-        <div className="line" style={{ alignItems: 'center', gap: 24 }}>
-          <Flap text={best.start === 0 || best.cleanerBy < WORTH ? 'NOW' : clock(at)} size={92} />
-          <p>
-            {best.start > 0 &&
-              best.cleanerBy < WORTH &&
-              `Now is about as good as any time. ${clock(at)} is the cleanest. `}
-            The cleanest three hours of the next day average {Math.round(best.average)}&nbsp;g per kWh. Starting now
-            averages {Math.round(best.now)}. <span className="tag">{aheadLabel(s)}</span> <GridWhy />
-          </p>
-        </div>
-        <Strip grid={s.grid} from={best.start} length={3} />
-        <Stretched grid={s.grid} />
-      </section>
-    </div>
+                : 'The arrow keys work too.'}
+        </small>
+      </nav>
+    </main>
   );
 }

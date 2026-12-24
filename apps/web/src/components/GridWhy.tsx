@@ -3,7 +3,6 @@ import { clock, day, weekday, type Hour } from '@cs/grid';
 import { aheadLabel, gridCell, nowOf } from '@/lib/grid';
 import { useCell } from '@/lib/use';
 import { HowWeKnow } from './HowWeKnow';
-import { Strip, Stretched } from './Strip';
 export function GridTable({ hours, label }: { hours?: Hour[]; label?: string }) {
   const s = useCell(gridCell),
     list = hours ?? s.grid.next24,
@@ -35,26 +34,6 @@ export function GridTable({ hours, label }: { hours?: Hour[]; label?: string }) 
     </table>
   );
 }
-/** The day ahead as a chart, with the same numbers in a table under it. */
-export function NextDay() {
-  const s = useCell(gridCell);
-  return (
-    <div className="stack">
-      <h2>The next 24 hours</h2>
-      <Strip grid={s.grid} />
-      <Stretched grid={s.grid} />
-      <p>
-        <span className="tag">{aheadLabel(s)}</span>
-      </p>
-      <details>
-        <summary style={{ fontWeight: 700 }}>Show it as a table</summary>
-        <div style={{ marginTop: 12 }}>
-          <GridTable />
-        </div>
-      </details>
-    </div>
-  );
-}
 export function GridWhy() {
   const s = useCell(gridCell),
     n = nowOf(s);
@@ -79,11 +58,6 @@ export function GridWhy() {
         <dd>
           Our API gives the same mix of fuels every time we ask, so read “What powers it in Virginia” as a typical day.
           It doesn’t explain this hour’s number.
-        </dd>
-        <dt>Why the hills look so big</dt>
-        <dd>
-          The coaster and the charts start at the cleanest hour, not at zero. The real differences are smaller than they
-          look, so read the numbers too.
         </dd>
         <dt>What could be wrong</dt>
         <dd>

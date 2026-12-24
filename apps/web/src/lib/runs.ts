@@ -1,7 +1,12 @@
 import { toRun, type Found, type Raw, type Run } from '@cs/repeats';
 import { askGitHub } from './github';
 /** Reads the public list of automatic checks straight from GitHub to this browser. Our server never sees which project it was. */
-export async function readRuns(repo: string, pages: number, signal: AbortSignal, say: (n: number) => void) {
+export async function readRuns(
+  repo: string,
+  pages: number,
+  signal: AbortSignal,
+  say: (n: number, runs: Run[]) => void,
+) {
   const runs: Run[] = [],
     seen = new Set<number>();
   let total = 0;
@@ -20,7 +25,7 @@ export async function readRuns(repo: string, pages: number, signal: AbortSignal,
           seen.add(r.id);
           runs.push(toRun(r));
         }
-      say(runs.length);
+      say(runs.length, runs);
       if (x.workflow_runs.length < 100) break;
     } catch (e) {
       // What we already have is still true, so show it.
