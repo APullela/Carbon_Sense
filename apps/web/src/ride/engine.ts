@@ -496,6 +496,7 @@ export class Ride {
         out.push({
           text: el.textContent,
           twice: !!el.querySelector('em'),
+          next: kind === 'after' ? next.find((i) => i.kind === 'word')?.front : undefined,
           x,
           y,
           w: kind === 'beside' && !slim ? free - 0.05 * W : slim ? W * 0.8 : side ? W * 0.52 : W * 0.74,

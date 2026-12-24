@@ -28,6 +28,8 @@ export type Lay = {
   ink: string;
   hot: string;
   twice?: boolean;
+  /** Where the next stop starts. Its title stands up right in front of the sentence. */
+  next?: number;
 };
 /** Steps of a honeycomb, the way carbon atoms sit in graphene. */
 const ROW = Math.sqrt(3) / 2;
@@ -112,7 +114,14 @@ gl_FragColor=vec4(col,a);
 
 export class Atoms {
   group = new Group();
-  private all: { y: number; go: IUniform<number>; show: IUniform<number>; parts: Points[]; reach: number }[] = [];
+  private all: {
+    y: number;
+    next: number | undefined;
+    go: IUniform<number>;
+    show: IUniform<number>;
+    parts: Points[];
+    reach: number;
+  }[] = [];
   private sun = { value: new Vector3(0, 1, 0) };
   private dots = { value: 900 };
   private still = { value: 0 };
@@ -168,7 +177,7 @@ export class Atoms {
         parts = [make(true), make(false)];
       this.group.add(...parts);
       this.count += n;
-      this.all.push({ y: l.y, go, show, parts, reach: l.h / 2 });
+      this.all.push({ y: l.y, next: l.next, go, show, parts, reach: l.h / 2 });
     }
   }
   ring(x: number, y: number) {
@@ -186,8 +195,9 @@ export class Atoms {
         show = Math.min(1, Math.max(0, (e - 0.55) / 0.45)) * open;
       // They set off when the middle of the sentence comes into the picture, and all lie down while there is still time to read them.
       a.go.value = still ? 2 : Math.min(2, Math.max(0, (s + 0.12 * G) / (0.62 * G)) * 1.25);
-      // Once the next cards stand in front of it, a sentence that has been read steps back.
-      a.show.value = show * (1 - 0.88 * Math.min(1, Math.max(0, (s - 0.95 * G) / (0.3 * G))));
+      // A sentence that has been read hands over to the title that stands up in front of it, or you'd see half of both.
+      const gone = a.next === undefined ? (s - 0.95 * G) / (0.3 * G) : (near - a.next + 0.08 * G) / (0.2 * G);
+      a.show.value = show * (1 - 0.9 * Math.min(1, Math.max(0, gone)));
       for (const p of a.parts) p.visible = show > 0.01 && s > -a.reach - 0.3 * G && s < 3.3 * G;
     }
   }
