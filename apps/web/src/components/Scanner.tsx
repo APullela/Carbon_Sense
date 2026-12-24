@@ -559,17 +559,22 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
                     </p>
                   )}
                   <div className="line">
-                    {ok[now.id] ? (
-                      <>
-                        <Hold onDone={() => {}} done>
-                          Accepted
-                        </Hold>
-                        <button type="button" className="btn small" data-kind="line" onClick={() => undo(now.id)}>
-                          Undo
-                        </button>
-                      </>
-                    ) : (
-                      <Hold onDone={() => accept(now, fix.edits)}>Hold to accept</Hold>
+                    {/* One button that changes its words, so somebody on a keyboard keeps their place. */}
+                    <Hold onDone={() => accept(now, fix.edits)} done={!!ok[now.id]}>
+                      {ok[now.id] ? 'Accepted' : 'Hold to accept'}
+                    </Hold>
+                    {ok[now.id] && (
+                      <button
+                        type="button"
+                        className="btn small"
+                        data-kind="line"
+                        onClick={(e) => {
+                          e.currentTarget.parentElement?.querySelector<HTMLElement>('.hold')?.focus();
+                          undo(now.id);
+                        }}
+                      >
+                        Undo
+                      </button>
                     )}
                   </div>
                 </>

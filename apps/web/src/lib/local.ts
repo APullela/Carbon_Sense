@@ -74,13 +74,23 @@ export async function* prove(
     return;
   }
   const rd = r.body.pipeThrough(new TextDecoderStream()).getReader();
-  let left = '';
+  let left = '',
+    last = '';
   for (;;) {
     const { done, value } = await rd.read();
     left += value ?? '';
     const lines = left.split('\n');
     left = lines.pop()!;
-    for (const l of lines) if (l) yield JSON.parse(l) as Step;
-    if (done) return;
+    for (const l of lines)
+      if (l) {
+        const s = JSON.parse(l) as Step;
+        last = s.kind;
+        yield s;
+      }
+    if (!done) continue;
+    // The answer ended in the middle. Without this the page would show the last run forever.
+    if (!['done', 'broken', 'error'].includes(last))
+      throw new Error('The helper stopped. Start it again in the Terminal, then try once more.');
+    return;
   }
 }

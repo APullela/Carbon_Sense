@@ -41,6 +41,8 @@ export function HowToHelper() {
     </div>
   );
 }
+/** Puts the keyboard on something the moment it appears, because the button before it is gone. */
+const here = (el: HTMLElement | null) => el?.focus();
 const left = (s: number) =>
   s < 60 ? 'less than a minute left' : `about ${Math.ceil(s / 60)} ${s < 90 ? 'minute' : 'minutes'} left`;
 /** Shows the exact command and folder, waits for a yes, then runs it 12 times each way. */
@@ -51,6 +53,8 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
     [ask, setAsk] = useState(false),
     [step, setStep] = useState<Step | null>(null),
     stop = useRef<AbortController | null>(null),
+    head = useRef<HTMLHeadingElement>(null),
+    ran = useRef(false),
     busy = step !== null && ['copy', 'check', 'run'].includes(step.kind),
     key = JSON.stringify(chosen.map((c) => [c.file, c.edits]));
   useEffect(() => {
@@ -60,6 +64,11 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
     setAsk(false);
   }, [key]);
   useEffect(() => () => stop.current?.abort(), []);
+  useEffect(() => {
+    // The Stop button had the keyboard, and it's gone now.
+    if (ran.current && !busy && document.activeElement === document.body) head.current?.focus({ preventScroll: true });
+    ran.current = busy;
+  }, [busy]);
   const go = async () => {
     if (stop.current) return;
     const c = (stop.current = new AbortController());
@@ -94,7 +103,9 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
     all = chosen.reduce((n, c) => n + c.fixes, 0);
   return (
     <section className="stack" aria-labelledby="prove">
-      <h2 id="prove">Prove it</h2>
+      <h2 id="prove" ref={head} tabIndex={-1}>
+        Prove it
+      </h2>
       <p>
         Which command shows this code working? We run it 12 times as it is and 12 times with your{' '}
         {all === 1 ? 'fix' : `${all} fixes together`}, on copies. Your project isn’t changed.
@@ -147,7 +158,9 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
       )}
       {ask && (
         <div className="box stack" style={{ gap: 14 }}>
-          <h3>Run this on your computer?</h3>
+          <h3 ref={here} tabIndex={-1}>
+            Run this on your computer?
+          </h3>
           <p>
             The command:{' '}
             <b style={{ overflowWrap: 'anywhere' }}>
@@ -167,7 +180,15 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
             <button type="button" className="btn small" onClick={go}>
               Yes, run it
             </button>
-            <button type="button" className="btn small" data-kind="line" onClick={() => setAsk(false)}>
+            <button
+              type="button"
+              className="btn small"
+              data-kind="line"
+              onClick={() => {
+                setAsk(false);
+                head.current?.focus({ preventScroll: true });
+              }}
+            >
               No
             </button>
           </div>
@@ -226,7 +247,7 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
       )}
       {busy && (
         <p>
-          <button type="button" className="btn small" data-kind="line" onClick={() => stop.current?.abort()}>
+          <button ref={here} type="button" className="btn small" data-kind="line" onClick={() => stop.current?.abort()}>
             Stop
           </button>
         </p>

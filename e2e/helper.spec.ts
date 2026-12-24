@@ -30,7 +30,9 @@ test('scan, fix and prove the sample for real', async ({ page }) => {
   await expect(page.getByLabel('The command', { exact: true })).toHaveValue('npm run busy');
   await page.getByRole('button', { name: 'Prove it' }).click();
   await expect(page.getByText('Run this on your computer?')).toBeVisible(); // nothing runs before a yes
+  await expect(page.getByText('Run this on your computer?')).toBeFocused();
   await page.getByRole('button', { name: 'Yes, run it' }).click();
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Proved', exact: true })).toBeVisible({ timeout: 100_000 });
   await page.getByRole('button', { name: 'Tear it off' }).click();
   await expect(page.getByRole('button', { name: 'Save the picture' })).toBeVisible();

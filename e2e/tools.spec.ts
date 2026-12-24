@@ -75,6 +75,7 @@ test('two people share a club from start to finish', async ({ browser }) => {
   await a.getByRole('button', { name: 'Make the club' }).dblclick(); // twice by mistake still makes one
   await expect(a.locator('.clubcode')).toBeVisible();
   const code = (await a.locator('.clubcode').textContent())!;
+  await b.clock.install();
   await b.goto('/club');
   await b.getByLabel('The six letters').fill(code.toLowerCase());
   await b.getByRole('button', { name: 'Open it' }).click();
@@ -88,10 +89,14 @@ test('two people share a club from start to finish', async ({ browser }) => {
   await a.reload();
   await expect(a.getByRole('heading', { name: '1 proved fix' })).toBeVisible();
   await expect(a.getByRole('img', { name: /with 1 filled cell,/ })).toBeVisible();
+  await expect(a.locator('.tickets li').first()).toContainText(/(\d k?g|a gram) of CO₂ a year\./);
   await a.locator('.tickets').getByRole('button', { name: 'Remove' }).click();
   await expect(a.getByRole('heading', { name: 'No proved fixes yet' })).toBeVisible();
   await hold(a, 'Hold to delete this club');
   await expect(a.getByRole('button', { name: 'Make the club' })).toBeVisible();
+  // The other person still has the page open. It asks again every half a minute.
+  await b.clock.fastForward(31_000);
+  await expect(b.getByText('There’s no club with that code. This is the club as we last saw it.')).toBeVisible();
   await b.reload();
   await expect(b.getByText('There’s no club with that code.')).toBeVisible();
   expect(bad).toEqual([]);

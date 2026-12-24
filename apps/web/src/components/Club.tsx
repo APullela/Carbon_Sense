@@ -251,13 +251,13 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
     return () => clearInterval(t);
   }, [code, load]);
   /** One change at a time, so pressing twice can't do it twice. */
-  const change = async <T,>(body: object, words: string) => {
+  const change = async <T,>(body: { do: string; [k: string]: unknown }, words: string) => {
     if (busy.current) return null;
     busy.current = true;
     const r = await ask<T>(`/api/club/${code}`, body);
     busy.current = false;
     say(r.ok ? words : r.words);
-    if (r.ok) await load();
+    if (r.ok && body.do !== 'remove-club') await load();
     return r.ok ? r.value : null;
   };
   const total = useMemo(
@@ -288,6 +288,11 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
   const n = club.tickets.length;
   return (
     <>
+      {gone && (
+        <p className="warn" role="alert">
+          {gone} This is the club as we last saw it.
+        </p>
+      )}
       <section className="two wide">
         <div className="stack">
           <h2 className="repo clubcode" aria-label={`Club code ${[...code].join(' ')}`}>
@@ -372,6 +377,7 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
                   const m = { key: r.key, sticker: who };
                   store.set(`cs-club:${code}`, JSON.stringify(m));
                   setMine(m);
+                  requestAnimationFrame(() => document.getElementById('addticket')?.focus({ preventScroll: true }));
                 }
               }}
             >
@@ -388,7 +394,7 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
               setTicket('');
           }}
         >
-          <h2>
+          <h2 id="addticket" tabIndex={-1}>
             <label htmlFor="ticket">Add a ticket</label>
           </h2>
           <p>
@@ -463,8 +469,8 @@ function Row({ t, by, remove }: { t: ClubTicket; by: Who | null; remove?: () => 
         <h3>{ruleName(t.rule)}</h3>
         <p className="num">
           {less(s.proof)}. {pct(t.percent)} saved in each run, on {t.machine}. That’s{' '}
-          {gramWords(y.grams.low, y.grams.high)}
-          of CO₂ a year. <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span>
+          {gramWords(y.grams.low, y.grams.high)} of CO₂ a year.{' '}
+          <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span>
         </p>
       </div>
       {remove && (

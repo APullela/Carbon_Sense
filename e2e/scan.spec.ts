@@ -30,6 +30,19 @@ test('finds the six problems, and a fix becomes a patch', async ({ page }) => {
   expect(bad).toEqual([]);
 });
 
+test('a keyboard keeps its place when a button changes', async ({ page }) => {
+  await page.goto('/scan');
+  await page.getByRole('button', { name: 'Scan Lemonade' }).click();
+  await page.getByRole('button', { name: 'Hold to accept' }).focus();
+  await page.keyboard.down('Enter');
+  await expect(page.getByRole('button', { name: 'Accepted', exact: true })).toBeVisible();
+  await page.keyboard.up('Enter');
+  await expect(page.getByRole('button', { name: 'Accepted', exact: true })).toBeFocused();
+  await page.getByRole('button', { name: 'Undo' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Hold to accept' })).toBeFocused();
+});
+
 test('remembers what you said is fine', async ({ page }) => {
   await page.goto('/scan');
   await page.getByRole('button', { name: 'Scan Lemonade' }).click();
