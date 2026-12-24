@@ -4,7 +4,7 @@ export const COLORS = {
   green: { name: 'Green', fill: '#1F9C78' },
   mint: { name: 'Mint', fill: '#A6E3D2' },
   white: { name: 'White', fill: '#FFFFFF' },
-  brick: { name: 'Brick', fill: '#FF6B2B' },
+  brick: { name: 'Orange', fill: '#FF6B2B' },
 } as const;
 export const ANIMALS = {
   fox: 'fox',

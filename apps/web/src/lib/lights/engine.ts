@@ -676,7 +676,8 @@ export function start(canvas: HTMLCanvasElement) {
             const q = project(x + mx, y + my, z),
               Y = q.y + (r * q.near * innerHeight) / v.h / 2 + 12,
               [dx, dy, size] = still ? [0, 0, 1] : go(q.x, Y, 0.7);
-            return { x: q.x + dx, y: Y + dy, size };
+            // Words fill a narrow window from side to side, so there a name shrinks where it stands and never crosses them.
+            return v.tall ? { x: q.x, y: Y, size } : { x: q.x + dx, y: Y + dy, size };
           }),
         );
       }
