@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { networkInterfaces } from 'node:os';
 import path from 'node:path';
 const dev = process.env.NODE_ENV !== 'production',
   helper = process.env.CS_HELPER === '1';
@@ -25,6 +26,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['@electric-sql/pglite'],
   devIndicators: false,
+  // `npm run dev` only wakes the page up for addresses it knows. These are this computer's own, so a phone on the same Wi-Fi can open it.
+  allowedDevOrigins: Object.values(networkInterfaces()).flatMap((n) => (n ?? []).map((x) => x.address)),
   ...(helper
     ? {}
     : {

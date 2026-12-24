@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { copyText } from '@/lib/copy';
 export function Command({ text }: { text: string }) {
   const [done, set] = useState('');
   return (
@@ -8,7 +9,7 @@ export function Command({ text }: { text: string }) {
       <button
         type="button"
         onClick={() => {
-          navigator.clipboard.writeText(text).then(
+          copyText(text).then(
             () => set('Copied'),
             () => set('Select it'),
           );

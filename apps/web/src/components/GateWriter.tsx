@@ -3,6 +3,7 @@ import type { Edit, Judged } from '@cs/repeats/place';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEMONADE } from '@/content/gate';
 import { secretIn } from '@/lib/secrets';
+import { copyText } from '@/lib/copy';
 import { Diff } from './Diff';
 type Check = { name: string; path: string; repeats: number };
 type Out = {
@@ -156,7 +157,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
   const copy = async () => {
     const { apply } = await import('@cs/scan'),
       done = apply(out!.file, out!.edits);
-    await navigator.clipboard.writeText(done).then(
+    await copyText(done).then(
       () => setCopied('Copied'),
       () => setCopied('Your browser said no'),
     );

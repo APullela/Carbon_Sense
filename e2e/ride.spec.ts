@@ -288,6 +288,12 @@ test('a tiny link on a card you passed brings the card closer, and does not leav
   expect(new URL(page.url()).pathname).toBe('/');
   await page.keyboard.press('Escape');
   await expect(page.locator('html')).not.toHaveAttribute('data-card', '');
+  // Going on to something outside the card puts it back too.
+  await page.waitForTimeout(900);
+  await page.mouse.click(at!.x, at!.y);
+  await expect(page.locator('html')).toHaveAttribute('data-card', '');
+  await page.locator('#clean .cab').first().focus();
+  await expect(page.locator('html')).not.toHaveAttribute('data-card', '');
 });
 
 test('the ride comes back by itself when the graphics chip takes it away', async ({ page, browserName }) => {

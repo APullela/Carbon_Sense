@@ -8,6 +8,7 @@ import { store } from '@/lib/env';
 import { fromDrop, fromGitHub, fromInput, type Got } from '@/lib/gather';
 import { branch, files as helperFiles, hello, type Hello } from '@/lib/local';
 import type { Say } from '@/lib/scan.worker';
+import { copyText } from '@/lib/copy';
 import { AskClaude } from './AskClaude';
 import { Code, Diff } from './Diff';
 import { Hold } from './Hold';
@@ -584,7 +585,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
                   className="btn small"
                   data-kind="line"
                   onClick={() =>
-                    navigator.clipboard.writeText(askClaude(now, RULES[now.rule].name)).then(
+                    copyText(askClaude(now, RULES[now.rule].name)).then(
                       () => say('Copied. Paste it into Claude Code, inside your project.'),
                       () => say('Your browser didn’t let us copy.'),
                     )

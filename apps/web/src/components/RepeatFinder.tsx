@@ -53,11 +53,21 @@ export function RepeatFinder({
     [state, set] = useState<'idle' | 'busy' | 'done' | 'error'>('idle'),
     [said, say] = useState(''),
     [a, answer] = useState<Answer | null>(null),
-    stop = useRef<AbortController | null>(null);
-  useEffect(() => () => stop.current?.abort(), []);
+    stop = useRef<AbortController | null>(null),
+    asking = useRef('');
+  useEffect(
+    () => () => {
+      stop.current?.abort();
+      asking.current = '';
+    },
+    [],
+  );
   const look = async (text: string) => {
     const repo = projectOf(text);
+    // Pressing twice must not ask twice. GitHub counts every question.
+    if (repo && asking.current === repo) return;
     stop.current?.abort();
+    asking.current = '';
     answer(null);
     onAnswer?.(null);
     if (!repo) {
@@ -69,6 +79,7 @@ export function RepeatFinder({
     const c = (stop.current = new AbortController());
     set('busy');
     say('Asking GitHub');
+    asking.current = repo;
     const show = (out: Answer) => {
         answer(out);
         onAnswer?.(out);
@@ -77,6 +88,7 @@ export function RepeatFinder({
       key = `${pages} ${repo.toLowerCase()}`,
       had = seen.get(key);
     if (had && Date.now() - had.at < FRESH) {
+      asking.current = '';
       show(had.a);
       return;
     }
@@ -105,6 +117,8 @@ export function RepeatFinder({
       }
       set('error');
       say(e instanceof Error ? e.message : 'That didn’t work. Try again.');
+    } finally {
+      if (stop.current === c) asking.current = '';
     }
   };
   const first = useRef(look);

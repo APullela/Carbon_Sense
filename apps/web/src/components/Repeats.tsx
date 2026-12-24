@@ -8,6 +8,7 @@ import places from '@data/places.json';
 import { OWN } from '@/content/gate';
 import { REPO, SETUP } from '@/content/helper';
 import { note } from '@/lib/note';
+import { copyText } from '@/lib/copy';
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 /** The whole prototype on one page: find the repeats, let a gate be written, and stop them on your own computer too. */
 export function Repeats() {
@@ -34,7 +35,7 @@ export function Repeats() {
   const copy = async () => {
     if (!a) return;
     const secs = a.repeats.reduce((s, r) => s + r.run.secs, 0);
-    await navigator.clipboard.writeText(note(a, share(a.repeats.length, a.checks.length), long(secs))).then(
+    await copyText(note(a, share(a.repeats.length, a.checks.length), long(secs))).then(
       () => say('Copied'),
       () => say('Your browser said no'),
     );

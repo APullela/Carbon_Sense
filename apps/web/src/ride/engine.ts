@@ -977,7 +977,10 @@ export class Ride {
     });
     add(this.main, 'focusin', (e: FocusEvent) => {
       const el = e.target as HTMLElement;
-      if (!this.on || !el.matches(':focus-visible')) return;
+      if (!this.on) return;
+      // Somebody moved on to something else, so the card they were reading goes back to its place.
+      if (this.card && !this.card.el.contains(el)) this.drop();
+      if (!el.matches(':focus-visible')) return;
       const it = this.byEl.get(el.closest('[data-stand]') as Element);
       if (!it) return;
       const s = window.scrollY + this.H - it.foot;

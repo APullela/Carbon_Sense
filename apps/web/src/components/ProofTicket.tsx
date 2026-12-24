@@ -17,6 +17,7 @@ import {
   YEAR_GRAMS,
   type Ticket,
 } from '@/lib/ticket';
+import { copyText } from '@/lib/copy';
 import { HowWeKnow } from './HowWeKnow';
 const WORD = { proved: 'Proved', 'no-difference': 'No real difference', worse: 'Worse' };
 /** A ride ticket. Pull the stub off to share it. */
@@ -240,7 +241,7 @@ export function ProofTicket({
               className="btn small"
               data-kind="line"
               onClick={() =>
-                navigator.clipboard.writeText(toCode(t)).then(
+                copyText(toCode(t)).then(
                   () => say('Copied. Paste it on the Clubs page.'),
                   () => say('Your browser didn’t let us copy.'),
                 )

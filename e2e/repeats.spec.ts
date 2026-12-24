@@ -178,3 +178,38 @@ test('the project you looked at on the first page comes with you', async ({ page
   await expect(page).toHaveURL(/\/repeats\?of=a\/b$/);
   await expect(page.locator('.replist li')).toHaveCount(2);
 });
+test('pressing Look twice asks GitHub once', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
+  await github(page);
+  let asked = 0;
+  await page.route('https://api.github.com/repos/a/b/actions/runs?**', async (r) => {
+    asked++;
+    await new Promise((ok) => setTimeout(ok, 700));
+    await r.fallback();
+  });
+  await page.goto('/repeats');
+  await page.getByLabel('A public project on GitHub').fill('a/b');
+  await page.getByLabel('A public project on GitHub').press('Enter');
+  await page.getByRole('button', { name: 'Looking' }).click();
+  await page.getByRole('button', { name: 'Looking' }).click();
+  await expect(page.locator('.finder-say')).toContainText('2 of 4 ran again');
+  expect(asked).toBe(1);
+});
+test('copying works where the browser hides the clipboard, as on a phone over Wi-Fi', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only this browser lets a test do it');
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    document.addEventListener('copy', () => {
+      const box = document.activeElement as HTMLTextAreaElement;
+      (window as unknown as { got: string }).got = box.value.slice(box.selectionStart, box.selectionEnd);
+    });
+  });
+  await page.goto('/repeats');
+  await page.getByLabel('Which check?').selectOption('sample');
+  await page.getByRole('button', { name: 'Write its gate' }).click();
+  await page.getByRole('button', { name: 'Copy the new file' }).click();
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { got: string }).got)).toContain(
+    'APullela/Carbon_Sense/gate@',
+  );
+});

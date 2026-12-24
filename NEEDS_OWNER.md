@@ -14,7 +14,10 @@ Nothing here is urgent, and the site works on your computer without any of it.
 - [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
 - [ ] **Say if you like the new colors and the flat view.** Electric blue, carbon black and acid yellow. If it's too much, or not enough, one sentence is enough.
 - [ ] **Ask one person with a GitHub project to put the gate in it.** So far only this project uses it. The finder on `/repeats` shows what the gate stopped.
-- [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone.
+- [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone. Do this at home, not on a public Wi-Fi:
+  1. Start the site with `npm run dev`. It prints a line that starts with **Network:** and an address made of numbers.
+  2. Put your phone on the same Wi-Fi, and type that whole address into its browser.
+  3. If nothing opens, your Mac may ask whether **node** may accept connections. Press **Allow**.
 - [ ] **Open the site once in Safari on your Mac.** The tests run it in Safari's engine, and everything stands and works where it should. But the test tool can't take a true picture of tilted things there, so nobody has looked at the ride in Safari yet. Look if the cards sit inside their frames.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
 
