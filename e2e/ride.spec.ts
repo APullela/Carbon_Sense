@@ -54,6 +54,29 @@ test('flat view, then 3D again, ten times, leaves the page as it was', async ({ 
   expect(bad).toEqual([]);
 });
 
+test('somebody who starts on the flat page gets to 3D with one press', async ({ page }) => {
+  await page.goto('/?flat');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Go 3D' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-view', 'ride', { timeout: 15_000 });
+  await expect(page.getByRole('button', { name: 'Flat view' })).toBeVisible();
+});
+
+test('the flat page can be chosen while 3D is still loading', async ({ page }) => {
+  // The ride's own code never arrives here, like on a very slow connection.
+  await page.route('**/*.js', async (r) => {
+    const f = await r.fetch();
+    if ((await f.text()).includes('compileAsync')) return;
+    await r.fulfill({ response: f });
+  });
+  await page.goto('/?keep');
+  await expect(page.locator('html')).toHaveAttribute('data-view', 'wait');
+  const view = page.getByRole('button', { name: 'Flat view' });
+  await view.click();
+  await expect(page.locator('html')).toHaveAttribute('data-view', 'flat');
+  await expect(page.getByRole('button', { name: 'Go 3D' })).toBeVisible();
+});
+
 test('every cabin can be picked, flat and in 3D, with a mouse and with keys', async ({ page }) => {
   await openRide(page);
   await ride(page, 3);

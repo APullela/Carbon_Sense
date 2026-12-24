@@ -484,7 +484,8 @@ export function Landing() {
     spacer = useRef<HTMLDivElement>(null),
     view = useCell(viewCell),
     stop = useCell(stopCell),
-    [can, setCan] = useState(true);
+    [can, setCan] = useState(true),
+    [busy, setBusy] = useState(false);
   useEffect(() => {
     refresh();
     const root = document.documentElement;
@@ -498,6 +499,10 @@ export function Landing() {
         f === 'flat' || location.search.includes('flat') || (stillPlease() && f !== 'ride') ? 'flat' : 'wait';
     }
     if (root.dataset.view === 'flat') viewCell.set('flat');
+    // The page gives up on waiting after nine seconds. The button has to know.
+    const late = setTimeout(() => {
+      if (root.dataset.view === 'flat') viewCell.set('flat');
+    }, 9200);
     let y0 = scrollY;
     const note = () => {
       if (main.current) y0 = scrollY;
@@ -552,6 +557,7 @@ export function Landing() {
           }
           await ride.enter(true, !!was && !hash);
           if (off) return;
+          if (root.dataset.view === 'flat') viewCell.set('flat');
           if (hash) ride.go(hash);
         } else {
           viewCell.set('flat');
@@ -567,6 +573,7 @@ export function Landing() {
     })();
     return () => {
       off = true;
+      clearTimeout(late);
       save();
       ride?.destroy();
       removeEventListener('pagehide', save);
@@ -578,6 +585,32 @@ export function Landing() {
       history.scrollRestoration = 'auto';
     };
   }, []);
+  const show = (v: 'wait' | 'flat') => {
+    document.documentElement.dataset.view = v;
+    viewCell.set(v);
+  };
+  const press = async () => {
+    // Nobody has to sit through the loading to get to the flat page.
+    if (view === 'wait') {
+      store.set('cs-view', 'flat');
+      return show('flat');
+    }
+    if (!rideDo.toggle) {
+      store.set('cs-view', 'ride');
+      show('wait');
+      setTimeout(() => document.documentElement.dataset.view === 'wait' && show('flat'), 9000);
+      return;
+    }
+    const slow = setTimeout(() => setBusy(true), 80);
+    try {
+      await rideDo.toggle();
+    } catch {
+      setCan(false);
+      show('flat');
+    }
+    clearTimeout(slow);
+    setBusy(false);
+  };
   return (
     <>
       <canvas ref={canvas} className="ride-gl" aria-hidden="true" />
@@ -612,9 +645,10 @@ export function Landing() {
         className="btn flatbtn"
         data-kind="line"
         disabled={!can}
-        onClick={() => rideDo.toggle?.()}
+        aria-busy={busy || undefined}
+        onClick={press}
       >
-        {!can ? '3D isn’t available here' : view === 'flat' ? 'Go 3D' : 'Flat view'}
+        {!can ? '3D isn’t available here' : busy ? 'Building the ride' : view === 'flat' ? 'Go 3D' : 'Flat view'}
       </button>
     </>
   );

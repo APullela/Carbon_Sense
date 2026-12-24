@@ -6,7 +6,7 @@ export const stopCell = cell('start');
 export const gateCell = cell(false);
 export const rideDo: {
   go: ((id: string) => void) | null;
-  toggle: (() => void) | null;
+  toggle: (() => Promise<void> | void) | null;
   /** 1 while the wasteful loop is the one on show, 0 once it's fixed. */
   heat: ((v: number) => void) | null;
   /** Lays the whole world flat for a moment, then rolls it up again. */

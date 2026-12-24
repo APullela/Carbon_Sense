@@ -197,6 +197,7 @@ export class Ride {
   private bad = 0;
   private boom: Boom | null = null;
   private heat = new Spring(gateCell.get() ? 0 : 1, gateCell.get() ? 0 : 1, 26, 8);
+  private soon: Promise<void> | null = null;
   private again = 0;
   private dead = false;
   private lastHot = '';
@@ -257,6 +258,10 @@ export class Ride {
     this.byEl.clear();
   }
   measure() {
+    for (const _ of this.building());
+  }
+  /** The same work in steps. Between two steps the page can answer a press, which matters most on a slow computer. */
+  private *building(): Generator<void> {
     const old = new Map(this.items.map((i) => [i.el, i.pop])),
       W = document.documentElement.clientWidth,
       H = window.innerHeight;
@@ -283,7 +288,7 @@ export class Ride {
     U.uR.value = G * RIDE.radius;
     const box = this.main.getBoundingClientRect(),
       grid = gridCell.get().grid;
-    this.main.querySelectorAll<HTMLElement>('[data-stop]').forEach((el, n) => {
+    for (const [n, el] of [...this.main.querySelectorAll<HTMLElement>('[data-stop]')].entries()) {
       const p = this.place(el),
         tone = GROUND[STOPS[n]!.ground],
         color = tone.road,
@@ -363,10 +368,11 @@ export class Ride {
         this.byEl.set(e, it);
         this.scene.add(group);
       });
-    });
+      yield;
+    }
     this.room();
     this.flatTotal = this.main.offsetHeight;
-    this.world();
+    yield* this.worlding();
     if (this.on) this.spacer.style.height = `${this.total}px`;
   }
   private picked() {
@@ -398,6 +404,9 @@ export class Ride {
   }
   /** Everything that follows the numbers. The land is only built again when the fuels change, because it is the big part. */
   private world() {
+    for (const _ of this.worlding());
+  }
+  private *worlding(): Generator<void> {
     const { W, H, G } = this,
       grid = gridCell.get().grid,
       best = bestWindow(
@@ -407,6 +416,7 @@ export class Ride {
       key = JSON.stringify([W, H, Math.round(this.total), grid.now.mix]);
     this.unworld(key !== this.landKey);
     this.track = buildCoaster(grid, W, H, G, this.total, best);
+    yield;
     this.edges = buildEdges(
       grid,
       W,
@@ -444,6 +454,7 @@ export class Ride {
     this.far = buildWheel('hours', grid, this.picked());
     this.scene.add(this.far.group);
     if (key !== this.landKey) {
+      yield;
       this.landKey = key;
       this.land = buildWorld(
         grid,
@@ -463,6 +474,7 @@ export class Ride {
         })),
       );
       this.scene.add(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o), this.land.air.mesh);
+      yield;
       this.atoms = new Atoms(this.lays(), U.uUnit.value, W < 600);
       this.scene.add(this.atoms.group);
     }
@@ -694,12 +706,8 @@ export class Ride {
     const y = window.scrollY;
     // The world is kept while the page lies flat, so standing up again starts at once.
     const kept = this.kept();
-    if (!kept) {
-      await cutLetters([...this.main.querySelectorAll('.word')].map((e) => e.textContent));
-      if (this.dead || this.on) return;
-      this.measure();
-    }
-    this.stale = false;
+    if (!kept) await this.prepare();
+    if (this.dead || this.on) return;
     if (!atOnce && !kept) {
       // The graphics chip prepares its programs in the background, and the drawn first picture stays until it's done.
       // They depend on where the picture goes, so the film has to be in place first. Otherwise every program gets built twice.
@@ -707,7 +715,10 @@ export class Ride {
       const ready = this.gl.compileAsync(this.scene, this.cam);
       this.gl.setRenderTarget(null);
       await ready.catch(() => {});
-      if (this.dead || this.on || document.documentElement.dataset.view === 'flat') return;
+      // While 3D was loading, the person may have chosen the flat page.
+      if (this.dead || this.on || (opening && document.documentElement.dataset.view === 'flat')) return;
+      if (!this.kept()) await this.prepare();
+      if (this.dead || this.on) return;
     }
     this.on = true;
     this.t = opening ? 1 : 0;
@@ -734,6 +745,24 @@ export class Ride {
     viewCell.set('ride');
     this.draw(0);
     this.wake();
+  }
+  /** Builds the world a step at a time. Whoever asks while it's being built waits for the same one. */
+  private prepare() {
+    return (this.soon ??= (async () => {
+      const rest = () => new Promise((r) => setTimeout(r));
+      await cutLetters([...this.main.querySelectorAll('.word')].map((e) => e.textContent));
+      // New numbers or another window size can arrive halfway. Then it's built once more, so nobody rides through old hours.
+      for (let n = 0; n < 3 && !this.dead && !this.kept(); n++) {
+        this.stale = false;
+        let t = performance.now();
+        for (const _ of this.building()) {
+          if (performance.now() - t < 12) continue;
+          await rest();
+          if (this.dead) return;
+          t = performance.now();
+        }
+      }
+    })().finally(() => (this.soon = null)));
   }
   private kept() {
     return (
@@ -787,8 +816,7 @@ export class Ride {
   toggle() {
     if (!this.on) {
       store.set('cs-view', 'ride');
-      this.enter(false);
-      return;
+      return this.enter(false);
     }
     this.to = this.to ? 0 : 1;
     if (!this.to && !this.pair) this.pair = { flat: this.back(this.y), ride: window.scrollY };
