@@ -209,7 +209,7 @@ export class Ride {
   private calm = 1;
   private clock = 0;
   /** The most dots for each step of the page that this computer keeps up with. */
-  private most = 2;
+  private most = window.devicePixelRatio;
   /** Seconds of smooth pictures before it tries more dots again. Each time that was too much, it waits twice as long. */
   private patience = 3;
   private smooth = 0;
@@ -1213,8 +1213,13 @@ export class Ride {
     this.less();
   }
   /** As sharp as this screen can show. Only a very big window gets a little less, because the dots go up with its size. */
+  /** An ordinary monitor has few dots, so edges look like stairs. There it may draw half as many again each way and shrink the picture,
+   * but it starts without that, and only goes there when the pictures keep coming smoothly. */
   private best() {
-    return Math.min(window.devicePixelRatio, Math.max(1, Math.min(2, Math.sqrt(7.5e6 / (this.W * this.H)))));
+    return Math.min(
+      Math.max(1.5, window.devicePixelRatio),
+      Math.max(1, Math.min(2, Math.sqrt(7.5e6 / (this.W * this.H)))),
+    );
   }
   /** After a slow spell, such as a nearly empty battery, everything comes back step by step. */
   private more() {
