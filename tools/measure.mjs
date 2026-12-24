@@ -1,6 +1,6 @@
 // Measures the finished site: how fast it shows, what jumps, how smooth it is, and whether every word can be read.
 // Start the site first (npm run build -w apps/web, then npm start -w apps/web), and then: node tools/measure.mjs 3000
-// One part only: node tools/measure.mjs 3000 smooth, or speed, or words. Never measure smooth while something else is running.
+// One part only: node tools/measure.mjs 3000 smooth, or speed, words or pages. Never measure smooth while something else is running.
 import { chromium } from '@playwright/test';
 const port = process.argv[2] ?? 3000,
   site = `http://localhost:${port}`,
@@ -73,14 +73,14 @@ async function smooth() {
   return `${t.length} pictures: middle ${at(0.5)} ms, 99 of 100 under ${at(0.99)} ms, ${t.filter((x) => x > 25).length} took longer than 25 ms`;
 }
 /** Each line of words against the pixels really behind it. The words are made invisible, and the page is pictured without them. */
-async function contrast(width, height) {
+async function contrast(width, height, path = '/') {
   const c = await browser.newContext({ viewport: { width, height }, isMobile: width < 600, hasTouch: width < 600 }),
     p = await c.newPage(),
     reader = await c.newPage(),
     found = [];
   await p.bringToFront();
-  await p.goto(site);
-  await wait(3500);
+  await p.goto(site + path);
+  await wait(path === '/' ? 3500 : 2200);
   const look = async (tag) => {
     const lines = await p.evaluate(() => {
       const out = [],
@@ -96,7 +96,15 @@ async function contrast(width, height) {
         const r = document.createRange();
         r.selectNodeContents(n);
         for (const q of r.getClientRects())
-          if (q.width > 4 && q.top > 0 && q.bottom < innerHeight && q.left >= 0 && q.right <= innerWidth)
+          if (
+            q.width > 4 &&
+            q.top > 0 &&
+            q.bottom < innerHeight &&
+            q.left >= 0 &&
+            q.right <= innerWidth &&
+            // Words under the menu, or outside a box that scrolls, can't be seen.
+            [0.1, 0.5, 0.9].every((k) => e.contains(document.elementFromPoint(q.x + q.width * k, q.y + q.height / 2)))
+          )
             out.push([q.x, q.y, q.width, q.height, s.color, n.data.trim().slice(0, 34)]);
       }
       return out;
@@ -132,6 +140,24 @@ async function contrast(width, height) {
       )),
     );
   };
+  if (path !== '/') {
+    // Every other page from top to bottom, one window at a time.
+    for (let y = 0; ; y += height * 0.8) {
+      const end = await p.evaluate((y) => {
+        scrollTo({ top: y, behavior: 'instant' });
+        return y + innerHeight >= document.documentElement.scrollHeight;
+      }, y);
+      await wait(700);
+      await look(path);
+      if (end) break;
+    }
+    await c.close();
+    const bad = found.filter((x) => x.bad > 0);
+    return `${path} at ${width}: ${found.length} lines of words, ${bad.length} with a pixel under 4.5 to 1${bad
+      .slice(0, 8)
+      .map((x) => `\n    "${x.words}", ${x.bad.toFixed(1)}% of its box`)
+      .join('')}`;
+  }
   for (const id of SCENES) {
     await p.evaluate((id) => scrollTo({ top: document.getElementById(id).offsetTop, behavior: 'instant' }), id);
     await wait(350);
@@ -154,4 +180,11 @@ if (!only || only === 'speed')
   for (let i = 0; i < PAGES.length; i += 2)
     console.log((await Promise.all(PAGES.slice(i, i + 2).map(slowPhone))).join('\n'));
 if (!only || only === 'words') console.log((await Promise.all([contrast(1440, 900), contrast(390, 844)])).join('\n'));
+if (!only || only === 'pages')
+  for (let i = 1; i < PAGES.length; i += 3)
+    console.log(
+      (await Promise.all(PAGES.slice(i, i + 3).flatMap((x) => [contrast(1440, 900, x), contrast(390, 844, x)]))).join(
+        '\n',
+      ),
+    );
 await browser.close();

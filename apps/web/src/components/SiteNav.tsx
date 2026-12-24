@@ -138,8 +138,9 @@ export function SiteNav() {
       const d = scrollY - y;
       if (Math.abs(d) < 8) return;
       y = scrollY;
-      // At the very end of a page there's nothing left to read, only somewhere else to go.
-      const now = d > 0 && y > 120 && y + innerHeight < document.documentElement.scrollHeight - 80;
+      // At the very end of a page there's nothing left to read, only somewhere else to go. So there a phone shows its button again.
+      head.current!.toggleAttribute('data-end', y + innerHeight > document.documentElement.scrollHeight - 80);
+      const now = d > 0 && y > 120;
       if (now !== small) head.current!.toggleAttribute('data-small', (small = now));
     };
     addEventListener('scroll', see, { passive: true });

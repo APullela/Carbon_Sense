@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import proofs from '@data/sample-proofs.json';
 import study from '@data/repeats.json';
 import { CHECKED, FUELS, LESSONS, MIX, SEA, type Lesson } from '@/content/learn';
@@ -113,6 +113,8 @@ export function Lessons() {
     [guess, setGuess] = useState(30),
     [told, tell] = useState(false),
     [years, setYears] = useState(10),
+    /** Lights in one row of the sea. */
+    [wide, setWide] = useState(64),
     [runs, setRuns] = useState(130),
     [fix, setFix] = useState<(typeof FIXES)[number]['id'] | ''>(''),
     f = FUELS.find((x) => x.id === fuel)!,
@@ -121,7 +123,8 @@ export function Lessons() {
     proof = proofs.find((p) => p.rule === fix)?.proof,
     before = milli(proof?.before.middle ?? proofs[1]!.proof.before.middle),
     after = proof ? milli(proof.after.middle) : before;
-  usePiles([fuel, guess, told, years, runs, fix].join(), 0.8);
+  useEffect(() => setWide(innerWidth < 700 ? 30 : 64), []);
+  usePiles([wide, fuel, guess, told, years, runs, fix].join(), 0.8);
   return (
     <div className="lessons">
       <Card
@@ -181,7 +184,14 @@ export function Lessons() {
           <span className="tag">Estimate</span>
         </p>
         <p className="quiet">Each row of lights is one inch. The real pace can change.</p>
-        <Pile n={Math.round(inches) * 64} cols={64} group="sea" />
+        <div className="sea">
+          {[20, 15, 10, 5].map((x) => (
+            <span key={x} aria-hidden="true" style={{ bottom: `${x * 5}%` }}>
+              {x} in
+            </span>
+          ))}
+          <Pile n={Math.round(inches) * wide} cols={wide} group="sea" style={{ aspectRatio: `${wide} / 20` }} />
+        </div>
       </Card>
       <Card
         l={of('code')}
@@ -210,7 +220,7 @@ export function Lessons() {
         <p className="lesson-n" aria-live="polite">
           {!proof ? (
             <>
-              <b className="num">{before}</b> thousandths of a joule for one run
+              <b className="num">{before.toLocaleString('en-US')}</b> thousandths of a joule for one run
             </>
           ) : proof.answer === 'proved' ? (
             <>

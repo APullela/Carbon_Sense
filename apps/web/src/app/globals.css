@@ -408,7 +408,7 @@ pre {
     display: none;
   }
   /* A phone has no margin where the button could wait, so on the way down it leaves too. */
-  .nav[data-small]:not(:focus-within) .menu-btn {
+  .nav[data-small]:not(:focus-within, [data-end]) .menu-btn {
     translate: 0 -90px;
     visibility: hidden;
   }

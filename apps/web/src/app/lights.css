@@ -1492,6 +1492,11 @@ main:has(> .sky) > .sheetpage,
 .about section > h2 {
   grid-row: span 9;
 }
+.about .steps4 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 640px;
+  margin-block: 14px;
+}
 .sheetpage .about p + p {
   margin: 0;
 }
@@ -1661,6 +1666,7 @@ html:has(.learn) {
   height: clamp(280px, 48svh, 460px);
 }
 .lesson-n {
+  margin-bottom: 8px;
   font-size: 21px;
   font-weight: 550;
 }
@@ -1690,9 +1696,24 @@ html:has(.learn) {
 .lesson-why .lesson-words h2 {
   grid-row: span 4;
 }
+/* A ruler beside the water, so five rows of lights are visibly five inches of twenty. */
+.sea {
+  position: relative;
+  margin-top: 26px;
+  padding-left: 62px;
+}
+.sea span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px solid #33434b;
+  font-size: 16px;
+  line-height: 1;
+  padding-top: 5px;
+  color: var(--quiet);
+}
 .lesson-why .pile {
   height: auto;
-  aspect-ratio: 64 / 20;
   max-height: none;
 }
 .choose {
