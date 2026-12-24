@@ -163,7 +163,7 @@ function Clean() {
                   {x === 12 ? 'Noon' : `${x % 12 || 12} ${x < 12 ? 'AM' : 'PM'}`}
                 </option>
               ))}
-              <option value={-1}>Any time in 24 hours</option>
+              <option value={-1}>24 hours from now</option>
             </select>
           </label>
         </div>
@@ -174,8 +174,13 @@ function Clean() {
             'That doesn’t fit before your deadline.'
           ) : (
             <>
-              <b>{small ? 'Now is about as good as any time.' : `Start at ${clock(h[best.start]!.at)}.`}</b> The
-              cleanest start averages {Math.round(best.average)} g, and now {Math.round(best.now)}.
+              <b>{small ? 'Now is about as good as any time.' : `Start at ${clock(h[best.start]!.at)}.`}</b>{' '}
+              {!small
+                ? `It averages ${Math.round(best.average)} g, and now ${Math.round(best.now)}.`
+                : Math.round(best.now) === Math.round(best.average)
+                  ? `It averages ${Math.round(best.now)} g, like the cleanest start.`
+                  : `It averages ${Math.round(best.now)} g, and the cleanest start ${Math.round(best.average)}.`}{' '}
+              <span className="tag">{aheadLabel(s)}</span>
             </>
           )}
         </p>

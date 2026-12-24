@@ -898,6 +898,14 @@ pre {
   font-weight: 650;
   width: 100%;
 }
+.field select {
+  appearance: none;
+  padding-right: 36px;
+  text-overflow: ellipsis;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 12' fill='none' stroke='%23070B2B' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 2l7 7 7-7'/%3E%3C/svg%3E")
+    no-repeat right 11px center / 17px;
+}
 .things {
   /* They share the whole width, so the board has no empty half. */
   display: grid;
@@ -2593,8 +2601,10 @@ button.sticker[aria-pressed='true'] {
 }
 
 /* The answer sits right under the thing you turn or tap */
+/* Room for the longest answer, so the card keeps its height while you turn the dial. */
 .dialsays {
   margin-top: 14px;
+  min-height: 3lh;
 }
 .homesays {
   margin-top: 16px;
