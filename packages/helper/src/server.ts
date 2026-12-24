@@ -5,7 +5,7 @@ import { basename, extname, join, relative, sep } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { isLock, wanted } from '@cs/scan/files';
 import { about, putOnBranch } from './branch.ts';
-import { checkFolder, type Change } from './copies.ts';
+import { checkFolder, inside, type Change } from './copies.ts';
 import { getGrid } from './grid.ts';
 import { machine } from './measure.ts';
 import { prove, refuse, RUNS } from './prove.ts';
@@ -70,12 +70,20 @@ export async function serve(folder: string, site: string, o: { port?: number; pr
     res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(v));
   };
-  const changes = (v: unknown): Change[] => {
+  /** Every file as the page last got it. A fix only knows line numbers, so in a file that changed since then it would hit the wrong lines. */
+  const given = new Map<string, string>(),
+    mark = (text: string) => createHash('sha256').update(text).digest('base64');
+  const changes = async (v: unknown): Promise<Change[]> => {
     if (!Array.isArray(v) || !v.length || v.length > 50) throw new Error('There is no fix to use yet.');
-    return v.map((c: Change) => {
+    const out: Change[] = [];
+    for (const c of v as Change[]) {
       if (typeof c?.file !== 'string' || !Array.isArray(c.edits)) throw new Error('That change is broken.');
-      return { file: c.file, edits: c.edits };
-    });
+      const was = given.get(c.file);
+      if (was && was !== mark(await readFile(await inside(folder, c.file), 'utf8')))
+        throw new Error(`${c.file} has changed since the scan. Scan again.`);
+      out.push({ file: c.file, edits: c.edits });
+    }
+    return out;
   };
   const server = createServer(
     (req, res) =>
@@ -109,7 +117,12 @@ export async function serve(folder: string, site: string, o: { port?: number; pr
               runs: RUNS,
             });
           }
-          if (req.method === 'GET' && what === 'files') return say(res, 200, await projectFiles(folder));
+          if (req.method === 'GET' && what === 'files') {
+            const found = await projectFiles(folder);
+            given.clear();
+            for (const f of found.files) given.set(f.path, mark(f.text));
+            return say(res, 200, found);
+          }
           if (req.method !== 'POST') return say(res, 405, { error: 'No.' });
           if (!/^application\/json/.test(req.headers['content-type'] ?? '')) return say(res, 415, { error: 'No.' });
           const b = await body(req);
@@ -122,7 +135,7 @@ export async function serve(folder: string, site: string, o: { port?: number; pr
             return say(
               res,
               200,
-              await putOnBranch(folder, changes(b.changes), String(b.message ?? 'Waste less work').slice(0, 200)),
+              await putOnBranch(folder, await changes(b.changes), String(b.message ?? 'Waste less work').slice(0, 200)),
             );
           }
           if (what === 'prove') {
@@ -132,7 +145,9 @@ export async function serve(folder: string, site: string, o: { port?: number; pr
             if (b.yes !== true || b.folder !== folder)
               return say(res, 400, { error: 'Say yes to this command and folder first.' });
             if (busy) return say(res, 409, { error: 'A test is already running. Wait for it, or stop it.' });
-            const list = changes(b.changes);
+            const list = await changes(b.changes);
+            // Somebody else may have started one in the meantime.
+            if (busy) return say(res, 409, { error: 'A test is already running. Wait for it, or stop it.' });
             busy = new AbortController();
             const stop = busy;
             res.on('close', () => stop.abort());

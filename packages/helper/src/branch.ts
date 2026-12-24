@@ -8,8 +8,9 @@ export const git = (cwd: string, args: string[], o: { input?: string; env?: Node
     const c = execFile(
       'git',
       // A project can bring its own settings that start programs. These two are switched off, so looking at a folder runs nothing from it.
+      // A name like app/[id]/page.js is a name, not a pattern.
       ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', ...args],
-      { cwd, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...o.env }, maxBuffer: 64e6 },
+      { cwd, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LITERAL_PATHSPECS: '1', ...o.env }, maxBuffer: 64e6 },
       (e, out, err) => (e ? no(new Error(err.trim() || e.message)) : ok(out)),
     );
     if (o.input !== undefined) c.stdin!.end(o.input);
@@ -50,7 +51,8 @@ export async function putOnBranch(folder: string, changes: Change[], message: st
       const path = prefix + f.file,
         mode = (await git(folder, ['ls-tree', head, '--', f.file])).split(' ')[0];
       if (!mode) throw new Error(`Git doesn’t know ${f.file} yet. Commit it first.`);
-      const blob = (await git(folder, ['hash-object', '-w', '--stdin'], { input: f.text })).trim();
+      // With its path, git stores it the way it stores that file: on Windows the endings differ between the folder and the store.
+      const blob = (await git(folder, ['hash-object', '-w', '--stdin', '--path', f.file], { input: f.text })).trim();
       await git(folder, ['update-index', '--cacheinfo', `${mode},${blob},${path}`], { env });
     }
     const tree = (await git(folder, ['write-tree'], { env })).trim(),

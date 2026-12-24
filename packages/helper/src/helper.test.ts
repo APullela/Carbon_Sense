@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -67,6 +69,22 @@ describe('copies', () => {
     symlinkSync('/etc/hosts', join(d, 'link.py'));
     for (const f of ['../x.py', '/etc/hosts', 'a/../../x', 'link.py', '', 'nope.py'])
       await expect(inside(d, f)).rejects.toThrow();
+  });
+  it('leaves a file alone when its letters would get lost', async () => {
+    const d = fresh();
+    writeFileSync(join(d, 'old.py'), Buffer.from('name = "Caf\xe9"\nx = 1\n', 'latin1'));
+    await expect(twoCopies(d, [{ file: 'old.py', edits: [{ line: 2, remove: 1, add: ['x = 2'] }] }])).rejects.toThrow(
+      'UTF-8',
+    );
+  });
+  it('copies a project while one of its programs is running', async () => {
+    const d = fresh(),
+      talk = createServer().listen(join(d, 'talk.sock'));
+    await once(talk, 'listening');
+    const c = await twoCopies(d, FIX);
+    expect(readdirSync(c.after)).toContain('lemonade');
+    await c.done();
+    talk.close();
   });
   it('refuses folders that are not projects', () => {
     expect(() => checkFolder('/')).toThrow();
@@ -199,6 +217,28 @@ describe('branches', () => {
     await expect(putOnBranch(d, FIX, 'x')).rejects.toThrow('committed');
     await expect(putOnBranch(fresh(), FIX, 'x')).rejects.toThrow('git project');
   });
+  it('changes only its own lines in a file with Windows endings', async () => {
+    const d = repo(),
+      file = join(d, 'lemonade/recipes.py');
+    // What git does on Windows: one sign at the end of a line in its store, two in the folder.
+    git(d, 'config', 'core.autocrlf', 'true');
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/\n/g, '\r\n'));
+    git(d, 'add', '-A');
+    expect(git(d, 'status', '--porcelain')).toBe('');
+    const r = await putOnBranch(d, FIX, 'x');
+    expect(git(d, 'diff', '--shortstat', 'main', r.branch)).toBe('1 file changed, 2 insertions(+)');
+  });
+  it('takes a file name as it is, even with brackets in it', async () => {
+    const d = repo();
+    mkdirSync(join(d, 'app/[id]'), { recursive: true });
+    mkdirSync(join(d, 'app/i'));
+    writeFileSync(join(d, 'app/[id]/ä b.js'), 'one\n');
+    git(d, 'add', '-A');
+    git(d, 'commit', '-qm', 'more');
+    writeFileSync(join(d, 'app/i/ä b.js'), 'not committed\n');
+    const r = await putOnBranch(d, [{ file: 'app/[id]/ä b.js', edits: [{ line: 1, remove: 1, add: ['two'] }] }], 'x');
+    expect(git(d, 'show', `${r.branch}:app/[id]/ä b.js`)).toBe('two');
+  });
 });
 describe('waiting', () => {
   it('reads times and lengths', () => {
@@ -316,5 +356,28 @@ describe('the server', () => {
     const r = (await (await ask('/api/local/files')).json()) as { files: { path: string }[] };
     expect(r.files.map((f) => f.path)).toContain('lemonade/stand.py');
     expect(r.files.some((f) => f.path.endsWith('.md'))).toBe(false);
+  });
+  it('never puts an old fix into a file that has changed since the scan', async () => {
+    const d = repo(),
+      t = await serve(d, site),
+      go = (path: string, b?: object) =>
+        fetch(`http://127.0.0.1:${t.port}/api/local/${path}`, {
+          method: b ? 'POST' : 'GET',
+          headers: { 'x-carbonsense-token': t.token, 'content-type': 'application/json' },
+          ...(b && { body: JSON.stringify(b) }),
+        }),
+      file = join(d, 'lemonade/recipes.py');
+    await (await go('files')).json();
+    expect((await go('branch', { yes: true, changes: FIX })).status).toBe(200);
+    writeFileSync(file, `# a new first line\n${readFileSync(file, 'utf8')}`);
+    git(d, 'commit', '-qam', 'later');
+    const r = await go('branch', { yes: true, changes: FIX });
+    expect([r.status, ((await r.json()) as { error: string }).error]).toEqual([
+      400,
+      'lemonade/recipes.py has changed since the scan. Scan again.',
+    ]);
+    await (await go('files')).json();
+    expect((await go('branch', { yes: true, changes: FIX })).status).toBe(200);
+    await t.close();
   });
 });

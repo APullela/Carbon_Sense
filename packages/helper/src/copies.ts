@@ -28,8 +28,11 @@ export async function inside(folder: string, file: string) {
 export async function changed(folder: string, changes: Change[]) {
   const out: { file: string; text: string }[] = [];
   for (const c of changes) {
-    const text = await readFile(await inside(folder, c.file), 'utf8'),
+    const raw = await readFile(await inside(folder, c.file)),
+      text = raw.toString('utf8'),
       n = text.split('\n').length;
+    // Written back, letters we can't read would be gone for good.
+    if (!Buffer.from(text).equals(raw)) throw new Error(`${c.file} isn’t saved as UTF-8, so we leave it alone.`);
     for (const e of c.edits)
       if (
         !Number.isInteger(e.line) ||
@@ -75,7 +78,12 @@ export async function twoCopies(folder: string, changes: Change[]) {
         recursive: true,
         verbatimSymlinks: true,
         mode: constants.COPYFILE_FICLONE,
-        filter: (s) => basename(s) !== '.git',
+        // A running program can leave a socket in the folder. That's a phone line, not a file, and nobody can copy it.
+        filter: async (s) => {
+          if (basename(s) === '.git') return false;
+          const x = await lstat(s);
+          return x.isFile() || x.isDirectory() || x.isSymbolicLink();
+        },
       });
     for (const f of fixed) await writeFile(join(after, f.file), f.text);
     if (!existsSync(before)) throw new Error('The copy didn’t work.');
