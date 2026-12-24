@@ -207,10 +207,10 @@ export function Lessons() {
           />
         }
       >
+        <Pile n={runs} hot={twice} full={500} group="code" />
         <p className="lesson-n">
           About <b className="num">{twice}</b> would tell nobody anything new <span className="tag">Estimate</span>
         </p>
-        <Pile n={runs} hot={twice} full={500} group="code" />
       </Card>
       <Card
         l={of('helps')}

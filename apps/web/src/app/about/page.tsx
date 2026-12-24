@@ -29,8 +29,12 @@ export default function About() {
                 <Pile n={OWN.skipped} mint={OWN.skipped} />
               </div>
               <figcaption>
-                <span>Our own check: {OWN.full} seconds</span>
-                <span>With the gate: {OWN.skipped}</span>
+                <span>
+                  <b>{OWN.full} seconds</b> our own check
+                </span>
+                <span>
+                  <b>{OWN.skipped} seconds</b> with the gate
+                </span>
               </figcaption>
             </figure>
           </Piles>

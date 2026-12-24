@@ -1360,7 +1360,9 @@ main:has(> .sky) > .sheetpage,
   .clock-long .dial {
     width: 118px;
   }
+  /* The slider stands right above the lights it moves, so a thumb sees both. */
   .home-pile {
+    order: 1;
     height: 320px;
   }
   .columns {
@@ -1494,7 +1496,11 @@ main:has(> .sky) > .sheetpage,
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
-  font-weight: 600;
+}
+.sky-about figcaption b {
+  display: block;
+  font-size: 24px;
+  line-height: 1.3;
 }
 .about {
   display: grid;
@@ -1562,6 +1568,10 @@ main:has(> .sky) > .sheetpage,
   .sky-about,
   .about section {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* In one column the empty rows beside a headline would only push its words away. */
+  .about section > h2 {
+    grid-row: auto;
   }
 }
 /* scan */
@@ -1932,6 +1942,9 @@ html:has(.learn) {
   .lesson,
   .lesson-why .lesson-words {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson-why .lesson-words h2 {
+    grid-row: auto;
   }
   .lesson .lesson-field {
     order: 0;

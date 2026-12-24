@@ -963,9 +963,6 @@ input[type='range']::-moz-range-thumb {
   display: block;
   font: 600 44px/1.1 var(--font-word);
 }
-.steps4 li[data-ai]::before {
-  content: counter(s) ', with AI';
-}
 .judged {
   list-style: none;
   margin: 0;
@@ -1080,9 +1077,11 @@ table.plain {
   border-bottom: 1.5px solid currentcolor;
   padding: 8px 10px 8px 0;
 }
+.plain td.num {
+  white-space: nowrap;
+}
 .night .plain td.num {
   font-weight: 600;
-  white-space: nowrap;
 }
 
 /* ---------- app pages ---------- */

@@ -5,7 +5,7 @@ export function WhoDoes() {
       <li>
         <b>Code finds</b> the repeats by comparing git’s own numbers for the files.
       </li>
-      <li data-ai="">
+      <li>
         <b>AI reads</b> the check and says which jobs only look at files, and which do something in the world.
       </li>
       <li>
