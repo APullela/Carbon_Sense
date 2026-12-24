@@ -1979,3 +1979,7 @@ button.sticker[aria-pressed='true'] {
 .menu .menu-small a {
   font-size: 24px;
 }
+/* A link to a part of a page stops below the menu, not under it. */
+main [id]:not([data-stop]) {
+  scroll-margin-top: 104px;
+}

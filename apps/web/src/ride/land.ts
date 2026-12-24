@@ -285,7 +285,9 @@ float f=step(a,b)*.55+step(b,d)*.3+step(d,a*.7)*.35;c[i]=f;}
 float v=(c.r+c.g+c.b)/2.6*.72+.42*pow(clamp(N.z*.55+N.y*.55,0.,1.),2.);vec3 body=mix(mix(vec3(.01,.028,.08),vec3(.085,.22,.5),smoothstep(0.,.42,v)),vec3(.95,.98,1.),smoothstep(.42,.95,v));
 float fire=step(.52,c.r-c.b)*step(.4,fract(a*7.+b*5.));body=mix(body,vec3(1.,.16,.02)*1.3,fire*.85);
 vec3 rf=studio(iv*reflect(I,N));outgoingLight=body*(.45+.55*clamp(dot(outgoingLight,vec3(.4))*1.6,0.,1.4))+rf*fr*.8;
-outgoingLight+=vec3(1.,.98,.94)*3.*pow(clamp(dot(N,normalize(vec3(-.25,.62,.74))),0.,1.),90.);}`;
+outgoingLight+=vec3(1.,.98,.94)*3.*pow(clamp(dot(N,normalize(vec3(-.25,.62,.74))),0.,1.),90.);
+// Thin lines have no surface to bend light, so in the skeleton view they get a plain color. Without this they came out black.
+if(uBones>.5)outgoingLight=diffuseColor.rgb;}`;
   const m = lit('#E3ECF8', { roughness: 0.05, metalness: 0, flatShading: true });
   if (road) return onRoad(m, RIDES_ALONG.move, 'gem', frag, '', { f: STUDIO, haze: 0.8 });
   const old = m.onBeforeCompile;
