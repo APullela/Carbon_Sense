@@ -25,9 +25,19 @@ export async function readRuns(repo: string, pages: number, signal: AbortSignal,
 }
 
 const USES = /uses:\s*['"]?(?:\.\/gate|APullela\/Carbon_Sense\/gate@)/i;
+type Step = { name?: string; conclusion: string | null };
+/**
+ * Did the gate stop this job? Only if everything after it was skipped. One skipped step says nothing, because many checks have a step that
+ * only runs when something fails. GitHub adds the last lines itself, to tidy up.
+ */
+export function gateStopped(steps: Step[] = []) {
+  const g = steps.findIndex((s) => /\bgate\b/i.test(s.name ?? '') && s.conclusion === 'success'),
+    after = g < 0 ? [] : steps.slice(g + 1).filter((s) => !/^(Post |Complete job$)/.test(s.name ?? ''));
+  return after.length > 0 && after.every((s) => s.conclusion === 'skipped');
+}
 /**
  * A run that the gate stopped still shows up on GitHub, and it ends well after a few seconds. So where a project has the gate, look inside
- * its newest repeats: if a step was skipped, the gate did its work. Gives the numbers of those runs. If GitHub says no, they stay repeats.
+ * its newest repeats. Gives the numbers of the runs it stopped. If GitHub says no, they stay repeats.
  */
 export async function stoppedByGate(repo: string, again: Found['repeats'], signal: AbortSignal): Promise<Set<number>> {
   const out = new Set<number>(),
@@ -55,8 +65,8 @@ export async function stoppedByGate(repo: string, again: Found['repeats'], signa
     look.map(async ({ run }) => {
       const x = (await get(`https://api.github.com/repos/${repo}/actions/runs/${run.id}/jobs?per_page=50`)
         .then((r) => r.json())
-        .catch(() => null)) as { jobs?: { steps?: { conclusion: string | null }[] }[] } | null;
-      if (x?.jobs?.some((j) => j.steps?.some((t) => t.conclusion === 'skipped'))) out.add(run.id);
+        .catch(() => null)) as { jobs?: { steps?: Step[] }[] } | null;
+      if (x?.jobs?.some((j) => gateStopped(j.steps))) out.add(run.id);
     }),
   );
   return out;

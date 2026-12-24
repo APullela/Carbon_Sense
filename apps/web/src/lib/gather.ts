@@ -1,5 +1,5 @@
 import { isLock, wanted, type SourceFile } from '@cs/scan';
-import { askGitHub } from './github';
+import { askGitHub, NoAnswer } from './github';
 export type Got = {
   name: string;
   files: SourceFile[];
@@ -115,6 +115,10 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
       }
     }),
   );
+  if (take.length && !files.length)
+    throw new NoAnswer(
+      'GitHub has files for us, but none arrived. Your network may block them. Drop a folder instead.',
+    );
   const notes = [
     keep.length > most || t.truncated ? `This repo is big, so only the first ${most} code files were read.` : '',
     lost ? `${lost} files didn’t arrive.` : '',

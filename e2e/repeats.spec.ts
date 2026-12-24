@@ -51,11 +51,25 @@ test('a repeat that a real gate stopped is told apart from one that ran', async 
   await page.route('https://raw.githubusercontent.com/**', (r) =>
     r.fulfill({ body: `${flow}      - uses: APullela/Carbon_Sense/gate@main\n` }),
   );
-  await page.route('https://api.github.com/repos/a/b/actions/runs/*/jobs**', (r) =>
-    r.fulfill({
-      json: { jobs: [{ steps: [{ conclusion: r.request().url().includes('/runs/4/') ? 'skipped' : 'success' }] }] },
-    }),
-  );
+  // Run 4 was stopped. The other one ran, and only its step for failures was skipped, as in every check that has one.
+  await page.route('https://api.github.com/repos/a/b/actions/runs/*/jobs**', (r) => {
+    const stopped = r.request().url().includes('/runs/4/');
+    return r.fulfill({
+      json: {
+        jobs: [
+          {
+            steps: [
+              { name: 'Run actions/checkout@v6', conclusion: 'success' },
+              { name: 'Run APullela/Carbon_Sense/gate@main', conclusion: 'success' },
+              { name: 'Run npm test', conclusion: stopped ? 'skipped' : 'success' },
+              { name: 'Upload what failed', conclusion: 'skipped' },
+              { name: 'Complete job', conclusion: 'success' },
+            ],
+          },
+        ],
+      },
+    });
+  });
   await page.goto('/repeats?of=a/b');
   await expect(page.locator('.finder-say')).toContainText('This project has the gate, and it stopped 1 of them.');
   await expect(page.locator('.replist')).toContainText('The gate stopped it.');

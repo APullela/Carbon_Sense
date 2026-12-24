@@ -36,6 +36,14 @@ export const oneLine = (words: string[]) =>
   words.length === 1
     ? words[0]!
     : words.map((x) => (/^[\w@%+=:,./-]+$/.test(x) ? x : `'${x.replace(/'/g, `'\\''`)}'`)).join(' ');
+/** The folder after `--in`, seen from where the person typed it. Says what is wrong if it can't be used. */
+export function folderAt(v: string): { folder: string } | { error: string } {
+  if (!v) return { error: 'Say which folder, like --in ~/my-project' };
+  const folder = resolve(process.env.INIT_CWD ?? process.cwd(), v.replace(/^~(?=\/|$)/, homedir()));
+  return existsSync(folder) && statSync(folder).isDirectory()
+    ? { folder }
+    : { error: `There is no folder at ${folder}` };
+}
 export function readRun(args: string[]) {
   const cut = args.indexOf('--'),
     flags = cut < 0 ? args : args.slice(0, cut),
@@ -53,9 +61,9 @@ export function readRun(args: string[]) {
       length = parseLength(v);
       if (length === null) return { error: `“${v}” isn’t a length we know. Try 3h or 90m.` };
     } else if (k === '--in') {
-      folder = resolve(process.env.INIT_CWD ?? process.cwd(), v.replace(/^~(?=\/|$)/, homedir()));
-      if (!v || !existsSync(folder) || !statSync(folder).isDirectory())
-        return { error: `There is no folder at ${folder}` };
+      const f = folderAt(v);
+      if ('error' in f) return f;
+      folder = f.folder;
     } else return { error: `We don’t know ${k}. Put your command after two dashes: --` };
   }
   if (!rest.length)

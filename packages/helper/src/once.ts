@@ -4,7 +4,7 @@ import { copyFile, mkdtemp, rm, stat, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { git } from './branch.ts';
-import { oneLine } from './main.ts';
+import { folderAt, oneLine } from './main.ts';
 import { measure, type Run } from './measure.ts';
 import { refuse } from './prove.ts';
 type Pass = { at: number; secs: number; joules: number | null };
@@ -20,15 +20,16 @@ export function readOnce(args: string[]): Once | { error: string } {
     again = false,
     folder = process.cwd();
   for (let i = 0; i < flags.length; i++) {
-    const k = flags[i]!;
+    const [k, joined] = flags[i]!.split(/=(.*)/s) as [string, string | undefined];
     if (k === '--again') again = true;
     else if (k === '--fresh') {
-      const m = /^(\d+)(d|h)$/.exec(flags[++i] ?? '');
+      const m = /^(\d+)(d|h)$/.exec(joined ?? flags[++i] ?? '');
       if (!m || !Number(m[1])) return { error: 'Say how long a pass counts, like --fresh 7d or --fresh 12h' };
       fresh = Number(m[1]) * (m[2] === 'd' ? DAY : 3600e3);
     } else if (k === '--in') {
-      folder = resolve(process.env.INIT_CWD ?? process.cwd(), flags[++i] ?? '');
-      if (!existsSync(folder)) return { error: `There is no folder at ${folder}` };
+      const f = folderAt(joined ?? flags[++i] ?? '');
+      if ('error' in f) return f;
+      folder = f.folder;
     } else return { error: `We don’t know ${k}. Put your command after two dashes: --` };
   }
   if (!rest.length) return { error: 'Put your command after two dashes, like: npx carbonsense once -- npm test' };

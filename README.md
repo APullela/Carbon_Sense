@@ -93,6 +93,8 @@ Put `once` in front of a slow command. It runs the first time, and after that on
 npm run helper -- once --in ../my-project -- npm test
 ```
 
+It can't see a variable you set in the terminal, most files git ignores, or what a website answers. If your command depends on those, put `--again` before the last two dashes.
+
 ## What we can't promise
 
 - **The AI step hasn't been scored yet.** Without a key the site uses plain rules, which skip less. `npm run ai` scores both.

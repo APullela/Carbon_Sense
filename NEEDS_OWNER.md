@@ -2,6 +2,12 @@
 
 Nothing here is urgent, and the site works on your computer without any of it.
 
+**Where things stand, December 24, 2026:** every step of `SPEC.md` that doesn't need you is built, tested and on GitHub. The three things that help most now:
+
+1. Say yes to [the fix for the counting rule](#a-fix-that-needs-your-yes), so the main number is right.
+2. Make [the Groq key](#switch-on-the-ai-you-said-youll-make-the-key), so the AI step works and can be scored.
+3. Show it to people. No outside person has used it yet, and nothing Claude does can replace that.
+
 ## Before anybody else sees it
 
 - [ ] **Ask your 804 Hacks teammates** if it's okay to use the idea and the grid API for Technovation 2027, and how they want to be named on the About page. No names are on the site now.

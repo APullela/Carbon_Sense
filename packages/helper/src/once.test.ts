@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { fingerprint, readOnce } from './once.ts';
@@ -57,5 +57,13 @@ describe('once', () => {
     expect(readOnce(['--again', '--', 'npm', 'test'])).toMatchObject({ again: true });
     for (const bad of [[], ['npm', 'test'], ['--fresh', 'soon', '--', 'npm', 'test'], ['--', 'sudo', 'rm', 'x']])
       expect(readOnce(bad), bad.join(' ')).toHaveProperty('error');
+  });
+  it('finds the folder the same way as “run” does, and says when it can’t', () => {
+    const go = (...a: string[]) => readOnce([...a, '--', 'npm', 'test']);
+    expect(go('--in', dir)).toMatchObject({ folder: dir });
+    expect(go(`--in=${dir}`, '--fresh=2d')).toMatchObject({ folder: dir, fresh: 2 * 864e5 });
+    expect(go('--in', '~')).toMatchObject({ folder: homedir() });
+    expect(go('--in', join(dir, 'a.txt'))).toMatchObject({ error: `There is no folder at ${join(dir, 'a.txt')}` });
+    expect(go('--in')).toHaveProperty('error');
   });
 });

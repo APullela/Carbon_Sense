@@ -14,6 +14,7 @@ Git gives every state of a project a number, called the **tree**. Change one let
 
 - **Two runs side by side.** The finder looks at when a run started, not at when the one before it ended. About 7 of 100 repeats started while the first was still going. Then nobody knew the answer yet, so it wasn't really a repeat.
 - **Pull requests.** GitHub tests a pull request mixed with the newest main branch, but its number for the files is the one without the mix. In 239 of 240 merges we looked up, the two were the same. The gate can still be fooled when a branch has a pull request and also runs its checks on every push.
+- **What `once` can't see.** It compares your files, a few settings files such as `.env`, and the installed packages. It doesn't see a variable you set in the terminal, any other file git ignores, or what a website answers. If your command depends on one of those, add `--again`.
 
 ## It isn't a new idea
 
