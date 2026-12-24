@@ -7,12 +7,8 @@ import {
   CircleGeometry,
   Color,
   CylinderGeometry,
-  DoubleSide,
   ExtrudeGeometry,
-  Float32BufferAttribute,
-  FrontSide,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
   Mesh,
   MeshLambertMaterial,
@@ -32,14 +28,13 @@ import {
 } from 'three';
 import { Font, type FontData } from 'three/addons/loaders/FontLoader.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clock, type Grid } from '@cs/grid';
 import { clamp } from '@/lib/env';
 import type { Chunk, Track } from './coaster';
 import glyphs from './glyphs.json';
 import { glow, type Lamp } from './glow';
-import { C, flat, lit, matte, painted, printed, shade, slices, type Piece } from './paper';
+import { C, flat, lit, matte, painted, printed, slices, type Piece } from './paper';
 import { onRoad, roadDepth, U } from './shape';
 import { cabAt, cabPath, cabsOf, WHEELS, type WheelKind } from './wheel-shape';
 

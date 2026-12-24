@@ -103,6 +103,7 @@ npm run helper -- once --in ../my-project -- npm test
 - **The differences between hours are small right now**, often under 5%. When now is about as good as any time, the site says so.
 - **The scanner found 30 of 30 wasteful examples and fell for 0 of 30 traps**, but we wrote those examples ourselves. Your project will be harder.
 - **Many fixes make no real difference.** We measured three fixes in our sample project. One saved about 75% of the energy. Two made no real difference, and we show those too.
+- **There is no license yet.** Until the team picks one, ask before you use the code or the gate in your own project.
 - **Energy is measured on Macs.** On other computers we count processor time and call the energy an estimate.
 
 ## For people who want to look inside

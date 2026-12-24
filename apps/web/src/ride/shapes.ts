@@ -1,19 +1,15 @@
 /** Things that stand beside the road: houses, power plants, data centers, solar panels, trees. Made of simple shapes, no pictures. */
 import {
-  AdditiveBlending,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
   Color,
   ConeGeometry,
   CylinderGeometry,
-  DoubleSide,
   Float32BufferAttribute,
   Group,
-  IcosahedronGeometry,
   LatheGeometry,
   Mesh,
-  MeshBasicMaterial,
   Object3D,
   PlaneGeometry,
   SphereGeometry,
@@ -21,9 +17,7 @@ import {
   Vector2,
 } from 'three';
 import type { Fuel } from '@cs/grid';
-import { glow } from './glow';
 import { dice, lit, painted, printed } from './paper';
-import { onRoad, U } from './shape';
 
 export const LIT_WINDOWS =
   'float yel=smoothstep(.55,.8,vColor.r)*smoothstep(.45,.7,vColor.g)*(1.-smoothstep(.12,.3,vColor.b));outgoingLight=mix(outgoingLight,vec3(.79,1.,.02)*2.1,yel*uGlow*(1.-.5*uLoad*step(.5,fract(sin(floor(uTime*13.)+floor(vRoad.x*.02)*7.)*91.))));';
@@ -198,7 +192,7 @@ export function plant(f: Fuel) {
   return {
     g,
     stacks,
-    spin: (_: Group, now: number, dt: number) => {
+    spin: (_: Group, _now: number, dt: number) => {
       for (const w of wheel) w.rotation.z -= dt * (w.userData.rate as number);
     },
   };
@@ -241,7 +235,7 @@ export function hall(hot: boolean, seed: number) {
   }
   return {
     g,
-    spin: (_: Group, now: number, dt: number, load: number) => {
+    spin: (_: Group, _now: number, dt: number, load: number) => {
       for (const f of fans) f.rotation.y += dt * (hot ? 15 + load * 12 : 1.3);
     },
   };

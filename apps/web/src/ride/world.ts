@@ -20,11 +20,11 @@ import { FUEL_NAME } from '@/content/fuels';
 import { STOPS, type StopId } from '@/content/stops';
 import type { Chunk } from './coaster';
 import { glow, type Lamp } from './glow';
-import { haze, type Light } from './light';
+import type { Light } from './light';
 import { bumps, dice, lit, painted } from './paper';
 import { buildLand, diamond, gem, molecules, plumes, RIDES_ALONG, shard, sparks, type Pad, type Stack } from './land';
 import { form, spots } from './forms';
-import { onRoad, roadDepth, U } from './shape';
+import { onRoad, U } from './shape';
 import { board, hall, homeShape, LIT_WINDOWS, plant } from './shapes';
 
 type Part = { m: Matrix4; c: Color; y: number };

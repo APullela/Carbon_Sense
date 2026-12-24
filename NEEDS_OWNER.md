@@ -12,6 +12,12 @@ Nothing here is urgent, and the site works on your computer without any of it.
 - [ ] **Open the site once in Safari on your Mac.** The tests run it in Safari's engine, and everything stands and works where it should. But the test tool can't take a true picture of tilted things there, so nobody has looked at the ride in Safari yet. Look if the cards sit inside their frames.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
 
+## The page on GitHub
+
+- [ ] **Choose a license.** There is none now, and without one nobody else may use the code, not even the gate. The usual choice for a project like this is MIT: anybody may use and change it if they keep your name on it. The grid API from your teammates uses MIT too. Ask the team, then tell Claude Code: "Add the MIT license, with these names on it."
+- [ ] **Change the line under the project's name.** It still says "Carbon Sense for MacOS". Open the project on GitHub, press the small gear next to **About**, and write what it does. For example: "Finds computer checks that run twice, stops them, and runs the rest when power is cleaner."
+- [ ] **Give links a picture.** In the project, open **Settings**, scroll to **Social preview**, and add `docs/pictures/start.jpg`. Then a link to it shows the ride.
+
 ## A fix that needs your yes
 
 Our count of repeats has a small mistake. It also counts a check that started before the first one had ended, about 7 of every 100. The right number is about **1 in 13**, not 1 in 12. The change to the counting rule and its tests (`packages/repeats/src`) was stopped by Claude Code's permission check, so it isn't made. The site says so in plain words on `/repeats` and `/how-we-know`.

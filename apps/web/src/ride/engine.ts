@@ -7,7 +7,6 @@ import {
   BoxGeometry,
   Color,
   Group,
-  InstancedMesh,
   Matrix4,
   Mesh,
   PCFShadowMap,
@@ -213,7 +212,6 @@ export class Ride {
   private again = 0;
   private dead = false;
   private lastHot = '';
-  private popped = 0;
   /** How far along the "unroll the road" show is, 0 when it isn't running. */
   private bow = 0;
   private shadowY = -1;
@@ -481,7 +479,7 @@ export class Ride {
       );
       this.scene.add(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o), this.land.air.mesh);
       yield;
-      this.atoms = new Atoms(this.lays(), U.uUnit.value, W < 600);
+      this.atoms = new Atoms(this.lays(), U.uUnit.value);
       this.scene.add(this.atoms.group);
     }
   }
@@ -694,16 +692,6 @@ export class Ride {
       }
     return 0;
   }
-  private rideFrom(y: number) {
-    if (y < 2) return 0;
-    const p = y + this.H * 0.5;
-    for (const s of this.stops)
-      if (p <= s.fy + s.fh || s === this.stops.at(-1)) {
-        const a = Math.max(0, s.y0);
-        return clamp(a + clamp((p - s.fy) / s.fh) * (s.y1 - a) - this.H * 0.5, 0, this.total - this.H);
-      }
-    return 0;
-  }
 
   // ---------- in and out ----------
   /** `opening` builds straight into the riding pose and lets everything stand up. */
@@ -730,7 +718,6 @@ export class Ride {
     this.t = opening ? 1 : 0;
     this.to = 1;
     this.open = opening ? 0 : 1;
-    this.popped = 0;
     this.y = opening ? y : this.across(y);
     this.pair = opening ? null : { flat: y, ride: this.y };
     const order = [...this.items]
@@ -1191,12 +1178,11 @@ export class Ride {
     }
   }
 
-  private K = new Matrix4();
   private A = new Matrix4();
   private B = new Matrix4();
   private v = new Vector3();
   draw(dt: number) {
-    const { W, H, G, cam } = this,
+    const { H, G, cam } = this,
       e = this.unrolled(dt) * ease(clamp(this.t));
     this.glide(dt, e);
     if (this.card && Math.abs(window.scrollY - this.cardY) > 24) this.drop();

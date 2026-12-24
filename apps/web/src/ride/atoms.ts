@@ -128,7 +128,7 @@ export class Atoms {
   /** Where somebody clicked on the road, and how many seconds ago. */
   private hit = { value: new Vector3() };
   count = 0;
-  constructor(lays: Lay[], u: number, slim: boolean) {
+  constructor(lays: Lay[], u: number) {
     const step = 5 * u;
     for (const l of lays) {
       const { at } = letters(l.text, l.w, l.h, step),
