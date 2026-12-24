@@ -72,7 +72,7 @@ The biggest lesson: most of what was worth a look in good projects wasn't slow c
 
 ## Do its fixes break the file?
 
-On December 24, 2026 we let it write every fix it could in 13,674 files: the workflow files of the 44 projects we counted, Python's library, a few Python packages, and everything in this site's own `node_modules`. It wrote 122 fixes, 103 of them for workflow files. **All of them could still be read as code afterwards, and the find was gone.** We didn't run any of that code, so this doesn't say that it still does the right thing.
+On December 24, 2026 we let it write every fix it could in 13,674 files: the workflow files of the 44 projects we counted, Python's library, a few Python packages, and everything in this site's own `node_modules`. It wrote 122 fixes, 103 of them for workflow files. **All of them could still be read as code afterwards, and the find was gone.** For the 103 workflow files we also asked [actionlint](https://github.com/rhysd/actionlint), a free tool that knows GitHub's own rules, before and after each fix. It found nothing new. We didn't run any of that code, so this doesn't say that it still does the right thing.
 
 Claude then read the 23 fixes outside the workflow files. Four were bad ideas, and are gone now:
 

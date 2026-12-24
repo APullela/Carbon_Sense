@@ -4,5 +4,9 @@
  "files": 1010,
  "jobs": 2662,
  "gates": 959,
- "bad": 0
+ "bad": 0,
+ "lint": {
+  "files": 643,
+  "news": 0
+ }
 }

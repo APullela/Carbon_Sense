@@ -96,7 +96,7 @@ npm run helper -- once --in ../my-project -- npm test
 ## What we can't promise
 
 - **The AI step hasn't been scored yet.** Without a key the site uses plain rules, which skip less. `npm run ai` scores both.
-- **The gate has only run in this project.** We put it into 959 jobs of 1,010 real workflow files on our own computer, and nothing else in those files changed (`node tools/places.mjs`). We didn't run them.
+- **The gate has only run in this project.** We put it into 959 jobs of 1,010 real workflow files on our own computer, and nothing else in those files changed (`node tools/places.mjs`). [actionlint](https://github.com/rhysd/actionlint), which knows GitHub's rules, found no new mistake. We didn't run them.
 - **A gate can hide something.** 8 of the 1,162 repeats ended differently. So a pass only counts for seven days, and checks on a timer always run.
 - **We count runs, not electricity.** GitHub doesn't say how much each run uses, or where.
 - **The grid numbers are estimates.** Our API says itself that they aren't real readings yet. Every number on the site has a label that says what it is.

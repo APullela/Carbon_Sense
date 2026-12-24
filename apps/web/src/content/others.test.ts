@@ -9,4 +9,5 @@ test('the words on the Repeats page fit what we found: one project has the tool,
 test('the gate was put into real files without breaking one, or the Repeats page may not say so', () => {
   expect(places.bad).toBe(0);
   expect(places.gates).toBeGreaterThan(500);
+  expect(places.lint.news).toBe(0);
 });

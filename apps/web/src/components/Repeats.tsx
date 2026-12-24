@@ -90,8 +90,9 @@ export function Repeats() {
           <p>
             <b>It writes carefully.</b> On our own computer, we let it put a gate into every job it could:{' '}
             {places.gates.toLocaleString('en-US')} jobs in {places.files.toLocaleString('en-US')} real workflow files.
-            Take the gates out again, and every file says exactly what it said before. We didn’t run them.{' '}
-            <a href={`${REPO}/blob/main/tools/places.mjs`}>See the test</a>
+            Take the gates out again, and every file says exactly what it said before.{' '}
+            <a href="https://github.com/rhysd/actionlint">actionlint</a>, a free tool that knows GitHub’s rules, found
+            no new mistake in them. We didn’t run them. <a href={`${REPO}/blob/main/tools/places.mjs`}>See the test</a>
           </p>
         </div>
         <div className="box">

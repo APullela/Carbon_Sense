@@ -27,7 +27,7 @@ Git saves time by looking at a file's length and time before it reads the file. 
 
 `apps/web/src/lib/server/reader.ts` sends one check to a language model at Groq and asks: which of these jobs only look at the files? The answer has to have a fixed shape. Then `checkAnswer` in `packages/repeats/src/place.ts` takes it apart, and `place` writes the new lines. Read those two functions first. They are the reason we can let an AI near somebody's project.
 
-**Does our code break anybody's file?** `tools/places.mjs` puts a gate into every job it can in 1,010 real workflow files, takes it out again, and compares. The first time, it broke one of them: a project had given a step a nickname, and the gate landed in the wrong column. Now it breaks none. It doesn't run the changed checks, so that part isn't proven.
+**Does our code break anybody's file?** `tools/places.mjs` puts a gate into every job it can in 1,010 real workflow files, takes it out again, and compares. The first time, it broke one of them: a project had given a step a nickname, and the gate landed in the wrong column. Now it breaks none. We also gave every changed file to [actionlint](https://github.com/rhysd/actionlint), a free tool that knows GitHub's own rules. It found nothing new. To be sure it looks, we misspelled the gate's name on purpose in 300 files, and it complained. `places.mjs` doesn't run the changed checks, so that part isn't proven.
 
 Two more rules came from trying it on real projects:
 
