@@ -76,7 +76,10 @@ function Start() {
         <LeverLine />
       </div>
       <Gauge />
-      <Lay>{'Same files,\nsame check,\nrun again'}</Lay>
+      <Lay>
+        {'Same check.\n'}
+        <em>Same check.</em>
+      </Lay>
     </section>
   );
 }
@@ -96,7 +99,7 @@ function Now() {
         <p style={{ marginTop: 12 }}>
           A change passes its checks. Somebody presses merge, and a computer checks the same files again. We read{' '}
           {study.checks.toLocaleString('en-US')} checks at {study.projects} well-known projects.{' '}
-          {study.repeats.toLocaleString('en-US')} were repeats like that.
+          {study.repeats.toLocaleString('en-US')} were repeats like that. They ran for {study.hours} hours.
         </p>
         <p style={{ marginTop: 12 }}>
           <Link href="/repeats#study">How we counted</Link>

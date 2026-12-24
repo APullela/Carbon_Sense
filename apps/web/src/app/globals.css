@@ -995,9 +995,11 @@ input[type='range']::-moz-range-thumb {
   stroke-width: 1.4;
   transition: fill 0.5s;
 }
+.runs-stopped,
 .runs[data-gate] .runs-again {
   fill: #fff;
   stroke: var(--color-sky);
+  stroke-width: 1.4;
 }
 .demo-field .runs-again {
   transform-box: fill-box;
@@ -1162,6 +1164,15 @@ input[type='range']::-moz-range-thumb {
     }
   }
 }
+/* The same words again, lit like every other repeat. */
+.lay em {
+  font-style: normal;
+  color: var(--color-sun);
+}
+[data-ground='paper'] .lay em,
+[data-ground='ember'] .lay em {
+  color: var(--color-blue);
+}
 @keyframes pull {
   from {
     transform: translateX(70vw);
@@ -1250,6 +1261,8 @@ input[type='range']::-moz-range-thumb {
   }
   .big {
     font-size: 68px;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
   }
   .thing {
     width: calc(50% - 6px);

@@ -1,16 +1,16 @@
-/** One hexagon for each check, oldest first. A repeat burns. With the gate on, it's only an outline, because it never ran. */
+/** One hexagon for each check, oldest first. A repeat is lit. With the gate on, or when a real gate stopped it, it's only an outline. */
 export function RunField({
   cells,
   gate = false,
   say,
   wide = 44,
 }: {
-  cells: boolean[];
+  cells: (boolean | 'stopped')[];
   gate?: boolean;
   say: string;
   wide?: number;
 }) {
-  const n = Math.max(6, Math.min(wide, Math.ceil(Math.sqrt(cells.length * 3.4)))),
+  const n = Math.max(12, Math.min(wide, Math.ceil(Math.sqrt(cells.length * 3.4)))),
     S = 20,
     R = 10.3,
     H = S * 0.866,
@@ -24,7 +24,7 @@ export function RunField({
         return `${(x + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
       }).join('L')}Z`;
     },
-    path = (hot: boolean) => cells.map((c, i) => (c === hot ? hex(i, R - (hot ? 0.6 : 1.6)) : '')).join('');
+    path = (hot: boolean | 'stopped') => cells.map((c, i) => (c === hot ? hex(i, R - (hot ? 0.6 : 1.6)) : '')).join('');
   return (
     <svg
       className="runs"
@@ -35,6 +35,7 @@ export function RunField({
     >
       <path className="runs-ok" d={path(false)} />
       <path className="runs-again" d={path(true)} />
+      <path className="runs-stopped" d={path('stopped')} />
     </svg>
   );
 }

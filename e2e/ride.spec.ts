@@ -61,10 +61,11 @@ test('every cabin can be picked, flat and in 3D, with a mouse and with keys', as
   // In 3D the cabins are drawn, so click all the way round the wheel and see which ones answer.
   const cabs = page.locator('#clean .cab'),
     picked = new Set<string>();
-  for (let k = 0; k < 48; k++) {
+  // A click also turns the wheel a little, so a cabin can slip past one round. Everybody has to be reached in three.
+  for (let k = 0; k < 144 && picked.size < 8; k++) {
     // Two circles, one inside the other, so a wheel that is a little bigger or smaller still gets hit.
     const a = (k / 24) * Math.PI * 2,
-      r = k < 24 ? 245 : 205;
+      r = k % 48 < 24 ? 245 : 205;
     await page.mouse.click(400 + Math.sin(a) * r, 490 - Math.cos(a) * r * 0.93);
     await page.waitForTimeout(40);
     picked.add(

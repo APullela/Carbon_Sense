@@ -4,6 +4,13 @@ export const GATE = `- uses: actions/checkout@v6
   id: gate
 - if: steps.gate.outputs.needed == 'true'
   run: npm test`;
+/** Our own check on GitHub, once in full and once stopped by the gate. Seconds from the job's start to its end, as GitHub shows them. */
+export const OWN = {
+  full: 39,
+  skipped: 6,
+  first: 'https://github.com/APullela/Carbon_Sense/actions/runs/51513728984',
+  second: 'https://github.com/APullela/Carbon_Sense/actions/runs/51513877844',
+};
 /** A made-up project's check, for people who have none at hand. The page says Sample next to it. */
 export const LEMONADE = `name: Lemonade stand
 on: [push, pull_request]

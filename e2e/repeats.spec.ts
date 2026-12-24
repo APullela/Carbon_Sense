@@ -46,6 +46,28 @@ async function github(page: Page, status = 200) {
   );
   await page.route('https://raw.githubusercontent.com/**', (r) => r.fulfill({ body: flow }));
 }
+test('a repeat that a real gate stopped is told apart from one that ran', async ({ page }) => {
+  await github(page);
+  await page.route('https://raw.githubusercontent.com/**', (r) =>
+    r.fulfill({ body: `${flow}      - uses: APullela/Carbon_Sense/gate@main\n` }),
+  );
+  await page.route('https://api.github.com/repos/a/b/actions/runs/*/jobs**', (r) =>
+    r.fulfill({
+      json: { jobs: [{ steps: [{ conclusion: r.request().url().includes('/runs/4/') ? 'skipped' : 'success' }] }] },
+    }),
+  );
+  await page.goto('/repeats?of=a/b');
+  await expect(page.locator('.finder-say')).toContainText('This project has the gate, and it stopped 1 of them.');
+  await expect(page.locator('.replist')).toContainText('The gate stopped it.');
+});
+test('a link opens with its project already looked up', async ({ page }) => {
+  await github(page);
+  await page.goto('/repeats?of=a/b');
+  await expect(page.locator('.finder-say')).toContainText('2 of 4 ran again');
+  await expect(page.locator('.finder-say')).toContainText('2 min of running');
+  await page.goto('/repeats?of=<script>');
+  await expect(page.getByText('was a repeat at')).toBeVisible();
+});
 test('finds repeats, and writes a gate only for the job that is safe', async ({ page }) => {
   await github(page);
   await page.goto('/repeats');

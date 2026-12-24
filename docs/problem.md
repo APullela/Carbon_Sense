@@ -53,7 +53,7 @@ If the AI is wrong in one direction, a check runs once too often. If it's wrong 
 
 ## How we'd know that it works
 
-The number of repeats in a project, four weeks before and four weeks after it puts in the gate. The finder can count both. Nobody outside the team has tried it yet.
+The number of repeats in a project, four weeks before and four weeks after it puts in the gate. The finder can count both. So far it was tried in one project, this one: [the check took 39 seconds](https://github.com/APullela/Carbon_Sense/actions/runs/51513728984), and [the next push, with the same files, stopped after 6](https://github.com/APullela/Carbon_Sense/actions/runs/51513877844). Nobody outside the team has tried it yet.
 
 ## Two ideas for the team to compare it with
 

@@ -3,11 +3,20 @@ import { projectOf, repeats, type Found } from '@cs/repeats';
 import study from '@data/repeats.json';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ONE_IN } from '@/content/repeats';
-import { readRuns } from '@/lib/runs';
+import { readRuns, stoppedByGate } from '@/lib/runs';
 import { RunField } from './RunField';
 export const share = (n: number, of: number) => {
   const p = (n / Math.max(1, of)) * 100;
   return p > 0 && p < 1 ? 'less than 1%' : `${Math.round(p)}%`;
+};
+/** "3 h 20 min", from seconds. */
+export const long = (secs: number) => {
+  const m = Math.round(secs / 60);
+  return m < 1
+    ? 'less than a minute'
+    : m < 60
+      ? `${m} min`
+      : `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ''}`.trim();
 };
 const EVENT: Record<string, string> = {
   push: 'a push',
@@ -17,17 +26,21 @@ const EVENT: Record<string, string> = {
 export const eventName = (e: string) => EVENT[e] ?? e;
 const TRY = ['twbs/bootstrap', 'freeCodeCamp/freeCodeCamp', 'TheAlgorithms/Python'];
 const FEW = Array.from({ length: ONE_IN }, (_, i) => i === ONE_IN - 4);
-export type Answer = Found & { repo: string; total: number; read: number };
+/** `stopped`: repeats that the project's own gate already ended after a few seconds. */
+export type Answer = Found & { repo: string; total: number; read: number; stopped: Set<number> };
 /** Type a project, and see which of its automatic checks ran again on files that had already passed. */
 export function RepeatFinder({
   pages = 5,
   onAnswer,
   gate,
+  link,
   more,
 }: {
   pages?: number;
   onAnswer?: (a: Answer | null) => void;
   gate?: boolean;
+  /** Keeps the project in the page's address, so the answer can be sent to somebody. */
+  link?: boolean;
   more?: ReactNode;
 }) {
   const [typed, type] = useState(''),
@@ -46,12 +59,15 @@ export function RepeatFinder({
       say('Type it like owner/name, or paste the address from GitHub.');
       return;
     }
+    if (link) history.replaceState(history.state, '', `?of=${repo}`);
     const c = (stop.current = new AbortController());
     set('busy');
     say('Asking GitHub');
     try {
       const got = await readRuns(repo, pages, c.signal, (n) => say(`${n} runs read`)),
-        out = { ...repeats(got.runs), repo, total: got.total, read: got.runs.length };
+        found = repeats(got.runs),
+        stopped = await stoppedByGate(repo, found.repeats, c.signal),
+        out = { ...found, repo, total: got.total, read: got.runs.length, stopped };
       if (c.signal.aborted) return;
       answer(out);
       onAnswer?.(out);
@@ -62,9 +78,18 @@ export function RepeatFinder({
       say(e instanceof Error ? e.message : 'That didn’t work. Try again.');
     }
   };
+  const first = useRef(look);
+  useEffect(() => {
+    const of = link && projectOf(new URLSearchParams(location.search).get('of') ?? '');
+    if (!of) return;
+    type(of);
+    void first.current(of);
+  }, [link]);
   const hot = new Set(a?.repeats.map((r) => r.run.id)),
     n = a?.checks.length ?? 0,
-    m = a?.repeats.length ?? 0;
+    m = a?.repeats.length ?? 0,
+    k = a?.stopped.size ?? 0,
+    secs = a?.repeats.reduce((s, r) => s + r.run.secs, 0) ?? 0;
   return (
     <div className="finder">
       <form
@@ -92,7 +117,7 @@ export function RepeatFinder({
       </form>
       <p className="finder-try">
         Or try{' '}
-        {TRY.map((t) => (
+        {(link ? [...TRY, 'APullela/Carbon_Sense'] : TRY).map((t) => (
           <button
             key={t}
             type="button"
@@ -108,7 +133,11 @@ export function RepeatFinder({
       </p>
       <div className="finder-out" data-state={state}>
         {n ? (
-          <RunField cells={a!.checks.map((r) => hot.has(r.id))} gate={gate} say={`${n} checks, ${m} of them repeats`} />
+          <RunField
+            cells={a!.checks.map((r) => (a!.stopped.has(r.id) ? 'stopped' : hot.has(r.id)))}
+            gate={gate}
+            say={`${n} checks, ${m} of them repeats`}
+          />
         ) : (
           <RunField cells={FEW} gate={gate} say={`${ONE_IN} checks, one of them a repeat`} wide={ONE_IN} />
         )}
@@ -128,11 +157,13 @@ export function RepeatFinder({
               <b>
                 {m} of {n}
               </b>{' '}
-              {m
-                ? gate
-                  ? `would have been skipped. That’s ${share(m, n)} of this project’s newest checks.`
-                  : `ran again on files that had already passed. That’s ${share(m, n)}.`
-                : 'checks were repeats. This project is doing fine.'}
+              {k
+                ? `had already passed on the same files. This project has the gate, and it stopped ${k === m ? (k === 1 ? 'it' : `all ${k}`) : `${k} of them`}.`
+                : m
+                  ? gate
+                    ? `would have been skipped. That’s ${share(m, n)} of this project’s newest checks, and ${long(secs)} of running.`
+                    : `ran again on files that had already passed. That’s ${share(m, n)}, and ${long(secs)} of running.`
+                  : 'checks were repeats. This project is doing fine.'}
             </p>
           )}
         </div>

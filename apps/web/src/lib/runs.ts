@@ -1,4 +1,4 @@
-import { toRun, type Raw, type Run } from '@cs/repeats';
+import { toRun, type Found, type Raw, type Run } from '@cs/repeats';
 /** Reads the public list of automatic checks straight from GitHub to this browser. Our server never sees which project it was. */
 export async function readRuns(repo: string, pages: number, signal: AbortSignal, say: (n: number) => void) {
   const runs: Run[] = [];
@@ -27,4 +27,42 @@ export async function readRuns(repo: string, pages: number, signal: AbortSignal,
     if (x.workflow_runs.length < 100) break;
   }
   return { runs, total };
+}
+
+const USES = /uses:\s*['"]?(?:\.\/gate|APullela\/Carbon_Sense\/gate@)/i;
+/**
+ * A run that the gate stopped still shows up on GitHub, and it ends well after a few seconds. So where a project has the gate, look inside
+ * its newest repeats: if a step was skipped, the gate did its work. Gives the numbers of those runs. If GitHub says no, they stay repeats.
+ */
+export async function stoppedByGate(repo: string, again: Found['repeats'], signal: AbortSignal): Promise<Set<number>> {
+  const out = new Set<number>(),
+    get = (url: string) =>
+      fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]) }).then((r) => {
+        if (!r.ok) throw new Error(String(r.status));
+        return r;
+      }),
+    paths = [...new Set(again.map((r) => r.run.path.split('@')[0]!))]
+      .filter((p) => p.startsWith('.github/'))
+      .slice(0, 12),
+    gated = new Set<string>();
+  await Promise.all(
+    paths.map(async (p) => {
+      const text = await get(
+        `https://raw.githubusercontent.com/${repo}/HEAD/${p.split('/').map(encodeURIComponent).join('/')}`,
+      )
+        .then((r) => r.text())
+        .catch(() => '');
+      if (USES.test(text)) gated.add(p);
+    }),
+  );
+  const look = again.filter((r) => gated.has(r.run.path.split('@')[0]!)).slice(-20);
+  await Promise.all(
+    look.map(async ({ run }) => {
+      const x = (await get(`https://api.github.com/repos/${repo}/actions/runs/${run.id}/jobs?per_page=50`)
+        .then((r) => r.json())
+        .catch(() => null)) as { jobs?: { steps?: { conclusion: string | null }[] }[] } | null;
+      if (x?.jobs?.some((j) => j.steps?.some((t) => t.conclusion === 'skipped'))) out.add(run.id);
+    }),
+  );
+  return out;
 }

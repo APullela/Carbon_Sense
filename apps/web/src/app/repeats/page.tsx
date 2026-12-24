@@ -25,7 +25,8 @@ export default function RepeatsPage() {
         <p>
           {n(study.checks)} of those runs checked code. <b>{n(study.repeats)} of them</b> ran again after the same check
           had passed on the same files. In {n(study.merged)} cases it was a change that had just passed and then went
-          in, usually about {study.wait} minutes later. Only {study.other} of all the repeats ended differently.
+          in, usually about {study.wait} minutes later. The repeats ran for {study.hours} hours. Only {study.other} of
+          them ended differently.
         </p>
         <p>
           Our first count was higher, 1 in 11. We then left out timers, security checks and tests that try random

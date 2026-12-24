@@ -64,6 +64,7 @@ const list = readdirSync(dir).map((f) => {
     checks: x.checks.length,
     repeats: x.repeats.length,
     other: x.repeats.filter((r) => r.run.end !== 'success').length,
+    secs: x.repeats.reduce((s, r) => s + r.run.secs, 0),
   };
 });
 const sum = (k) => list.reduce((s, x) => s + x[k], 0),
@@ -84,6 +85,8 @@ const sum = (k) => list.reduce((s, x) => s + x[k], 0),
     other: sum('other'),
     // Repeats that came right after a merge: the change had passed, was merged without a change to it, and was checked again.
     merged: sum('merged'),
+    // How long the repeats ran, from start to end, in hours. GitHub says when each one started and stopped.
+    hours: Math.round(sum('secs') / 3600),
     // Minutes between the two, for the one in the middle.
     wait: Math.round(waits.sort((a, b) => a - b)[waits.length >> 1]),
     middle: +(share[share.length >> 1] * 100).toFixed(1),

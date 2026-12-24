@@ -18,7 +18,17 @@ import {
 import { C } from './paper';
 import { ROAD, U } from './shape';
 
-export type Lay = { text: string; x: number; y: number; w: number; h: number; from: Vector3; ink: string; hot: string };
+export type Lay = {
+  text: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  from: Vector3;
+  ink: string;
+  hot: string;
+  twice?: boolean;
+};
 /** Steps of a honeycomb, the way carbon atoms sit in graphene. */
 const ROW = Math.sqrt(3) / 2;
 const FONT = '"Archivo Title","Arial Black",sans-serif';
@@ -51,11 +61,13 @@ export function letters(text: string, w: number, h: number, step: number, long =
 
 const VERT = `${ROAD}
 attribute vec4 at;attribute vec4 dice;
-uniform vec3 uFrom,uHit;uniform vec2 uMid;uniform float uGo,uSize,uDots,uUnitA,uStillA;
-varying float vHot,vAir;varying vec3 vWorld;
+uniform vec3 uFrom,uHit;uniform vec2 uMid;uniform float uTwice,uGo,uSize,uDots,uUnitA,uStillA;
+varying float vHot,vAir,vTwo;varying vec3 vWorld;
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
 void main(){
-float u=uUnitA,late=at.z*.42+at.w*.3+dice.x*.1,go=clamp((uGo-late)/.42,0.,1.),e=go*go*go*(go*(go*6.-15.)+10.);
+// The second line can be the first one all over again. It comes later, stays lit, and leaves when the gate is on.
+vTwo=uTwice*step(.5,at.w);
+float u=uUnitA,late=at.z*.42+at.w*.3+dice.x*.1+vTwo*.3,go=clamp((uGo-late)/.42,0.,1.)*(1.-vTwo*clamp(uGate*1.5-dice.x*.5,0.,1.)),e=go*go*go*(go*(go*6.-15.)+10.);
 // Before they leave they circle on three tilted rings, like electrons round the model in the middle.
 float ring=floor(dice.y*3.),way=mod(ring,2.)*2.-1.,a=dice.z*6.2831853+way*(uTime*(.5+ring*.07)*(1.-uStillA)+uNear/(300.*u)),thick=(dice.w-.5)*(dice.w-.5)*(dice.x-.5)*90.;
 vec3 shell=vec3(cos(a),0.,sin(a))*(118.+ring*13.+thick)*u;shell.y=thick*.7*u;shell.xy=turn(.5+ring*1.0472)*shell.xy;shell.xz=turn(uTime*.25*(1.-uStillA))*shell.xz;
@@ -79,20 +91,20 @@ p.x+=vAir*u*.35;p.y=1.2*u;
 vWorld=p;vec4 m=viewMatrix*vec4(bendPos(p),1.);gl_Position=projectionMatrix*m;
 float r=uSize*mix(.92,1.,e)*(1.+.45*air);
 #ifdef SHADE
-r*=1.25+vAir*.012+vHot*1.6;
+r*=1.25+vAir*.012+vHot*1.6*(1.-vTwo*rest)+vTwo*rest*.95;
 #endif
 gl_PointSize=max(1.4,r*uDots*projectionMatrix[1][1]/-m.z);}`;
-const FRAG = `uniform vec3 uInk,uHotC,uSunV,uFog;uniform float uShow,uGlow,uBend,uNear,uFlat;varying float vHot,vAir;varying vec3 vWorld;
+const FRAG = `uniform vec3 uInk,uHotC,uSunV,uFog;uniform float uShow,uGlow,uBend,uNear,uFlat;varying float vHot,vAir,vTwo;varying vec3 vWorld;
 void main(){vec2 c=gl_PointCoord*2.-1.;float r=dot(c,c),w=fwidth(r);
 #ifdef SHADE
 // Under a cool atom lies its shadow, and under a glowing one the road is lit.
 float near=1./(1.+vAir*.03),a=(1.-smoothstep(.1,1.,r))*uShow*near*mix(.42,.3,vHot);if(a<.004)discard;
-gl_FragColor=vec4(mix(vec3(.012,.026,.06),uHotC*1.5,smoothstep(.15,.7,vHot)),a);
+gl_FragColor=vec4(mix(vec3(.012,.026,.06),uHotC*1.5,smoothstep(.15,.7,vHot)*(1.-vTwo)),mix(a,(1.-smoothstep(.8,1.,r))*uShow*near,vTwo));
 #else
 float a=(1.-smoothstep(1.-w,1.,r))*uShow;if(a<.02)discard;
 vec3 n=vec3(c.x,-c.y,sqrt(max(0.,1.-r)));float d=max(0.,dot(n,uSunV));
-vec3 col=uInk*(.52+.75*d);col+=vec3(.5,.62,.8)*pow(max(0.,dot(n,normalize(uSunV+vec3(0.,0.,1.)))),40.)*.55;
-col+=uInk*pow(1.-n.z,3.)*.5;col=mix(col,uHotC*(.7+.6*d+1.1*n.z),vHot);
+vec3 ink=mix(uInk,vec3(.86,1.,0.),vTwo),col=ink*(.52+.75*d);col+=vec3(.5,.62,.8)*pow(max(0.,dot(n,normalize(uSunV+vec3(0.,0.,1.)))),40.)*.55;
+col+=ink*pow(1.-n.z,3.)*.5;col=mix(col,uHotC*(.7+.6*d+1.1*n.z),vHot);
 float s=(uNear-vWorld.z)/(uFlat*.5);col=mix(col,uFog,uBend*.62*smoothstep(1.1,3.5,s)*.66);
 gl_FragColor=vec4(col,a);
 #endif
@@ -126,6 +138,7 @@ export class Atoms {
           ...U,
           uFrom: { value: l.from },
           uMid: { value: { x: l.x, y: l.y } },
+          uTwice: { value: l.twice ? 1 : 0 },
           uGo: go,
           uShow: show,
           uSize: { value: step * 0.68 },

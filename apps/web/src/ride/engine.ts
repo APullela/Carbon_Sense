@@ -480,6 +480,7 @@ export class Ride {
           x = kind === 'beside' && !slim ? -W * 0.42 + (free - 0.03 * W) / 2 : side < 0 ? -W * 0.105 : side * W * 0.135;
         out.push({
           text: el.textContent,
+          twice: !!el.querySelector('em'),
           x,
           y,
           w: kind === 'beside' && !slim ? free - 0.05 * W : slim ? W * 0.8 : side ? W * 0.52 : W * 0.74,

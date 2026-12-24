@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Command } from './Copy';
 import { GateWriter } from './GateWriter';
 import { eventName, RepeatFinder, type Answer } from './RepeatFinder';
+import { OWN } from '@/content/gate';
 import { SETUP } from '@/content/helper';
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 /** The whole prototype on one page: find the repeats, let a gate be written, and stop them on your own computer too. */
@@ -29,7 +30,7 @@ export function Repeats() {
   return (
     <>
       <section className="box finderbox" aria-label="Find repeats">
-        <RepeatFinder onAnswer={set} />
+        <RepeatFinder onAnswer={set} link />
         {list.length > 0 && (
           <div className="stack" style={{ marginTop: 22 }}>
             <h3>The newest repeats</h3>
@@ -38,7 +39,7 @@ export function Repeats() {
                 <li key={run.id}>
                   <a href={run.url}>{run.name}</a> ran on {day.format(new Date(run.at))} because of{' '}
                   {eventName(run.event)}. It had <a href={first.url}>passed on the same files</a> on{' '}
-                  {day.format(new Date(first.at))}.
+                  {day.format(new Date(first.at))}.{a?.stopped.has(run.id) && ' The gate stopped it.'}
                 </li>
               ))}
             </ul>
@@ -71,6 +72,11 @@ export function Repeats() {
               <b>You decide</b> whether they go into your project.
             </li>
           </ol>
+          <p>
+            <b>It runs in front of our own check.</b> On December 24, 2026 the check took {OWN.full} seconds. We pushed
+            again without changing a file, and it stopped after {OWN.skipped}. <a href={OWN.first}>The first run</a>,{' '}
+            <a href={OWN.second}>the second run</a>
+          </p>
         </div>
         <div className="box">
           <GateWriter repo={a?.repo ?? ''} checks={checks} />
