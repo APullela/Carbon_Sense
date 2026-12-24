@@ -50,10 +50,16 @@ export function Club() {
   }, []);
   if (on === 'wait')
     return (
-      <Top animal="fox" lit={0}>
-        <h1>Fix things together.</h1>
-        <p aria-live="polite">Asking if clubs are open.</p>
-      </Top>
+      <>
+        <Top animal="fox" lit={0}>
+          <h1>Fix things together.</h1>
+          <p className="big" aria-live="polite">
+            Asking if clubs are open.
+          </p>
+        </Top>
+        {/* Keeps the last lines of the page where they will be, so nothing jumps when the answer comes. */}
+        <div className="sheetpage soon" />
+      </>
     );
   if (on === 'off')
     return (
@@ -88,6 +94,7 @@ export function Club() {
   if (on === 'down')
     return (
       <Top animal="fox" lit={0}>
+        <h1>Fix things together.</h1>
         <p className="askbox-bad" role="alert">
           {DOWN}
         </p>

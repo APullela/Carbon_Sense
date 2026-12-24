@@ -6,7 +6,7 @@ import { clamp } from '@/lib/env';
 import { refresh } from '@/lib/grid';
 import { readLast } from '@/lib/last';
 import { perCell, stage, type Scene } from '@/lib/lights/stage';
-import { calm, clusters, lanes, molecule, pilesOf, planet } from '@/lib/lights/shapes';
+import { clusters, lanes, molecule, pilesOf, planet, tree } from '@/lib/lights/shapes';
 import { stopCell } from '@/lib/page';
 import { useCell } from '@/lib/use';
 import { Foot } from '../Foot';
@@ -29,7 +29,7 @@ export const SCENES: Record<string, Scene> = {
   reads: { shape: pilesOf('reads') },
   proof: { shape: pilesOf('proof') },
   clean: HOURS,
-  give: { shape: (v) => calm(v, 'give') },
+  give: { shape: (v) => tree(v, 'give') },
   yours: NAME,
 };
 /** One part of the page. Each is a window on the same lights. */

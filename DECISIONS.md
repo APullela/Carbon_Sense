@@ -15,6 +15,7 @@
 - **No light is drawn behind words.** There are no dark patches or see-through covers.
 - **Buttons are dark with a streak of colored light on the edge.** It turns towards the mouse, is stronger when you point, and tighter when you press. On white buttons nobody could see it. The model is the free Specular Button from React Bits. We wrote our own in CSS, because one graphics program for each button is too much for a page.
 - **The best hour is always for a three hour job on the first page**, and the page says so. When the hours are nearly equal it says "Today is flat. Run it now."
+- **Give back ends with a tree.** It was a wave of dots, which looked like the opening the owner found strange. We drew a tree, a sprout on a hill and one large leaf. The tree won: you see at once what it is, it grows from the ground up as the lights land, and its 1,076 leaves are the repeats.
 - **Three of the 44 projects had no code checks** in what we read, so there are 41 circles.
 
 **Not tested:** a real phone, a real Windows computer, the Safari app itself (only its engine), and a screen reader with a person using it.

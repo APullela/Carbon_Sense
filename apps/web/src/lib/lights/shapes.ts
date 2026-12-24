@@ -1,4 +1,4 @@
-import { cell } from '../env';
+import { cell, clamp } from '../env';
 import { HOT, LIGHTS, N, PROJECTS, random } from './data';
 /**
  * A shape says where every light goes. `p`: x, y, z and size. `c`: heat, how bright, mint, and how late it leaves.
@@ -94,7 +94,7 @@ const room = (words: number[][], end: number): [number, number] => {
   return [best[0] + 22, best[1] - 26];
 };
 /**
- * 1. Every check, side by side on one wide cloth that moves slowly. No light is behind the words: every row begins where they end.
+ * Every check, side by side on one wide cloth that moves slowly. Only used when a project's name can't be drawn. No light is behind the words: every row begins where they end.
  */
 export function cloth(v: View, id = ''): Shape {
   const words = wordsOf(id),
@@ -637,14 +637,84 @@ export const pilesOf =
     const part = document.getElementById(id);
     return part ? piles(v, part, part.getBoundingClientRect().top + scrollY) : build(STILL, (i) => gone(v, i));
   };
-/** Near the end: the first cloth again, but every repeat on it is green, because it never had to run. */
-export const calm = (v: View, id = ''): Shape => {
-  const s = cloth(v, id);
-  for (let i = 0; i < N; i++) {
-    s.c[i * 4 + 2] = s.c[i * 4]!;
-    s.c[i * 4] = 0;
-  }
-  return s;
-};
+type Twig = { from: number[]; to: number[]; wide: number };
+/** The branches of a tree about 2 high, the trunk first. Always the same tree. */
+const TWIGS = (() => {
+  const all: Twig[] = [],
+    chance = random(9),
+    grow = (from: number[], way: number[], long: number, wide: number, more: number) => {
+      const to = from.map((x, k) => x + way[k]! * long);
+      all.push({ from, to, wide });
+      if (!more) return;
+      const arms = more > 3 ? 4 : 3,
+        first = chance() * TAU;
+      for (let k = 0; k < arms; k++) {
+        const a = first + ((k + chance() * 0.25) / arms) * TAU,
+          lean = (more > 4 ? 0.66 : 0.5) + chance() * 0.2,
+          d = [way[0]! + Math.cos(a) * lean, way[1]! * 0.9 + 0.1, way[2]! + Math.sin(a) * lean],
+          one = Math.hypot(...d);
+        grow(
+          to,
+          d.map((x) => x / one),
+          long * (more > 4 ? 0.72 : 0.74 + chance() * 0.1),
+          wide * 0.62,
+          more - 1,
+        );
+      }
+    };
+  grow([0, -1.02, 0], [0, 1, 0], 0.6, 0.078, 5);
+  return all;
+})();
+/** Near the end: a tree. Its leaves are the repeats, and they are green, because they never have to run. Every other check is its wood. */
+export function tree(v: View, id = ''): Shape {
+  const r = free(v, id),
+    u = Math.min(r.w * 0.8, r.h * 0.98),
+    dot = v.few ? 0.95 : Math.min(1, u / 2.2),
+    ends = TWIGS.filter((t) => t.wide < 0.012),
+    sums: number[] = [];
+  let sum = 0;
+  // As many lights on every branch as it has bark.
+  for (const { from, to, wide } of TWIGS)
+    sums.push((sum += Math.hypot(...to.map((x, k) => x - from[k]!)) * Math.max(wide, 0.013)));
+  return build(
+    [0, 0, 0.16, 0],
+    (i) => {
+      const k = NTH[i]!,
+        [a, b] = even(k),
+        hot = LIGHTS[i]!.hot;
+      let t: Twig, q: number;
+      if (hot) {
+        t = ends[Math.floor(part(k * 0.6180339887) * ends.length)]!;
+        q = 0.35 + a * 0.65;
+      } else {
+        // A phone draws the first quarter of the lights, and that has to be a whole tree too.
+        const at = (v.few ? part(k * 0.6180339887) : (k + 0.5) / (N - HOT.length)) * sum;
+        let low = 0,
+          high = sums.length - 1;
+        while (low < high) {
+          const m = (low + high) >> 1;
+          if (sums[m]! < at) low = m + 1;
+          else high = m;
+        }
+        t = TWIGS[low]!;
+        q = b;
+      }
+      const round = hot ? 0.02 : t.wide * (1 - q * 0.38),
+        [x, y, z] = t.from.map((p, m) => p + (t.to[m]! - p) * q) as [number, number, number];
+      return [
+        r.x + (x + Math.cos(a * TAU) * round) * u,
+        r.y + y * u,
+        (z + Math.sin(a * TAU) * round) * u,
+        (hot ? 1.3 : 0.52) * dot,
+        0,
+        hot ? 1 : 0.72,
+        hot ? 1 : 0,
+        // It grows from the ground up.
+        clamp((y + 1.1) / 2.3),
+      ];
+    },
+    [r.x, r.y],
+  );
+}
 /** Lights that this page has no use for wait below the window. */
 const gone = (v: View, i: number): One => [(even(i)[0] * 2 - 1) * v.w * 1.4, -v.h * 1.3, 0, 0.5, 0, 0, 0, even(i)[0]];

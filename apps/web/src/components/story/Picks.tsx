@@ -1,3 +1,4 @@
+import { repeats } from '@data/repeats.json';
 import { GIVE } from '@/content/give';
 const DO = ['Find a first issue', 'Measure a script', 'Fix a parser'],
   BEST = ['ClimateTriage', 'CodeCarbon', 'Electricity Maps'].map((n) => GIVE.find((g) => g.name === n)!);
@@ -32,7 +33,7 @@ export function Picks() {
         </ul>
       </details>
       <p className="lightkey" data-calm="">
-        <b>The green lights</b> are the repeats a gate can stop.
+        <b>The green leaves</b> are the {repeats.toLocaleString('en-US')} repeats a gate can stop.
       </p>
     </div>
   );

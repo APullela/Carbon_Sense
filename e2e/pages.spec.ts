@@ -258,6 +258,26 @@ test('the white words in the bar sit exactly on the dark ones', async ({ page })
   expect(off).toBeLessThan(0.6);
 });
 
+test('nothing jumps while a page loads', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chrome measures this');
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => {
+    const w = window as unknown as { jumped: number };
+    w.jumped = 0;
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[])
+        if (!e.hadRecentInput) w.jumped += e.value;
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  for (const path of PATHS) {
+    await page.goto(path);
+    await page.waitForTimeout(900);
+    // Google calls less than 0.1 good.
+    expect(await page.evaluate(() => (window as unknown as { jumped: number }).jumped), path).toBeLessThan(0.1);
+  }
+});
+
 test('the lights follow the slides of the demo, and nothing ends below the bar', async ({ page }) => {
   await page.goto('/demo');
   const next = page.getByRole('button', { name: 'Next', exact: true }),

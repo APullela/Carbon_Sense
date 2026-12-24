@@ -50,7 +50,7 @@ vec3 alive(vec3 p, float late, vec4 m, vec2 mid, float turned, float n, float co
     float w=core<0.?sin(n*.36)*${SWAY}+${ASIDE}:m.z*n;
     if(core<0.){ vec3 c=q+vec3(q.x>-core*.7?core*${APART}:q.x<core*.7?-core*${APART}:0.,0.,0.); c.xz=turn(c.xz,w); c.yz=turn(c.yz,m.w); crest=mix(.06,1.,smoothstep(-.12,.2,c.z/-core)); }
     q.xz=turn(q.xz,w); q.yz=turn(q.yz,m.w);
-    q.xy=turn(q.xy,-.2);
+    if(m.w!=0.) q.xy=turn(q.xy,-.2);
     /* What is behind the ball is hidden, so it looks solid. */
     if(core>0.&&q.z<0.) crest=mix(.1,1.,smoothstep(core*.97,core*1.03,length((q.xy+mid)*10./(10.-q.z)-mid)));
     p=vec3(q.xy+mid,q.z);

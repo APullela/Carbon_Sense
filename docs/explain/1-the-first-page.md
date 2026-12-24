@@ -14,6 +14,8 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 - **Gate.** The lights stream by, and you drag a gate over them. The orange ones go out, and the number goes down to 0.
 - **Bars.** Our own check without the gate and with it. Here each light is a tenth of a second.
 - **Ring.** The next 24 hours. A longer bar is a cleaner hour.
+- **Tree.** The repeats are its leaves, and they're green, because a gate can stop them. The other checks are the wood.
+- **Name.** At the end the lights write the project you looked up.
 
 ## How the lights move
 

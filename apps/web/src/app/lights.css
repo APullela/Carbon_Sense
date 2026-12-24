@@ -576,6 +576,11 @@ li[data-lit] .stamp {
   margin-top: 8px;
 }
 /* ---------- proof and picks ---------- */
+@media (min-width: 940px) {
+  .picks {
+    max-width: 54vw;
+  }
+}
 .race h2,
 .picks h2 {
   max-width: 15em;
@@ -773,6 +778,10 @@ li[data-lit] .stamp {
 }
 /* ---------- phones ---------- */
 @media (max-aspect-ratio: 19/20) {
+  /* The tree stands between the list and the line about it. */
+  .picks .lightkey {
+    margin-top: min(100vw, 46svh);
+  }
   .tags b {
     font-size: 17px;
   }
@@ -1704,6 +1713,7 @@ html:has(.learn) {
   appearance: none;
   width: 48px;
   height: 48px;
+  margin-top: -20px;
   border: 0;
   border-radius: 50%;
   background: var(--color-paper);
@@ -1726,6 +1736,9 @@ html:has(.learn) {
   gap: 32px clamp(32px, 6vw, 100px);
   align-items: center;
   min-height: 88svh;
+}
+.soon {
+  min-height: 70svh;
 }
 .club-words {
   display: grid;
