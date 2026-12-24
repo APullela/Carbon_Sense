@@ -40,7 +40,7 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 
 ## The ride
 
-The first page is a road made of graphene, and your scrolling drives. One column in twelve beside it is lit, for the 1 in 12. Press **Try the gate** and they all go out. The coaster is a chart: high track is dirtier power. An electric meter counts the work the page itself gives your computer. There's a flat view too, for people who like it calmer.
+The first page is a road made of graphene, and your scrolling drives. One column in twelve beside it is lit, for the 1 in 12. Press **Try the gate** and they all go out. The coaster is a chart: high track is dirtier power. An electric meter counts the work the page itself gives your computer. Leave the ride alone for 45 seconds and it stops drawing until you move. There's a flat view too, for people who like it calmer.
 
 It is made for Technovation 2027. The idea and the grid API came from a team at 804 Hacks in October 2026.
 

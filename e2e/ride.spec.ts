@@ -317,3 +317,36 @@ test('the ride comes back by itself when the graphics chip takes it away', async
   await expect(page.getByRole('button', { name: '3D isn’t available here' })).toBeDisabled();
   await expect(page.getByText('Your graphics chip stopped the ride')).toBeVisible();
 });
+
+test('it stops drawing when nobody touches it, and wakes at once', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
+  await page.addInitScript(() => {
+    const w = window as unknown as { asked: number },
+      ask = window.requestAnimationFrame.bind(window);
+    w.asked = 0;
+    window.requestAnimationFrame = (f) => {
+      w.asked++;
+      return ask(f);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-view', 'ride', { timeout: 20_000 });
+  await page.waitForTimeout(1500);
+  // 50 seconds pass at once.
+  await page.evaluate(() => {
+    const now = performance.now.bind(performance),
+      ask = window.requestAnimationFrame;
+    performance.now = () => now() + 50_000;
+    window.requestAnimationFrame = (f) => ask((t) => f(t + 50_000));
+  });
+  const rest = page.getByText('Resting until you move'),
+    asked = () => page.evaluate(() => (window as unknown as { asked: number }).asked);
+  await expect(rest).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(500);
+  const before = await asked();
+  await page.waitForTimeout(1000);
+  expect(await asked()).toBe(before);
+  await page.mouse.move(400, 500);
+  await expect(rest).toBeHidden();
+  await expect.poll(asked).toBeGreaterThan(before + 3);
+});

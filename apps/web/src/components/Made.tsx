@@ -10,7 +10,7 @@ import { Magnet } from './Magnet';
 const PIECES = [
   {
     name: 'The bend',
-    says: 'The road is one long flat page. Near you it stays flat, and further away it rolls up like the end of a scroll. Your graphics chip runs this for every corner of every column, rail and house, 60 times a second.',
+    says: 'The road is one long flat page. Near you it stays flat, and further away it rolls up like the end of a scroll. Your graphics chip runs this for every corner of every column, rail and house, for every single picture.',
     code: `float over = max(0., s - uFlat);
 float a = min(over / R, uArc);
 vec2 q = vec2(min(s, uFlat) + R * sin(a) + …,

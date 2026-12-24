@@ -5,7 +5,7 @@ import { giveCell, gridCell, pickedCabin, pickedCell } from '@/lib/grid';
 import { busy } from '@/lib/meter';
 import { click } from '@/lib/sound';
 import { useCell } from '@/lib/use';
-import { spin, viewCell } from '@/ride/state';
+import { restCell, spin, viewCell } from '@/ride/state';
 import { cabAt, cabPath, cabsOf, WHEELS, type WheelKind } from '@/ride/wheel-shape';
 let users = 0,
   raf = 0;
@@ -13,11 +13,11 @@ const steps = new Set<() => void>();
 /** One clock turns every wheel: once a minute, and it stops while you point at it. */
 function turn() {
   let last = performance.now(),
-    notch = 0;
+    notch = Math.floor(spin.a / (Math.PI / 4));
   const f = (now: number) => {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (!spin.held && !stillPlease()) spin.a += (dt * Math.PI * 2) / 60;
+    if (!spin.held && !stillPlease()) spin.a += (dt * spin.calm * Math.PI * 2) / 60;
     const n = Math.floor(spin.a / (Math.PI / 4));
     if (n !== notch) {
       notch = n;
@@ -28,7 +28,15 @@ function turn() {
       steps.forEach((s) => s());
       busy(performance.now() - t);
     }
-    raf = requestAnimationFrame(f);
+    if (!restCell.get()) {
+      raf = requestAnimationFrame(f);
+      return;
+    }
+    // The ride rests, so this clock rests with it.
+    const off = restCell.on(() => {
+      off();
+      if (users) turn();
+    });
   };
   raf = requestAnimationFrame(f);
 }

@@ -73,7 +73,7 @@ import {
   unit,
 } from './shape';
 import { buildSky } from './sky';
-import { factsCell, gateCell, made, rideDo, spin, stopCell, viewCell, whyCell } from './state';
+import { factsCell, gateCell, made, restCell, rideDo, spin, stopCell, viewCell, whyCell } from './state';
 import { cabAt, WHEELS, type WheelKind } from './wheel-shape';
 import { buildWorld, tint, type World } from './world';
 
@@ -127,6 +127,8 @@ const TRAINS = 6;
 type Hot = { kind: WheelKind | 'lever'; i: number; far?: boolean };
 
 const HOT = STOPS.findIndex((x) => x.id === 'wasted');
+/** The ride rests after this many milliseconds without a touch. */
+const REST = 45_000;
 
 const PASSED = new Color();
 export class Ride {
@@ -198,6 +200,10 @@ export class Ride {
   private rest: number[] | null = null;
   private rested = -1e9;
   private was = 17;
+  /** When somebody last touched the page, how fast time runs in the ride (0 while it rests), and that time in seconds. */
+  private seen = 0;
+  private calm = 1;
+  private clock = 0;
   /** The most dots for each step of the page that this computer keeps up with. */
   private most = window.innerWidth * window.innerHeight > 1e6 ? 1.5 : 2;
   private bad = 0;
@@ -827,6 +833,8 @@ export class Ride {
   destroy() {
     this.exit();
     this.dead = true;
+    restCell.set(false);
+    spin.calm = 1;
     this.off.forEach((f) => f());
     this.clear();
     this.film.dispose();
@@ -870,6 +878,7 @@ export class Ride {
         if (this.on) {
           this.world();
           this.rewheel('hours');
+          this.wake();
         } else this.stale = true;
       }),
       pickedCell.on(() => {
@@ -882,6 +891,8 @@ export class Ride {
         this.rewheel('give');
       }),
     );
+    for (const n of ['pointermove', 'pointerdown', 'click', 'wheel', 'touchstart', 'scroll', 'keydown', 'focusin'])
+      add(window, n, () => this.wake(), { passive: true, capture: true });
     add(window, 'resize', () => {
       if (
         window.innerWidth === this.W &&
@@ -1096,6 +1107,8 @@ export class Ride {
       this.last = 0;
       this.raf = requestAnimationFrame(this.loop);
     }
+    this.seen = performance.now();
+    restCell.set(false);
   }
   private loop = (now: number) => {
     this.raf = 0;
@@ -1125,6 +1138,11 @@ export class Ride {
       }
     }
     if (this.t === 1) this.pair = null;
+    // A page about computers that work for nothing shouldn't draw for nobody. It glides to a stop, and any touch wakes it.
+    if (this.t !== this.to || this.bow || this.vy || leverCell.get() === 'on') this.seen = now;
+    this.calm = now - this.seen > REST ? Math.max(0, this.calm - dt / 2) : Math.min(1, this.calm + dt / 0.3);
+    this.clock += dt * this.calm;
+    spin.calm = this.calm;
     const a = performance.now();
     this.draw(dt);
     const took = performance.now() - a;
@@ -1132,7 +1150,8 @@ export class Ride {
     busy(took);
     read(now);
     this.pace(raw);
-    this.raf = requestAnimationFrame(this.loop);
+    if (this.calm) this.raf = requestAnimationFrame(this.loop);
+    else restCell.set(true);
   };
   /**
    * Smooth comes first. When pictures arrive late for about half a second, it draws fewer dots, one small step at a time, so you don't see
@@ -1215,7 +1234,7 @@ export class Ride {
     }
     const all = clamp((this.open - 0.35) / 0.65),
       pop = e < 1 ? clamp((e - 0.3) / 0.7) : stand(all);
-    const now = performance.now() / 1000,
+    const now = this.clock,
       still = stillPlease();
     if (!still) U.uTime.value = now % 3600;
     U.uLoad.value = meter.load;

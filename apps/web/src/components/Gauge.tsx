@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { busy, joulesCell, leverCell, LONGEST, meter, pull, read, TURN } from '@/lib/meter';
 import { useCell } from '@/lib/use';
 import { hands, LEVER_FLAT, METER as M } from '@/ride/meter-shape';
-import { rideDo, stopCell, viewCell } from '@/ride/state';
+import { restCell, rideDo, stopCell, viewCell } from '@/ride/state';
 import { Magnet } from './Magnet';
 import { Cite } from './Studies';
 const Y = (v: number) => M.h - v,
@@ -22,19 +22,32 @@ export function Gauge() {
       mark = el.querySelector<SVGRectElement>('[data-mark]')!;
     let raf = 0;
     // On the ride the 3D meter reads the numbers. Lying flat, this one does.
-    const step = (now: number) => {
-      raf = requestAnimationFrame(step);
+    let wait = 0;
+    const next = () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(wait);
       if (viewCell.get() === 'ride') return;
+      // Only the lever makes it turn fast enough to need every picture.
+      if (leverCell.get() === 'on') raf = requestAnimationFrame(step);
+      else wait = window.setTimeout(step, 200);
+    };
+    const step = () => {
+      next();
       const t = performance.now();
-      read(now);
+      read();
       hands(meter.j).forEach((h, i) => needles[i]!.setAttribute('transform', `rotate(${(h * 360).toFixed(1)})`));
       const a = ((meter.j / TURN) % 1) * Math.PI * 2 + 0.19;
       mark.setAttribute('x', (M.w / 2 + Math.sin(a) * (M.disc.r - 10) - 9).toFixed(1));
       mark.style.opacity = Math.cos(a) > 0 ? '1' : '0';
       busy(performance.now() - t);
     };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
+    next();
+    const off = [viewCell.on(next), leverCell.on(next)];
+    return () => {
+      off.forEach((f) => f());
+      cancelAnimationFrame(raf);
+      clearTimeout(wait);
+    };
   }, []);
   const on = lever === 'on';
   return (
@@ -239,16 +252,24 @@ export function LeverButton() {
 export function SmallMeter() {
   const j = useCell(joulesCell),
     stop = useCell(stopCell),
-    view = useCell(viewCell);
-  if (stop === 'start' || view === 'wait') return null;
+    view = useCell(viewCell),
+    rest = useCell(restCell);
+  if ((stop === 'start' && !rest) || view === 'wait') return null;
   return (
     <button
       type="button"
       data-flat=""
       className="smallmeter"
+      data-rest={rest || undefined}
       onClick={() => (rideDo.go ? rideDo.go('start') : document.getElementById('start')?.scrollIntoView())}
     >
-      <span className="num">This page: {j.toLocaleString('en-US')} J</span> <span className="tag">Estimate</span>
+      {rest ? (
+        <span>Resting until you move</span>
+      ) : (
+        <>
+          <span className="num">This page: {j.toLocaleString('en-US')} J</span> <span className="tag">Estimate</span>
+        </>
+      )}
     </button>
   );
 }

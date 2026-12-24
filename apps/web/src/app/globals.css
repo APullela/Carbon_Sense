@@ -745,6 +745,9 @@ pre {
   font-size: 17px;
   font-weight: 650;
 }
+.smallmeter[data-rest] {
+  padding-right: 18px;
+}
 .smallmeter .tag {
   color: var(--color-ink);
   border-radius: 99px;
@@ -2580,7 +2583,7 @@ main [id]:not([data-stop]) {
 }
 /* On a phone the small meter would lie on top of what you're reading. The big one is one scroll away. */
 @media (max-width: 599px) {
-  .smallmeter {
+  .smallmeter:not([data-rest]) {
     display: none;
   }
 }
