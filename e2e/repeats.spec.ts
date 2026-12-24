@@ -106,6 +106,13 @@ test('says what went wrong', async ({ page }) => {
   await page.getByLabel('A public project on GitHub').fill('a/b');
   await look.click();
   await expect(say).toContainText('60 times an hour');
+  // An event's Wi-Fi can answer everything with its own login page.
+  await page.unroute('https://api.github.com/**');
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({ headers: { 'access-control-allow-origin': '*' }, contentType: 'text/html', body: '<p>Log in</p>' }),
+  );
+  await look.click();
+  await expect(say).toContainText('Does your Wi-Fi want you to log in');
   await page.unroute('https://api.github.com/**');
   await github(page, 404);
   await look.click();

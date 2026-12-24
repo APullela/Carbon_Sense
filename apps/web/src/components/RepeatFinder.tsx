@@ -4,7 +4,8 @@ import study from '@data/repeats.json';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ONE_IN } from '@/content/repeats';
 import { pace, roughly } from '@/lib/pace';
-import { NoAnswer, readRuns, stoppedByGate } from '@/lib/runs';
+import { NoAnswer } from '@/lib/github';
+import { readRuns, stoppedByGate } from '@/lib/runs';
 import { saved } from '@/lib/saved';
 import { RunField } from './RunField';
 export const share = (n: number, of: number) => {

@@ -1,33 +1,26 @@
 import { toRun, type Found, type Raw, type Run } from '@cs/repeats';
-/** GitHub is out of reach or has had enough of us. It says nothing about the project. */
-export class NoAnswer extends Error {}
+import { askGitHub } from './github';
 /** Reads the public list of automatic checks straight from GitHub to this browser. Our server never sees which project it was. */
 export async function readRuns(repo: string, pages: number, signal: AbortSignal, say: (n: number) => void) {
   const runs: Run[] = [];
   let total = 0;
-  for (let p = 1; p <= pages; p++) {
-    const r = await fetch(`https://api.github.com/repos/${repo}/actions/runs?status=completed&per_page=100&page=${p}`, {
-      signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
-      headers: { accept: 'application/vnd.github+json' },
-    }).catch((e: unknown) => {
-      if (signal.aborted) throw e;
-      throw new NoAnswer('GitHub didn’t answer. Check your internet and try again.');
-    });
-    if (r.status === 404) throw new Error('GitHub can’t find a public project with that name.');
-    if (r.status === 403 || r.status === 429) {
-      // What we already have is still true, so show it.
-      if (runs.length) break;
-      throw new NoAnswer(
-        'GitHub lets one internet connection ask 60 times an hour, and yours is used up. Try again later.',
+  for (let p = 1; p <= pages; p++)
+    try {
+      const x = await askGitHub<{ total_count: number; workflow_runs: Raw[] }>(
+        `${repo}/actions/runs?status=completed&per_page=100&page=${p}`,
+        signal,
+        (v) => Array.isArray(v?.workflow_runs),
+        'The names after “Or try” still work.',
       );
+      total = x.total_count;
+      runs.push(...x.workflow_runs.map(toRun));
+      say(runs.length);
+      if (x.workflow_runs.length < 100) break;
+    } catch (e) {
+      // What we already have is still true, so show it.
+      if (signal.aborted || !runs.length) throw e;
+      break;
     }
-    if (!r.ok) throw new NoAnswer(`GitHub answered ${r.status}. Try again.`);
-    const x = (await r.json()) as { total_count: number; workflow_runs: Raw[] };
-    total = x.total_count;
-    runs.push(...x.workflow_runs.map(toRun));
-    say(runs.length);
-    if (x.workflow_runs.length < 100) break;
-  }
   return { runs, total };
 }
 

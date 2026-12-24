@@ -1,4 +1,5 @@
 import { isLock, wanted, type SourceFile } from '@cs/scan';
+import { askGitHub } from './github';
 export type Got = {
   name: string;
   files: SourceFile[];
@@ -83,20 +84,12 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
   const m = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/.*)?$/.exec(typed.trim());
   if (!m) throw new Error('Type it like owner/name, or paste the address from GitHub.');
   const repo = `${m[1]}/${m[2]}`;
-  const r = await fetch(`https://api.github.com/repos/${repo}/git/trees/HEAD?recursive=1`, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
-    headers: { accept: 'application/vnd.github+json' },
-  }).catch((e: unknown) => {
-    if (signal.aborted) throw e;
-    throw new Error('GitHub didn’t answer. Check your internet, or drop a folder instead.');
-  });
-  if (r.status === 404 || r.status === 409) throw new Error('GitHub can’t find a public repo with that name.');
-  if (r.status === 403 || r.status === 429)
-    throw new Error(
-      'GitHub says too many people on your internet connection have asked this hour. Try again later, or drop a folder.',
-    );
-  if (!r.ok) throw new Error(`GitHub answered ${r.status}. Try again.`);
-  const t = (await r.json()) as { tree: { path: string; type: string; size?: number }[]; truncated?: boolean },
+  const t = await askGitHub<{ tree: { path: string; type: string; size?: number }[]; truncated?: boolean }>(
+      `${repo}/git/trees/HEAD?recursive=1`,
+      signal,
+      (v) => Array.isArray(v?.tree),
+      'Or drop a folder instead.',
+    ),
     blobs = t.tree.filter((x) => x.type === 'blob'),
     keep = blobs.filter((x) => wanted(x.path, x.size ?? 0)),
     most = 400,
@@ -116,7 +109,8 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
           if (signal.aborted) throw e;
           return null;
         });
-        if (x?.ok) files.push({ path: f.path, text: await x.text() });
+        const text = x?.ok ? await x.text().catch(() => null) : null;
+        if (text !== null) files.push({ path: f.path, text });
         else lost++;
       }
     }),
