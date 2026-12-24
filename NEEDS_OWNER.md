@@ -103,4 +103,5 @@ Claude found these dates on December 23, 2026, but Technovation's own pages woul
 - [ ] Sign up by **March 11, 2027**.
 - [ ] Send it in by **May 5, 2027, 5 PM Pacific**.
 - [ ] The team writes the description, the reflection and the ethics answers in its own words.
+- [ ] Be ready for the question **"doesn't this exist already?"** The honest answer is half yes. A free tool from 2020 can skip repeats. Only 1 of our 44 projects has it, with that part switched off. Read "Who else works on it" in `docs/problem.md`, and practice the answer in your own words.
 - [ ] Each person on the team can explain one page of `docs/explain/` without help.

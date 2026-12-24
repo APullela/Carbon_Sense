@@ -991,6 +991,9 @@ input[type='range']::-moz-range-thumb {
 .runs-ok {
   fill: var(--color-blue);
 }
+.night:not(.burn) .runs-ok {
+  fill: var(--color-pale);
+}
 .runs-again {
   fill: var(--color-sun);
   stroke: var(--color-hot);

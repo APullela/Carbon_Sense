@@ -1,0 +1,13 @@
+{
+ "date": "2026-12-24",
+ "projects": 44,
+ "files": 1008,
+ "gone": 0,
+ "hits": [
+  {
+   "repo": "langgenius/dify",
+   "path": ".github/workflows/main-ci.yml",
+   "skips": false
+  }
+ ]
+}

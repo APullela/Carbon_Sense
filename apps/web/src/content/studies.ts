@@ -68,3 +68,16 @@ export const CI = {
   name: 'Perez and others, 2024',
   url: 'https://arxiv.org/html/2410.15816v2',
 };
+/** All public projects on GitHub in 2024, in tonnes. The authors give one likely number and two far ends. */
+export const ALL = {
+  name: 'Saavedra and others, 2025',
+  url: 'https://arxiv.org/html/2510.26413v2',
+  tonnes: 457,
+  low: 151,
+  high: 995,
+};
+/** Tonnes of CO₂ from a typical car in a year. */
+export const CAR = {
+  tonnes: 4.6,
+  url: 'https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle',
+};

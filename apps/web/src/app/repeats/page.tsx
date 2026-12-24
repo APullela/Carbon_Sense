@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import { Fragment } from 'react';
+import others from '@data/others.json';
 import study from '@data/repeats.json';
 import { Page } from '@/components/Band';
 import { LOUDEST, ONE_IN, ONE_IN_WITHOUT } from '@/content/repeats';
 import { Repeats } from '@/components/Repeats';
+import { RunField } from '@/components/RunField';
 import { REPO } from '@/content/helper';
 export const metadata: Metadata = {
   title: 'Repeats',
@@ -15,6 +17,8 @@ const n = (x: number) => x.toLocaleString('en-US'),
   top = Math.max(...big.map(pct)),
   some = big.filter((x) => x.repeats),
   none = big.filter((x) => !x.repeats);
+/** If this is ever more than one, the words below have to change. A test says so. */
+const user = others.hits[0]!;
 export default function RepeatsPage() {
   return (
     <Page word="Repeats" lead="Type a project. See which checks ran again on files that had already passed.">
@@ -59,6 +63,42 @@ export default function RepeatsPage() {
             <dd>{study.other}</dd>
           </div>
         </dl>
+      </section>
+      <section className="two night" id="others">
+        <div className="stack">
+          <h2>The fix exists. Hardly anyone uses it</h2>
+          <p>
+            Since 2020 there has been a free tool that can skip these repeats,{' '}
+            <a href="https://github.com/fkirc/skip-duplicate-actions">skip-duplicate-actions</a>. It compares files the
+            way our gate does.
+          </p>
+          <p>
+            We looked through all {n(others.files)} workflow files of the same {others.projects} projects.{' '}
+            <a href={`https://github.com/${user.repo}/blob/HEAD/${user.path}`}>One</a> uses it, with this very part
+            switched off.
+          </p>
+          <p>
+            So we think skipping isn’t the hard part. People don’t see the repeats, and they can’t tell which jobs are
+            safe to skip. That’s what we built: you see them, an AI reads the job, and you get the lines to paste.
+          </p>
+        </div>
+        <div className="stack">
+          <p className="bigfact">
+            <b>
+              {others.hits.length} of {others.projects}
+            </b>{' '}
+            projects has the tool.
+          </p>
+          <RunField
+            cells={Array.from({ length: others.projects }, (_, i) => i === 16)}
+            say={`${others.projects} projects, and one of them is lit because it has the tool`}
+            wide={11}
+          />
+          <p>
+            Each cell is a project, and the lit one is that one.{' '}
+            <a href={`${REPO}/blob/main/tools/others.mjs`}>Look yourself</a>
+          </p>
+        </div>
       </section>
       <section className="stack">
         <h2>Project by project</h2>

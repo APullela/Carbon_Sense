@@ -90,6 +90,10 @@ test('finds repeats, and writes a gate only for the job that is safe', async ({ 
   await expect(page.getByText('Read by our own rules, without AI.')).toBeVisible();
   const lines = page.locator('#gate .code');
   await expect(lines).toContainText('id: gate');
+  await expect(page.getByRole('link', { name: 'open the file on GitHub' })).toHaveAttribute(
+    'href',
+    /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/HEAD\/\.github\/workflows\//,
+  );
   await expect(lines).not.toContainText('npm publish');
 });
 test('says what went wrong', async ({ page }) => {

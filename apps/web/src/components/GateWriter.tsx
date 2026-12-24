@@ -12,7 +12,10 @@ type Out = {
   placed: string[];
   edits: Edit[];
   file: string;
+  /** The file's page on GitHub, when it came from there. */
+  at: string;
 };
+const enc = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 const SAYS: Record<Judged['verdict'], string> = {
   'only-checks': 'Safe to skip',
   'does-more': 'Always runs',
@@ -53,10 +56,9 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
       let file = pick === 'sample' ? LEMONADE : own;
       if (pick !== 'sample' && pick !== 'own') {
         say('Getting the file from GitHub');
-        const r = await fetch(
-          `https://raw.githubusercontent.com/${repo}/HEAD/${pick.split('/').map(encodeURIComponent).join('/')}`,
-          { signal: AbortSignal.timeout(20_000) },
-        ).catch(() => null);
+        const r = await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/${enc(pick)}`, {
+          signal: AbortSignal.timeout(20_000),
+        }).catch(() => null);
         if (!r) throw new Error('GitHub didn’t answer. Check your internet and try again.');
         if (!r.ok) throw new Error('That file isn’t in the project any more. Pick another one.');
         file = await r.text();
@@ -87,7 +89,13 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
         judged.filter((j) => j.verdict === 'only-checks').map((j) => j.job),
         pick !== 'own',
       );
-      setOut({ who, jobs: judged, ...p, file });
+      setOut({
+        who,
+        jobs: judged,
+        ...p,
+        file,
+        at: pick === 'sample' || pick === 'own' ? '' : `https://github.com/${repo}/blob/HEAD/${enc(pick)}`,
+      });
       say(note);
       set('done');
     } catch (e) {
@@ -187,6 +195,12 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
                   <span aria-live="polite">{copied || 'Copy the new file'}</span>
                 </button>
               </p>
+              {out.at && (
+                <p>
+                  Then <a href={out.at}>open the file on GitHub</a>, press the pencil and paste it over the old one. In
+                  a project that isn’t yours, GitHub turns that into a suggestion. Ask its people first.
+                </p>
+              )}
             </>
           )}
         </>

@@ -104,3 +104,5 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - **Club colors are called Yellow and Lemon now**, not Orange and Peach. Old Orange and Peach stickers show as Yellow.
 - **The Clean hours stop no longer starts with "done by 8 AM"** (section 9.4 uses that as its example). Late at night it left only a few hours to choose from, and the card named another hour than the wheel. You can still pick 8 AM.
 - **Saved answers for the suggested projects.** `node tools/saved-answers.mjs` renews them. VS Code took the place of TheAlgorithms/Python among the suggestions, because more people know it.
+- **We say that skipping repeats isn't our invention.** `skip-duplicate-actions` could do it since 2020. A judge can find that in a minute, so we say it first, and show our own count of who uses it: 1 of 44, with that part switched off.
+- **457 tonnes on the first page** instead of 22 kWh for each project. It's one number for all public projects, from the biggest study we found. How we know gives its wide range, and says it's like 99 cars.

@@ -35,7 +35,7 @@ import { FlatField } from './FlatField';
 import { ONE_IN } from '@/content/repeats';
 import study from '@data/repeats.json';
 import proofs from '@data/sample-proofs.json';
-import { CI } from '@/content/studies';
+import { ALL, CI } from '@/content/studies';
 import { Gauge, LeverButton, LeverLine, SmallMeter } from './Gauge';
 import { Lay } from './Lay';
 import { Made } from './Made';
@@ -108,8 +108,8 @@ function Now() {
       <div className="card" data-stand="card" data-row="1">
         <h3>One is small. All of them aren’t.</h3>
         <p>
-          Researchers measured the checks of 396 projects. One run took about <b>10 Wh</b>. With every run counted, a
-          project came to about <b>22 kWh</b>. <a href={CI.url}>{CI.name}</a>
+          One run took about <b>10 Wh</b> at 396 projects (<a href={CI.url}>{CI.name}</a>). For all public projects on
+          GitHub, researchers estimate <b>{ALL.tonnes} tonnes</b> of CO₂ in 2024 (<a href={ALL.url}>{ALL.name}</a>).
         </p>
         <h3 style={{ margin: '20px 0 6px' }}>What powers it in Virginia</h3>
         <div className="fuelbar">

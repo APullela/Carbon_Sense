@@ -13,6 +13,7 @@ import { Page } from '@/components/Band';
 import { NextDay } from '@/components/GridWhy';
 import { NowLine } from '@/components/NowLine';
 import { Spread, Watts, Why } from '@/components/Studies';
+import { ALL, CAR } from '@/content/studies';
 import { LOUDEST, ONE_IN, ONE_IN_WITHOUT } from '@/content/repeats';
 import { REPO } from '@/content/helper';
 import { WATTS } from '@/lib/watts';
@@ -58,6 +59,14 @@ export default function How() {
             first check hadn’t ended yet, and leaving those out makes it 1 in 13. We tell checks from other work by
             their names. And {study.other} of the repeats did end differently the second time.{' '}
             <Link href="/repeats#study">How we counted</Link>
+          </p>
+          <h3>All of GitHub</h3>
+          <p>
+            Researchers estimate {ALL.tonnes} tonnes of CO₂ for the checks of all public projects in 2024. It could be
+            anything from {ALL.low} to {ALL.high}, because GitHub doesn’t say where its computers stand:{' '}
+            <a href={ALL.url}>{ALL.name}</a>. That’s like {Math.round(ALL.tonnes / CAR.tonnes)}{' '}
+            <a href={CAR.url}>typical cars</a> for a year. So it isn’t huge. It’s waste that nobody wants, and it’s easy
+            to stop. We don’t know how much of it is repeats.
           </p>
         </div>
         <div className="stack" id="ai">

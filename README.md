@@ -10,6 +10,10 @@ Somebody changes a project. The checks run and pass. Then the change is merged, 
 
 We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub. Of 14,306 code checks, 1,162 ran again on files that had already passed. That's **1 in 12**. Only 8 of those ended differently the second time. One project made 424 of the repeats, and without it the count is 1 in 18. In about 7 of 100 repeats the first check hadn't ended yet when the second started. Leaving those out makes it 1 in 13. [How we counted](docs/problem.md)
 
+## What already exists
+
+Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/fkirc/skip-duplicate-actions) has been free since 2020. We looked through all 1,008 workflow files of the same 44 projects: one has it, with that part switched off. So CarbonSense does the parts before it. It shows you your repeats, reads each job to say if it's safe to skip, and writes the lines. [What else we found](docs/problem.md#who-else-works-on-it)
+
 ## What it does
 
 |                      |                                                                                                                                                                                                                 |

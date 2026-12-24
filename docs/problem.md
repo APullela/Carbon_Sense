@@ -17,6 +17,8 @@ Everybody who keeps code on GitHub with automatic checks: open projects, compani
 - **Only 8 of the 1,162 ended differently.** So the other 1,154 told nobody anything new.
 - **One run is small, all of them aren't.** Researchers measured the checks of 396 Java projects on one computer: 10 Wh for an average run, 0.8 Wh for the one in the middle, and 22 kWh for an average project with all its runs. [Perez and others, 2024](https://arxiv.org/html/2410.15816v2)
 
+- **All of GitHub.** Researchers estimate 457 tonnes of CO₂ for the checks of all public projects in 2024. It could be anything from 151 to 995, because GitHub doesn't say where its computers stand. [Saavedra and others, 2025](https://arxiv.org/html/2510.26413v2) That's like 99 [typical cars](https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle) for a year, so it isn't huge. Nobody has counted how much of it is repeats, and we can't work it out from our 44 projects.
+
 You can count it yourself: `node tools/repeats.mjs an-empty-folder`. The result is in `data/repeats.json`.
 
 ## Why it still happens
@@ -25,6 +27,17 @@ You can count it yourself: `node tools/repeats.mjs an-empty-folder`. The result 
 - Nobody sees it. A repeat looks like any other green mark.
 - The usual advice is to write rules by hand, such as "don't run this when only a text file changed". People have to know the rule, write it, and keep it right.
 - Skipping the wrong check is scary. So people leave it.
+
+## Who else works on it
+
+A good judge will ask this, so here is what we found on December 24, 2026.
+
+- **[skip-duplicate-actions](https://github.com/fkirc/skip-duplicate-actions)** is a free tool from 2020. It compares files the way our gate does, and can do more than ours. The idea of skipping a repeat isn't new, and we shouldn't say it is.
+- **Hardly anybody uses it.** We looked through all 1,008 workflow files of our 44 projects. One has the tool, langgenius/dify, and there the part that skips a finished repeat is switched off. You can look yourself with `node tools/others.mjs`. It only sees a project's own workflow files, so a tool hidden deeper would be missed.
+- **[Eco CI](https://green-coding.io/products/eco-ci)** estimates the energy of a check. It measures, but it doesn't skip anything.
+- **Researchers** have written about [wasted checks](https://arxiv.org/html/2410.15816v2) and about [moving them to cleaner hours](https://ar5iv.labs.arxiv.org/html/2310.18718).
+
+What we didn't find anywhere: something that shows a project its own repeats, reads each job to say if it's safe to skip, and then writes the lines. That's the part we made. We may have missed one.
 
 ## What we built
 
