@@ -856,13 +856,14 @@ pre {
   width: 100%;
 }
 .things {
-  display: flex;
-  flex-wrap: wrap;
+  /* They share the whole width, so the board has no empty half. */
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
   gap: 12px;
   margin: 4px 0 8px;
 }
 .thing {
-  width: 128px;
+  min-width: 0;
   border-radius: 18px;
   padding: 10px 6px 8px;
   font-weight: 700;
@@ -1265,8 +1266,8 @@ input[type='range']::-moz-range-thumb {
     letter-spacing: -0.03em;
     white-space: nowrap;
   }
-  .thing {
-    width: calc(50% - 6px);
+  .things {
+    grid-template-columns: repeat(auto-fit, minmax(max(120px, 30%), 1fr));
   }
   #give .wheel {
     display: none;

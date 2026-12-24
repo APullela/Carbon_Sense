@@ -558,7 +558,8 @@ export function buildEdges(
         depthWrite: false,
         opacity: 0.8,
         polygonOffset: true,
-        polygonOffsetFactor: -2,
+        // Just enough to lie on top of the road. More than that, and the hour shines through the foot of a card in front of it.
+        polygonOffsetFactor: -0.25,
         polygonOffsetUnits: -4,
       }),
       '',

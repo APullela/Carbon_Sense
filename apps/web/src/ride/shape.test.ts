@@ -24,5 +24,6 @@ test('while you read a stop, everything in it stands', () => {
 });
 test('a title is down before a card is, so two titles never stand together', () => {
   expect(standing(1.17, true, false, false)).toBe(0);
-  expect(standing(1.17, false, false, false)).toBe(1);
+  expect(standing(1.22, false, false, false)).toBe(0);
+  expect(standing(1.22, false, true, false)).toBe(1);
 });
