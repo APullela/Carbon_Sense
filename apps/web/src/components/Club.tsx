@@ -1,10 +1,12 @@
 'use client';
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ANIMALS, cleanCode, COLORS, stickerName, type Animal, type Color } from '@/content/stickers';
 import { ask, DOWN } from '@/lib/ask';
 import { store } from '@/lib/env';
 import type { ClubTicket, ClubView } from '@/lib/server/clubs';
 import { gramWords, kwhWords, less, pct, ruleName, shown, yearly } from '@/lib/ticket';
+import { Comb } from './Comb';
 import { Command } from './Copy';
 import { Hold } from './Hold';
 import { HowWeKnow } from './HowWeKnow';
@@ -64,6 +66,14 @@ export function Club() {
   return code.length === 6 ? <Board key={code} code={code} leave={leave} /> : <Door open={open} />;
 }
 
+/** Made up, to show what a club looks like. The page says Sample next to it. */
+const LOOKS: Who[] = [
+  { color: 'yellow', animal: 'owl' },
+  { color: 'blue', animal: 'crab' },
+  { color: 'yellow', animal: 'owl' },
+  { color: 'white', animal: 'fox' },
+  { color: 'blue', animal: 'crab' },
+];
 function Door({ open }: { open: (code: string) => void }) {
   const [who, setWho] = useState<Who>({ color: 'yellow', animal: 'fox' }),
     [typed, setTyped] = useState(''),
@@ -147,6 +157,13 @@ function Door({ open }: { open: (code: string) => void }) {
             </p>
           </form>
           <p aria-live="polite">{said}</p>
+          <Comb
+            cells={LOOKS}
+            words="What a club can look like: a honeycomb with five cells filled by three stickers."
+          />
+          <p>
+            <span className="tag">Sample</span> Every proved fix fills a cell with its owner’s sticker.
+          </p>
         </section>
       </div>
       <Front />
@@ -262,8 +279,8 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
           <h2 className="repo clubcode" aria-label={`Club code ${[...code].join(' ')}`}>
             {code}
           </h2>
-          <p>Share these six letters. Anyone who has them can see this board and join.</p>
-          <Command text={code} />
+          <p>Share these six letters, or the link. Anyone who has them can see this board and join.</p>
+          <Command text={`${location.origin}/club#${code}`} />
           <p>
             <button type="button" className="how" onClick={leave}>
               Leave this page
@@ -277,7 +294,12 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
               Together they save {kwhWords(total.kl, total.kh)} a year. That’s {gramWords(total.gl, total.gh)} of CO₂.
             </p>
           )}
-          <p>
+          <Comb
+            cells={[...club.tickets].reverse().map((t) => t.by)}
+            words={`A honeycomb with ${n} filled ${n === 1 ? 'cell' : 'cells'}, one for each proved fix.`}
+          />
+          {n === 0 && <p>Every proved fix fills a cell with its owner’s sticker. The first one is still free.</p>}
+          <p hidden={n === 0}>
             <span className="tag">Estimate</span>{' '}
             <HowWeKnow title="The club’s total">
               <dl>
@@ -356,7 +378,7 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
             <label htmlFor="ticket">Add a ticket</label>
           </h2>
           <p>
-            Prove a fix on the Scan page, tear off the ticket and copy its code. You’re the{' '}
+            Prove a fix on the <Link href="/scan">Scan page</Link>, tear off the ticket and copy its code. You’re the{' '}
             {stickerName(mine.sticker).toLowerCase()} here.
           </p>
           <div className="line">
@@ -426,8 +448,9 @@ function Row({ t, by, remove }: { t: ClubTicket; by: Who | null; remove?: () => 
       <div>
         <h3>{ruleName(t.rule)}</h3>
         <p className="num">
-          {less(s.proof)}. {pct(t.percent)} saved in each run, on {t.machine}. {gramWords(y.grams.low, y.grams.high)} of
-          CO₂ a year. <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span>
+          {less(s.proof)}. {pct(t.percent)} saved in each run, on {t.machine}. That’s{' '}
+          {gramWords(y.grams.low, y.grams.high)}
+          of CO₂ a year. <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span>
         </p>
       </div>
       {remove && (

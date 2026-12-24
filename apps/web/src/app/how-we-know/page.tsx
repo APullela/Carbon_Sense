@@ -115,7 +115,7 @@ export default function How() {
         </div>
         <NextDay />
       </section>
-      <section className="stack night burn">
+      <section className="two night burn">
         <h2>What a cleaner hour really changes</h2>
         <p>
           Moving a job to a cleaner hour lowers its share of the average. What it really changes depends on which power
@@ -216,20 +216,22 @@ export default function How() {
           </p>
         </div>
       </section>
-      <section className="stack" id="meter">
-        <h2>The meter on the first page</h2>
-        <p>
-          It times how long this page’s own code keeps a processor core busy, and counts {WATTS} joules for each busy
-          second. {WATTS} watts is our pick, and here is what other people measured. So it’s an Estimate.
-        </p>
-        <p>
-          <b>What could be wrong:</b> it can’t see the graphics chip, the screen, or the browser’s own work, and drawing
-          in 3D uses all of those. The real number is higher. It’s good for comparing: pull the lever and see how much
-          faster one bad loop makes it go.
-        </p>
-        <Spread />
+      <section className="two" id="meter">
+        <div className="stack">
+          <h2>The meter on the first page</h2>
+          <p>
+            It times how long this page’s own code keeps a processor core busy, and counts {WATTS} joules for each busy
+            second. {WATTS} watts is our pick, and here is what other people measured. So it’s an Estimate.
+          </p>
+          <p>
+            <b>What could be wrong:</b> it can’t see the graphics chip, the screen, or the browser’s own work, and
+            drawing in 3D uses all of those. The real number is higher. It’s good for comparing: pull the lever and see
+            how much faster one bad loop makes it go.
+          </p>
+          <Spread />
+          <Why />
+        </div>
         <Watts />
-        <Why />
       </section>
       <section className="two night">
         <div className="stack">

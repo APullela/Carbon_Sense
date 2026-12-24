@@ -2067,6 +2067,21 @@ main:has(> :last-child > .burn:last-child) + .pagefoot .skyline {
 .tk[data-answer='worse'] {
   background: var(--color-hot);
 }
+.comb {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+}
+.comb polygon {
+  fill: var(--color-mist);
+  stroke: #fff;
+  stroke-width: 2;
+}
+.comb [data-on] > polygon {
+  stroke: var(--color-ink);
+  stroke-width: 5;
+}
 .stickers {
   list-style: none;
   padding: 0;

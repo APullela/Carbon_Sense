@@ -87,6 +87,7 @@ test('two people share a club from start to finish', async ({ browser }) => {
   await expect(b.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
   await a.reload();
   await expect(a.getByRole('heading', { name: '1 proved fix' })).toBeVisible();
+  await expect(a.getByRole('img', { name: /with 1 filled cell,/ })).toBeVisible();
   await a.locator('.tickets').getByRole('button', { name: 'Remove' }).click();
   await expect(a.getByRole('heading', { name: 'No proved fixes yet' })).toBeVisible();
   await hold(a, 'Hold to delete this club');
