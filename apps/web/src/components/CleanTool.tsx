@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { PUBLISHED, RUN } from '@/content/helper';
 import { store } from '@/lib/env';
 import { OLD, tooOld, WORTH, aheadLabel, askLater, gridCell, laterCell, threeDays } from '@/lib/grid';
+import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Command } from './Copy';
 import { Dial } from './Dial';
@@ -52,6 +53,8 @@ export function CleanTool() {
     [len, setLen] = useState(3),
     [from, setFrom] = useState(0),
     [to, setTo] = useState(24),
+    /** What the job uses each time, for the sum over a year. */
+    [kwh, setKwh] = useState(1),
     [ready, setReady] = useState(false);
   useEffect(() => {
     try {
@@ -243,6 +246,46 @@ export function CleanTool() {
         </div>
       </header>
       <div className="sheetpage">
+        {start > 0 && !easy && !tooOld(s) && (
+          <section className="stack yearly">
+            <h2>Best for a job that runs every day</h2>
+            <p className="yearly-sum">
+              <label>
+                <input
+                  type="number"
+                  min="0.1"
+                  max="500"
+                  step="0.1"
+                  value={Number.isFinite(kwh) ? kwh : ''}
+                  onChange={(e) => setKwh(e.target.valueAsNumber)}
+                />{' '}
+                kWh each time
+              </label>
+              <span>× {Math.round(nowAvg - best!.average)} g cleaner</span>
+              <span>× 365 days</span>
+              <output>
+                {kwh > 0 && kwh <= 500 ? (
+                  <>
+                    ={' '}
+                    <b className="num">
+                      {gramWords(
+                        kwh * Math.round(nowAvg - best!.average) * 365,
+                        kwh * Math.round(nowAvg - best!.average) * 365,
+                      )}
+                    </b>{' '}
+                    of CO₂ a year
+                  </>
+                ) : (
+                  'Type a number from 0.1 to 500.'
+                )}
+              </output>
+            </p>
+            <p>
+              <span className="tag">Estimate</span> Only if every day were like today. Some days are flatter, and then
+              it saves nothing.
+            </p>
+          </section>
+        )}
         <section>
           <details>
             <summary>Every hour as a table</summary>

@@ -1111,6 +1111,33 @@ main:has(> .sky) > .sheetpage,
   background: var(--color-cream);
 }
 /* clean hours */
+[data-sky='dark'] .trim::before {
+  background: #33434b;
+}
+[data-sky='dark'] .trim-bar {
+  background: #a9b9c0;
+}
+.yearly-sum {
+  max-width: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 18px;
+  font-size: 21px;
+}
+.yearly-sum input {
+  width: 104px;
+  min-height: 48px;
+  padding: 6px 12px;
+  font: inherit;
+  border: 2px solid var(--color-ink);
+  border-radius: 10px;
+  background: var(--color-paper);
+}
+.yearly-sum b {
+  font: 600 clamp(36px, 4.4vw, 64px) / 1 var(--font-word);
+  letter-spacing: -0.03em;
+}
 .sky-clock {
   overflow-x: clip;
 }

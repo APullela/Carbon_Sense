@@ -26,6 +26,26 @@ test('Clean hours answers, and makes a calendar file and a cron line', async ({ 
   await expect(page.getByText(/^\d\d \d{1,2} \d{1,2} \d{1,2} \* cd/)).toBeVisible();
 });
 
+test('a job that runs every day shows its whole sum, and the parts multiply to it', async ({ page }) => {
+  const at = Math.floor(Date.now() / 3600e3) * 3600e3,
+    next24 = Array.from({ length: 24 }, (_, i) => ({
+      at: new Date(at + i * 3600e3).toISOString(),
+      grams: i >= 6 && i < 9 ? 300 : 400,
+    }));
+  await page.route('**/api/grid', async (r) => {
+    const real = (await (await r.fetch()).json()) as { grid: object };
+    await r.fulfill({ json: { fresh: true, grid: { ...real.grid, madeAt: new Date().toISOString(), next24 } } });
+  });
+  await page.goto('/clean-hours');
+  const sum = page.locator('.yearly-sum');
+  await expect(sum).toContainText('100 g cleaner');
+  await expect(sum.locator('output')).toContainText('37 kg'); // 1 kWh x 100 g x 365 days is 36.5 kg
+  await sum.getByRole('spinbutton').fill('2');
+  await expect(sum.locator('output')).toContainText('73 kg');
+  await sum.getByRole('spinbutton').fill('');
+  await expect(sum.locator('output')).toContainText('Type a number');
+});
+
 test('Clean hours can look three days ahead, and says so when the API is silent', async ({ page }) => {
   const first = Math.floor(Date.now() / 3600e3) * 3600e3,
     hours = Array.from({ length: 72 }, (_, i) => ({
