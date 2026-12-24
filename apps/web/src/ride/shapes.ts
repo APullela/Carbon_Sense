@@ -247,7 +247,8 @@ export function hall(hot: boolean, seed: number) {
   };
 }
 /** A name on two posts, turned a little toward you. */
-export function board(text: string) {
+/** A name on two posts. `lift` makes the posts longer, where something tall stands in front. */
+export function board(text: string, lift = 0) {
   const g = new Group(),
     cv = document.createElement('canvas'),
     q = cv.getContext('2d')!,
@@ -269,12 +270,12 @@ export function board(text: string) {
   t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
   const face = new Mesh(new PlaneGeometry(w * 0.62, 78 * 0.62).translate(0, 24, 0), printed(t, 0.3));
-  face.position.set(0, 34, 0);
+  face.position.set(0, 34 + lift, 0);
   face.rotation.x = -0.5;
   g.add(
     solid([
-      [new CylinderGeometry(2.4, 2.4, 44, 6).translate(-w * 0.2, 20, -4), '#3673FF'],
-      [new CylinderGeometry(2.4, 2.4, 44, 6).translate(w * 0.2, 20, -4), '#3673FF'],
+      [new CylinderGeometry(2.4, 2.4, 44 + lift, 6).translate(-w * 0.2, 20 + lift / 2, -4), '#3673FF'],
+      [new CylinderGeometry(2.4, 2.4, 44 + lift, 6).translate(w * 0.2, 20 + lift / 2, -4), '#3673FF'],
     ]),
     face,
   );

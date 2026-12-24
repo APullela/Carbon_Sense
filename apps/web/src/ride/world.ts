@@ -304,7 +304,8 @@ export function buildWorld(
       });
     if (first)
       put(
-        board(`${FUEL_NAME[f]} ${grid.now.mix[f] ?? 0}%`),
+        // The cooling towers of the next plant would stand in front of this one.
+        board(`${FUEL_NAME[f]} ${grid.now.mix[f] ?? 0}%`, f === 'nuclear' ? 95 : 0),
         p.x - p.side * (slim ? 34 : 60) * u,
         p.y + p.r * (slim ? 0.8 : 0.86),
         p.h * u + 6 * u,

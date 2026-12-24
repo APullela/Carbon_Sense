@@ -1,6 +1,6 @@
 'use client';
 import type { Edit, Judged } from '@cs/repeats/place';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEMONADE } from '@/content/gate';
 import { secretIn } from '@/lib/secrets';
 import { Diff } from './Diff';
@@ -47,14 +47,20 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
   }, []);
   // The check with the most repeats comes first.
   const first = checks[0]?.path ?? '';
-  useEffect(() => {
-    setPick(first || 'sample');
+  /** Goes up with every new question, so a late answer about another check is dropped. */
+  const turn = useRef(0);
+  const choose = useCallback((path: string) => {
+    turn.current++;
+    setPick(path);
     setOut(null);
     set('idle');
     say('');
-  }, [first, repo]);
+  }, []);
+  useEffect(() => choose(first || 'sample'), [first, repo, choose]);
   const go = async () => {
     if (state === 'busy') return;
+    const mine = ++turn.current,
+      late = () => mine !== turn.current;
     set('busy');
     setOut(null);
     try {
@@ -69,6 +75,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
         file = await r.text();
       }
       if (!file.trim()) throw new Error('Paste a check first.');
+      if (late()) return;
       const { byRules, jobsOf, place, scriptOf, sends } = await import('@cs/repeats/place'),
         jobs = jobsOf(file);
       let judged = jobs.map(byRules),
@@ -83,6 +90,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
             body: JSON.stringify({ file, yes: true }),
           }).catch(() => null),
           v = (await r?.json().catch(() => null)) as { jobs?: Judged[]; error?: string } | null;
+        if (late()) return;
         if (r?.ok && v?.jobs) {
           judged = v.jobs;
           who = 'ai';
@@ -108,6 +116,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
             );
         }
       }
+      if (late()) return;
       const p = place(
         file,
         judged.filter((j) => j.verdict === 'only-checks').map((j) => j.job),
@@ -125,6 +134,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
       say(note);
       set('done');
     } catch (e) {
+      if (late()) return;
       set('error');
       say(e instanceof Error && !/abort|timeout/i.test(e.name) ? e.message : 'That took too long. Try again.');
     }
@@ -163,7 +173,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
       >
         <label className="field">
           Which check?
-          <select value={pick} onChange={(e) => setPick(e.target.value)}>
+          <select value={pick} onChange={(e) => choose(e.target.value)}>
             {checks.map((c) => (
               <option key={c.path} value={c.path}>
                 {c.name}

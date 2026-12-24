@@ -51,11 +51,23 @@ export function Club() {
   if (on === 'wait') return <p aria-live="polite">Asking if clubs are open.</p>;
   if (on === 'off')
     return (
-      <section className="stack">
-        <h2>Clubs aren’t open yet</h2>
-        <p>They need a small database, and this site doesn’t have one yet. Everything else here works without it.</p>
-        <p>If you opened this from the helper, look at the Clubs page on the website instead.</p>
-      </section>
+      <div className="two">
+        <section className="stack">
+          <h2>Clubs aren’t open yet</h2>
+          <p>They need a small database, and this site doesn’t have one yet. Everything else here works without it.</p>
+          <p>
+            A club is a page for a coding club, a class or a team. You open it with six letters and pick a sticker.
+            Nobody types a name.
+          </p>
+          <p>If you opened this from the helper, look at the Clubs page on the website instead.</p>
+          <p>
+            <Link href="/scan">Find a fix to prove</Link>
+          </p>
+        </section>
+        <section className="stack">
+          <Example />
+        </section>
+      </div>
     );
   if (on === 'down')
     return (
@@ -74,6 +86,14 @@ const LOOKS: Who[] = [
   { color: 'white', animal: 'fox' },
   { color: 'blue', animal: 'crab' },
 ];
+const Example = () => (
+  <>
+    <Comb cells={LOOKS} words="What a club can look like: a honeycomb with five cells filled by three stickers." />
+    <p>
+      <span className="tag">Sample</span> Every proved fix fills a cell with its owner’s sticker.
+    </p>
+  </>
+);
 function Door({ open }: { open: (code: string) => void }) {
   const [who, setWho] = useState<Who>({ color: 'yellow', animal: 'fox' }),
     [typed, setTyped] = useState(''),
@@ -157,13 +177,7 @@ function Door({ open }: { open: (code: string) => void }) {
             </p>
           </form>
           <p aria-live="polite">{said}</p>
-          <Comb
-            cells={LOOKS}
-            words="What a club can look like: a honeycomb with five cells filled by three stickers."
-          />
-          <p>
-            <span className="tag">Sample</span> Every proved fix fills a cell with its owner’s sticker.
-          </p>
+          <Example />
         </section>
       </div>
       <Front />

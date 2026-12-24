@@ -141,6 +141,9 @@ test('the sample works without asking anybody', async ({ page }) => {
   await expect(page.locator('.judged li').nth(1)).toContainText('Always runs');
   await know.uncheck();
   await expect(lines).not.toContainText('taste.sh');
+  // Another check, so the old answer has to go.
+  await page.getByLabel('Which check?').selectOption('own');
+  await expect(page.locator('.judged')).toHaveCount(0);
 });
 test('the project you looked at on the first page comes with you', async ({ page }) => {
   await github(page);
