@@ -1,7 +1,21 @@
 import type { Edit, Finding } from './types.ts';
+const brings = (e: Edit) => !e.remove && /^(import|from|const .*require)\b/.test(e.add[0] ?? '');
+/**
+ * Files from Windows end their lines with \r\n, so new lines get the same ending as the ones around them. And when several fixes add
+ * something at the same line, what they import goes first.
+ */
+function ready(text: string, edits: Edit[]): Edit[] {
+  const list = [...edits.filter(brings), ...edits.filter((e) => !brings(e))];
+  return text.includes('\r\n')
+    ? list.map((e) => ({ ...e, add: e.add.map((a) => (a.endsWith('\r') ? a : `${a}\r`)) }))
+    : list;
+}
 export function apply(text: string, edits: Edit[]) {
   const l = text.split('\n');
-  for (const e of [...edits].sort((a, b) => b.line - a.line || b.remove - a.remove))
+  // From the bottom up. Of two that go in at the same line, the first one in the list has to end up on top, so it goes in last.
+  for (const e of ready(text, edits)
+    .reverse()
+    .sort((a, b) => b.line - a.line || b.remove - a.remove))
     l.splice(e.line - 1, e.remove, ...e.add);
   return l.join('\n');
 }
@@ -13,7 +27,7 @@ export function hunks(
   around = 3,
 ): { oldStart: number; newStart: number; lines: DiffLine[] }[] {
   const src = text.split('\n'),
-    order = [...edits].sort((a, b) => a.line - b.line || a.remove - b.remove),
+    order = ready(text, edits).sort((a, b) => a.line - b.line || a.remove - b.remove),
     out: { oldStart: number; newStart: number; lines: DiffLine[] }[] = [];
   let shift = 0,
     end = -1;
@@ -23,7 +37,6 @@ export function hunks(
     if (h && from <= end + 1) {
       for (let i = end + 1; i < e.line; i++) h.lines.push({ kind: 'same', text: src[i - 1]!, n: i });
     } else {
-      if (h) for (let i = 0; i < 0; i++);
       h = { oldStart: from, newStart: from + shift, lines: [] };
       out.push(h);
       for (let i = from; i < e.line; i++) h.lines.push({ kind: 'same', text: src[i - 1]!, n: i });
