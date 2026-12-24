@@ -61,11 +61,12 @@ test('every cabin can be picked, flat and in 3D, with a mouse and with keys', as
   // In 3D the cabins are drawn, so click all the way round the wheel and see which ones answer.
   const cabs = page.locator('#clean .cab'),
     picked = new Set<string>();
-  // A click also turns the wheel a little, so a cabin can slip past one round. Everybody has to be reached in three.
+  // A click also turns the wheel a little. Going round in equal steps, a cabin could turn away in time with the clicks and be missed every
+  // round, which happened once. Steps of 137.5 degrees never fall into a rhythm.
   for (let k = 0; k < 144 && picked.size < 8; k++) {
     // Two circles, one inside the other, so a wheel that is a little bigger or smaller still gets hit.
-    const a = (k / 24) * Math.PI * 2,
-      r = k % 48 < 24 ? 245 : 205;
+    const a = k * 2.39996,
+      r = k % 2 ? 245 : 205;
     await page.mouse.click(400 + Math.sin(a) * r, 490 - Math.cos(a) * r * 0.93);
     await page.waitForTimeout(40);
     picked.add(
@@ -233,4 +234,32 @@ test('only scrolling moves the small train, and scrolling back brings it back', 
   const b = await to(140);
   expect(b).not.toBe(a);
   expect(await to(0)).toBe(a);
+});
+
+test('a tiny link on a card you passed brings the card closer, and does not leave the page', async ({ page }) => {
+  await openRide(page);
+  // What the browser finds at a spot is what a finger would hit. At 1440 some card you passed shows a link at one of these stops.
+  let at: { x: number; y: number } | null = null;
+  for (const stop of [4, 5, 7]) {
+    await ride(page, stop);
+    await page.waitForTimeout(500);
+    at = await page.evaluate(() => {
+      for (const a of document.querySelectorAll('[data-stand="card"] a')) {
+        const card = a.closest<HTMLElement>('[data-stand="card"]')!,
+          r = a.getBoundingClientRect(),
+          x = r.x + r.width / 2,
+          y = r.y + r.height / 2;
+        if (card.getBoundingClientRect().width < card.offsetWidth * 0.33 && y > 90)
+          if (document.elementFromPoint(x, y) === a) return { x, y };
+      }
+      return null;
+    });
+    if (at) break;
+  }
+  expect(at).not.toBeNull();
+  await page.mouse.click(at!.x, at!.y);
+  await expect(page.locator('html')).toHaveAttribute('data-card', '');
+  expect(new URL(page.url()).pathname).toBe('/');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('html')).not.toHaveAttribute('data-card', '');
 });

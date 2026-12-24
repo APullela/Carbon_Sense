@@ -3,6 +3,7 @@ import { projectOf, repeats, type Found } from '@cs/repeats';
 import study from '@data/repeats.json';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ONE_IN } from '@/content/repeats';
+import { pace, roughly } from '@/lib/pace';
 import { readRuns, stoppedByGate } from '@/lib/runs';
 import { RunField } from './RunField';
 export const share = (n: number, of: number) => {
@@ -89,7 +90,8 @@ export function RepeatFinder({
     n = a?.checks.length ?? 0,
     m = a?.repeats.length ?? 0,
     k = a?.stopped.size ?? 0,
-    secs = a?.repeats.reduce((s, r) => s + r.run.secs, 0) ?? 0;
+    secs = a?.repeats.reduce((s, r) => s + r.run.secs, 0) ?? 0,
+    month = link && a && !k ? pace(a) : null;
   return (
     <div className="finder">
       <form
@@ -164,6 +166,12 @@ export function RepeatFinder({
                     ? `would have been skipped. That’s ${share(m, n)} of this project’s newest checks, and ${long(secs)} of running.`
                     : `ran again on files that had already passed. That’s ${share(m, n)}, and ${long(secs)} of running.`
                   : 'checks were repeats. This project is doing fine.'}
+            </p>
+          )}
+          {month && state === 'done' && (
+            <p className="num">
+              We read {month.days} days. At that pace it’s about <b>{roughly(month.secs)} a month</b> that a gate could
+              skip. <span className="tag">Estimate</span>
             </p>
           )}
         </div>

@@ -883,6 +883,26 @@ export class Ride {
     add(window, 'pointerdown', (e: PointerEvent) => {
       down = { x: e.clientX, y: e.clientY };
     });
+    // Before any link hears it: a press on a cabin isn't for the card behind it. And a link too small to read on a card you passed was
+    // hardly meant, so the card comes to you first.
+    add(
+      window,
+      'click',
+      (e: MouseEvent) => {
+        const el = e.target as Element,
+          it = this.on && !this.card && e.detail && this.byEl.get(el.closest?.('[data-stand="card"]') as Element);
+        if (!it) return;
+        const c = this.under(e.clientX, e.clientY, el),
+          tiny = this.size(it) < 0.34 && !!el.closest(BUTTONS);
+        if (!c && !tiny) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!c) this.lift(it);
+        else if (c.kind === 'lever') pull();
+        else this.pick(c.kind, c.i);
+      },
+      { capture: true },
+    );
     add(window, 'click', (e: MouseEvent) => {
       if (!this.on || !e.detail || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
       const el = e.target as Element;
@@ -966,19 +986,30 @@ export class Ride {
   private pick(kind: WheelKind, i: number) {
     (kind === 'hours' ? pickedCell : giveCell).set(i);
   }
+  /** How big a card looks from here. At 1 it's as big as on the flat page. */
+  private size(i: Item) {
+    return (
+      (i.group.scale.x * this.cam.projectionMatrix.elements[5]! * this.H) /
+      2 /
+      i.group.position.distanceTo(this.cam.position)
+    );
+  }
   private under(x: number, y: number, el: Element): Hot | null {
-    if (el.closest?.('[data-stand="card"],[data-stand="sign"],header,[data-flat]')) return null;
+    if (el.closest?.('[data-stand="sign"],header,[data-flat]')) return null;
+    // The page thinks every card is on top. A wheel or a lever that stands nearer than the card really covers it.
+    const card = el.closest?.('[data-stand="card"]'),
+      back = card ? (this.byEl.get(card)?.foot ?? Infinity) : -Infinity;
     this.ray.setFromCamera(new Vector2((x / this.W) * 2 - 1, 1 - (y / this.H) * 2), this.cam);
     const cab = (w: Wheel3) =>
       this.ray.intersectObjects(w.cabs as Object3D[], true).find((q) => q.object.userData.cab != null)?.object.userData
         .cab as number | undefined;
     for (const i of this.items) {
-      if (!i.seen) continue;
+      if (!i.seen || i.foot <= back) continue;
       if (i.meter && this.ray.intersectObjects(i.meter.hit, true).length) return { kind: 'lever', i: 0 };
       const h = i.wheel && cab(i.wheel);
       if (h != null) return { kind: i.wheel!.kind, i: h };
     }
-    const h = this.far?.group.visible ? cab(this.far) : undefined;
+    const h = !card && this.far?.group.visible ? cab(this.far) : undefined;
     return h == null ? null : { kind: 'hours', i: h, far: true };
   }
   private point(e: PointerEvent) {
@@ -1229,10 +1260,13 @@ export class Ride {
     return 1 - ease(clamp(Math.min(this.bow, 1 - this.bow) / 0.36));
   }
   private signs: Object3D[] = [];
-  /** Two signs beside the road can end up on the same spot of the screen. Then the nearer one stays and the other folds away. */
+  /** Two signs beside the road can end up on the same spot of the screen. Then the nearer one stays and the other folds away. A sign
+   * that would be cut by the side of the window, or lie under the dots there, folds away too. */
   private untangle(k: number) {
     const shown: [number, number, number, number][] = [],
-      cam = this.cam.position;
+      cam = this.cam.position,
+      left = -this.W / 2 + (this.W < 900 ? 4 : 46),
+      right = this.W / 2 - 4;
     this.signs.sort((a, b) => a.position.distanceToSquared(cam) - b.position.distanceToSquared(cam));
     for (const o of this.signs) {
       const [w, h] = o.userData.sign as [number, number],
@@ -1243,7 +1277,10 @@ export class Ride {
       v.project(this.cam);
       const x = (v.x * this.W) / 2,
         y = (v.y * this.H) / 2,
-        free = !shown.some(([a, b, c, d]) => Math.abs(x - a) < w * px + c + 4 && Math.abs(y - b) < h * px + d + 4),
+        free =
+          x - w * px > left &&
+          x + w * px < right &&
+          !shown.some(([a, b, c, d]) => Math.abs(x - a) < w * px + c + 4 && Math.abs(y - b) < h * px + d + 4),
         is = (o.userData.is as number | undefined) ?? 1;
       if (free) shown.push([x, y, w * px, h * px]);
       o.userData.is = is + ((free ? 1 : 0) - is) * k;
