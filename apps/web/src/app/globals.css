@@ -2710,3 +2710,10 @@ main [id]:not([data-stop]) {
     display: none;
   }
 }
+/* Beside a long answer the question stays in the picture, instead of leaving an empty blue wall. */
+@media (min-width: 900px) and (min-height: 700px) {
+  .two.wide > .stack:first-child {
+    position: sticky;
+    top: 104px;
+  }
+}

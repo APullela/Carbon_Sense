@@ -16,6 +16,7 @@ import { share } from './RepeatFinder';
 import { RunField } from './RunField';
 import { Scanner } from './Scanner';
 import { Strip, Stretched } from './Strip';
+import { WhoDoes } from './WhoDoes';
 
 const CELLS = [...saved.cells].map((c) => c === '1'),
   NONE = CELLS.map(() => false),
@@ -30,7 +31,8 @@ const CELLS = [...saved.cells].map((c) => c === '1'),
       'Take the gate away',
     ],
   ] as const;
-const SAVED = proofs as unknown as (Ticket & { id: string; command: string })[];
+const SAVED = proofs as unknown as (Ticket & { id: string; command: string })[],
+  FIRST = SAVED.find((p) => p.proof.answer === 'proved')!;
 
 /** Everything a talk needs on one page: the sample is loaded, the text is big, and it works with the internet off. */
 export function Demo() {
@@ -116,10 +118,8 @@ export function Demo() {
       <section className="two wide night">
         <div className="stack">
           <h2>Is it safe to skip?</h2>
-          <p>
-            Some jobs only look at files. Others send a message or publish something, and those must always run. The AI
-            reads the file and tells them apart. Our code checks its answer and writes the lines.
-          </p>
+          <p>Some jobs only look at files. Others send a message or publish something, and those must always run.</p>
+          <WhoDoes />
           <p>If the AI isn’t there, plain rules decide, and they skip less.</p>
         </div>
         <div className="box">
@@ -132,16 +132,24 @@ export function Demo() {
       </section>
       <section className="stack night burn">
         <h2>Prove it</h2>
-        {!fixed.length && <p>Accept a fix above, and its measurement shows here.</p>}
+        {!fixed.length && (
+          <>
+            <p>
+              Accept a fix above, and its measurement shows here. Until then, this is what we measured for “Unpacks the
+              same data in a loop” in Lemonade, our sample project.
+            </p>
+            <ProofTicket t={{ ...FIRST, runs: 'hourly' }} file={FIRST.file} share={false} quiet />
+          </>
+        )}
         {fixed.length > 0 && !shownProofs.length && (
           <p>We haven’t measured this fix by itself. Try “Unpacks the same data in a loop”.</p>
         )}
         {shownProofs.map((p) => (
           <ProofTicket key={`${turn}${p.id}`} t={{ ...p, runs: 'hourly' }} file={p.file} share={false} />
         ))}
-        {shownProofs.length > 0 && (
+        {(shownProofs.length > 0 || !fixed.length) && (
           <p>
-            We measured {shownProofs.length === 1 ? 'this' : 'these'} earlier with <code>npm run busy</code>. A website
+            We measured {shownProofs.length > 1 ? 'these' : 'this'} earlier with <code>npm run busy</code>. A website
             can’t run code on your computer. The helper can, and it measures in front of you.{' '}
             <Link href="/scan">How to get the helper</Link>
           </p>

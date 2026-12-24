@@ -167,8 +167,10 @@ test('the whole demo works with the internet off', async ({ browser }) => {
   await hold(page, 'Hold to accept');
   await expect(page.getByRole('heading', { name: 'Proved', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Run the rest when power is cleaner' })).toBeVisible();
+  await expect(page.getByText('Accept a fix above')).toHaveCount(0);
   await page.getByRole('button', { name: 'Start over' }).click();
-  await expect(page.getByRole('heading', { name: 'Proved', exact: true })).toHaveCount(0);
+  // Back at the start, the measurement we made earlier is the one that shows, and it says so.
+  await expect(page.getByText('Accept a fix above')).toBeVisible();
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-view', 'ride');
   await c.close();

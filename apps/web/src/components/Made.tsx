@@ -46,7 +46,7 @@ el.style.transform =
   },
   {
     name: 'The land',
-    says: 'Carbon atoms like to sit in six-sided rings. The road is one flat sheet of them, called graphene, and beside the road the same rings become columns. One column in twelve is lit, for the 1 in 12 checks that were repeats. Turn the gate on and they go out. The number of CO₂ molecules follows the power: one for every 4 grams per kilowatt-hour. On a wide screen, seven things made with carbon stand between the stops.',
+    says: 'Carbon atoms like to sit in six-sided rings, so the whole land is built from them. One column in twelve is lit, for the 1 in 12 checks that were repeats. Turn the gate on and they go out. One CO₂ molecule floats by for every 4 grams per kilowatt-hour.',
     code: `const isLit = (i, j) => {
   const q = i - (j >> 1);
   return q % 2 === 0 && (j - q) % 6 === 0;

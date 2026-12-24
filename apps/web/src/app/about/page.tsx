@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Page } from '@/components/Band';
+import { WhoDoes } from '@/components/WhoDoes';
 import { REPO } from '@/content/helper';
 export const metadata: Metadata = { title: 'About' };
 export default function About() {
@@ -39,10 +40,12 @@ export default function About() {
         <div>
           <h2>AI inside CarbonSense</h2>
           <p>
-            One step needs AI: reading a check and saying which of its jobs are safe to skip. Rules can’t do that well,
-            because everybody writes checks in their own way. The model is gpt-oss-120b, running at Groq. Our code
-            checks its answer and writes the lines. <Link href="/how-we-know#ai">How we test it</Link>
+            One step of four needs AI. Everybody writes checks in their own way, so plain rules can’t read them well.
+            The model is gpt-oss-120b, running at Groq. <Link href="/how-we-know#ai">How we test it</Link>
           </p>
+          <WhoDoes />
+        </div>
+        <div>
           <h2>AI that helped build it</h2>
           <p>
             Claude Opus 5.6, in Claude Code, wrote most of this version’s code from a plan the owner gave it. Our log
@@ -50,6 +53,15 @@ export default function About() {
           </p>
           <p>
             <a href={`${REPO}/blob/main/AI_LOG.md`}>Read the AI log</a>
+          </p>
+        </div>
+      </section>
+      <section className="two night burn">
+        <div>
+          <h2>See for yourself</h2>
+          <p>
+            All of it is open. <a href={REPO}>Look at the code</a>, or read <Link href="/how-we-know">how we know</Link>{' '}
+            our numbers.
           </p>
         </div>
         <div>
@@ -60,13 +72,6 @@ export default function About() {
           </p>
           <p>Three.js draws the ride. Tree-sitter reads the code. Next.js holds the site together.</p>
         </div>
-      </section>
-      <section className="night burn">
-        <h2>See for yourself</h2>
-        <p>
-          All of it is open. <a href={REPO}>Look at the code</a>, or read <Link href="/how-we-know">how we know</Link>{' '}
-          our numbers.
-        </p>
       </section>
     </Page>
   );

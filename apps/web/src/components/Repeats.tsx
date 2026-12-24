@@ -2,14 +2,17 @@
 import { useMemo, useState } from 'react';
 import { Command } from './Copy';
 import { GateWriter } from './GateWriter';
-import { eventName, RepeatFinder, type Answer } from './RepeatFinder';
+import { WhoDoes } from './WhoDoes';
+import { eventName, long, RepeatFinder, share, type Answer } from './RepeatFinder';
 import { OWN } from '@/content/gate';
 import { SETUP } from '@/content/helper';
+import { note } from '@/lib/note';
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 /** The whole prototype on one page: find the repeats, let a gate be written, and stop them on your own computer too. */
 export function Repeats() {
   const [a, set] = useState<Answer | null>(null),
     [all, setAll] = useState(false),
+    [said, say] = useState(''),
     checks = useMemo(() => {
       const m = new Map<string, { name: string; path: string; repeats: number; runs: number }>();
       for (const r of a?.checks ?? []) {
@@ -27,6 +30,15 @@ export function Repeats() {
       return [...m.values()].sort((p, q) => q.repeats - p.repeats || q.runs - p.runs);
     }, [a]),
     list = a ? [...a.repeats].reverse() : [];
+  const copy = async () => {
+    if (!a) return;
+    const secs = a.repeats.reduce((s, r) => s + r.run.secs, 0);
+    await navigator.clipboard.writeText(note(a, share(a.repeats.length, a.checks.length), long(secs))).then(
+      () => say('Copied'),
+      () => say('Your browser said no'),
+    );
+    setTimeout(() => say(''), 1800);
+  };
   return (
     <>
       <section className="box finderbox" aria-label="Find repeats">
@@ -48,6 +60,16 @@ export function Repeats() {
                 {all ? 'Show fewer' : `Show ${Math.min(60, list.length)}`}
               </button>
             )}
+            {a && a.stopped.size === 0 && (
+              <div className="line" style={{ alignItems: 'center', gap: 18 }}>
+                <button type="button" className="btn" onClick={() => void copy()}>
+                  <span aria-live="polite">{said || 'Copy a note for the project'}</span>
+                </button>
+                <p className="hint" style={{ flex: 1, minWidth: 240 }}>
+                  For the people who run {a.repo}, with the links and what could be wrong. Read it before you send it.
+                </p>
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -58,20 +80,7 @@ export function Repeats() {
             The gate asks one question before a check starts: did this already pass on exactly these files? If yes, it
             skips the work. If anything is unclear, the check runs.
           </p>
-          <ol className="steps4">
-            <li>
-              <b>Code finds</b> the repeats by comparing git’s own numbers for the files.
-            </li>
-            <li data-ai="">
-              <b>AI reads</b> the check and says which jobs only look at files, and which do something in the world.
-            </li>
-            <li>
-              <b>Code checks</b> that answer, then writes the lines itself.
-            </li>
-            <li>
-              <b>You decide</b> whether they go into your project.
-            </li>
-          </ol>
+          <WhoDoes />
           <p>
             <b>It runs in front of our own check.</b> On December 24, 2026 the check took {OWN.full} seconds. We pushed
             again without changing a file, and it stopped after {OWN.skipped}. <a href={OWN.first}>The first run</a>,{' '}

@@ -28,6 +28,7 @@ export function ProofTicket({
   date,
   many = 1,
   said: told = true,
+  quiet,
 }: {
   t: Ticket;
   file?: string;
@@ -38,6 +39,8 @@ export function ProofTicket({
   many?: number;
   /** Did somebody say how often it runs? */
   said?: boolean;
+  /** It was there from the start, so nothing just happened and no bell rings. */
+  quiet?: boolean;
 }) {
   const p = t.proof,
     y = yearly(t),
@@ -50,8 +53,8 @@ export function ProofTicket({
     // A shared ticket names one fix, so it has to be about one fix.
     share = may && many === 1;
   useEffect(() => {
-    if (good) bell();
-  }, [good, p.at]);
+    if (good && !quiet) bell();
+  }, [good, quiet, p.at]);
   const pull = (dx: number, dy: number) => {
       const d = Math.hypot(dx, dy);
       stub.current!.style.transform = d

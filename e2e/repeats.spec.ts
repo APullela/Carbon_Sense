@@ -59,12 +59,21 @@ test('a repeat that a real gate stopped is told apart from one that ran', async 
   await page.goto('/repeats?of=a/b');
   await expect(page.locator('.finder-say')).toContainText('This project has the gate, and it stopped 1 of them.');
   await expect(page.locator('.replist')).toContainText('The gate stopped it.');
+  await expect(page.getByRole('button', { name: 'Copy a note for the project' })).toHaveCount(0);
 });
-test('a link opens with its project already looked up', async ({ page }) => {
+test('a link opens with its project already looked up', async ({ page, context, browserName }) => {
   await github(page);
   await page.goto('/repeats?of=a/b');
   await expect(page.locator('.finder-say')).toContainText('2 of 4 ran again');
   await expect(page.locator('.finder-say')).toContainText('2 min of running');
+  // Copying needs a yes from the browser, and only this one can be told to give it.
+  if (browserName === 'chromium') {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: 'Copy a note for the project' }).click();
+    const note = await page.evaluate(() => navigator.clipboard.readText());
+    expect(note).toContain('2 of the newest 4 code checks of a/b');
+    expect(note).toContain('https://github.com/a/b/actions/runs/4');
+  }
   await page.goto('/repeats?of=<script>');
   await expect(page.getByText('was a repeat at')).toBeVisible();
 });
