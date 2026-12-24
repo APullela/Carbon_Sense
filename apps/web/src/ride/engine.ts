@@ -1355,6 +1355,7 @@ export class Ride {
         .transformDirection(cam.matrixWorldInverse),
       still,
       dt,
+      this.W < 600,
     );
     this.heat.step(dt);
     U.uGate.value = 1 - clamp(this.heat.x);

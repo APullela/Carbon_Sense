@@ -184,7 +184,17 @@ export class Atoms {
     this.hit.value.set(x, y, 0.002);
   }
   /** `sun` is where the light comes from, in the camera's own directions. */
-  step(near: number, G: number, e: number, open: number, dots: number, sun: Vector3, still: boolean, dt: number) {
+  step(
+    near: number,
+    G: number,
+    e: number,
+    open: number,
+    dots: number,
+    sun: Vector3,
+    still: boolean,
+    dt: number,
+    slim: boolean,
+  ) {
     const h = this.hit.value;
     if (h.z) h.z = h.z > 4 ? 0 : h.z + dt;
     this.sun.value.copy(sun);
@@ -194,9 +204,11 @@ export class Atoms {
       const s = near - a.y,
         show = Math.min(1, Math.max(0, (e - 0.55) / 0.45)) * open;
       // They set off when the middle of the sentence comes into the picture, and all lie down while there is still time to read them.
-      a.go.value = still ? 2 : Math.min(2, Math.max(0, (s + 0.12 * G) / (0.62 * G)) * 1.25);
-      // A sentence that has been read hands over to the title that stands up in front of it, or you'd see half of both.
-      const gone = a.next === undefined ? (s - 0.95 * G) / (0.3 * G) : (near - a.next + 0.08 * G) / (0.2 * G);
+      a.go.value = still ? 2 : Math.min(2, Math.max(0, (s + 0.16 * G) / (0.54 * G)) * 1.25);
+      // A sentence that has been read goes while the next cards get up in front of it, or you'd see half of both. On a phone they get up
+      // sooner. Where the next stop is close, it still gets a moment to be read.
+      const from = a.next === undefined ? 0.95 * G : Math.max(a.next - a.y - (slim ? 0.34 : 0.22) * G, 0.4 * G),
+        gone = (s - from) / ((a.next === undefined ? 0.3 : 0.13) * G);
       a.show.value = show * (1 - Math.min(1, Math.max(0, gone)));
       for (const p of a.parts) p.visible = show > 0.01 && s > -a.reach - 0.3 * G && s < 3.3 * G;
     }
