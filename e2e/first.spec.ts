@@ -212,11 +212,13 @@ test('leaving while the lights fly breaks nothing', async ({ page }) => {
   expect(bad).toEqual([]);
 });
 
-test('on short phones nothing on the first page lies on top of words', async ({ page }) => {
+test('on short phones, upright or on their side, nothing on the first page lies on top of words', async ({ page }) => {
   for (const [width, height] of [
     [390, 664],
     [360, 660],
     [320, 568],
+    [844, 390],
+    [667, 375],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
@@ -231,10 +233,19 @@ test('on short phones nothing on the first page lies on top of words', async ({ 
         projects: over('.names a > i', '.names-say p, .names-say .btn'),
         heading: over('.names-say', '.scene-projects h2'),
         ring: over('.hourring > span i', '.hours-words h2'),
+        gate:
+          over('.gate-count', '.gate-code, .gate-words p') || over('.gate-line span', '.gate-code pre, .gate-words'),
         opening: over('.start-key', '.askbox-try'),
       };
     });
-    expect(hit, `${width} by ${height}`).toEqual({ projects: false, heading: false, ring: false, opening: false });
+    expect(hit, `${width} by ${height}`).toEqual({
+      projects: false,
+      heading: false,
+      ring: false,
+      gate: false,
+      opening: false,
+    });
+    if (width > height) continue;
     // The molecule has room between the words.
     const free = await page.evaluate(
       () =>

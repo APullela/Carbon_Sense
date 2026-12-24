@@ -31,7 +31,7 @@ Measured with `tools/measure.mjs` on the finished site. The phone was pretended:
 | At home     | 0.76 s           | 0.000                                   | 246 KB     |
 | Learn       | 0.76 s           | 0.018                                   | 244 KB     |
 | Demo        | 0.76 s           | 0.001                                   | 257 KB     |
-| Clubs       | 0.75 s           | 0.035                                   | 245 KB     |
+| Clubs       | 0.77 s           | 0.015                                   | 245 KB     |
 | How we know | 0.75 s           | 0.004                                   | 255 KB     |
 | About       | 0.75 s           | 0.037                                   | 238 KB     |
 | Privacy     | 0.75 s           | 0.000                                   | 238 KB     |
@@ -106,6 +106,20 @@ The script pictures each page without its words, and compares every pixel behind
 | **Privacy**        | An empty frame, because that's what we know about you. Every sentence was compared with the code                                                                                                                                         | _Considered_ plain text only, and a lock icon, which everybody uses                                                      |
 | **Shared tickets** | Only opens with the owner's words, tested                                                                                                                                                                                                | It's a work page, so it stays plain                                                                                      |
 | **Page not found** | Says so, and the box still finds repeats, tested                                                                                                                                                                                         | _Considered_ only a sentence, and a link home. The box gives you something to do                                         |
+
+## The second look
+
+After the first round we started again, as a judge, a first visitor, a phone user and somebody who dislikes the site. This is what that found. All of it is fixed.
+
+| What was wrong                                                                 | How we saw it                                                     | Now                                                                        |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| On an iPhone with Safari's bars showing, the molecule was as small as a pea    | Pictures at 390 by 664 instead of 390 by 844                      | The opening is taller, and the molecule is about four times as wide        |
+| On the smallest phones, circles and hours lay on top of words                  | Pictures at 360 by 660 and 320 by 568                             | A test compares the boxes at five sizes                                    |
+| On a phone held sideways, the gate had no room and its code covered the number | Pictures at 844 by 390 and 667 by 375                             | The number stands beside the headline, and the same test covers both sizes |
+| The two hours of the time bar ran into each other                              | Moving both handles close together                                | They are one sentence above the bar                                        |
+| Firefox cut off the last letter of a marked line: "npm tes"                    | Pictures of all nine parts in Firefox                             | The whole word shows                                                       |
+| A project's name could stay at 99.7% of its size                               | A browser test that failed once, and a rounding mistake behind it | It always lands exactly                                                    |
+| In the demo, the hours stood a little beside the ring                          | Pictures of all seven slides at 1280 by 720                       | They share one middle                                                      |
 
 ## What we couldn't test
 

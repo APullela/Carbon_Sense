@@ -164,7 +164,7 @@ export function CleanTool() {
             </div>
           </div>
           <div className="clock-say" aria-live="polite">
-            <h2>
+            <h2 data-old={tooOld(s) && !long ? '' : undefined}>
               {tooOld(s) && !long
                 ? OLD
                 : start > 0 && !easy
