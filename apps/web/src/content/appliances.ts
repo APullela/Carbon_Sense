@@ -72,3 +72,12 @@ export const APPLIANCES: Appliance[] = [
     url: 'https://www.playstation.com/en-ie/legal/ecodesign/',
   },
 ];
+/** Which photo in public/things shows each one. */
+export const PHOTO: Record<string, string> = {
+  dishwasher: 'dishwasher',
+  washer: 'washing-machine',
+  dryer: 'dryer',
+  car: 'car-charging',
+  dehumidifier: 'dehumidifier',
+  console: 'console',
+};

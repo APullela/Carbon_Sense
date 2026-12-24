@@ -51,7 +51,7 @@ export default defineConfig({
     {
       name: 'safari',
       use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
-      testMatch: /(ride|pages|scan|opening)\.spec/,
+      testMatch: /(first|pages|scan|opening)\.spec/,
     },
     {
       name: 'firefox',
@@ -60,7 +60,7 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         launchOptions: { env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home } },
       },
-      testMatch: /(ride|pages|scan|opening)\.spec/,
+      testMatch: /(first|pages|scan|opening)\.spec/,
     },
   ],
 });

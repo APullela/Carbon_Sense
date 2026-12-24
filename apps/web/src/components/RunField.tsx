@@ -1,4 +1,4 @@
-/** One hexagon for each check, oldest first. A repeat is lit. With the gate on, or when a real gate stopped it, it's only an outline. */
+/** One dot for each check, oldest first. A repeat is yellow. With the gate on, or when a real gate stopped it, it's only a ring. */
 export function RunField({
   cells,
   gate = false,
@@ -13,27 +13,21 @@ export function RunField({
   /** How many times wider than tall. */
   shape?: number;
 }) {
-  const n = Math.max(12, Math.min(wide, Math.ceil(Math.sqrt(cells.length * shape)))),
+  const n = Math.max(Math.min(12, wide), Math.min(wide, Math.ceil(Math.sqrt(cells.length * shape)))),
     S = 20,
-    R = 10.3,
-    H = S * 0.866,
     rows = Math.ceil(cells.length / n),
-    hex = (i: number, r: number) => {
-      const y = Math.floor(i / n),
-        x = (i % n) * S + (y & 1 ? S / 2 : 0) + S * 0.55,
-        cy = y * H + 12;
-      return `M${Array.from({ length: 6 }, (_, k) => {
-        const a = ((k * 60 + 30) * Math.PI) / 180;
-        return `${(x + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
-      }).join('L')}Z`;
+    dot = (i: number, r: number) => {
+      const x = (i % n) * S + S * 0.5,
+        y = Math.floor(i / n) * S + S * 0.5;
+      return `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
     },
-    path = (hot: boolean | 'stopped') => cells.map((c, i) => (c === hot ? hex(i, R - (hot ? 0.6 : 1.6)) : '')).join('');
+    path = (hot: boolean | 'stopped') => cells.map((c, i) => (c === hot ? dot(i, hot ? 8.4 : 7.6) : '')).join('');
   return (
     <svg
       className="runs"
       preserveAspectRatio="xMinYMid"
       data-gate={gate ? '' : undefined}
-      viewBox={`0 0 ${n * S + S * 0.6} ${rows * H + 8}`}
+      viewBox={`0 0 ${n * S} ${rows * S}`}
       role="img"
       aria-label={say}
     >

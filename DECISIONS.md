@@ -1,5 +1,19 @@
 # Decisions
 
+## A simple site, afternoon of December 24, 2026
+
+The owner didn't like the look at all, and asked to redo everything as simple as their AI receptionist site, flat on the page, with something happening when you point at it. This replaces every earlier note here about the ride, the flat view, the land, the big 3D letters and the electric colors.
+
+- **The 3D ride is gone**, and Three.js with it. The page is flat, one color for each part, with one huge word and one thing to do.
+- **Colors: green, paper, brick, yellow and ink.** Brick means dirty power or waste. Yellow is a repeat, or something to notice. Green is clean or done. A test fails if another color slips in.
+- **The objects are real 3D models, photographed from above.** Drawings in the browser kept looking cheap. A picture made in Blender has real light, weighs little and can't stand in front of anything. All 31 come from code in `tools/studio`. No AI picture tool was used.
+- **Two pictures for each object**, the thing and its shadow, so pointing at it lifts it off the page.
+- **The Ferris wheel, the coaster, the pill menu and the magnetic buttons stay**, because the owner asked for them by name. The wheel picks an hour and the coaster is the chart.
+- **Gone with the ride:** the button for the flat view, the resting mode, the small meter in the corner, the stop called How it works, and the wheel of helpers at Give back, which is a plain list now.
+- **Archivo is the font for everything**, and Atkinson Hyperlegible Mono is for code. One family looks calmer than two.
+- **The sliding checks have a Pause button**, because anything that moves by itself for more than five seconds should have one.
+- **Club stickers changed with the colors.** They are yellow, sand, green, mint, white and brick.
+
 ## Carbon, evening of December 23
 
 The owner asked for readable big words, a stronger and scenic background about carbon, the best 3D we can make, two soft colors and one jarring one at 45, 45 and 10 parts, one button style, and studies next to the joules. This replaces the sea, the pier, the visitors and the Tilt Warp font described further down.

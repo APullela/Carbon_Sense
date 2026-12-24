@@ -5,7 +5,7 @@ import { WATTS } from './watts';
  * We count 6 watts for a busy core; content/studies.ts says what others measured. It can't see the graphics chip, the screen or the browser itself.
  */
 
-/** The silver wheel in the meter turns once for this many joules. */
+/** The gray wheel in the meter turns once for this many joules. */
 export const TURN = 10;
 export const meter = {
   /** Joules since the page opened. */

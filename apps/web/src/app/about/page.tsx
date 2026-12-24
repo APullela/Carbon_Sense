@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Page } from '@/components/Band';
+import { Thing } from '@/components/Thing';
 import { WhoDoes } from '@/components/WhoDoes';
 import { REPO } from '@/content/helper';
 export const metadata: Metadata = {
@@ -59,6 +60,29 @@ export default function About() {
           </p>
         </div>
       </section>
+      <section className="two" id="pictures">
+        <div>
+          <h2>How the pictures are made</h2>
+          <p>
+            Every object on this site is written in code: a washing machine is a few boxes, rings and balls with soft
+            edges. A free program called Blender puts them on a table under one lamp and works out where the light goes.
+          </p>
+          <p>
+            We photograph each object from straight above, once by itself and once only its shadow. The page lays the
+            two on top of each other. When you point at one, the object goes up and its shadow goes the other way.{' '}
+            <a href={`${REPO}/blob/main/tools/studio/things.py`}>Read the code</a>
+          </p>
+        </div>
+        <div className="parts" aria-hidden="true">
+          <figure>
+            <img src="/things/washing-machine-shadow.webp" alt="" />
+          </figure>
+          <figure>
+            <img src="/things/washing-machine.webp" alt="" />
+          </figure>
+          <Thing name="washing-machine" />
+        </div>
+      </section>
       <section className="two night burn">
         <div>
           <h2>See for yourself</h2>
@@ -70,10 +94,10 @@ export default function About() {
         <div>
           <h2>What we use</h2>
           <p>
-            The big letters are Archivo, by Omnibus-Type. Everything else is Atkinson Hyperlegible, made by the Braille
+            The letters are Archivo, by Omnibus-Type. Code is written in Atkinson Hyperlegible Mono, made by the Braille
             Institute so letters are hard to mix up. Both are free under the SIL Open Font License.
           </p>
-          <p>Three.js draws the ride. Tree-sitter reads the code. Next.js holds the site together.</p>
+          <p>Tree-sitter reads the code. Next.js holds the site together.</p>
         </div>
       </section>
     </Page>

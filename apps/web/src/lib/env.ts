@@ -62,5 +62,3 @@ export function cell<T>(start: T) {
     },
   };
 }
-/** True just after somebody pressed Back or Forward, so the ride can put them where they were. */
-export const moved = { back: false };

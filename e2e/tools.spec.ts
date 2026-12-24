@@ -80,15 +80,15 @@ test('two people share a club from start to finish', async ({ browser }) => {
   await b.getByLabel('The six letters').fill(code.toLowerCase());
   await b.getByRole('button', { name: 'Open it' }).click();
   await expect(b.locator('.clubcode')).toBeVisible(); // the page before has the same colors to choose from
-  await b.getByRole('radio', { name: 'Ice' }).check({ force: true });
-  await b.getByRole('button', { name: /^Join as the ice/ }).click();
+  await b.getByRole('radio', { name: 'Mint' }).check({ force: true });
+  await b.getByRole('button', { name: /^Join as the mint/ }).click();
   await b.getByLabel('Add a ticket').fill(ticketCode(Date.now()));
   await b.getByRole('button', { name: 'Add it' }).click();
   await expect(b.getByRole('heading', { name: '1 proved fix' })).toBeVisible();
   await expect(b.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
   await a.reload();
   await expect(a.getByRole('heading', { name: '1 proved fix' })).toBeVisible();
-  await expect(a.getByRole('img', { name: /with 1 filled cell,/ })).toBeVisible();
+  await expect(a.getByRole('img', { name: /with 1 filled spot,/ })).toBeVisible();
   await expect(a.locator('.tickets li').first()).toContainText(/(\d k?g|a gram) of CO₂ a year\./);
   await a.locator('.tickets').getByRole('button', { name: 'Remove' }).click();
   await expect(a.getByRole('heading', { name: 'No proved fixes yet' })).toBeVisible();
@@ -108,10 +108,10 @@ test('a shared ticket shows on the front page only after the owner says yes', as
     seen = page.getByText('Shared by a visitor.');
   await page.goto('/club');
   await page.getByLabel('Or show a ticket on the front page').fill(ticketCode(Date.now() + 5));
-  await expect(page.locator('#front')).toHaveCSS('color', 'rgb(7, 11, 43)'); // it was once pale on white
+  await expect(page.locator('#front')).toHaveCSS('color', 'rgb(23, 27, 29)'); // it was once pale on white
   await page.getByRole('button', { name: 'Send it' }).click();
   await expect(page.getByText('The site’s owner looks at it first, and then it can show')).toBeVisible();
-  await page.goto('/?flat');
+  await page.goto('/');
   await expect(page.getByText('We measured this one on Lemonade')).toBeVisible();
   await expect(seen).toHaveCount(0);
   await page.goto('/owner');
@@ -124,14 +124,14 @@ test('a shared ticket shows on the front page only after the owner says yes', as
   await page.getByRole('button', { name: 'Show it' }).click();
   await expect(page.getByText('It’s on the front page now.')).toBeVisible();
   const owner = page.url();
-  await page.goto('/?flat');
+  await page.goto('/');
   await expect(seen).toBeVisible();
   await page.goto(owner);
   await words.fill('only-for-tests-on-this-computer');
   await page.getByRole('button', { name: 'Open the list' }).click();
   await page.getByRole('button', { name: 'Delete it' }).click();
   await expect(page.getByText('It’s deleted.')).toBeVisible();
-  await page.goto('/?flat');
+  await page.goto('/');
   await expect(page.getByText('We measured this one on Lemonade')).toBeVisible();
   expect(bad.filter((b) => !b.includes('403'))).toEqual([]); // the browser writes down the one refusal we asked for
 });
@@ -178,13 +178,20 @@ test('the whole demo works with the internet off', async ({ browser }) => {
   // Back at the start, the measurement we made earlier is the one that shows, and it says so.
   await expect(page.getByText('Accept a fix above')).toBeVisible();
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-view', 'ride');
+  await expect(page.getByRole('heading', { name: 'Stop doing it twice' })).toBeVisible();
+  // The photos are kept too.
+  expect(
+    await page
+      .locator('.lane-one img')
+      .first()
+      .evaluate((i: HTMLImageElement) => i.naturalWidth),
+  ).toBeGreaterThan(0);
   await c.close();
 });
 
 test('a thing you pick up lands on the hour you drop it on, and a dryer never lands at night', async ({ page }) => {
-  await page.goto('/?flat');
-  const says = page.locator('#home .homesays'),
+  await page.goto('/');
+  const says = page.locator('#home .home-says'),
     drop = async (name: string, part: number) => {
       const thing = page.locator('#home .thing', { hasText: name });
       await thing.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -228,7 +235,7 @@ test('the first press on the bell does what it says, also when the sound was on 
   await expect(bell).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the dial, the range, the switch, the coaster and the ticket all follow your hand', async ({ page }) => {
+test('the dial, the range, the switch, the car and the ticket all follow your hand', async ({ page }) => {
   const bad = listen(page),
     see = async (l: Locator) => {
       await l.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -257,13 +264,20 @@ test('the dial, the range, the switch, the coaster and the ticket all follow you
   await expect(to).toHaveAttribute('aria-valuenow', '18');
   await drag(r.x + r.width * 0.25, y, r.x + r.width * 0.95, y); // too far: the job still has to fit
   await expect(from).toHaveAttribute('aria-valuenow', '8');
+  // Ten hours only fit from 8 to 6 PM now, so the car on the chart has to stand at 8. Later than that, it drives on.
+  const car = page.locator('.strip g:has(> image)').first(),
+    where = async () => Number(/translate\(([\d.]+)/.exec((await car.getAttribute('transform'))!)![1]);
+  await page.waitForTimeout(1600);
+  const was = await where();
+  r = await see(page.locator('.trim'));
+  const Y = r.y + r.height / 2;
+  await drag(r.x + r.width * 0.75, Y, r.x + r.width - 2, Y);
+  await expect(to).toHaveAttribute('aria-valuenow', '24');
+  await drag(r.x + r.width * (8 / 24), Y, r.x + r.width * 0.95, Y);
+  await expect(from).toHaveAttribute('aria-valuenow', '14');
+  await expect.poll(where).toBeGreaterThan(was + 100);
   await page.locator('.segment a').nth(1).click();
   await expect(page).toHaveURL(/\/home$/);
-  const car = page.locator('.track-line g g').first(),
-    was = await car.getAttribute('transform');
-  await see(page.locator('.track'));
-  await page.locator('.track').click();
-  await expect(car).not.toHaveAttribute('transform', was!);
   await page.goto('/demo');
   await page.locator('.finds button', { hasText: 'Unpacks the same data' }).click();
   await hold(page, 'Hold to accept');

@@ -2,14 +2,14 @@
 import { bestWindow, clock, hourOf } from '@cs/grid';
 import { miles, MILE_SOURCE, twoDigits } from '@cs/energy';
 import { useEffect, useState } from 'react';
-import { APPLIANCES } from '@/content/appliances';
+import { APPLIANCES, PHOTO } from '@/content/appliances';
 import { store } from '@/lib/env';
 import { OLD, tooOld, WORTH, aheadLabel, gridCell } from '@/lib/grid';
 import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Flap } from './Flap';
 import { HowWeKnow } from './HowWeKnow';
-import { ThingIcon } from './Icons';
+import { Thing } from './Thing';
 import { Strip, Stretched } from './Strip';
 import { Versus } from './Versus';
 const CROWD = [
@@ -67,7 +67,7 @@ export function HomeTool() {
         <div className="things">
           {APPLIANCES.map((x) => (
             <button key={x.id} type="button" className="thing" aria-pressed={x.id === id} onClick={() => setId(x.id)}>
-              <ThingIcon id={x.id} />
+              <Thing name={PHOTO[x.id]!} />
               {x.name}
             </button>
           ))}

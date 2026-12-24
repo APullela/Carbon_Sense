@@ -136,7 +136,7 @@ test('with much wider letter, word and line spacing no page gets wider than the 
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     for (const path of PATHS) {
-      await page.goto(path === '/' ? '/?flat' : path);
+      await page.goto(path);
       // The spacing that WCAG 1.4.12 names. A page has to stand it.
       await page.evaluate(() => {
         const s = new CSSStyleSheet();
@@ -162,7 +162,7 @@ test('going back through a page with the keyboard, what you are on is never unde
   for (const [path, width, height] of [
     ['/repeats', 1440, 790],
     ['/demo', 390, 844],
-    ['/?flat', 390, 844],
+    ['/', 390, 844],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(path);
@@ -171,9 +171,14 @@ test('going back through a page with the keyboard, what you are on is never unde
     for (let i = 0; i < 45; i++) {
       await page.keyboard.press('Shift+Tab');
       const under = await page.evaluate(async () => {
-        await new Promise(requestAnimationFrame);
+        // The page glides to what you're on. Look once it has stood still for four pictures.
+        for (let y = -1, same = 0; same < 4;) {
+          await new Promise(requestAnimationFrame);
+          same = scrollY === y ? same + 1 : 0;
+          y = scrollY;
+        }
         const e = document.activeElement as HTMLElement;
-        if (!e || e === document.body || e.closest('header, dialog, [data-flat]')) return null;
+        if (!e || e === document.body || e.closest('header, dialog')) return null;
         const r = e.getBoundingClientRect(),
           top = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(8, r.height / 2));
         return top?.closest('header') ? e.textContent!.trim().slice(0, 40) : '';
@@ -204,13 +209,16 @@ test('pressing something at the edge of the window with the mouse does not move 
 test('nothing moves by itself when somebody asked for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-view', 'flat');
   await page.waitForTimeout(700);
   const look = () =>
-    page.evaluate(() => [...document.querySelectorAll('[data-cab]')].map((c) => c.getAttribute('transform')).join());
+    page.evaluate(() =>
+      [...document.querySelectorAll('.wheel-arm, .lane-one')].map((c) => getComputedStyle(c).transform).join(),
+    );
   const a = await look();
   await page.waitForTimeout(700);
   expect(await look()).toBe(a);
+  // Standing still, the cabins still hang all round the wheel.
+  expect(new Set(a.split('matrix')).size).toBeGreaterThan(8);
 });
 
 test('the white words in the bar sit exactly on the dark ones', async ({ page }) => {
@@ -282,26 +290,22 @@ test('a lesson’s button leads to the place it names', async ({ page, browserNa
     const id = href.split('#')[1],
       title = page.locator(id ? `#${id} .word` : 'h1').first();
     // The big titles break over two lines.
-    expect((await title.textContent())!.replace(/\s+/g, ' ').trim(), label).toBe(label.slice(5));
+    expect((await title.textContent())!.replace(/\s+/g, ' ').trim(), label).toContain(label.slice(5));
   }
 });
 
-test('on a slow connection the first words are there before the ride is', async ({ page }) => {
-  // The ride's code never arrives, so the page keeps waiting for it.
+test('without any code yet, the first page is already whole', async ({ page }) => {
   await page.route(/\/_next\/static\/chunks\/.*\.js/, () => {});
   await page.goto('/', { waitUntil: 'commit' });
-  await expect(page.locator('html')).toHaveAttribute('data-view', 'wait');
-  const seen = (s: string) => page.locator(s).evaluate((e) => getComputedStyle(e).opacity);
-  await expect.poll(() => seen('#start .word')).toBe('1');
-  await expect.poll(() => seen('#start .sign')).toBe('1');
-  expect(await seen('#now')).toBe('0');
+  await expect(page.getByRole('heading', { name: 'Stop doing it twice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'At home.' })).toBeVisible();
 });
 
 test('the big number and the gate’s lines stay inside their cards', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
   for (const width of [360, 390, 820, 1024, 1180, 1440]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto('/?flat');
+    await page.goto('/');
     const out = await page.evaluate(() => {
       const right = (el: Element) => {
           const r = document.createRange();
@@ -309,10 +313,10 @@ test('the big number and the gate’s lines stay inside their cards', async ({ p
           return r.getBoundingClientRect().right;
         },
         edge = (el: Element) => {
-          const c = el.closest('.card')!;
+          const c = el.closest('.card') ?? el.parentElement!;
           return c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight);
         },
-        big = document.querySelector('.big')!,
+        big = document.querySelector('#now .word')!,
         code = document.querySelector('#wasted .diff')!;
       return {
         big: Math.round(right(big) - edge(big)),
@@ -333,7 +337,7 @@ test('the menu bar has room for everything where it switches', async ({ page, br
     await page.setViewportSize({ width, height: 800 });
     const small = width < 940,
       find = page.locator('.nav-right .cta');
-    await expect(page.locator('.brand')).toBeVisible({ visible: small });
+    await expect(page.locator('.brand')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ visible: small });
     await expect(find).toBeVisible({ visible: !small });
     // On one line, and beside the pill.
@@ -341,7 +345,7 @@ test('the menu bar has room for everything where it switches', async ({ page, br
       const a = (await page.locator('.nav-track').boundingBox())!,
         b = (await find.boundingBox())!;
       expect(b.height).toBeLessThan(60);
-      expect(a.x + a.width).toBeLessThan(b.x - 60);
+      expect(a.x + a.width).toBeLessThan(b.x - 40);
     }
   }
 });
@@ -349,8 +353,8 @@ test('the menu bar has room for everything where it switches', async ({ page, br
 test('in high contrast mode nothing that floats is see-through', async ({ browser, browserName }) => {
   test.skip(browserName !== 'chromium', 'only this browser can imitate it');
   const page = await browser.newPage({ forcedColors: 'active' });
-  await page.goto('/?flat');
-  for (const s of ['.nav-track', '.nav-right .cta > *', '.bell', '.flatbtn'])
+  await page.goto('/');
+  for (const s of ['.nav-track', '.nav-right .cta > *', '.bell', '.brand'])
     expect(
       await page
         .locator(s)

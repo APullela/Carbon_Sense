@@ -1,6 +1,8 @@
 'use client';
 import { useRef } from 'react';
 import { clamp } from '@/lib/env';
+import { Thing } from './Thing';
+const R = 92;
 /** Turn it to say how long a job takes. Half an hour to 12 hours, by pointer or arrow keys. */
 export function Dial({
   value,
@@ -27,14 +29,10 @@ export function Dial({
     const m = p.getScreenCTM();
     let x = 0,
       y = 0;
-    if (m && !el.current!.closest('[data-view="ride"]')) {
+    if (m) {
       const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
       x = q.x - 100;
       y = q.y - 100;
-    } else {
-      const r = el.current!.getBoundingClientRect();
-      x = (e.clientX - r.left - r.width / 2) / r.width;
-      y = (e.clientY - r.top - r.height / 2) / r.height;
     }
     let d = (Math.atan2(x, -y) * 180) / Math.PI;
     d = clamp(d, -135, 135);
@@ -53,9 +51,11 @@ export function Dial({
       onChange(clamp(value + d, min, max));
     }
   };
-  const [x0, y0] = pt(-135, 78),
-    [x1, y1] = pt(a, 78),
-    [hx, hy] = pt(a, 78),
+  const [x0, y0] = pt(-135, R),
+    [x1, y1] = pt(a, R),
+    [xe, ye] = pt(135, R),
+    [mx, my] = pt(a, 50),
+    [nx, ny] = pt(a, 40),
     words = `${value} ${value === 1 ? 'hour' : 'hours'}`;
   return (
     <div
@@ -77,33 +77,28 @@ export function Dial({
         if (e.buttons) move(e);
       }}
     >
+      <Thing name="knob" />
       <svg viewBox="0 0 200 200" aria-hidden="true">
-        <circle cx="100" cy="100" r="96" fill="#fff" stroke="#070B2B" strokeWidth="6" />
-        {Array.from({ length: 24 }, (_, i) => {
-          const d = -135 + (i / 23) * 270,
-            [ax, ay] = pt(d, 62),
-            [bx, by] = pt(d, i % 2 ? 57 : 52);
-          return (
-            <path
-              key={i}
-              d={`M${ax!.toFixed(1)} ${ay!.toFixed(1)}L${bx!.toFixed(1)} ${by!.toFixed(1)}`}
-              stroke="#070B2B"
-              strokeWidth="3"
-            />
-          );
-        })}
         <path
-          d={`M${x0} ${y0}A78 78 0 ${a + 135 > 180 ? 1 : 0} 1 ${x1} ${y1}`}
+          d={`M${x0} ${y0}A${R} ${R} 0 1 1 ${xe} ${ye}`}
           fill="none"
-          stroke="#EEFF00"
-          strokeWidth="18"
+          stroke="#171B1D"
+          strokeOpacity=".16"
+          strokeWidth="6"
           strokeLinecap="round"
         />
-        <circle cx={hx} cy={hy} r="15" fill="#EEFF00" stroke="#070B2B" strokeWidth="5" />
-        <text x="100" y="108" textAnchor="middle" fontSize="40" fontWeight="800" fill="#070B2B">
+        <path
+          d={`M${x0} ${y0}A${R} ${R} 0 ${a + 135 > 180 ? 1 : 0} 1 ${x1} ${y1}`}
+          fill="none"
+          stroke="#171B1D"
+          strokeWidth="6"
+          strokeLinecap="round"
+        />
+        <path d={`M${mx} ${my}L${nx} ${ny}`} stroke="#FFFFFF" strokeWidth="6" strokeLinecap="round" />
+        <text x="100" y="106" textAnchor="middle" fontSize="34" fontWeight="800" fill="#FFFFFF">
           {value}
         </text>
-        <text x="100" y="132" textAnchor="middle" fontSize="19" fontWeight="650" fill="#070B2B">
+        <text x="100" y="124" textAnchor="middle" fontSize="15" fontWeight="650" fill="#FFFFFF">
           {value === 1 ? 'hour' : 'hours'}
         </text>
       </svg>

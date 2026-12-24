@@ -91,11 +91,11 @@ export default function RepeatsPage() {
           </p>
           <RunField
             cells={Array.from({ length: others.projects }, (_, i) => i === 16)}
-            say={`${others.projects} projects, and one of them is lit because it has the tool`}
+            say={`${others.projects} projects, and one of them is yellow because it has the tool`}
             wide={11}
           />
           <p>
-            Each cell is a project, and the lit one is that one.{' '}
+            Each dot is a project, and the yellow one is that one.{' '}
             <a href={`${REPO}/blob/main/tools/others.mjs`}>Look yourself</a>
           </p>
         </div>

@@ -15,7 +15,7 @@ const walk = (dir: string, url: string): string[] => {
 /** The part that runs in the browser's background. `FILES` and `NAME` are filled in when the site is built. */
 const WORKER = `
 const PAGES = ['/demo', '/', '/repeats', '/scan', '/clean-hours', '/home', '/learn', '/how-we-know'];
-const kept = (path) => path.startsWith('/_next/static/') || path.startsWith('/ts/') || path === '/icon.svg';
+const kept = (path) => path.startsWith('/_next/static/') || path.startsWith('/ts/') || path.startsWith('/things/') || path === '/icon.svg';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const n of await caches.keys()) if (n.startsWith('cs-') && n !== NAME) await caches.delete(n);
@@ -64,6 +64,7 @@ export function GET() {
   const files = [
     ...walk(join(process.cwd(), '.next/static'), '/_next/static').filter((f) => !f.endsWith('.map')),
     ...walk(join(process.cwd(), 'public/ts'), '/ts'),
+    ...walk(join(process.cwd(), 'public/things'), '/things'),
     '/icon.svg',
   ];
   let sum = 5381;

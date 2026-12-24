@@ -168,7 +168,7 @@ test('the sample works without asking anybody', async ({ page }) => {
 });
 test('the project you looked at on the first page comes with you', async ({ page }) => {
   await github(page);
-  await page.goto('/?flat');
+  await page.goto('/');
   const stop = page.locator('#wasted');
   await expect(stop.getByRole('link', { name: 'See every repeat' })).toHaveAttribute('href', '/repeats');
   await stop.getByLabel('A public project on GitHub').fill('a/b');

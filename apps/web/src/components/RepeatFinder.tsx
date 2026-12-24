@@ -184,7 +184,7 @@ export function RepeatFinder({
             say={`${n} checks, ${m} of them repeats`}
           />
         ) : (
-          <RunField cells={FEW} gate={gate} say={`${ONE_IN} checks, one of them a repeat`} wide={ONE_IN} />
+          <RunField cells={FEW} gate={gate} say={`${ONE_IN} checks, one of them a repeat`} wide={link ? ONE_IN : 6} />
         )}
         <div aria-live="polite">
           {state === 'busy' || state === 'error' ? (

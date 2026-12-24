@@ -96,7 +96,7 @@ export function Demo() {
         <h2>Find the repeats</h2>
         <p>
           The newest {CELLS.length} code checks of <a href={`https://github.com/${saved.repo}/actions`}>{saved.repo}</a>
-          . Each cell is one real run. We read them on December 23, 2026.
+          . Each dot is one real run. We read them on December 23, 2026.
         </p>
         <div className="finderbox demo-field">
           <RunField

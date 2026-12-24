@@ -4,7 +4,7 @@ Each page explains one part in plain words, says which files it lives in, and en
 
 A good way to use this: everybody on the team picks one page, reads it with the code open next to it, and explains it to the others.
 
-1. [The ride](1-the-ride.md): the page that opens in 3D
+1. [The first page](1-the-first-page.md): its parts, and how the pictures are made
 2. [The grid](2-the-grid.md): where the numbers for clean hours come from
 3. [The scanner](3-the-scanner.md): how it finds waste in code
 4. [Prove](4-prove.md): how we know a fix really saves energy

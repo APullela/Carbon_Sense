@@ -2,10 +2,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
-import { moved, store } from '@/lib/env';
+import { store } from '@/lib/env';
 import { setSound, soundCell } from '@/lib/sound';
 import { useCell } from '@/lib/use';
-import { rideDo, stopCell } from '@/ride/state';
+import { stopCell } from '@/lib/page';
 import { Magnet } from './Magnet';
 const ITEMS = [
   { label: 'Problem', stop: 'now', href: '/#now' },
@@ -14,9 +14,9 @@ const ITEMS = [
   { label: 'Proved', stop: 'proof', href: '/#proof' },
   { label: 'Give back', stop: 'give', href: '/#give' },
 ];
-/** Every stop belongs to a word, so on the ride the pill always has a place to be. */
-const WHERE: Record<string, number> = { start: 0, now: 1, wasted: 2, clean: 3, home: 3, proof: 4, made: 4, give: 5 },
-  PAGES: Record<string, number> = { '/': 0, '/repeats': 2, '/scan': 2, '/clean-hours': 3, '/home': 3 };
+/** Every part of the first page belongs to a word, so the pill has a place to be. At the very top there is none. */
+const WHERE: Record<string, number> = { now: 0, wasted: 1, clean: 2, home: 2, proof: 3, give: 4 },
+  PAGES: Record<string, number> = { '/repeats': 1, '/scan': 1, '/clean-hours': 2, '/home': 2 };
 export function Bell() {
   const on = useCell(soundCell);
   return (
@@ -48,7 +48,7 @@ export function Bell() {
 }
 /**
  * An outline with one solid pill. The pill is two windows inside each other: one keeps the left end, one keeps the right end, and the white
- * words behind them stand still. Only transforms move, so the graphics card does it alone and busy 3D can't make it stutter.
+ * words behind them stand still. Only transforms move, so it never stutters.
  * It answers the pointer once the pointer has rested on a word, so crossing the menu doesn't make it jump about.
  */
 export function SiteNav() {
@@ -60,7 +60,7 @@ export function SiteNav() {
     go = useRef<(i: number, jump?: boolean) => void>(() => {}),
     ready = useRef(false),
     wait = useRef(0);
-  const at = home ? (WHERE[stop] ?? 0) : (PAGES[path] ?? -1),
+  const at = home ? (WHERE[stop] ?? -1) : (PAGES[path] ?? -1),
     rest = useRef(at);
   useEffect(() => {
     rest.current = at;
@@ -86,7 +86,7 @@ export function SiteNav() {
       el.style.setProperty('--l', `${x}px`);
       el.style.setProperty('--r', `${y - el.clientWidth}px`);
     };
-    // The empty outlines fill with their words one after another. That runs in CSS, so the 3D that is being built can't make it stutter.
+    // The empty outlines fill with their words one after another.
     void document.fonts.ready.then(() => {
       if (off) return;
       ready.current = true;
@@ -119,23 +119,13 @@ export function SiteNav() {
   }, [at]);
   useEffect(() => {
     menu.current?.close();
-    const t = setTimeout(() => {
-      moved.back = false;
-    }, 200);
-    return () => clearTimeout(t);
   }, [path]);
-  useEffect(() => {
-    const f = () => {
-      moved.back = true;
-    };
-    addEventListener('popstate', f);
-    return () => removeEventListener('popstate', f);
-  }, []);
   const follow = useCallback((e: React.MouseEvent, id: string) => {
-    if (location.pathname !== '/' || !rideDo.go || e.metaKey || e.ctrlKey) return;
+    const to = location.pathname === '/' && !e.metaKey && !e.ctrlKey && document.getElementById(id);
+    if (!to) return;
     e.preventDefault();
     menu.current?.close();
-    rideDo.go(id);
+    to.scrollIntoView();
     history.replaceState(null, '', id === 'start' ? '/' : `#${id}`);
   }, []);
   const soon = (i: number | null, ms: number) => {
@@ -159,18 +149,13 @@ export function SiteNav() {
     <header className="nav">
       <div ref={track} className="nav-track" data-bones="" onPointerLeave={() => soon(null, 140)}>
         <ul className="nav-face">
-          <li>
-            <Link href="/" className="home" prefetch={false} {...on(0)} onClick={(e) => follow(e, 'start')}>
-              CarbonSense
-            </Link>
-          </li>
           {ITEMS.map((i, n) => (
             <li key={i.label}>
               <Link
                 href={hrefOf(i)}
                 prefetch={false}
-                aria-current={at === n + 1 ? 'true' : undefined}
-                {...on(n + 1)}
+                aria-current={at === n ? 'true' : undefined}
+                {...on(n)}
                 onClick={(e) => {
                   if (jumps(i) || home) follow(e, i.stop);
                 }}
@@ -184,9 +169,6 @@ export function SiteNav() {
           <div>
             <div>
               <ul className="nav-face">
-                <li>
-                  <span className="it home">CarbonSense</span>
-                </li>
                 {ITEMS.map((i) => (
                   <li key={i.label}>
                     <span className="it">{i.label}</span>
@@ -197,11 +179,9 @@ export function SiteNav() {
           </div>
         </div>
       </div>
-      {!home && (
-        <Link href="/" className="brand" prefetch={false}>
-          CarbonSense
-        </Link>
-      )}
+      <Link href="/" className="brand" prefetch={false} onClick={(e) => follow(e, 'start')}>
+        CarbonSense
+      </Link>
       <div className="nav-right">
         <Bell />
         <Magnet href="/repeats" className="cta">

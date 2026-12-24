@@ -28,7 +28,7 @@ beforeAll(async () => {
 });
 
 const fox = { color: 'yellow', animal: 'fox' } as const,
-  owl = { color: 'lemon', animal: 'owl' } as const;
+  owl = { color: 'sand', animal: 'owl' } as const;
 const good = Array.from({ length: 12 }, (_, i) => [10 + i * 0.01, 5 + i * 0.01]);
 /** A ticket like the site makes. `o` changes any part of it. */
 const code = (o: object = {}, n = 1) =>

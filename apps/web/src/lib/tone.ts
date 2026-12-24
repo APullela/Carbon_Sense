@@ -9,11 +9,11 @@ const mix = (a: string, b: string, t: number) =>
           .padStart(2, '0');
       })
       .join('')}`.toUpperCase(),
-  CLEAN = '#7DB5FF',
-  LEVEL = '#F2F8FF',
-  DIRTY = '#EEFF00';
+  CLEAN = '#3F9470',
+  LEVEL = '#D9D3BE',
+  DIRTY = '#D4552B';
 /**
- * The color of an hour: blue is clean, ember is dirty, paper is in between. The same grams always get the same color.
+ * The color of an hour: green is clean, brick is dirty, sand is in between. The same grams always get the same color.
  * On a day when all hours are nearly alike, their colors are nearly alike too, so a small difference never looks like a big one.
  */
 export function toneOf(g: number, lo: number, hi: number) {

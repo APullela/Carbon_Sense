@@ -1,7 +1,7 @@
-import { expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
 
 export const PATHS = [
-  '/?flat',
+  '/',
   '/repeats',
   '/scan',
   '/clean-hours',
@@ -14,17 +14,7 @@ export const PATHS = [
   '/demo',
   '/owner',
 ];
-export const STOPS = [
-  'Start',
-  'The problem',
-  'Repeats',
-  'Clean hours',
-  'At home',
-  'Proved',
-  'How it works',
-  'Give back',
-];
-export const IDS = ['start', 'now', 'wasted', 'clean', 'home', 'proof', 'made', 'give'];
+export const IDS = ['start', 'now', 'wasted', 'clean', 'home', 'proof', 'give'];
 
 /** Collects every error a page reports. A missing answer from our own optional servers isn't a page error. */
 export function listen(page: Page) {
@@ -34,37 +24,6 @@ export function listen(page: Page) {
     if (m.type() === 'error' && !/status of (503|404)|net::ERR_INTERNET/.test(m.text())) bad.push(m.text());
   });
   return bad;
-}
-export async function openRide(page: Page) {
-  await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-view', 'ride');
-  await page.waitForFunction(() =>
-    (document.querySelector('#start .sign') as HTMLElement).style.transform.includes('matrix3d'),
-  );
-}
-/** Goes to a stop with the same small buttons a visitor has, and waits until the cart stands still. */
-export async function ride(page: Page, i: number) {
-  await page
-    .locator('.stops button')
-    .nth(i)
-    .evaluate((b) => (b as HTMLElement).click()); // on a phone these are hidden, and people scroll
-  await expect(page.locator('.stops button').nth(i)).toHaveAttribute('aria-current', 'true');
-  let last = '';
-  await expect
-    .poll(
-      async () => {
-        const now = await page.evaluate(
-            (id) =>
-              scrollY + (document.querySelector<HTMLElement>(`#${id} [data-stand="sign"]`)?.style.transform ?? ''),
-            IDS[i]!,
-          ),
-          same = now === last;
-        last = now;
-        return same;
-      },
-      { intervals: [120] },
-    )
-    .toBe(true);
 }
 /** One finger or mouse button, held down like a person would. */
 export async function hold(page: Page, name: string, ms = 950) {

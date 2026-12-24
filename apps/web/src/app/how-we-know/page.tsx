@@ -54,7 +54,7 @@ export default function How() {
           </p>
           <RunField
             cells={Array.from({ length: ONE_IN }, (_, i) => i === 8)}
-            say={`One cell in ${ONE_IN} is lit, for the repeats`}
+            say={`One dot in ${ONE_IN} is yellow, for the repeats`}
           />
           <p>
             <b>What could be wrong:</b> we read {study.projects} famous projects, and yours may differ. One of them made{' '}
@@ -83,11 +83,11 @@ export default function How() {
             <b>
               {reads.unsure} of {reads.jobs}
             </b>{' '}
-            real jobs are too much for plain rules. Each cell is one job, and the lit ones need more than a rule.
+            real jobs are too much for plain rules. Each dot is one job, and the yellow ones need more than a rule.
           </p>
           <RunField
             cells={Array.from({ length: reads.jobs }, (_, i) => i >= reads.jobs - reads.unsure)}
-            say={`${reads.jobs} jobs, and ${reads.unsure} of them are lit because our rules can’t decide`}
+            say={`${reads.jobs} jobs, and ${reads.unsure} of them are yellow because our rules can’t decide`}
           />
           <p>
             That’s why there is an AI step. We took the check files of {reads.projects} of the projects we counted, and
@@ -160,12 +160,12 @@ export default function How() {
           </p>
           <RunField
             cells={Array.from({ length: real.fresh.found }, (_, i) => i >= real.fresh.found - real.fresh.wrong)}
-            say={`${real.fresh.found} places it found in new projects, with the ${real.fresh.wrong} wrong ones lit`}
+            say={`${real.fresh.found} places it found in new projects, with the ${real.fresh.wrong} wrong ones in yellow`}
           />
           <p>
             Then we ran it once on {real.fresh.projects} projects it had never seen: axios, Django, FastAPI, Mocha and
             Vite. It found {real.fresh.found} places. <b>{real.fresh.wrong} of them, one in four, were wrong.</b>{' '}
-            They’re the lit cells. We fixed what caused those, but expect about the same on yours. Claude read and
+            They’re the yellow dots. We fixed what caused those, but expect about the same on yours. Claude read and
             sorted them, and no person has checked that yet. Nobody knows how much it missed.{' '}
             <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
           </p>
@@ -202,14 +202,14 @@ export default function How() {
           <h3>Do the scanner’s fixes break anything?</h3>
           <p>
             We wrote {real.programs.tried} small programs with awkward code, and ran each one before and after its fix.{' '}
-            <b>The first time, {real.programs.broke} of them broke or said something else.</b> They’re the lit cells.
+            <b>The first time, {real.programs.broke} of them broke or said something else.</b> They’re the yellow dots.
           </p>
           <RunField
             cells={Array.from(
               { length: real.programs.tried },
               (_, i) => i >= real.programs.tried - real.programs.broke,
             )}
-            say={`${real.programs.tried} programs, with the ${real.programs.broke} that broke the first time lit`}
+            say={`${real.programs.tried} programs, with the ${real.programs.broke} that broke the first time in yellow`}
           />
           <p>
             We corrected that. Now {real.programs.tried - real.programs.left} of them give the same answers. One still
@@ -255,9 +255,8 @@ export default function How() {
             second. {WATTS} watts is our pick, and here is what other people measured. So it’s an Estimate.
           </p>
           <p>
-            <b>What could be wrong:</b> it can’t see the graphics chip, the screen, or the browser’s own work, and
-            drawing in 3D uses all of those. The real number is higher. It’s good for comparing: pull the lever and see
-            how much faster one bad loop makes it go.
+            <b>What could be wrong:</b> it can’t see the graphics chip, the screen, or the browser’s own work. The real
+            number is higher. It’s good for comparing: pull the lever and see how much faster one bad loop makes it go.
           </p>
           <Spread />
           <Why />

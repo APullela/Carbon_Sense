@@ -105,17 +105,17 @@ export function picture(t: Ticket, file: string | null) {
   c.height = 630;
   const g = c.getContext('2d')!,
     p = t.proof,
-    ink = '#070B2B',
-    body = '"Atkinson Hyperlegible Next Variable", Arial, sans-serif',
+    ink = '#171B1D',
+    body = '"Archivo Variable", Arial, sans-serif',
     y = yearly(t);
-  g.fillStyle = '#2D68FF';
+  g.fillStyle = '#1F6B50';
   g.fillRect(0, 0, 1200, 630);
-  g.fillStyle = '#A9D2FF';
+  g.fillStyle = '#CFE0D5';
   g.strokeStyle = ink;
   g.lineWidth = 7;
   g.fillRect(50, 60, 820, 510);
   g.strokeRect(50, 60, 820, 510);
-  g.fillStyle = '#EEFF00';
+  g.fillStyle = '#F7C843';
   g.fillRect(870, 60, 280, 510);
   g.strokeRect(870, 60, 280, 510);
   g.fillStyle = ink;

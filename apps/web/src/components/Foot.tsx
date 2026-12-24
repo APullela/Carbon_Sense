@@ -1,8 +1,10 @@
 import Link from 'next/link';
-import { Skyline } from './Skyline';
+import { Magnet } from './Magnet';
 export const LINKS = [
   ['Repeats', '/repeats'],
   ['Scan code', '/scan'],
+  ['Clean hours', '/clean-hours'],
+  ['At home', '/home'],
   ['Learn', '/learn'],
   ['How we know', '/how-we-know'],
   ['Demo', '/demo'],
@@ -10,22 +12,30 @@ export const LINKS = [
   ['About', '/about'],
   ['Privacy', '/privacy'],
 ] as const;
-export function Foot() {
+/** `ask`: the first page ends with the question it began with. */
+export function Foot({ ask }: { ask?: boolean }) {
   return (
-    <footer className="pagefoot">
-      <Skyline />
-      <nav aria-label="More pages">
-        <ul>
-          {LINKS.map(([a, b]) => (
-            <li key={b}>
-              <Link href={b} prefetch={false}>
-                {a}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <p>Made for Technovation 2027.</p>
+    <footer className="foot">
+      <div className="wrap">
+        {ask && (
+          <div className="foot-ask">
+            <p className="word">What does your project run twice?</p>
+            <Magnet href="/repeats">Find out</Magnet>
+          </div>
+        )}
+        <nav aria-label="More pages">
+          <ul>
+            {LINKS.map(([a, b]) => (
+              <li key={b}>
+                <Link href={b} prefetch={false}>
+                  {a}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <p>Made for Technovation 2027.</p>
+      </div>
     </footer>
   );
 }

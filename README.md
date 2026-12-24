@@ -2,7 +2,7 @@
 
 **When people change code, computers test it. Then they test the very same files again. CarbonSense finds those repeats, stops them, and runs what's left when Virginia's power is cleaner.**
 
-![The first thing you see in 3D: the words Stop doing it twice above a big electric meter. An electric blue road runs between black six-sided columns, and one column in twelve is lit yellow.](docs/pictures/start.jpg)
+![The first page: the words Stop doing it twice on dark green. Under them white coins with check marks slide by, one yellow coin is a repeat, and a small striped gate waits for it.](docs/pictures/start.jpg)
 
 ## The problem
 
@@ -18,13 +18,13 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 
 |                      |                                                                                                                                                                                                                 |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Find**             | Type a public project and see its repeats, one cell for each run.                                                                                                                                               |
+| **Find**             | Type a public project and see its repeats, one dot for each run.                                                                                                                                                |
 | **Stop**             | A gate for GitHub Actions. If the check already passed on exactly these files, it's skipped. If anything is unclear, it runs.                                                                                   |
 | **AI, for one step** | Is this job safe to skip, or does it also send or publish something? Our plain rules couldn't decide 502 of 598 real jobs, so a language model reads the file. Our code checks its answer and writes the lines. |
 | **Lighten**          | For the work that's left: a scanner for 13 kinds of waste, and a measured before and after. It says so when nothing changed.                                                                                    |
 | **Wait**             | The best time in the next 24 hours for a heavy job.                                                                                                                                                             |
 
-![Real checks of one project as a field of blue cells. The repeats among them are yellow.](docs/pictures/repeats.jpg)
+![Real checks of one project as rows of green dots. The repeats among them are yellow.](docs/pictures/repeats.jpg)
 
 ### Put the gate in front of your own check
 
@@ -38,9 +38,9 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 
 [This project's own check](.github/workflows/check.yml) uses it too. You can see [every run](https://github.com/APullela/Carbon_Sense/actions).
 
-## The ride
+## The first page
 
-The first page is a road made of graphene, and your scrolling drives. One column in twelve beside it is lit, for the 1 in 12. Press **Try the gate** and they all go out. The coaster is a chart: high track is dirtier power. An electric meter counts the work the page itself gives your computer. Leave the ride alone for 45 seconds and it stops drawing until you move. There's a flat view too, for people who like it calmer.
+Checks slide by, and a small gate takes out the repeats. A Ferris wheel shows the next 24 hours, with the cleanest cabin in green. The coaster is a chart: high track is dirtier power. An electric meter counts the work the page itself gives your computer. Every object is modeled in code and photographed from above in Blender. [How it's made](docs/explain/1-the-first-page.md)
 
 It is made for Technovation 2027. The idea and the grid API come from the 804 Hacks CarbonSense team, October 2026, and are used with their yes.
 

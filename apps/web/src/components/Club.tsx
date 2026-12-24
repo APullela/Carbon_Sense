@@ -81,16 +81,16 @@ export function Club() {
 /** Made up, to show what a club looks like. The page says Sample next to it. */
 const LOOKS: Who[] = [
   { color: 'yellow', animal: 'owl' },
-  { color: 'blue', animal: 'crab' },
+  { color: 'green', animal: 'crab' },
   { color: 'yellow', animal: 'owl' },
   { color: 'white', animal: 'fox' },
-  { color: 'blue', animal: 'crab' },
+  { color: 'green', animal: 'crab' },
 ];
 const Example = () => (
   <>
-    <Comb cells={LOOKS} words="What a club can look like: a honeycomb with five cells filled by three stickers." />
+    <Comb cells={LOOKS} words="What a club can look like: a board with five spots filled by three stickers." />
     <p>
-      <span className="tag">Sample</span> Every proved fix fills a cell with its owner’s sticker.
+      <span className="tag">Sample</span> Every proved fix fills a spot with its owner’s sticker.
     </p>
   </>
 );
@@ -315,9 +315,9 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
           )}
           <Comb
             cells={[...club.tickets].reverse().map((t) => t.by)}
-            words={`A honeycomb with ${n} filled ${n === 1 ? 'cell' : 'cells'}, one for each proved fix.`}
+            words={`A board with ${n} filled ${n === 1 ? 'spot' : 'spots'}, one for each proved fix.`}
           />
-          {n === 0 && <p>Every proved fix fills a cell with its owner’s sticker. The first one is still free.</p>}
+          {n === 0 && <p>Every proved fix fills a spot with its owner’s sticker. The first one is still free.</p>}
           <p hidden={n === 0}>
             <span className="tag">Estimate</span>{' '}
             <HowWeKnow title="The club’s total">

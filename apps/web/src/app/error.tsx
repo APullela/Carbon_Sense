@@ -21,9 +21,9 @@ export default function Broken({ error }: { error: Error }) {
     setTried(true);
   }, [error]);
   return (
-    <main id="main" className="lost">
+    <main id="main" className="lost" data-tone="brick">
       {tried && (
-        <>
+        <div className="wrap">
           <h1 className="word">Off the rails</h1>
           <p className="lead">This page didn’t load the way it should. Check your internet and reload it.</p>
           <p>
@@ -35,7 +35,7 @@ export default function Broken({ error }: { error: Error }) {
             {/* A plain link on purpose: it fetches everything new. */}
             <a href="/">Back to the start</a>
           </p>
-        </>
+        </div>
       )}
     </main>
   );
