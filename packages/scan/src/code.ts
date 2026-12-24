@@ -263,14 +263,83 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       });
     return yes;
   };
+  const inside = (n: Node, of: Node) => n.startIndex >= of.startIndex && n.endIndex <= of.endIndex;
+  /** A broken piece inside `try` is caught there. Outside of it, the same mistake would stop the program. */
+  const caught = (n: Node, until: Node | null) => {
+    for (let p = n.parent; p && p.id !== until?.id; p = p.parent) {
+      if (p.type === 'try_statement' || (p.type === 'with_statement' && /suppress|raises/.test(p.text.slice(0, 200))))
+        return true;
+      if (!until && FN.has(p.type)) return false;
+    }
+    return false;
+  };
+  /** `if raw:` before `json.loads(raw)` protects it. Moved above the loop, nothing would. */
+  const protectedBy = (n: Node, loop: Node) => {
+    const mine = new Set(args(n).flatMap((x) => [...names(x)]));
+    let yes = false;
+    all(loop, (x) => {
+      if (yes || (x.startIndex >= n.startIndex && !inside(n, x) && x.type !== 'if_clause')) return;
+      const c =
+        x.type === 'conditional_expression'
+          ? (kids(x)[1] ?? null)
+          : /^(if_statement|elif_clause|while_statement|ternary_expression|switch_statement)$/.test(x.type)
+            ? (x.childForFieldName('condition') ?? x.childForFieldName('value'))
+            : x.type === 'boolean_operator' ||
+                (x.type === 'binary_expression' && /&&|\|\||\?\?/.test(x.childForFieldName('operator')?.text ?? ''))
+              ? x.childForFieldName('left')
+              : /^(if_clause|assert_statement|match_statement)$/.test(x.type)
+                ? x
+                : null;
+      if (c && x.id !== loop.id && some(names(c), mine)) yes = true;
+    });
+    return yes;
+  };
+  /** The line a new line can go in front of. In `return rows.map((r) => {` over three lines, that's the first of them. */
+  const above = (loop: Node, mine: Set<string>): number | null => {
+    let s = loop;
+    while (s.parent && !/^(block|module|statement_block|program)$/.test(s.parent.type)) {
+      s = s.parent;
+      if (
+        !/^(call_expression|member_expression|arguments|variable_declarator|lexical_declaration|variable_declaration|return_statement|expression_statement|assignment_expression|await_expression|labeled_statement|parenthesized_expression|spread_element)$/.test(
+          s.type,
+        )
+      )
+        return null;
+    }
+    // `const raw = "[1]", out = rows.map(…raw…)`: above this line there is no raw yet.
+    let later = false;
+    if (s.id !== loop.id)
+      all(s, (x) => {
+        if (ASSIGN.has(x.type) && !inside(x, loop) && some(names(left(x)), mine)) later = true;
+      });
+    return !later && s.parent && lines[row(s)]!.slice(0, s.startPosition.column).trim() === '' ? row(s) : null;
+  };
+  /** `max([])` is an error. If the loop goes through that same list, an empty one never got that far before. */
+  const evenEmpty = (n: Node, l: Loop): string | null => {
+    if (!py || !/^(max|min)$/.test(fn(n))) return n.text;
+    const a = args(n),
+      x = a[0];
+    if (a.some((q) => q.type === 'keyword_argument' && /^default\b/.test(q.text))) return n.text;
+    if (!x || !/^(identifier|attribute)$/.test(x.type) || !l.over) return null;
+    const over = l.over.text.replace(/\s+/g, '');
+    return [
+      x.text,
+      ...['enumerate', 'reversed', 'sorted', 'list'].map((f) => `${f}(${x.text})`),
+      `range(len(${x.text}))`,
+    ].includes(over)
+      ? n.text.replace(/,?\s*\)$/, ', default=0)')
+      : null;
+  };
   /** Moves work that never changes to the line above the loop. */
   const hoist = (made: Node, loop: Loop, name: string, move: Set<string>): Fix | null => {
     const n = finished(made, loop),
       s = spot(n, loop.node),
       a = row(s),
       b = s.endPosition.row,
-      L = row(loop.node),
-      p = pad(L),
+      L = above(loop.node, names(n)),
+      once = evenEmpty(n, loop);
+    if (L === null || once === null || caught(n, loop.node) || protectedBy(n, loop.node)) return null;
+    const p = pad(L),
       whole = s.type === 'expression_statement' ? s.namedChildren[0] : s,
       decl =
         whole &&
@@ -279,23 +348,37 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
           : whole.type === 'lexical_declaration' || whole.type === 'variable_declaration'
             ? kids(whole)[0]
             : null);
-    if (a !== b || (loop.node.parent && /else|elif/.test(loop.node.parent.type))) return null;
+    if (a !== b) return null;
     // An open file is used up after one round, and a pattern with g or y remembers where it stopped.
     if (/\bopen\s*\(/.test(n.text) || asksOther(n)) return null;
     // Patterns themselves never change.
     const frozen = n.type === 'new_expression' || /^(re|regex)\.compile$/.test(fn(n));
     if (n.type === 'new_expression' && args(n)[1] && !/^['"][imsu]*['"]$/.test(args(n)[1]!.text)) return null;
-    const careful = 'The work now happens once even if the loop has nothing to go through.';
+    const careful = 'The work now happens once even if no round of the loop needs it, and so would an error in it.';
     if (decl && right(decl)?.id === n.id && left(decl)?.type === 'identifier') {
       const v = left(decl)!.text;
       let times = 0;
       all(loop.node, (x) => {
         if (ASSIGN.has(x.type) && left(x)?.text === v) times++;
       });
-      if (times !== 1 || a === L || (!frozen && !onlyRead(v, loop.node, left(decl)!))) return null;
+      if (times !== 1 || a === row(loop.node) || (!frozen && !onlyRead(v, loop.node, left(decl)!))) return null;
+      // Something else on that line would go away with it.
+      if (![s.text, `${s.text};`].includes(lines[a]!.trim())) return null;
+      // Only `const` and `let` end with their own block. Anything else has to stand right in the loop, not in an if.
+      if (whole!.type !== 'lexical_declaration' && s.parent?.id !== loop.node.childForFieldName('body')?.id)
+        return null;
+      // The same name outside the loop would now be the same thing.
+      let home = loop.node,
+        taken = false;
+      while (home.parent && (home.id === loop.node.id || !FN.has(home.type))) home = home.parent;
+      all(home, (x) => {
+        if (/identifier/.test(x.type) && x.text === v && !/^property_/.test(x.type) && !inside(x, loop.node))
+          taken = true;
+      });
+      if (taken) return null;
       return {
         edits: [
-          { line: L + 1, remove: 0, add: [p + s.text] },
+          { line: L + 1, remove: 0, add: [p + s.text.replace(n.text, () => once)] },
           { line: a + 1, remove: 1, add: [] },
         ],
         changed: 'It’s worked out once, before the loop.',
@@ -308,10 +391,10 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       i = n.startPosition.column,
       j = n.endPosition.column,
       c = [...line].length === line.length ? line.slice(0, i) + name + line.slice(j) : null;
-    if (!c || a === L) return null;
+    if (!c || a === row(loop.node)) return null;
     return {
       edits: [
-        { line: L + 1, remove: 0, add: [`${p}${py ? '' : 'const '}${name} = ${n.text}${py ? '' : ';'}`] },
+        { line: L + 1, remove: 0, add: [`${p}${py ? '' : 'const '}${name} = ${once}${py ? '' : ';'}`] },
         { line: a + 1, remove: 1, add: [c] },
       ],
       changed: 'It’s worked out once, before the loop.',
@@ -328,6 +411,21 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       changed,
       careful,
     };
+  };
+  /** `DEBUG` alone was brought in by name, so `INFO` alone may not be there. And another object's DEBUG may have no INFO beside it. */
+  const level = (d: Node, changed: string, careful: string) => {
+    const has = (re: RegExp) => kids(root).some((x) => /^import/.test(x.type) && re.test(x.text));
+    const to =
+      d.type === 'attribute'
+        ? /log/i.test(d.childForFieldName('object')?.text ?? '')
+          ? d.text.replace(/DEBUG$/, 'INFO')
+          : null
+        : has(/\bINFO\b|import\s*\*/)
+          ? 'INFO'
+          : has(/^import\s+([\w.]+\s*,\s*)*logging\s*(,|$)/)
+            ? 'logging.INFO'
+            : null;
+    return to ? swap(d, to, changed, careful) : null;
   };
   const guarded = (n: Node) => {
     for (let p = n.parent; p; p = p.parent) {
@@ -616,9 +714,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
           rule: 'verbose-logging',
           node: n,
           sure: 'medium',
-          fix: swap(
+          fix: level(
             d,
-            (d as Node).text.replace('DEBUG', 'INFO'),
             'Everyday messages stay. Debug ones stop.',
             'If you read the debug messages somewhere, turn them on there instead.',
           ),
@@ -800,18 +897,30 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     )
       return;
     const r = row(n),
-      first = lines.findIndex((l) => /^(import|from)\s/.test(l)),
-      has = /^import functools/m.test(text),
+      // Shebangs, the file's own description and lines from the __future__ have to stay on top.
+      top = kids(root),
+      at = top.findIndex(
+        (x, i) =>
+          x.type !== 'future_import_statement' &&
+          !(i === 0 && x.type === 'expression_statement' && x.namedChildren[0]?.type === 'string'),
+      ),
+      free = at >= 0 && (at === 0 || row(top[at]!) > top[at - 1]!.endPosition.row),
+      has = top.some(
+        (x) =>
+          x.type === 'import_statement' &&
+          row(x) < r &&
+          /^import\s+([\w.]+(\s+as\s+\w+)?\s*,\s*)*functools\s*(,|$)/.test(x.text),
+      ),
       method = pad(r) !== '';
     out.push({
       rule: 'uncached-recompute',
       node: n,
       sure: 'high',
       fix:
-        py && !method && !deco
+        py && !method && !deco && (has || free)
           ? {
               edits: [
-                ...(has ? [] : [{ line: Math.max(0, first) + 1, remove: 0, add: ['import functools'] }]),
+                ...(has ? [] : [{ line: row(top[at]!) + 1, remove: 0, add: ['import functools'] }]),
                 { line: r + 1, remove: 0, add: ['@functools.lru_cache(maxsize=None)'] },
               ],
               changed: 'It remembers answers it has already worked out.',
@@ -864,7 +973,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         if (x.type === 'identifier' && x.text === t.text) reads++;
       });
       const v = `${t.text}_parts`;
-      if (reads === 1 && !everyName().has(v)) {
+      if (reads === 1 && !everyName().has(v) && !caught(l.node, null)) {
         const p = pad(row(s)),
           end = l.node.endPosition.row;
         fix = {

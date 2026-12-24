@@ -52,6 +52,21 @@ export function hunks(
   }
   return out;
 }
+const MARK = { same: ' ', old: '-', new: '+' };
+/** A file can stop without an empty line at the end. Git wants to hear that about its last line before, and about its last line after. */
+function open(lines: DiffLine[], last: number): string[] {
+  const at = lines.findLastIndex((l) => l.kind !== 'new' && l.n === last),
+    out = lines.map((l) => MARK[l.kind] + l.text),
+    end = '\n\\ No newline at end of file';
+  if (at < 0) return out;
+  if (at === lines.length - 1) out[at] += end;
+  else {
+    // Something comes after it now, so the old last line changes too: it gets an ending.
+    out[at] = `-${lines[at]!.text}${end}${lines[at]!.kind === 'same' ? `\n+${lines[at]!.text}` : ''}`;
+    out[out.length - 1] += end;
+  }
+  return out;
+}
 /** A patch that `git apply` understands. */
 export function toPatch(files: { path: string; text: string; edits: Edit[] }[]) {
   return files
@@ -64,7 +79,7 @@ export function toPatch(files: { path: string; text: string; edits: Edit[] }[]) 
         .map((h) => {
           const o = h.lines.filter((l) => l.kind !== 'new').length,
             n = h.lines.filter((l) => l.kind !== 'old').length;
-          return `@@ -${o ? h.oldStart : h.oldStart - 1},${o} +${h.newStart},${n} @@\n${h.lines.map((l) => (l.kind === 'same' ? ' ' : l.kind === 'old' ? '-' : '+') + l.text + (!tail && l.kind !== 'new' && l.n === last ? '\n\\ No newline at end of file' : '')).join('\n')}`;
+          return `@@ -${o ? h.oldStart : h.oldStart - 1},${o} +${h.newStart},${n} @@\n${open(h.lines, tail ? -1 : last).join('\n')}`;
         })
         .join('\n')}\n`;
     })

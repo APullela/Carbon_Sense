@@ -81,6 +81,14 @@ Claude then read the 23 fixes outside the workflow files. Four were bad ideas, a
 
 **One fix would have broken a program, and this check missed it.** In a Python file that begins with a function, the helper wrote the line that remembers answers above the line that imports it. Python can read such a file, but it stops when the file runs. We found it later the same day, by comparing what the helper writes with what git makes of the downloaded patch. The two have to match now.
 
+## Does the program still say the same?
+
+Being readable isn't enough. So we wrote 28 small programs with awkward but ordinary code, such as text that may be broken inside a `try`, two things on one line, or a list that can be empty. A test runs each one before and after its fix and compares every answer, errors included.
+
+**The fixes changed what 21 of the 28 did, or stopped them from starting.** That was on December 24, 2026, and all 28 give the same answers now. Where a fix can't be sure, there is none, and the find still shows. On the real code from the part above, no fix was lost.
+
+We thought of those 28 ourselves, so there are surely shapes we didn't think of. That's why the last step is always the same: run your project's own tests, and prove the fix.
+
 ## What this doesn't tell
 
 - We don't know how much waste it missed. Nobody has a full list of what's in those files.

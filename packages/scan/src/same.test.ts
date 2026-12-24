@@ -70,3 +70,21 @@ it('two fixes at the top of a file still make a program that runs', () => {
     'def fib(n):',
   ]);
 });
+it('a file without a last empty line gets the same fix from git and from us', async () => {
+  const tools = await nodeTools(),
+    d = mkdtempSync(join(tmpdir(), 'cs-end-')),
+    tries = [
+      ...CASES.map((c) => ({ path: c.path, text: c.code.replace(/\n+$/, '') })),
+      { path: 'last.py', text: 'import logging\nlogging.basicConfig(level=logging.DEBUG)' },
+      { path: 'loop.py', text: 'html = ""\nfor r in rows:\n    html += "<li>" + r' },
+    ];
+  for (const { path, text } of tries)
+    for (const f of await scan([{ path, text }], tools)) {
+      if (!f.fix) continue;
+      writeFileSync(join(d, 'file'), text);
+      writeFileSync(join(d, 'fix.patch'), toPatch([{ path: 'file', text, edits: f.fix.edits }]));
+      execFileSync('git', ['apply', 'fix.patch'], { cwd: d });
+      expect(readFileSync(join(d, 'file'), 'utf8'), path).toBe(apply(text, f.fix.edits));
+    }
+  rmSync(d, { recursive: true });
+});
