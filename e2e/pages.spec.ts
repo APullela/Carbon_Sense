@@ -186,3 +186,18 @@ test('the menu bar has room for everything where it switches', async ({ page, br
     }
   }
 });
+
+test('in high contrast mode nothing that floats is see-through', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only this browser can imitate it');
+  const page = await browser.newPage({ forcedColors: 'active' });
+  await page.goto('/?flat');
+  for (const s of ['.nav-track', '.nav-right .cta > *', '.bell', '.flatbtn'])
+    expect(
+      await page
+        .locator(s)
+        .first()
+        .evaluate((e) => getComputedStyle(e).backgroundColor),
+      s,
+    ).toMatch(/^rgb\(/);
+  await page.close();
+});

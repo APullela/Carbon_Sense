@@ -850,24 +850,6 @@ pre {
 .diff ins {
   background: var(--color-new-line);
 }
-.bars {
-  display: grid;
-  gap: 14px;
-  margin: 16px 0;
-}
-.bars .bar {
-  height: 46px;
-  border: 3px solid var(--color-ink);
-  background: var(--color-hot);
-  min-width: 5px;
-  transition: width 0.5s cubic-bezier(0.2, 0.9, 0.3, 1);
-}
-.bars .bar.good {
-  background: var(--color-cool);
-}
-.bars p {
-  font-weight: 650;
-}
 .dial {
   position: relative;
   width: 190px;
@@ -2207,9 +2189,6 @@ button.sticker[aria-pressed='true'] {
   .band .lead {
     font-size: 21px;
   }
-  .scene-clouds {
-    display: none;
-  }
   .scene-far {
     bottom: 26px;
     height: 200px;
@@ -2871,5 +2850,33 @@ main [id]:not([data-stop]) {
   }
   #start .word {
     font-size: 250px;
+  }
+}
+/* High contrast mode takes away every background color. What floats over the page still has to hide the words behind it. */
+@media (forced-colors: active) {
+  .nav-track,
+  .nav-track::before,
+  .brand,
+  .bell,
+  .cta > *,
+  .flatbtn,
+  .flatbtn button,
+  .smallmeter {
+    background: Canvas !important;
+  }
+  .fuelbar span,
+  .thing[aria-pressed='true'],
+  .stops button {
+    forced-color-adjust: none;
+  }
+  /* The pill takes the color this mode uses for what is chosen. */
+  .nav-pill {
+    forced-color-adjust: none;
+  }
+  .nav-pill > div > div {
+    background: Highlight;
+  }
+  .nav-pill .nav-face {
+    color: HighlightText;
   }
 }
