@@ -955,7 +955,7 @@ table.plain {
   border-bottom: 2px solid var(--color-ink);
   padding: 7px 10px 7px 0;
 }
-.plain td.num {
+.night .plain td.num {
   font-weight: 650;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1058,10 +1058,72 @@ table.plain {
   outline-offset: -6px;
 }
 .sheetpage {
-  padding: 48px 7vw 96px;
+  /* The space left and right of the words. On very wide screens the words stay 1560px wide and the ground goes on. */
+  --left: 7vw;
+  --right: max(7vw, 93vw - 1392px);
+  padding: 48px var(--right) 96px var(--left);
   display: grid;
-  gap: 56px;
-  max-width: 1560px;
+  gap: 72px;
+}
+/* Half of every page is blue. These parts reach from edge to edge, on the same six-sided sheet as the road. */
+.night {
+  margin: 0 calc(-1 * var(--right)) 0 calc(-1 * var(--left));
+  padding: 68px var(--right) 76px var(--left);
+  background: var(--color-blue)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' fill='none' stroke='%232C62A8' stroke-width='1.6'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34'/%3E%3C/svg%3E")
+    0 0 / 84px 150px;
+  color: var(--color-pale);
+}
+.night:last-child {
+  margin-bottom: -96px;
+}
+.night .word,
+.night .tag,
+.night .code,
+.night .box,
+.night .tk,
+.night dialog {
+  color: var(--color-ink);
+}
+.night :focus-visible {
+  outline-color: var(--color-sun);
+  box-shadow: none;
+}
+.night :is(.how, a:not(.btn)):not(dialog *):hover {
+  color: var(--color-ink);
+  background: var(--color-sun);
+}
+.night .plain td.num {
+  white-space: nowrap;
+}
+.night .plain :is(th, td) {
+  border-color: var(--color-cool);
+}
+.looks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 30px 44px;
+}
+.looks li {
+  padding-left: 34px;
+  position: relative;
+}
+.looks li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 20px;
+  height: 22px;
+  background: var(--color-sun);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.looks li > b {
+  font-size: 22px;
+  line-height: 1.25;
 }
 .sheetpage > * {
   min-width: 0;
@@ -1097,8 +1159,24 @@ table.plain {
   grid-template-columns: 5fr 7fr;
 }
 .pagefoot {
-  border-top: 4px solid var(--color-ink);
-  padding: 26px 7vw 40px;
+  background: var(--color-ink);
+  color: var(--color-pale);
+  padding: 0 7vw 44px;
+}
+.skyline {
+  display: block;
+  width: 100vw;
+  height: 170px;
+  margin: 0 -7vw 34px;
+  background: var(--color-paper);
+}
+main:has(> .night:last-child) + .pagefoot .skyline,
+main:has(> :last-child > .night:last-child) + .pagefoot .skyline {
+  background: var(--color-blue);
+}
+.pagefoot :focus-visible {
+  outline-color: var(--color-sun);
+  box-shadow: none;
 }
 .pagefoot ul {
   list-style: none;
@@ -1365,17 +1443,18 @@ table.plain {
 }
 /* scan */
 .drop {
-  border: 4px dashed var(--color-ink);
+  border: 4px dashed var(--color-cool);
+  color: var(--color-pale);
   padding: 40px 36px;
   display: grid;
   gap: 18px;
   justify-items: start;
   align-content: center;
   min-height: 300px;
-  background: #fff;
+  background: var(--color-deep);
 }
 .drop[data-over] {
-  background: var(--color-cool);
+  background: var(--color-cobalt);
   border-style: solid;
 }
 .bench {
@@ -1630,8 +1709,18 @@ button.sticker[aria-pressed='true'] {
     height: 140px;
   }
   .sheetpage {
-    padding: 32px 20px 72px;
-    gap: 44px;
+    --left: 20px;
+    --right: 20px;
+    padding-top: 32px;
+    padding-bottom: 72px;
+    gap: 52px;
+  }
+  .night {
+    padding-top: 48px;
+    padding-bottom: 56px;
+  }
+  .night:last-child {
+    margin-bottom: -72px;
   }
   .sheetpage h2 {
     font-size: 31px;
@@ -1643,7 +1732,11 @@ button.sticker[aria-pressed='true'] {
     gap: 30px;
   }
   .pagefoot {
-    padding: 22px 20px 32px;
+    padding: 0 20px 32px;
+  }
+  .skyline {
+    height: 120px;
+    margin: 0 -20px 26px;
   }
   .box {
     padding: 20px 18px;
@@ -1850,6 +1943,9 @@ button.sticker[aria-pressed='true'] {
   max-width: 280px;
 }
 .demo {
+  /* The zoom makes these bigger too, so they start out smaller. */
+  --left: calc(7vw / 1.18);
+  --right: calc(max(7vw, 93vw - 1392px) / 1.18);
   zoom: 1.18;
   display: grid;
   gap: 56px;
@@ -1859,6 +1955,8 @@ button.sticker[aria-pressed='true'] {
 }
 @media (max-width: 899px) {
   .demo {
+    --left: 20px;
+    --right: 20px;
     zoom: 1;
   }
 }

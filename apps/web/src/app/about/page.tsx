@@ -31,7 +31,7 @@ export default function About() {
           </p>
         </div>
       </section>
-      <section className="two">
+      <section className="two night">
         <div>
           <h2>How AI was used</h2>
           <p>

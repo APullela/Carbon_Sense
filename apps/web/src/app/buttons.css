@@ -120,12 +120,16 @@
 }
 /* On the dark boards the rim is light, so the button stands out. */
 .sign .btn,
+.night .btn:not(dialog *),
+.drop .btn,
 .band .btn,
 .menu .btn,
 .lost .btn {
   --edge: var(--color-cool);
 }
-.sign .btn[data-kind='line']:not(:active, [aria-pressed='true']) {
+.sign .btn[data-kind='line']:not(:active, [aria-pressed='true']),
+.drop .btn[data-kind='line']:not(:active, [aria-pressed='true']),
+.night .btn[data-kind='line']:not(dialog *, :active, [aria-pressed='true']) {
   --body: var(--color-deep);
   --low: var(--color-deep);
   color: var(--color-paper);

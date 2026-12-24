@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Skyline } from './Skyline';
 export const LINKS = [
   ['Learn', '/learn'],
   ['How we know', '/how-we-know'],
@@ -10,6 +11,7 @@ export const LINKS = [
 export function Foot() {
   return (
     <footer className="pagefoot">
+      <Skyline />
       <nav aria-label="More pages">
         <ul>
           {LINKS.map(([a, b]) => (

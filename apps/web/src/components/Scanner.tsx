@@ -23,6 +23,32 @@ const SAMPLE: Got = { name: 'Lemonade', files: lemonade, all: lemonade.length, f
 type Fine = Record<string, string>;
 const memo = (name: string) => `cs-fine:${name}`,
   mark = (f: Finding) => `${f.rule}:${f.file}:${f.code.split('\n')[0]!.trim()}`;
+/** Everything the scanner knows, in its own words, so nobody has to guess what it looks for. */
+function Looks() {
+  const all = Object.entries(RULES),
+    list = (ci: boolean) => all.filter(([id]) => id.startsWith('ci-') === ci).map(([, r]) => r);
+  return (
+    <section className="night stack" aria-labelledby="looks" style={{ gap: 36 }}>
+      <h2 id="looks">What it looks for</h2>
+      {[false, true].map((ci) => (
+        <div key={String(ci)} className="stack" style={{ gap: 18 }}>
+          <h3>{ci ? 'In GitHub Actions' : 'In your code'}</h3>
+          <ul className="looks">
+            {list(ci).map((r) => (
+              <li key={r.name}>
+                <b>{r.name}</b>
+                <p>{r.why}</p>
+                <p className="hint">
+                  <b>Fine when:</b> {r.fineWhen.charAt(0).toLowerCase() + r.fineWhen.slice(1)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
 /** Two fixes can both need the same import. One copy is enough. */
 export function together(list: Edit[]): Edit[] {
   const seen = new Set<string>();
@@ -218,173 +244,176 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
   };
   if (state.kind !== 'done' || !got)
     return (
-      <div className="two wide" ref={top}>
-        <div
-          className="drop"
-          data-over={over ? '' : undefined}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setOver(true);
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setOver(false);
-            const d = e.dataTransfer;
-            void from(() => fromDrop(d), 'Opening the folder');
-          }}
-        >
-          {state.kind === 'reading' || state.kind === 'scanning' ? (
-            <>
-              <h2 aria-live="polite">{state.kind === 'reading' ? state.words : 'Reading your code'}</h2>
-              {state.kind === 'scanning' && (
-                <>
-                  <div
-                    className="meter"
-                    style={{ width: '100%' }}
-                    role="progressbar"
-                    aria-label="Files read"
-                    aria-valuemin={0}
-                    aria-valuemax={state.all}
-                    aria-valuenow={state.done}
-                  >
-                    <i style={{ width: `${(state.done / Math.max(1, state.all)) * 100}%` }} />
-                  </div>
-                  <p className="num">
-                    {state.done} of {state.all}. {state.path}
+      <>
+        <div className="two wide" ref={top}>
+          <div
+            className="drop"
+            data-over={over ? '' : undefined}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(false);
+              const d = e.dataTransfer;
+              void from(() => fromDrop(d), 'Opening the folder');
+            }}
+          >
+            {state.kind === 'reading' || state.kind === 'scanning' ? (
+              <>
+                <h2 aria-live="polite">{state.kind === 'reading' ? state.words : 'Reading your code'}</h2>
+                {state.kind === 'scanning' && (
+                  <>
+                    <div
+                      className="meter"
+                      style={{ width: '100%' }}
+                      role="progressbar"
+                      aria-label="Files read"
+                      aria-valuemin={0}
+                      aria-valuemax={state.all}
+                      aria-valuenow={state.done}
+                    >
+                      <i style={{ width: `${(state.done / Math.max(1, state.all)) * 100}%` }} />
+                    </div>
+                    <p className="num">
+                      {state.done} of {state.all}. {state.path}
+                    </p>
+                  </>
+                )}
+                <button type="button" className="btn small" data-kind="line" onClick={cancel}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <>
+                <h2 id="drop">Drop a folder here</h2>
+                <div className="line">
+                  <button type="button" className="btn" onClick={() => folder.current?.click()}>
+                    Choose a folder
+                  </button>
+                  <button type="button" className="btn" data-kind="line" onClick={() => file.current?.click()}>
+                    Choose files
+                  </button>
+                </div>
+                <p>Python, JavaScript, TypeScript and GitHub Actions. We skip installed packages and built files.</p>
+                {state.kind === 'error' && (
+                  <p className="warn" role="alert">
+                    {state.words}
                   </p>
-                </>
-              )}
-              <button type="button" className="btn small" data-kind="line" onClick={cancel}>
-                Cancel
-              </button>
-            </>
-          ) : (
-            <>
-              <h2 id="drop">Drop a folder here</h2>
-              <div className="line">
-                <button type="button" className="btn" onClick={() => folder.current?.click()}>
-                  Choose a folder
-                </button>
-                <button type="button" className="btn" data-kind="line" onClick={() => file.current?.click()}>
-                  Choose files
-                </button>
-              </div>
-              <p>Python, JavaScript, TypeScript and GitHub Actions. We skip installed packages and built files.</p>
-              {state.kind === 'error' && (
-                <p className="warn" role="alert">
-                  {state.words}
+                )}
+              </>
+            )}
+            <input
+              ref={folder}
+              type="file"
+              hidden
+              multiple
+              {...{ webkitdirectory: '' }}
+              onChange={(e) => {
+                const l = e.target.files;
+                if (l?.length) void from(() => fromInput(l), 'Opening the folder');
+              }}
+            />
+            <input
+              ref={file}
+              type="file"
+              hidden
+              multiple
+              onChange={(e) => {
+                const l = e.target.files;
+                if (l?.length) void from(() => fromInput(l), 'Opening the files');
+              }}
+            />
+          </div>
+          <div className="stack" style={{ gap: 34 }}>
+            {helper && (
+              <div className="box fillc">
+                <h3>The helper is on</h3>
+                <p>
+                  It can read <b style={{ overflowWrap: 'anywhere' }}>{helper.folder}</b>
                 </p>
-              )}
-            </>
-          )}
-          <input
-            ref={folder}
-            type="file"
-            hidden
-            multiple
-            {...{ webkitdirectory: '' }}
-            onChange={(e) => {
-              const l = e.target.files;
-              if (l?.length) void from(() => fromInput(l), 'Opening the folder');
-            }}
-          />
-          <input
-            ref={file}
-            type="file"
-            hidden
-            multiple
-            onChange={(e) => {
-              const l = e.target.files;
-              if (l?.length) void from(() => fromInput(l), 'Opening the files');
-            }}
-          />
-        </div>
-        <div className="stack" style={{ gap: 34 }}>
-          {helper && (
-            <div className="box fillc">
-              <h3>The helper is on</h3>
+                <p>
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() =>
+                      void from(async () => {
+                        const r = await helperFiles();
+                        return { name: helper.name, files: r.files, all: r.all, from: 'helper' };
+                      }, 'Reading the folder')
+                    }
+                  >
+                    Scan this folder
+                  </button>
+                </p>
+              </div>
+            )}
+            {!helper && (
+              <form
+                className="stack"
+                style={{ gap: 12 }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const typed = String(new FormData(e.currentTarget).get('repo') ?? '');
+                  if (!typed.trim()) return;
+                  setRepo(typed);
+                  const c = (stop.current = new AbortController());
+                  void from(
+                    () => fromGitHub(typed, c.signal, (words) => set({ kind: 'reading', words })),
+                    'Asking GitHub',
+                  );
+                }}
+              >
+                <h3>
+                  <label htmlFor="repo">Or read a public GitHub repo</label>
+                </h3>
+                <div className="line">
+                  <input
+                    id="repo"
+                    name="repo"
+                    className="text"
+                    placeholder="owner/name"
+                    value={repo}
+                    onChange={(e) => setRepo(e.target.value)}
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    autoComplete="off"
+                  />
+                  <button type="submit" className="btn small">
+                    Read it
+                  </button>
+                </div>
+                <p className="hint">Your browser asks GitHub for the files. They don’t go through us.</p>
+              </form>
+            )}
+            <div>
+              <h3>Or try our sample</h3>
               <p>
-                It can read <b style={{ overflowWrap: 'anywhere' }}>{helper.folder}</b>
+                Lemonade is a small made-up order app. It has six real problems and four things that only look like
+                problems. <span className="tag">Sample</span>
               </p>
               <p>
-                <button
-                  type="button"
-                  className="btn small"
-                  onClick={() =>
-                    void from(async () => {
-                      const r = await helperFiles();
-                      return { name: helper.name, files: r.files, all: r.all, from: 'helper' };
-                    }, 'Reading the folder')
-                  }
-                >
-                  Scan this folder
+                <button type="button" className="btn small" data-kind="line" onClick={() => scan(SAMPLE)}>
+                  Scan Lemonade
                 </button>
               </p>
             </div>
-          )}
-          {!helper && (
-            <form
-              className="stack"
-              style={{ gap: 12 }}
-              onSubmit={(e) => {
-                e.preventDefault();
-                const typed = String(new FormData(e.currentTarget).get('repo') ?? '');
-                if (!typed.trim()) return;
-                setRepo(typed);
-                const c = (stop.current = new AbortController());
-                void from(
-                  () => fromGitHub(typed, c.signal, (words) => set({ kind: 'reading', words })),
-                  'Asking GitHub',
-                );
-              }}
-            >
-              <h3>
-                <label htmlFor="repo">Or read a public GitHub repo</label>
-              </h3>
-              <div className="line">
-                <input
-                  id="repo"
-                  name="repo"
-                  className="text"
-                  placeholder="owner/name"
-                  value={repo}
-                  onChange={(e) => setRepo(e.target.value)}
-                  spellCheck={false}
-                  autoCapitalize="off"
-                  autoComplete="off"
-                />
-                <button type="submit" className="btn small">
-                  Read it
-                </button>
-              </div>
-              <p className="hint">Your browser asks GitHub for the files. They don’t go through us.</p>
-            </form>
-          )}
-          <div>
-            <h3>Or try our sample</h3>
-            <p>
-              Lemonade is a small made-up order app. It has six real problems and four things that only look like
-              problems. <span className="tag">Sample</span>
-            </p>
-            <p>
-              <button type="button" className="btn small" data-kind="line" onClick={() => scan(SAMPLE)}>
-                Scan Lemonade
-              </button>
-            </p>
-          </div>
-          <div id="prove">
-            <h3>Want to prove a fix?</h3>
-            <p>
-              Proving takes three steps. Scan your project here. Accept a fix. Then our helper measures it on your
-              computer, which needs Node 22.18 or newer. This page shows you how once you’ve accepted one.
-            </p>
-            <p>
-              Only want to see one? <Link href="/demo">Look at the demo</Link>
-            </p>
+            <div id="prove">
+              <h3>Want to prove a fix?</h3>
+              <p>
+                Proving takes three steps. Scan your project here. Accept a fix. Then our helper measures it on your
+                computer, which needs Node 22.18 or newer. This page shows you how once you’ve accepted one.
+              </p>
+              <p>
+                Only want to see one? <Link href="/demo">Look at the demo</Link>
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+        {!demo && <Looks />}
+      </>
     );
   return (
     <div className="stack" style={{ gap: 48 }} ref={top}>

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { listen, PATHS } from './help';
+import { hold, listen, PATHS } from './help';
 
 for (const path of PATHS) {
   test(`${path} opens cleanly at every size`, async ({ page }) => {
@@ -104,4 +104,14 @@ test('the white words in the bar sit exactly on the dark ones', async ({ page })
     return Math.max(...a!.map((x, i) => Math.abs(x - b![i]!)));
   });
   expect(off).toBeLessThan(0.6);
+});
+
+test('a proof in the demo can be read too', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the rules read the page, so one browser is enough');
+  await page.goto('/demo');
+  await hold(page, 'Hold to accept');
+  await page.locator('.tk-main').waitFor();
+  await page.waitForTimeout(1200);
+  const r = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 });

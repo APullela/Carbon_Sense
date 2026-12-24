@@ -181,7 +181,7 @@ export function HomeTool() {
         )}
       </section>
       {ok && save > 0.5 && (
-        <section className="stack">
+        <section className="stack night">
           <h2>If everyone did</h2>
           <p>The same change, once each, on the same day.</p>
           <table className="plain" style={{ maxWidth: 760, fontSize: 21 }}>

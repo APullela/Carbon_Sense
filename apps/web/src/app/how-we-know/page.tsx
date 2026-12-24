@@ -46,7 +46,7 @@ export default function How() {
         </div>
         <NextDay />
       </section>
-      <section className="stack">
+      <section className="stack night">
         <h2>What a cleaner hour really changes</h2>
         <p>
           Moving a job to a cleaner hour lowers its share of the average. What it really changes depends on which power
@@ -99,7 +99,7 @@ export default function How() {
           </p>
         </div>
       </section>
-      <section className="two">
+      <section className="two night">
         <div className="stack">
           <h2>A proof</h2>
           <p>
@@ -142,7 +142,7 @@ export default function How() {
         <Watts />
         <Why />
       </section>
-      <section className="two">
+      <section className="two night">
         <div className="stack">
           <h2>Grams in a year</h2>
           <p>Energy for one run × runs in a year × {Math.round(lbPerMwhToGrams(EPA_LB_PER_MWH))} grams.</p>

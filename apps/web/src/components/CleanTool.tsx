@@ -181,7 +181,7 @@ export function CleanTool() {
           </p>
         </div>
       </section>
-      <section className="stack" aria-live="polite">
+      <section className="stack night" aria-live="polite">
         <div className="line" style={{ alignItems: 'center', gap: 26 }}>
           <Flap text={rest ? 'NOW' : clock(at)} size={92} />
           <Flap text={`${Math.round(rest ? nowAvg : (best?.average ?? 0))} G`} size={58} />

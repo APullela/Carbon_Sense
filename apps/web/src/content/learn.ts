@@ -18,7 +18,7 @@ export const LESSONS: Lesson[] = [
       'For electricity we count grams for each kilowatt-hour. That’s what a microwave uses in about an hour.',
       'Where the power comes from makes the difference. Over a plant’s whole life, coal is about 820 grams for each kilowatt-hour, gas 490, nuclear 12 and wind 11.',
     ],
-    try: { text: 'Find the cleanest three hours of the next day.', label: 'Look at the wheel', href: '/' },
+    try: { text: 'Find the cleanest three hours of the next day.', label: 'Look at the wheel', href: '/#clean' },
     sources: [
       {
         name: 'IPCC, Annex III, table A.III.2 (2014)',

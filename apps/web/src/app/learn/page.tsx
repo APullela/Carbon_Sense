@@ -17,7 +17,7 @@ export default function Learn() {
         </ol>
       </nav>
       {LESSONS.map((l, i) => (
-        <article key={l.id} id={l.id} className="lesson" data-side={i % 2 ? 'right' : 'left'}>
+        <article key={l.id} id={l.id} className={`lesson ${i % 2 ? 'night' : ''}`} data-side={i % 2 ? 'right' : 'left'}>
           <h2 className="word" style={{ background: l.color }}>
             <LessonPicture n={i} />
             <span>{l.title}</span>
