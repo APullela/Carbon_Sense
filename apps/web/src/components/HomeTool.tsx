@@ -38,7 +38,7 @@ export function HomeTool() {
     h = s.grid.next24;
   useEffect(() => {
     try {
-      setMine(JSON.parse(store.get('cs-home') ?? '{}') as typeof mine);
+      setMine((JSON.parse(store.get('cs-home') ?? '{}') as typeof mine | null) ?? {});
     } catch {
       /* start fresh */
     }

@@ -85,3 +85,30 @@ test('says so when GitHub doesn’t answer', async ({ page }) => {
   await page.getByRole('button', { name: 'Read it' }).click();
   await expect(page.locator('.warn[role=alert]')).toBeVisible();
 });
+
+test('Cancel is final, even when the files arrive later', async ({ page }) => {
+  let asked = 0;
+  await page.route('https://api.github.com/**', async (r) => {
+    asked++;
+    await new Promise((ok) => setTimeout(ok, 1200));
+    await r.fulfill({ status: 404, json: {} }).catch(() => {});
+  });
+  await page.goto('/scan');
+  await page.getByLabel('Or read a public GitHub repo').fill('someone/something');
+  await page.getByRole('button', { name: 'Read it' }).click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('heading', { name: 'Drop a folder here' })).toBeVisible();
+  await page.waitForTimeout(1800);
+  expect(asked).toBeGreaterThan(0);
+  await expect(page.getByRole('heading', { name: 'Drop a folder here' })).toBeVisible();
+  await expect(page.locator('.warn[role=alert]')).toHaveCount(0);
+});
+
+test('the same file can be chosen again', async ({ page }) => {
+  await page.goto('/scan');
+  const input = page.locator('input[type=file]').last();
+  await input.setInputFiles([{ name: 'photo.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') }]);
+  await expect(page.locator('.warn[role=alert]')).toContainText('found none here');
+  // A browser says nothing when the same file is chosen twice, unless the first choice was cleared.
+  expect(await input.evaluate((i: HTMLInputElement) => i.value)).toBe('');
+});

@@ -83,6 +83,8 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
     [asking, setAsking] = useState(false);
   const worker = useRef<Worker | null>(null),
     stop = useRef<AbortController | null>(null),
+    /** Goes up with every new thing to read, and with Cancel, so a late folder can't come back by itself. */
+    turn = useRef(0),
     detail = useRef<HTMLElement>(null),
     folder = useRef<HTMLInputElement>(null),
     file = useRef<HTMLInputElement>(null),
@@ -95,6 +97,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
     };
   }, []);
   const cancel = useCallback(() => {
+    turn.current++;
     worker.current?.terminate();
     worker.current = null;
     stop.current?.abort();
@@ -154,15 +157,14 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
     [say],
   );
   useEffect(() => onFixes?.(Object.keys(ok)), [ok, onFixes]);
-  const from = async (get: () => Promise<Got>, words: string) => {
+  const from = async (get: (tell: (words: string) => void) => Promise<Got>, words: string) => {
+    const mine = ++turn.current;
     set({ kind: 'reading', words });
     try {
-      scan(await get());
+      const g = await get((w) => mine === turn.current && set({ kind: 'reading', words: w }));
+      if (mine === turn.current) scan(g);
     } catch (e) {
-      if (stop.current?.signal.aborted) {
-        set({ kind: 'empty' });
-        return;
-      }
+      if (mine !== turn.current) return;
       set({ kind: 'error', words: e instanceof Error ? e.message : 'We couldn’t read that.' });
     }
   };
@@ -315,6 +317,8 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
               onChange={(e) => {
                 const l = e.target.files;
                 if (l?.length) void from(() => fromInput(l), 'Opening the folder');
+                // Or choosing the same folder again, after changing something in it, would do nothing.
+                e.target.value = '';
               }}
             />
             <input
@@ -325,6 +329,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
               onChange={(e) => {
                 const l = e.target.files;
                 if (l?.length) void from(() => fromInput(l), 'Opening the files');
+                e.target.value = '';
               }}
             />
           </div>
@@ -361,10 +366,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
                   if (!typed.trim()) return;
                   setRepo(typed);
                   const c = (stop.current = new AbortController());
-                  void from(
-                    () => fromGitHub(typed, c.signal, (words) => set({ kind: 'reading', words })),
-                    'Asking GitHub',
-                  );
+                  void from((tell) => fromGitHub(typed, c.signal, tell), 'Asking GitHub');
                 }}
               >
                 <h3>
