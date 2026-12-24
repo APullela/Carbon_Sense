@@ -7,7 +7,8 @@ const git = (cwd: string, args: string[], o: { input?: string; env?: NodeJS.Proc
   new Promise<string>((ok, no) => {
     const c = execFile(
       'git',
-      args,
+      // A project can bring its own settings that start programs. These two are switched off, so looking at a folder runs nothing from it.
+      ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', ...args],
       { cwd, env: { ...process.env, GIT_TERMINAL_PROMPT: '0', ...o.env }, maxBuffer: 64e6 },
       (e, out, err) => (e ? no(new Error(err.trim() || e.message)) : ok(out)),
     );

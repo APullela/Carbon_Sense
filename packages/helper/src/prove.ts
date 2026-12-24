@@ -28,7 +28,7 @@ export function refuse(command: string): string | null {
   if (typeof command !== 'string' || !command.trim()) return 'Type a command first.';
   if (command.length > 500 || /[\0\n\r]/.test(command)) return 'Use one short command on one line.';
   return /(^|[\s;&|(`/])(sudo|doas|su|pkexec)(\s|$)/.test(command)
-    ? 'CarbonSense never runs commands with sudo.'
+    ? 'CarbonSense refuses commands that say sudo.'
     : null;
 }
 const mid = (v: number[]) => {

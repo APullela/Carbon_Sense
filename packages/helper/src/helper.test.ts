@@ -85,7 +85,10 @@ describe('commands', () => {
       by: 480,
       length: 3,
       command: 'npm run train',
+      folder: process.cwd(),
     });
+    expect(readRun(['--in', tmpdir(), '--for', '1h', '--', 'npm', 'test'])).toMatchObject({ folder: tmpdir() });
+    expect(readRun(['--in', '/no/such/folder', '--for', '1h', '--', 'npm', 'test'])).toHaveProperty('error');
     expect(readRun(['--for=90m', '--', 'echo', "it's here"])).toMatchObject({
       by: null,
       length: 1.5,

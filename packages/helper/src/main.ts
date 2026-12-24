@@ -1,5 +1,7 @@
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { resolve } from 'node:path';
 import { emitKeypressEvents } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { kwh, twoDigits } from '@cs/energy';
@@ -19,14 +21,17 @@ const HELP = `CarbonSense
       --by   when it must be finished, in Virginia time. Leave it out for any time in 24 hours
       --for  how long it takes, like 3h, 90m or 1h30m
 
-It only listens on this computer. It never uses sudo.`;
+      --in   the folder to run it in. Leave it out for the folder you’re in
+
+It only listens on this computer. It refuses commands that say sudo.`;
 const print = (s = '') => process.stdout.write(`${s}\n`);
 export function readRun(args: string[]) {
   const cut = args.indexOf('--'),
     flags = cut < 0 ? args : args.slice(0, cut),
     rest = cut < 0 ? [] : args.slice(cut + 1);
   let by: number | null = null,
-    length: number | null = null;
+    length: number | null = null,
+    folder = '';
   for (let i = 0; i < flags.length; i++) {
     const [k, joined] = flags[i]!.split(/=(.*)/s) as [string, string | undefined],
       v = joined ?? flags[++i] ?? '';
@@ -36,6 +41,10 @@ export function readRun(args: string[]) {
     } else if (k === '--for') {
       length = parseLength(v);
       if (length === null) return { error: `“${v}” isn’t a length we know. Try 3h or 90m.` };
+    } else if (k === '--in') {
+      folder = resolve(process.env.INIT_CWD ?? process.cwd(), v.replace(/^~(?=\/|$)/, homedir()));
+      if (!v || !existsSync(folder) || !statSync(folder).isDirectory())
+        return { error: `There is no folder at ${folder}` };
     } else return { error: `We don’t know ${k}. Put your command after two dashes: --` };
   }
   if (!rest.length)
@@ -48,7 +57,7 @@ export function readRun(args: string[]) {
         ? rest[0]!
         : rest.map((x) => (/^[\w@%+=:,./-]+$/.test(x) ? x : `'${x.replace(/'/g, `'\\''`)}'`)).join(' '),
     no = refuse(command);
-  return no ? { error: no } : { by, length, command };
+  return no ? { error: no } : { by, length, command, folder: folder || process.cwd() };
 }
 async function runLater(args: string[]) {
   const r = readRun(args);
@@ -63,6 +72,7 @@ async function runLater(args: string[]) {
     p = plan(grid, now, r.length, by);
   print(say(p, by));
   print(`Command: ${r.command}`);
+  print(`Folder: ${r.folder}`);
   let awake: ReturnType<typeof spawn> | null = null;
   if (process.platform === 'darwin') {
     awake = spawn('/usr/bin/caffeinate', ['-i', '-w', String(process.pid)], { stdio: 'ignore' });
@@ -88,7 +98,7 @@ async function runLater(args: string[]) {
     end = () => stop.abort();
   process.on('SIGINT', end);
   try {
-    const m = await measure(r.command, process.cwd(), { limit: 86400, show: true, signal: stop.signal });
+    const m = await measure(r.command, r.folder, { limit: 86400, show: true, signal: stop.signal });
     print();
     if (m.code !== 0) print(`Your command stopped with code ${m.code}.`);
     if (m.joules === null || m.covered < 0.9) print('We couldn’t measure its energy on this computer.');
