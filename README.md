@@ -120,6 +120,7 @@ It can't see a variable you set in the terminal, most files git ignores, or what
 | `packages/helper`  | The program that measures on your own computer                |
 | `sample/lemonade`  | A small project full of waste, to try things on               |
 | `docs/explain`     | [Every part explained in plain words](docs/explain/README.md) |
+| `PROOF.md`         | [What we checked on every page, and what lost](PROOF.md)      |
 
 Run every test with `npm run check`. It takes about three minutes, and needs Google Chrome and Playwright's browsers (`npx playwright install webkit firefox`).
 

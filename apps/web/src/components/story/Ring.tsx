@@ -50,7 +50,7 @@ export function Ring() {
     goal = useRef(0),
     raf = useRef(0),
     old = tooOld(s),
-    flat = b.start === 0 || b.cleanerBy < WORTH,
+    flat = b.cleanerBy < WORTH,
     i = ((Math.round(turn) % 24) + 24) % 24,
     here = h[i]!;
   const spin = (to: number) => {
@@ -96,8 +96,15 @@ export function Ring() {
         <p className="hours-answer">
           {old ? (
             OLD
+          ) : b.start === 0 ? (
+            <>
+              Now is the cleanest start for a {JOB} hour job. <b>Run it now.</b>
+            </>
           ) : flat ? (
-            <>Today is flat. Run it now.</>
+            <>
+              Today is flat. Waiting until {clock(h[b.start]!.at)} would only be about {Math.round(b.cleanerBy)}%
+              cleaner, so <b>run it now.</b>
+            </>
           ) : (
             <>
               Cleanest start for a {JOB} hour job: <b>{clock(h[b.start]!.at)}</b>, about {Math.round(b.cleanerBy)}%

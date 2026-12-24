@@ -57,7 +57,8 @@ export function Names({ scene }: { scene: Scene }) {
           for (let k = 0; k < 3; k++) q[k] = q[2] < 0 ? to[k]! : q[k]! + (to[k]! - q[k]!) * 0.4;
           if (Math.abs(q[2] - to[2]!) < 0.004 && Math.abs(q[0] - to[0]!) + Math.abs(q[1] - to[1]!) < 0.4)
             now[i] = [to[0]!, to[1]!, to[2]!];
-          sum += now[i]!.map((x) => x.toFixed(2));
+          // Not rounded: rounding hid the last step, and a name could stay a hair too small.
+          sum += now[i]! + ' ';
         });
         if (sum === rest) return;
         rest = sum;

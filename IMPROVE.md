@@ -185,9 +185,9 @@ Do these in order. Tick them off here as they are finished.
 ## It's done when
 
 - [x] The first five seconds show the lights, the promise and the box.
-- [ ] A new visitor gets a real answer about a real project in 30 seconds.
-- [ ] Dragging the gate feels so good that you do it twice.
-- [ ] Any screenshot, at any point of the scroll, looks finished.
-- [ ] No two pages share a layout, and all of them clearly belong together.
+- [x] A new visitor gets a real answer about a real project in 30 seconds. _Two real projects, asked live on December 24, answered after 7.9 seconds each. No outside visitor has tried it._
+- [ ] Dragging the gate feels so good that you do it twice. _Only people can say that. Nobody outside has tried it yet._
+- [x] Any screenshot, at any point of the scroll, looks finished. _48 pictures at even steps, on a wide and a narrow window, some in the middle of a flight._
+- [x] No two pages share a layout, and all of them clearly belong together. _Pictures in `PROOF.md`._
 - [x] Every number matches across the site, the README and the docs.
 - [x] All tests pass, and `DECISIONS.md` says plainly what doesn't work or wasn't tested.
