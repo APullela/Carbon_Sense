@@ -42,7 +42,7 @@ What we didn't find anywhere: something that shows a project its own repeats, re
 ## What we built
 
 1. **A finder.** Type a public project, and see its repeats in a few seconds.
-2. **A gate.** Two lines in front of a check. It compares git's own number for all the files with the earlier runs that passed. Same number: skip. Anything unclear: run.
+2. **A gate.** Three lines in front of a check. It compares git's own number for all the files with the earlier runs that passed. Same number: skip. Anything unclear: run.
 3. **`carbonsense once`.** The same idea for a slow command on your own computer.
 
 ## Where the AI is, and why it has to be there

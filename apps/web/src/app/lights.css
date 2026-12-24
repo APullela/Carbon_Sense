@@ -436,8 +436,9 @@ html:has(.story, .look) {
 .file mark {
   background: linear-gradient(var(--color-ink), var(--color-ink)) no-repeat 0 0 / 0% 100%;
   color: inherit;
-  padding: 2px 2px;
-  margin: 0 -2px;
+  padding: 2px;
+  /* Nothing sticks out on the right, or Firefox cuts off the last letter. */
+  margin: 0 0 0 -2px;
   border-radius: 4px;
   transition:
     background-size 0.45s cubic-bezier(0.3, 0.7, 0.2, 1),
@@ -2062,5 +2063,11 @@ html:has(.learn) {
   .hours-answer {
     margin: 8px 0 10px;
     font-size: 17px;
+  }
+}
+/* On a small wide window the ring's hours come close to the words. */
+@media (min-aspect-ratio: 19/20) and (max-width: 1100px) {
+  .hours-words {
+    width: 34vw;
   }
 }
