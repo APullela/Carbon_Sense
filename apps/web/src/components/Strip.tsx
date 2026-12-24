@@ -104,10 +104,10 @@ export function Strip({
       </g>
       <g className="ends" fontSize="21" fontWeight="800" fill="#070B2B" textAnchor="middle">
         <text x={Math.min(880, Math.max(80, X(dirty)))} y={y(hi) - 18}>
-          {Math.round(hi)} g<tspan>, dirty</tspan>
+          {Math.round(hi)}&nbsp;g<tspan>, dirty</tspan>
         </text>
         <text x={Math.min(880, Math.max(80, cx))} y={46}>
-          {Math.round(lo)} g<tspan>, clean</tspan>
+          {Math.round(lo)}&nbsp;g<tspan>, clean</tspan>
         </text>
       </g>
       {children}

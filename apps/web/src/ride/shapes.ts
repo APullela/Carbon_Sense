@@ -240,7 +240,6 @@ export function hall(hot: boolean, seed: number) {
     },
   };
 }
-/** A name on two posts, turned a little toward you. */
 /** A name on two posts. `lift` makes the posts longer, where something tall stands in front. */
 export function board(text: string, lift = 0) {
   const g = new Group(),
@@ -273,7 +272,7 @@ export function board(text: string, lift = 0) {
     ]),
     face,
   );
-  // Half as wide and half as high as it looks, so the ride can keep two signs from covering each other.
-  g.userData.sign = [w * 0.31, 24];
+  // Half as wide and half as high as it looks, and how high its middle is, so the ride can keep two signs from covering each other.
+  g.userData.sign = [w * 0.31, 24, 58 + lift];
   return { g, spin: () => {} };
 }

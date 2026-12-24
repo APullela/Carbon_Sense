@@ -153,11 +153,12 @@ export function HomeTool() {
                   <dl>
                     <dt>Starting now</dt>
                     <dd>
-                      {twoDigits(use.kwh)} kWh × {Math.round(now)} g = {twoDigits(use.kwh * now)} g
+                      {twoDigits(use.kwh)} kWh × {Math.round(now)}&nbsp;g = {twoDigits(use.kwh * now)} g
                     </dd>
                     <dt>Starting at {clock(at)}</dt>
                     <dd>
-                      {twoDigits(use.kwh)} kWh × {Math.round(best.average)} g = {twoDigits(use.kwh * best.average)} g
+                      {twoDigits(use.kwh)} kWh × {Math.round(best.average)}&nbsp;g = {twoDigits(use.kwh * best.average)}{' '}
+                      g
                     </dd>
                     <dt>Miles</dt>
                     <dd>

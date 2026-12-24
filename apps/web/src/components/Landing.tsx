@@ -15,7 +15,7 @@ import {
   aheadLabel,
   giveCell,
   gridCell,
-  labelOf,
+  nowOf,
   pickedCabin,
   pickedCell,
   refresh,
@@ -124,8 +124,8 @@ function Now() {
           ))}
         </div>
         <p style={{ marginTop: 10 }}>
-          About <b className="num">{Math.round(s.grid.now.grams)} g</b> of CO₂ per kWh at {clock(s.grid.next24[0]!.at)}.{' '}
-          <span className="tag">{labelOf(s)}</span> <GridWhy />
+          About <b className="num">{Math.round(nowOf(s).grams)}&nbsp;g</b> of CO₂ per kWh at{' '}
+          {clock(s.grid.next24[0]!.at)}. <span className="tag">{nowOf(s).label}</span> <GridWhy />
         </p>
       </div>
       <Lay>{'Nobody\nchose to\nrun it again'}</Lay>
@@ -176,10 +176,10 @@ function Clean() {
             <>
               <b>{small ? 'Now is about as good as any time.' : `Start at ${clock(h[best.start]!.at)}.`}</b>{' '}
               {!small
-                ? `It averages ${Math.round(best.average)} g, and now ${Math.round(best.now)}.`
+                ? `It averages ${Math.round(best.average)}\u00a0g, and now ${Math.round(best.now)}.`
                 : Math.round(best.now) === Math.round(best.average)
-                  ? `It averages ${Math.round(best.now)} g, like the cleanest start.`
-                  : `It averages ${Math.round(best.now)} g, and the cleanest start ${Math.round(best.average)}.`}{' '}
+                  ? `It averages ${Math.round(best.now)}\u00a0g, like the cleanest start.`
+                  : `It averages ${Math.round(best.now)}\u00a0g, and the cleanest start ${Math.round(best.average)}.`}{' '}
               <span className="tag">{aheadLabel(s)}</span>
             </>
           )}
@@ -197,7 +197,7 @@ function Clean() {
         </h3>
         {best ? (
           <p className="num">
-            Starting now averages {Math.round(best.now)} g per kWh. The cleanest start,{' '}
+            Starting now averages {Math.round(best.now)}&nbsp;g per kWh. The cleanest start,{' '}
             {best.start ? clock(h[best.start]!.at) : 'now'}, averages {Math.round(best.average)}.{' '}
             <span className="tag">{aheadLabel(s)}</span>
           </p>
@@ -206,7 +206,7 @@ function Clean() {
         )}
         <p style={{ marginTop: 8 }}>
           {chosen
-            ? `You picked ${clock(chosen.at)} to ${clock(chosen.to)} on the wheel, at ${Math.round(chosen.grams)} g.`
+            ? `You picked ${clock(chosen.at)} to ${clock(chosen.to)} on the wheel, at ${Math.round(chosen.grams)}\u00a0g.`
             : speak(pickedCabin(s.grid, p))}
         </p>
         {best && !small && !old && <Command text={cmd} />}
@@ -371,7 +371,7 @@ function Home() {
                 <b>
                   {over >= 0 ? `Start at ${clock(h[over]!.at)}` : `The cleanest start is ${clock(h[best.start]!.at)}`}
                 </b>
-                , {Math.round(mean(over >= 0 ? over : best.start))} g per kWh. Now it’s {Math.round(nowAvg)}.{' '}
+                , {Math.round(mean(over >= 0 ? over : best.start))}&nbsp;g per kWh. Now it’s {Math.round(nowAvg)}.{' '}
                 <span className="tag">{aheadLabel(s)}</span>
               </p>
             </div>

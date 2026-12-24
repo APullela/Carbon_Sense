@@ -55,3 +55,12 @@ test('without an answer it stops calling old numbers fresh, and recovers by itse
   await vi.advanceTimersByTimeAsync(11 * 60e3);
   expect(m.gridCell.get().fresh).toBe(true);
 });
+test('there is one number for this hour, the first hour of the forecast, until the API has a real reading', async () => {
+  const { nowOf, LAST_GOOD: g } = await import('./grid'),
+    s = { grid: { ...g, now: { ...g.now, grams: 320, label: 'estimate' as const } }, fresh: true };
+  s.grid.next24 = g.next24.map((h, i) => (i ? h : { ...h, grams: 394 }));
+  expect(nowOf(s)).toEqual({ grams: 394, label: 'Estimate', other: 320 });
+  const real = { ...s, grid: { ...s.grid, now: { ...s.grid.now, label: 'as-of' as const } } };
+  expect(nowOf(real)).toMatchObject({ grams: 320, other: null });
+  expect(nowOf(real).label).toMatch(/^As of /);
+});

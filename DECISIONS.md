@@ -44,6 +44,8 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - **What you have passed leaves the road.** Old cards used to lie there, right behind the next title.
 - **The road is polished.** It shows what stands on it, drawn once more from below at half the size. Titles aren't in it, because up there they'd only be a smudge.
 - **Where things touch it's dark, and far things are soft.** Both are worked out from how far away each dot is. The far road goes deep blue, so the lit columns glow in it.
+- **One number for each hour.** The API's `/grid/status` holds two answers for the same hour, 320 and 394 grams at noon on December 24. `SPEC.md` says they match, but they don't. The page showed both. Now everything uses the forecast, because every choice here compares hours, and the grid's explanation names the other number.
+- **A label is whole or not there.** If a wheel or a card would cover part of it, it folds away, and molecules shrink where they would cross it. A carbon model right behind a wheel lies down until the wheel is gone.
 - **Lit columns are black with light in their tops.** Solid yellow blocks everywhere looked like toys, and they made the land noisy.
 - **The ride draws as many dots as the screen has.** It used to stop at three quarters. On a slow or nearly empty computer it still draws fewer and leaves out the shadows, but now it tries again after a few smooth seconds. Before, it stayed blurry until the page was opened again.
 - **The first picture is drawn, not photographed.** A small script draws the empty road for the exact window size with the same camera, so nothing jumps when the ride takes over.

@@ -401,7 +401,7 @@ k=(1.-t)*(1.-t)*uBend*(.6+.4*sin(uTime*20.+of.x*90.));}`,
 export const GRAMS = 4;
 /**
  * CO₂: one carbon atom between two oxygen atoms. The number in the air follows the hour you are riding through, one for every
- * four grams per kilowatt-hour. They drift beside the road, never in front of the words.
+ * four grams per kilowatt-hour. They drift beside the road, never in front of the words, and shrink where one would cross a sign.
  */
 export function molecules(W: number, G: number, coaster: number) {
   const MOST = 170,
@@ -433,6 +433,7 @@ export function molecules(W: number, G: number, coaster: number) {
         b: r(0, 6.28),
         v: r(0.12, 0.4) * (r() < 0.5 ? -1 : 1),
         k: 0,
+        c: 1,
       };
     }),
     o = new Object3D();
@@ -440,7 +441,7 @@ export function molecules(W: number, G: number, coaster: number) {
   m.castShadow = true;
   return {
     mesh: m,
-    step(near: number, grams: number, pop: number, now: number, dt: number) {
+    step(near: number, grams: number, pop: number, now: number, dt: number, blocks: (p: Vector3) => boolean) {
       const n = Math.min(MOST, Math.round(grams / GRAMS));
       all.forEach((q, i) => {
         q.k += ((i < n ? 1 : 0) - q.k) * Math.min(1, dt * 2.5);
@@ -450,7 +451,8 @@ export function molecules(W: number, G: number, coaster: number) {
           y = near - s;
         bend(q.x + Math.sin(now * 0.21 + q.a) * 26 * u, q.h + Math.sin(now * 0.33 + q.b) * 22 * u, y, o.position);
         o.rotation.set(tip(y) + q.b + now * q.v * 0.6, q.a + now * q.v, q.a * 2);
-        o.scale.setScalar(Math.max(0.0001, q.s * q.k * ends * pop));
+        if (ends > 0) q.c += ((blocks(o.position) ? 0 : 1) - q.c) * Math.min(1, dt * 9);
+        o.scale.setScalar(Math.max(0.0001, q.s * q.k * q.c * ends * pop));
         o.updateMatrix();
         m.setMatrixAt(i, o.matrix);
       });

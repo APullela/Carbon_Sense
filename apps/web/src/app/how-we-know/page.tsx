@@ -117,7 +117,8 @@ export default function How() {
           </p>
           <p>
             <b>What could be wrong:</b> nobody has compared its forecast with what really happened, so we can’t tell you
-            its usual error. Its number for now and its forecast don’t always agree with each other.
+            its usual error. It also has a second model for right now. At noon on December 24 the two were 74 grams
+            apart. We only use the forecast, because every choice here compares one hour with another.
           </p>
           <p>
             The mix of fuels is the same every time we ask, so it’s a typical day and not this hour. That’s why it

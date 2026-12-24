@@ -211,6 +211,7 @@ export function form(n: number, dark: boolean) {
   name.position.set(0, 2, 138);
   name.scale.setScalar(0.92);
   g.add(ring, turning, name);
+  g.userData.name = name;
   return {
     g,
     spin: () => {

@@ -68,10 +68,10 @@ test('a wrong address shows the broken track and a way back', async ({ page }) =
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('the words we promised not to use are nowhere', async ({ page, browserName }) => {
+test('the words we promised not to use are nowhere, and no bits of code either', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'same text everywhere');
   const never =
-    /eco-friendly|green solution|save the planet|seamless|\bunlock|empower|\binsights?\b|\bjourney\b|\bleverag|\bsmart\b|AI-powered|!|→|\p{Extended_Pictographic}/iu;
+    /eco-friendly|green solution|save the planet|seamless|\bunlock|empower|\binsights?\b|\bjourney\b|\bleverag|\bsmart\b|AI-powered|!|→|\p{Extended_Pictographic}|&[a-z]+;|\bundefined\b|\bNaN\b|\[object/iu;
   for (const path of PATHS) {
     await page.goto(path);
     const text = await page.evaluate(() => {

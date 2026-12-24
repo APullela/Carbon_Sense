@@ -1,6 +1,6 @@
 'use client';
 import { clock, day, weekday, type Hour } from '@cs/grid';
-import { aheadLabel, gridCell, labelOf } from '@/lib/grid';
+import { aheadLabel, gridCell, nowOf } from '@/lib/grid';
 import { useCell } from '@/lib/use';
 import { HowWeKnow } from './HowWeKnow';
 import { Strip, Stretched } from './Strip';
@@ -56,11 +56,12 @@ export function NextDay() {
   );
 }
 export function GridWhy() {
-  const s = useCell(gridCell);
+  const s = useCell(gridCell),
+    n = nowOf(s);
   return (
-    <HowWeKnow title={`${Math.round(s.grid.now.grams)} g per kWh`}>
+    <HowWeKnow title={`${Math.round(n.grams)}\u00a0g per kWh`}>
       <p>
-        <span className="tag">{labelOf(s)}</span>
+        <span className="tag">{n.label}</span>
       </p>
       <dl>
         <dt>Where it comes from</dt>
@@ -73,7 +74,7 @@ export function GridWhy() {
           {day(s.grid.madeAt)}, {clock(s.grid.madeAt)}, Virginia time. We ask once in each hour.
         </dd>
         <dt>What it means</dt>
-        <dd>Making one kilowatt-hour right now puts about {Math.round(s.grid.now.grams)} grams of CO₂ in the air.</dd>
+        <dd>Making one kilowatt-hour right now puts about {Math.round(n.grams)} grams of CO₂ in the air.</dd>
         <dt>Why the fuels don’t add up to it</dt>
         <dd>
           Our API gives the same mix of fuels every time we ask, so read “What powers it in Virginia” as a typical day.
@@ -86,10 +87,11 @@ export function GridWhy() {
         </dd>
         <dt>What could be wrong</dt>
         <dd>
-          The API’s number for now and its forecast don’t always agree with each other. Nobody has checked the forecast
-          against what really happened, so we can’t tell you its usual error. Moving a job to a cleaner hour lowers its
-          share of the average. What it really changes depends on which power plant turns down, and only the grid
-          operator can see that.
+          {n.other !== null &&
+            `The API has a second number for this hour, ${Math.round(n.other)} grams, from another model. We use its forecast, because every choice here compares one hour with another. `}
+          Nobody has checked the forecast against what really happened, so we can’t tell you its usual error. Moving a
+          job to a cleaner hour lowers its share of the average. What it really changes depends on which power plant
+          turns down, and only the grid operator can see that.
         </dd>
       </dl>
       <h3 style={{ fontSize: 22, fontWeight: 750, margin: '20px 0 6px' }}>The next 24 hours as a table</h3>

@@ -163,8 +163,8 @@ export function Demo() {
             {best.start > 0 &&
               best.cleanerBy < WORTH &&
               `Now is about as good as any time. ${clock(at)} is the cleanest. `}
-            The cleanest three hours of the next day average {Math.round(best.average)} g per kWh. Starting now averages{' '}
-            {Math.round(best.now)}. <span className="tag">{aheadLabel(s)}</span> <GridWhy />
+            The cleanest three hours of the next day average {Math.round(best.average)}&nbsp;g per kWh. Starting now
+            averages {Math.round(best.now)}. <span className="tag">{aheadLabel(s)}</span> <GridWhy />
           </p>
         </div>
         <Strip grid={s.grid} from={best.start} length={3} />

@@ -18,6 +18,20 @@ export const labelOf = (s: GridState) =>
         : 'Estimate';
 export const aheadLabel = (s: GridState) =>
   !s.fresh ? `From ${day(s.grid.madeAt)}` : s.grid.now.label === 'as-of' ? 'Forecast' : 'Estimate';
+/**
+ * The one number the site shows for this hour, with its label. The API has two: its forecast, and a second model for now, which was 74
+ * grams away on December 24. Every choice here compares hours, so they all come from the forecast. A real reading would come first.
+ */
+export const nowOf = (s: GridState) => {
+  const real = s.grid.now.label === 'as-of',
+    grams = real ? s.grid.now.grams : s.grid.next24[0]!.grams;
+  return {
+    grams,
+    label: real ? labelOf(s) : aheadLabel(s),
+    /** The number we don't use, if it says something else. */
+    other: !real && Math.round(s.grid.now.grams) !== Math.round(grams) ? s.grid.now.grams : null,
+  };
+};
 export const speak = (c: Cabin) =>
   `${clock(c.at)} to ${clock(c.to)}: ${Math.round(c.grams)} g per kWh${c.best ? ', the cleanest cabin on the wheel' : c.tier === 'clean' ? ', one of the cleaner stretches' : c.tier === 'dirty' ? ', one of the dirtier stretches' : ''}.`;
 export const pickedCabin = (g: Grid, i: number) => {

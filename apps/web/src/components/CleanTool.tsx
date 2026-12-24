@@ -211,7 +211,7 @@ export function CleanTool() {
                   : 'Now is about as good as any time. Go ahead.'}
           </h2>
           <p className="num">
-            Starting now averages {Math.round(nowAvg)} g per kWh.{' '}
+            Starting now averages {Math.round(nowAvg)}&nbsp;g per kWh.{' '}
             {best && start > 0
               ? `The cleanest start you allowed, ${when}, averages ${Math.round(best.average)}.`
               : 'Nothing you allowed beats it.'}{' '}

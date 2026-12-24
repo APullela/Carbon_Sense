@@ -1321,7 +1321,7 @@ export class Ride {
     const g24 = gridCell.get().grid.next24,
       hourly = g24[clamp(Math.round(made.hour >= 0 ? made.hour : this.hourAt), 0, 23)]!.grams;
     this.land!.air.mesh.visible = e > 0.05;
-    this.land!.air.step(near, hourly, pop * clamp((e - 0.4) / 0.6), still ? 0 : now, dt);
+    this.land!.air.step(near, hourly, pop * clamp((e - 0.4) / 0.6), still ? 0 : now, dt, this.blocks);
     (U.uMouse.value as Vector2).lerp(this.mouse, still ? 1 : Math.min(1, dt * 9));
     U.uLift.value = (this.push.step(dt), still || this.card ? 0 : this.push.x * e);
     (U.uCam.value as Matrix4).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
@@ -1334,7 +1334,12 @@ export class Ride {
       t.o.rotation.x = tip(t.y);
       t.o.scale.y = t.o.scale.x * Math.max(0.01, r);
       if (!still) t.spin(t.o as Group, now, dt, meter.load);
-      if (t.o.userData.sign) this.signs.push(t.o);
+      const sign = t.o.userData.sign ? t.o : (t.o.userData.name as Object3D | undefined);
+      if (!sign) continue;
+      // The one under a model isn't placed anew for every picture, so it gets its full height back here.
+      if (sign !== t.o) sign.scale.y = sign.scale.x;
+      sign.updateWorldMatrix(true, false);
+      this.signs.push(sign);
     }
     this.untangle(still ? 1 : 1 - Math.exp(-dt * 9));
     this.atoms!.step(
@@ -1413,30 +1418,85 @@ export class Ride {
   private untangle(k: number) {
     const shown: [number, number, number, number][] = [],
       cam = this.cam.position,
+      covers = this.covers(),
       left = -this.W / 2 + (this.W < 900 ? 4 : 46),
       right = this.W / 2 - 4;
-    this.signs.sort((a, b) => a.position.distanceToSquared(cam) - b.position.distanceToSquared(cam));
+    this.names.length = 0;
+    const far = new Map(this.signs.map((o) => [o, this.v.setFromMatrixPosition(o.matrixWorld).distanceToSquared(cam)]));
+    this.signs.sort((a, b) => far.get(a)! - far.get(b)!);
     for (const o of this.signs) {
-      const [w, h] = o.userData.sign as [number, number],
-        size = o.scale.x,
-        v = this.v.copy(o.position);
-      v.y += 58 * size;
-      const px = (size * this.cam.projectionMatrix.elements[5]! * this.H) / 2 / v.distanceTo(cam);
+      const [w, h, up] = o.userData.sign as [number, number, number],
+        size = o.matrixWorld.getMaxScaleOnAxis(),
+        v = this.v.set(0, up, 0).applyMatrix4(o.matrixWorld);
+      const away = v.distanceTo(cam),
+        px = (size * this.cam.projectionMatrix.elements[5]! * this.H) / 2 / away;
       v.project(this.cam);
       const x = (v.x * this.W) / 2,
         y = (v.y * this.H) / 2,
+        over = covers.filter(
+          ([a, b, c, d, far]) => far < away && Math.abs(x - a) < w * px + c && Math.abs(y - b) < h * px + d,
+        ),
         free =
+          !over.length &&
           x - w * px > left &&
           x + w * px < right &&
           !shown.some(([a, b, c, d]) => Math.abs(x - a) < w * px + c + 4 && Math.abs(y - b) < h * px + d + 4),
         is = (o.userData.is as number | undefined) ?? 1;
-      if (free) shown.push([x, y, w * px, h * px]);
+      if (free) {
+        shown.push([x, y, w * px, h * px]);
+        this.names.push([x, y, w * px, h * px, away]);
+      }
       o.userData.is = is + ((free ? 1 : 0) - is) * k;
       o.scale.y *= Math.max(0.01, o.userData.is as number);
       o.visible = (o.userData.is as number) > 0.02;
+      // A whole carbon model behind the spokes of a wheel is only clutter, so it lies down with its name.
+      const model = o.parent?.userData.name === o ? o.parent : null;
+      if (model) {
+        const up = (model.userData.up as number | undefined) ?? 1;
+        model.userData.up = up + ((over.some((c) => c[5]) ? 0 : 1) - up) * k;
+        model.scale.y *= Math.max(0.01, model.userData.up as number);
+        if ((model.userData.up as number) < 0.02) model.visible = false;
+      }
     }
     this.signs.length = 0;
   }
+  /** The signs you can read now: middle, half width, half height, and how far away. */
+  private names: [number, number, number, number, number][] = [];
+  /** The wheels and cards standing in the picture, in the same form. A sign half hidden behind one only looks like a mistake. */
+  private covers() {
+    const out: [number, number, number, number, number, boolean][] = [];
+    for (const i of this.items) {
+      if (!i.seen || i.pop < 0.4 || (i.kind !== 'wheel' && i.kind !== 'card' && i.kind !== 'meter')) continue;
+      const x: number[] = [],
+        y: number[] = [];
+      for (const [a, b] of [
+        [-0.5, 0],
+        [0.5, 0],
+        [-0.5, 1],
+        [0.5, 1],
+      ] as const) {
+        this.v
+          .set(a * i.w, b * i.h, 0)
+          .applyMatrix4(i.group.matrixWorld)
+          .project(this.cam);
+        x.push((this.v.x * this.W) / 2);
+        y.push((this.v.y * this.H) / 2);
+      }
+      const [l, r, d, t] = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)];
+      const away = i.group.position.distanceTo(this.cam.position);
+      out.push([(l + r) / 2, (d + t) / 2, (r - l) / 2, (t - d) / 2, away, !!i.wheel]);
+    }
+    return out;
+  }
+  /** Whether something here would float in front of a sign. */
+  private blocks = (p: Vector3) => {
+    if (!this.names.length) return false;
+    const away = p.distanceTo(this.cam.position);
+    this.v.copy(p).project(this.cam);
+    const x = (this.v.x * this.W) / 2,
+      y = (this.v.y * this.H) / 2;
+    return this.names.some(([a, b, w, h, far]) => away < far && Math.abs(x - a) < w + 16 && Math.abs(y - b) < h + 16);
+  };
   /** How far up something should be, for where you are on the road. Far behind you it lies back down, and stays there to be seen. */
   private goal(i: Item, near: number) {
     // A card you picked stands up in full, even if it was just leaving.
