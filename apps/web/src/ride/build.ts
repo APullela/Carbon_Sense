@@ -89,20 +89,44 @@ const bulb = new SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotate
  * Thick letters with a plain, quiet face, so they are easy to read, and glowing sides that show how thick they are.
  * Their color depends on the road they stand on. The origin is the middle of the lowest line.
  */
+/** Cutting a letter out of the font takes a few thousandths of a second, so each one is cut once, at size 1, and copied after that. */
+const cut = new Map<string, BufferGeometry>();
+function letter(ch: string, rim: boolean) {
+  const key = ch + (rim ? '.' : ''),
+    had = cut.get(key);
+  if (had) return had;
+  const g = new TextGeometry(ch, {
+    font,
+    size: 1,
+    depth: rim ? 0.02 : 1,
+    curveSegments: 10,
+    bevelEnabled: true,
+    bevelSize: rim ? 0.034 : 0.009,
+    bevelOffset: rim ? 0 : -0.009,
+    bevelThickness: rim ? 0.01 : 0.05,
+    bevelSegments: 2,
+  });
+  cut.set(key, g);
+  return g;
+}
+/** Cuts the letters of all titles ahead of time, a few at a time, so the page can still answer in between. */
+export async function cutLetters(words: string[]) {
+  let t = performance.now();
+  for (const ch of new Set(words.join('').replace(/\s/g, '')))
+    for (const rim of [false, true]) {
+      letter(ch, rim);
+      if (performance.now() - t < 8) continue;
+      await new Promise((r) => setTimeout(r));
+      t = performance.now();
+    }
+}
 export function buildWord(w: Lettering, cx: number, tone: { word: string; side: string }): Word3 {
   const g = mergeGeometries(
       w.letters.map((l) =>
-        new TextGeometry(l.ch, {
-          font,
-          size: w.size,
-          depth: 1,
-          curveSegments: 10,
-          bevelEnabled: true,
-          bevelSize: w.size * 0.009,
-          bevelOffset: -w.size * 0.009,
-          bevelThickness: 0.05,
-          bevelSegments: 2,
-        }).translate(l.x - cx, w.base - l.y, -1),
+        letter(l.ch, false)
+          .clone()
+          .scale(w.size, w.size, 1)
+          .translate(l.x - cx, w.base - l.y, -1),
       ),
       false,
     )!,
@@ -123,16 +147,10 @@ export function buildWord(w: Lettering, cx: number, tone: { word: string; side: 
     edge = new Mesh(
       mergeGeometries(
         w.letters.map((l) =>
-          new TextGeometry(l.ch, {
-            font,
-            size: w.size,
-            depth: 0.02,
-            curveSegments: 10,
-            bevelEnabled: true,
-            bevelSize: w.size * 0.034,
-            bevelThickness: 0.01,
-            bevelSegments: 2,
-          }).translate(l.x - cx, w.base - l.y, -0.16),
+          letter(l.ch, true)
+            .clone()
+            .scale(w.size, w.size, 1)
+            .translate(l.x - cx, w.base - l.y, -0.16),
         ),
         false,
       )!,

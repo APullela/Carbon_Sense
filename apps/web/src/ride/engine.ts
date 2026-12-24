@@ -33,6 +33,7 @@ import {
   buildTell,
   buildWheel,
   buildWord,
+  cutLetters,
   easel,
   hole,
   hourName,
@@ -693,7 +694,11 @@ export class Ride {
     const y = window.scrollY;
     // The world is kept while the page lies flat, so standing up again starts at once.
     const kept = this.kept();
-    if (!kept) this.measure();
+    if (!kept) {
+      await cutLetters([...this.main.querySelectorAll('.word')].map((e) => e.textContent));
+      if (this.dead || this.on) return;
+      this.measure();
+    }
     this.stale = false;
     if (!atOnce && !kept) {
       // The graphics chip prepares its programs in the background, and the drawn first picture stays until it's done.
