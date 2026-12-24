@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { Page } from '@/components/Band';
 import { PRIVACY } from '@/content/privacy';
-export const metadata: Metadata = { title: 'Privacy' };
+export const metadata: Metadata = {
+  title: 'Privacy',
+  description: 'What stays on your computer, the two things that can leave it, and what we never ask.',
+};
 export default function Privacy() {
   return (
     <Page word="Privacy" lead="Your code stays on your computer, and we don’t want to know who you are.">

@@ -18,7 +18,10 @@ import { LOUDEST, ONE_IN, ONE_IN_WITHOUT } from '@/content/repeats';
 import { REPO } from '@/content/helper';
 import { WATTS } from '@/lib/watts';
 import { change, ruleName, type Ticket } from '@/lib/ticket';
-export const metadata: Metadata = { title: 'How we know' };
+export const metadata: Metadata = {
+  title: 'How we know',
+  description: 'Every number on CarbonSense, with its source and what could be wrong with it.',
+};
 type Tally = { right: number; checks: number; dangerous: number; careful: number };
 const n = (x: number) => x.toLocaleString('en-US'),
   rules: Tally = judged.rules,

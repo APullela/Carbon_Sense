@@ -35,7 +35,7 @@ export const LESSONS: Lesson[] = [
       'Virginia is part of a big shared grid called PJM. That’s why we say “the grid Virginia is on”.',
       'A 2020 state law says Dominion Energy’s power must come from clean sources by 2045, and Appalachian Power’s by 2050.',
     ],
-    try: { text: 'See what’s making the power now.', label: 'Open Right now', href: '/#now' },
+    try: { text: 'See what powers a computer in Virginia on a typical day.', label: 'Open The problem', href: '/#now' },
     sources: [
       {
         name: 'Virginia Energy Plan (2026), page 25 of the file',

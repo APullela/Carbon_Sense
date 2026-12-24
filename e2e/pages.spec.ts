@@ -127,6 +127,47 @@ test('a shared link has a picture and a title', async ({ page, request, browserN
   expect(r.headers()['content-type']).toBe('image/jpeg');
 });
 
+test('every page tells a shared link what it is, and no two say the same', async ({ request, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the same pages everywhere');
+  const all = [
+      '',
+      'repeats',
+      'scan',
+      'clean-hours',
+      'home',
+      'learn',
+      'demo',
+      'club',
+      'how-we-know',
+      'privacy',
+      'about',
+    ],
+    said = await Promise.all(
+      all.map(async (p) => {
+        const html = await (await request.get(`/${p}`)).text();
+        return /<meta property="og:description" content="([^"]+)"/.exec(html)?.[1] ?? '';
+      }),
+    );
+  for (const [i, s] of said.entries()) expect(s.length, all[i]).toBeGreaterThan(30);
+  expect(new Set(said).size).toBe(all.length);
+});
+
+test('a lesson’s button leads to the place it names', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the same words everywhere');
+  await page.goto('/learn');
+  const to = await page
+    .locator('.lesson .btn')
+    .evaluateAll((l) => l.map((a) => [a.textContent!.trim(), a.getAttribute('href')!] as const));
+  expect(to).toHaveLength(5);
+  for (const [label, href] of to.filter(([l]) => l.startsWith('Open '))) {
+    await page.goto(href);
+    const id = href.split('#')[1],
+      title = page.locator(id ? `#${id} .word` : 'h1').first();
+    // The big titles break over two lines.
+    expect((await title.textContent())!.replace(/\s+/g, ' ').trim(), label).toBe(label.slice(5));
+  }
+});
+
 test('on a slow connection the first words are there before the ride is', async ({ page }) => {
   // The ride's code never arrives, so the page keeps waiting for it.
   await page.route(/\/_next\/static\/chunks\/.*\.js/, () => {});

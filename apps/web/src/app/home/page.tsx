@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import { Page } from '@/components/Band';
 import { HomeTool } from '@/components/HomeTool';
 import { Segment } from '@/components/Segment';
-export const metadata: Metadata = { title: 'At home' };
+export const metadata: Metadata = {
+  title: 'At home',
+  description: 'When to start a dishwasher, a dryer or a car charger, so it runs when Virginia’s power is cleaner.',
+};
 export default function Home() {
   return (
     <Page

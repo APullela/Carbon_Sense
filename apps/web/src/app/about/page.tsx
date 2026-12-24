@@ -3,7 +3,10 @@ import Link from 'next/link';
 import { Page } from '@/components/Band';
 import { WhoDoes } from '@/components/WhoDoes';
 import { REPO } from '@/content/helper';
-export const metadata: Metadata = { title: 'About' };
+export const metadata: Metadata = {
+  title: 'About',
+  description: 'Who made CarbonSense, where the idea came from, and which parts use AI.',
+};
 export default function About() {
   return (
     <Page

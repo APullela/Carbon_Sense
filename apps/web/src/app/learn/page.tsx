@@ -3,7 +3,10 @@ import Link from 'next/link';
 import { Page } from '@/components/Band';
 import { LessonPicture } from '@/components/LessonPicture';
 import { CHECKED, LESSONS } from '@/content/learn';
-export const metadata: Metadata = { title: 'Learn' };
+export const metadata: Metadata = {
+  title: 'Learn',
+  description: 'Five short lessons about computers and the power they use. Each takes less than a minute.',
+};
 export default function Learn() {
   return (
     <Page word="Learn" lead="Five short lessons. Each one takes less than a minute, and ends with something to try.">

@@ -79,6 +79,8 @@ Claude then read the 23 fixes outside the workflow files. Four were bad ideas, a
 - Two loops only tried a few times and then gave up by themselves. That isn't waste.
 - Two loops looked a thousand times a second, to pass messages between two programs. Our fix made them wait a whole second. Now it never waits more than a hundred times longer than before.
 
+**One fix would have broken a program, and this check missed it.** In a Python file that begins with a function, the helper wrote the line that remembers answers above the line that imports it. Python can read such a file, but it stops when the file runs. We found it later the same day, by comparing what the helper writes with what git makes of the downloaded patch. The two have to match now.
+
 ## What this doesn't tell
 
 - We don't know how much waste it missed. Nobody has a full list of what's in those files.

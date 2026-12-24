@@ -76,8 +76,8 @@ export function GridWhy() {
         <dd>Making one kilowatt-hour right now puts about {Math.round(s.grid.now.grams)} grams of CO₂ in the air.</dd>
         <dt>Why the fuels don’t add up to it</dt>
         <dd>
-          Our API gives the same mix of fuels every time we ask, so read “What’s making it” as a typical day. It doesn’t
-          explain this hour’s number.
+          Our API gives the same mix of fuels every time we ask, so read “What powers it in Virginia” as a typical day.
+          It doesn’t explain this hour’s number.
         </dd>
         <dt>Why the hills look so big</dt>
         <dd>
