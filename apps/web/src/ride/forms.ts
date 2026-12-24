@@ -117,6 +117,22 @@ export const FORMS = [
   'Buckyball, 60 atoms',
   'Diamond, all carbon',
 ] as const;
+export type Stretch = { side: number; y0: number; top: number; gap: { a: number; b: number } | null };
+/**
+ * Where each one stands. A phone's road is too narrow to put them before a stop: there they would stand behind the big words, so they
+ * get the bare road between two cards.
+ */
+export function spots(zones: Stretch[], W: number, G: number) {
+  const u = G / 900,
+    k = W < 600 ? Math.min(1, (0.56 * W) / (262 * u)) : 0.92 * Math.min(1, W / (1500 * u));
+  if (W >= 600)
+    return zones
+      .slice(1, FORMS.length + 1)
+      .map((z, n) => ({ n, k, x: -z.side * W * 0.27, y: Math.min(z.y0 + 0.35 * G, z.top - 130 * u) }));
+  return zones
+    .slice(0, FORMS.length)
+    .flatMap(({ gap: g }, n) => (g && g.b - g.a > 300 * k * u ? [{ n, k, x: 0, y: g.a + 0.55 * (g.b - g.a) }] : []));
+}
 /** About 200 dots wide. `dark` is true on a pale road. */
 export function form(n: number, dark: boolean) {
   const g = new Group(),

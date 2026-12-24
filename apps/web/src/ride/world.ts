@@ -22,7 +22,7 @@ import { glow, type Lamp } from './glow';
 import { haze, type Light } from './light';
 import { bumps, dice, lit, painted } from './paper';
 import { buildLand, diamond, gem, molecules, plumes, RIDES_ALONG, shard, sparks, type Pad, type Stack } from './land';
-import { form } from './forms';
+import { form, spots } from './forms';
 import { onRoad, roadDepth, U } from './shape';
 import { board, hall, homeShape, LIT_WINDOWS, plant } from './shapes';
 
@@ -94,7 +94,14 @@ export const tint = (l: Light, view: Matrix4) => {
   SUN.value.copy(l.sun.position).sub(l.sun.target.position).transformDirection(view);
 };
 /** `side` is where its big word stands: -1 left, 1 right. `top` is how far back its first card leans. */
-export type Zone = { id: StopId; y0: number; y1: number; side: number; top: number };
+export type Zone = {
+  id: StopId;
+  y0: number;
+  y1: number;
+  side: number;
+  top: number;
+  gap: { a: number; b: number } | null;
+};
 type Kind = 'plant' | 'hot' | 'calm' | 'homes' | 'solar' | 'gems';
 type Place = Pad & { kind: Kind; side: number };
 
@@ -307,13 +314,12 @@ export function buildWorld(
         slim ? 0.72 : 1.35,
       );
   }
-  // Between the stops the road was empty. On a phone it's too narrow: there they would stand behind the big words.
-  if (!slim)
-    zones.slice(1).forEach((z, n) => {
-      const pale = STOPS.find((s) => s.id === z.id)!.ground === 'paper',
-        k = Math.min(1, W / (1500 * u));
-      put(form(n, pale), -z.side * W * 0.27, Math.min(z.y0 + 0.35 * G, z.top - 130 * u), 0, k * 0.92);
-    });
+  // Between the stops the road was empty.
+  for (const f of spots(zones, W, G)) {
+    // On a phone it stands at its own stop, and otherwise before the next one.
+    const z = zones[slim ? f.n : f.n + 1]!;
+    put(form(f.n, STOPS.find((s) => s.id === z.id)!.ground === 'paper'), f.x, f.y, 0, f.k);
+  }
   const named = new Set<Kind>();
   for (const p of places) {
     if (p.kind !== 'hot' && p.kind !== 'calm') continue;

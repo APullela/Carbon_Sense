@@ -422,6 +422,7 @@ export class Ride {
         this.track,
         this.stops.map((s, n) => ({
           id: STOPS[n]!.id,
+          gap: this.gap(s),
           y0: s.y0,
           y1: s.y1,
           top: Math.min(...s.items.map((i) => (i.kind === 'word' ? 1e9 : i.foot - i.h * i.S * Math.cos(i.lean)))),
@@ -430,6 +431,16 @@ export class Ride {
       );
       this.scene.add(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o), this.land.air.mesh);
     }
+  }
+  /**
+   * The bare road between the first thing you read at a stop and the second, or null when they stand side by side. You can look through
+   * the wheel, so there it is the road after the wheel.
+   */
+  private gap(s: Stop) {
+    const row = s.items.filter((i) => i.kind !== 'word').sort((a, b) => a.foot - b.foot),
+      n = row[1]?.kind === 'wheel' ? 1 : 0,
+      [p, q] = [row[n], row[n + 1]];
+    return p && q && q.foot > p.foot + 1 ? { a: p.foot, b: q.foot - q.h * q.S * Math.cos(q.lean) } : null;
   }
   /**
    * Moves things apart for the ride, so nothing standing hides what is behind it. The poster keeps its own, tighter layout.
