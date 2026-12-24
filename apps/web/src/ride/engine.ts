@@ -57,18 +57,19 @@ import {
   bend,
   ease,
   flatDist,
+  GRAPHENE,
   hidden,
   look,
-  GRAPHENE,
   onRoad,
   poses,
-  riseAt,
   RIDE,
+  riseAt,
   stand,
+  standing,
   tip,
+  type Pose,
   U,
   unit,
-  type Pose,
 } from './shape';
 import { buildSky } from './sky';
 import { factsCell, gateCell, made, rideDo, spin, stopCell, viewCell } from './state';
@@ -431,7 +432,7 @@ export class Ride {
     }
     const cards = this.stops[HOT]!.items.filter((i) => i.kind !== 'word');
     this.boom = buildBoom(
-      W * (W < 600 ? 0.39 : 0.425),
+      W * (W < 600 ? 0.39 : 0.437),
       Math.max(...cards.map((i) => i.foot)) + 0.075 * G,
       G,
       gateCell.get(),
@@ -1162,7 +1163,9 @@ export class Ride {
       t.o.rotation.x = tip(t.y);
       t.o.scale.y = t.o.scale.x * Math.max(0.01, r);
       if (!still) t.spin(t.o as Group, now, dt, meter.load);
+      if (t.o.userData.sign) this.signs.push(t.o);
     }
+    this.untangle(still ? 1 : 1 - Math.exp(-dt * 9));
     this.atoms!.step(
       near,
       G,
@@ -1225,15 +1228,33 @@ export class Ride {
     }
     return 1 - ease(clamp(Math.min(this.bow, 1 - this.bow) / 0.36));
   }
+  private signs: Object3D[] = [];
+  /** Two signs beside the road can end up on the same spot of the screen. Then the nearer one stays and the other folds away. */
+  private untangle(k: number) {
+    const shown: [number, number, number, number][] = [],
+      cam = this.cam.position;
+    this.signs.sort((a, b) => a.position.distanceToSquared(cam) - b.position.distanceToSquared(cam));
+    for (const o of this.signs) {
+      const [w, h] = o.userData.sign as [number, number],
+        size = o.scale.x,
+        v = this.v.copy(o.position);
+      v.y += 58 * size;
+      const px = (size * this.cam.projectionMatrix.elements[5]! * this.H) / 2 / v.distanceTo(cam);
+      v.project(this.cam);
+      const x = (v.x * this.W) / 2,
+        y = (v.y * this.H) / 2,
+        free = !shown.some(([a, b, c, d]) => Math.abs(x - a) < w * px + c + 4 && Math.abs(y - b) < h * px + d + 4),
+        is = (o.userData.is as number | undefined) ?? 1;
+      if (free) shown.push([x, y, w * px, h * px]);
+      o.userData.is = is + ((free ? 1 : 0) - is) * k;
+      o.scale.y *= Math.max(0.01, o.userData.is as number);
+      o.visible = (o.userData.is as number) > 0.02;
+    }
+    this.signs.length = 0;
+  }
   /** How far up something should be, for where you are on the road. Far behind you it lies back down, and stays there to be seen. */
   private goal(i: Item, near: number) {
-    const f = (near - i.front) / this.G,
-      early = this.W < 600 ? (i.meter ? 0.42 : 0.2) : 0;
-    return (
-      clamp((f + 0.12 + early - (i.kind === 'word' ? 0.05 : 0)) / 0.2) *
-      // A title lies down again before the next one stands up in front of it, or you'd read both at once.
-      clamp(((i.kind === 'word' ? 1.16 : 1.5) - f) / (i.kind === 'word' ? 0.24 : 0.3))
-    );
+    return standing((near - i.front) / this.G, i.kind === 'word', !!i.meter, this.W < 600);
   }
   private raise(i: Item, e: number, dt: number, near: number) {
     const G = this.G,

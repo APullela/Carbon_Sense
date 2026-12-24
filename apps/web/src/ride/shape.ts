@@ -185,3 +185,11 @@ outgoingLight=mix(outgoingLight,ink,max(bond,atom)*uBend*.8);
 float beat=smoothstep(.93,1.,sin(uTime*(1.2+cell*2.+uLoad*7.)+cell*50.))*step(.985-uLoad*.3,cell);
 outgoingLight=mix(outgoingLight,vec3(.79,1.,.0)*1.9,bond*beat*uBend);
 vec3 rv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normalize(vNormal),rv),0.,1.),3.);outgoingLight+=uFog*fr*.5*uBend;}`;
+/**
+ * How far up something stands, from 0 to 1, when it is `f` windows behind the near edge of the picture.
+ * A title lies down again before the next one stands up in front of it, or you'd read both at once.
+ */
+export function standing(f: number, word: boolean, meter: boolean, slim: boolean) {
+  const early = slim ? (meter ? 0.42 : 0.2) : 0;
+  return clamp((f + 0.12 + early - (word ? 0.05 : 0)) / 0.2) * clamp(((word ? 1.16 : 1.5) - f) / (word ? 0.24 : 0.3));
+}

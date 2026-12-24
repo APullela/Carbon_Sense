@@ -136,7 +136,7 @@ function Clean() {
   const s = useCell(gridCell),
     p = useCell(pickedCell),
     [len, setLen] = useState(3),
-    [by, setBy] = useState(8),
+    [by, setBy] = useState(-1),
     h = s.grid.next24,
     v = h.map((x) => x.grams),
     limit = by < 0 ? 24 : Math.min(24, hoursUntil(h[0]!.at, by, 24)),
@@ -454,6 +454,10 @@ function Give() {
         </label>
       </div>
       <footer className="sign foot" data-stand="sign" data-row="2">
+        <div className="lastword">
+          <p className="lead">What does your project run twice?</p>
+          <Magnet href="/repeats">Find out</Magnet>
+        </div>
         <ul>
           {[
             ['Learn', '/learn'],

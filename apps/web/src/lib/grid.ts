@@ -19,7 +19,7 @@ export const labelOf = (s: GridState) =>
 export const aheadLabel = (s: GridState) =>
   !s.fresh ? `From ${day(s.grid.madeAt)}` : s.grid.now.label === 'as-of' ? 'Forecast' : 'Estimate';
 export const speak = (c: Cabin) =>
-  `${clock(c.at)} to ${clock(c.to)}: ${Math.round(c.grams)} g per kWh${c.best ? ', the cleanest three hours' : c.tier === 'clean' ? ', one of the cleaner stretches' : c.tier === 'dirty' ? ', one of the dirtier stretches' : ''}.`;
+  `${clock(c.at)} to ${clock(c.to)}: ${Math.round(c.grams)} g per kWh${c.best ? ', the cleanest cabin on the wheel' : c.tier === 'clean' ? ', one of the cleaner stretches' : c.tier === 'dirty' ? ', one of the dirtier stretches' : ''}.`;
 export const pickedCabin = (g: Grid, i: number) => {
   const c = cabins(g.next24);
   return c[i] ?? c.find((x) => x.best)!;

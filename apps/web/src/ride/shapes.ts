@@ -278,5 +278,7 @@ export function board(text: string) {
     ]),
     face,
   );
+  // Half as wide and half as high as it looks, so the ride can keep two signs from covering each other.
+  g.userData.sign = [w * 0.31, 24];
   return { g, spin: () => {} };
 }
