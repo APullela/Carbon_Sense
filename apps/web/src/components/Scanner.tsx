@@ -9,6 +9,7 @@ import { fromDrop, fromGitHub, fromInput, type Got } from '@/lib/gather';
 import { branch, files as helperFiles, hello, type Hello } from '@/lib/local';
 import type { Say } from '@/lib/scan.worker';
 import { copyText } from '@/lib/copy';
+import { GONE } from '@/lib/gone';
 import { AskClaude } from './AskClaude';
 import { Code, Diff } from './Diff';
 import { Hold } from './Hold';
@@ -130,7 +131,9 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
       setOwn({});
       setAll(false);
       say('');
+      let heard = false;
       w.onmessage = (e: MessageEvent<Say>) => {
+        heard = true;
         const m = e.data;
         if (m.kind === 'progress') set({ kind: 'scanning', done: m.done, all: m.all, path: m.path });
         else {
@@ -150,7 +153,10 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
         }
       };
       w.onerror = () => {
-        set({ kind: 'error', words: 'The scanner stopped. Try again, or scan a smaller folder.' });
+        set({
+          kind: 'error',
+          words: heard ? 'The scanner stopped. Try again, or scan a smaller folder.' : GONE,
+        });
       };
       w.postMessage({ files: g.files, size: g.all, locks: g.locks });
     },

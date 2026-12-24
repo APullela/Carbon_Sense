@@ -61,6 +61,50 @@ for (const path of PATHS) {
   });
 }
 
+test.describe('after an update of the site', () => {
+  // The background worker would fetch the parts out of this test's sight.
+  test.use({ serviceWorkers: 'block' });
+  test('a page that was still open opens the next page anyway', async ({ page }) => {
+    await page.goto('/about');
+    await page.waitForLoadState('networkidle');
+    // The parts the open page knows are gone, until it asks for a new copy of the page.
+    let old = true,
+      missed = 0;
+    await page.route('**/_next/static/chunks/**', (r) => {
+      if (!old) return r.continue();
+      missed++;
+      return r.fulfill({ status: 404, body: '' });
+    });
+    page.on('request', (r) => {
+      if (r.isNavigationRequest()) old = false;
+    });
+    await page.locator('header a[href="/repeats"]').first().click();
+    await expect(page.locator('#main .numbers')).toBeVisible();
+    await expect(page).toHaveURL(/repeats/);
+    expect(missed).toBeGreaterThan(0);
+  });
+  test('when that does not help, it says so and does not reload forever', async ({ page }) => {
+    await page.goto('/about');
+    await page.waitForLoadState('networkidle');
+    let opened = 0;
+    await page.route('**/_next/static/chunks/**', (r) => r.fulfill({ status: 404, body: '' }));
+    page.on('request', (r) => {
+      if (r.isNavigationRequest()) opened++;
+    });
+    await page.locator('header a[href="/repeats"]').first().click();
+    await page.waitForTimeout(3000);
+    expect(opened).toBe(1);
+  });
+  test('a scanner that is gone asks for a reload', async ({ page }) => {
+    await page.goto('/about');
+    await page.waitForLoadState('networkidle');
+    await page.route('**/*', (r) =>
+      /worker/i.test(r.request().url()) ? r.fulfill({ status: 404, body: '' }) : r.continue(),
+    );
+    await page.goto('/demo');
+    await expect(page.getByText('A part of this page didn’t load.')).toBeVisible();
+  });
+});
 test('a wrong address shows the broken track and a way back', async ({ page }) => {
   const r = await page.goto('/nothing-here');
   expect(r!.status()).toBe(404);

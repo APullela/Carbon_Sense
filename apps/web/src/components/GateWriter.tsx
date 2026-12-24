@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LEMONADE } from '@/content/gate';
 import { secretIn } from '@/lib/secrets';
 import { copyText } from '@/lib/copy';
+import { gone, GONE } from '@/lib/gone';
 import { Diff } from './Diff';
 type Check = { name: string; path: string; repeats: number };
 type Out = {
@@ -137,7 +138,13 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
     } catch (e) {
       if (late()) return;
       set('error');
-      say(e instanceof Error && !/abort|timeout/i.test(e.name) ? e.message : 'That took too long. Try again.');
+      say(
+        gone(e)
+          ? GONE
+          : e instanceof Error && !/abort|timeout/i.test(e.name)
+            ? e.message
+            : 'That took too long. Try again.',
+      );
     }
   };
   /** A person may know what we don't. It only counts for jobs we aren't sure about, never for one that sends something. */
@@ -155,9 +162,9 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
     });
   };
   const copy = async () => {
-    const { apply } = await import('@cs/scan'),
-      done = apply(out!.file, out!.edits);
-    await copyText(done).then(
+    const part = await import('@cs/scan').catch(() => null);
+    if (!part) return say(GONE);
+    await copyText(part.apply(out!.file, out!.edits)).then(
       () => setCopied('Copied'),
       () => setCopied('Your browser said no'),
     );
