@@ -25,7 +25,7 @@ export function Gauge() {
       next();
       const t = performance.now();
       read();
-      disc.current!.style.transform = `rotate(${((meter.j / TURN) * 360).toFixed(1)}deg)`;
+      if (disc.current) disc.current.style.transform = `rotate(${((meter.j / TURN) * 360).toFixed(1)}deg)`;
       busy(performance.now() - t);
     };
     next();

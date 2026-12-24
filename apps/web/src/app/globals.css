@@ -756,6 +756,16 @@ pre {
   gap: 26px;
   align-items: center;
 }
+/* On a small laptop the card is narrow, so the choice goes under the knob and shows all its words. */
+@media (min-width: 940px) and (max-width: 1240px) {
+  .ask {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .ask > div:last-child {
+    width: 100%;
+  }
+}
 .ask p {
   margin-bottom: 14px;
 }
@@ -1218,23 +1228,6 @@ pre {
 }
 .dial text {
   font-family: var(--font-body);
-}
-.tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.tabs button {
-  border: 0;
-  background: var(--color-mist);
-  color: var(--color-ink);
-  border-radius: 99px;
-  padding: 8px 18px;
-  font-weight: 600;
-}
-.tabs button[aria-pressed='true'] {
-  background: var(--color-ink);
-  color: var(--color-paper);
 }
 .piece {
   border-radius: 10px;

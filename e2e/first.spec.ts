@@ -130,3 +130,17 @@ test('going back puts you where you were', async ({ page }) => {
   await page.goBack();
   await expect.poll(() => page.evaluate((y) => Math.abs(scrollY - y), y)).toBeLessThan(40);
 });
+
+test('leaving while the lever is down and the wheel turns breaks nothing', async ({ page }) => {
+  const bad = listen(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Pull the lever' }).click();
+  await expect(page.getByRole('button', { name: 'Let it rest' })).toBeVisible();
+  await page.locator('footer').getByRole('link', { name: 'At home' }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  await page.locator('.thing', { hasText: 'Dryer' }).click();
+  await page.locator('header a[href="/repeats"]').first().click();
+  await expect(page).toHaveURL(/\/repeats$/);
+  await page.waitForTimeout(1600);
+  expect(bad).toEqual([]);
+});

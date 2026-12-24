@@ -118,6 +118,8 @@ function Train({ track, to }: { track: { a: number; b: number }[]; to: number })
   const g = useRef<SVGGElement>(null),
     now = useRef(to);
   useEffect(() => {
+    // Kept here, because the page can be left while the car is still driving.
+    const el = g.current!;
     const put = (h: number) => {
       const i = Math.min(track.length - 2, Math.max(0, Math.floor(h))),
         p = track[i]!,
@@ -129,7 +131,7 @@ function Train({ track, to }: { track: { a: number; b: number }[]; to: number })
       for (let n = 0; n < 5; n++) t -= (x(t) - f) / (1.5 - 3 * t + 3 * t * t);
       const y = p.b + (q.b - p.b) * t * t * (3 - 2 * t),
         up = ((q.b - p.b) * 6 * t * (1 - t)) / ((q.a - p.a) * (1.5 - 3 * t + 3 * t * t));
-      g.current!.setAttribute(
+      el.setAttribute(
         'transform',
         `translate(${(p.a + (q.a - p.a) * f).toFixed(1)} ${(y - 6).toFixed(1)}) rotate(${((Math.atan(up) * 180) / Math.PI).toFixed(1)})`,
       );
