@@ -1446,7 +1446,12 @@ table.plain {
   background: var(--color-brick);
 }
 .finds button[data-done] i {
-  background: var(--color-sage);
+  background: var(--color-clean);
+}
+/* It only gets the focus so that a keyboard and a screen reader go on from there. */
+.bench h2:focus {
+  outline: none;
+  box-shadow: none;
 }
 .finds button:hover {
   background: var(--color-mist);

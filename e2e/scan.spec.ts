@@ -41,6 +41,17 @@ test('a keyboard keeps its place when a button changes', async ({ page }) => {
   await page.getByRole('button', { name: 'Undo' }).focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Hold to accept' })).toBeFocused();
+  // One after another, without going back to the list.
+  await page.keyboard.down('Enter');
+  const next = page.getByRole('button', { name: 'Next one' });
+  await expect(next).toBeVisible();
+  await page.keyboard.up('Enter');
+  await expect(page.getByText('Accepted. 5 to go.')).toBeVisible();
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.finds button').nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect(page.locator('.bench article h2')).toBeFocused();
+  await expect(page.locator('.bench article h2')).toBeInViewport();
 });
 
 test('remembers what you said is fine', async ({ page }) => {

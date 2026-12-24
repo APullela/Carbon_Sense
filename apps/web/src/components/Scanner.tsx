@@ -199,8 +199,27 @@ export function Scanner() {
     open = live.filter((f) => !ok[f.id]).length;
   const pick = (id: string) => {
     setAt(id);
+    say('');
     if (innerWidth < 940) requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'start' }));
   };
+  /** The next one on the list that still waits, and from the end back to the start. */
+  const after = now
+    ? [...live.slice(live.indexOf(now) + 1), ...live.slice(0, live.indexOf(now))].find((f) => !ok[f.id])
+    : undefined;
+  const further = () => {
+    pick(after!.id);
+    // The button is gone with its article, so the keyboard goes to the new headline.
+    requestAnimationFrame(() => {
+      const h = detail.current?.querySelector('h2');
+      h?.focus({ preventScroll: true });
+      if (h && h.getBoundingClientRect().top < 70) detail.current!.scrollIntoView({ block: 'start' });
+    });
+  };
+  const next = after && (
+    <button type="button" className="btn small" onClick={further}>
+      Next one
+    </button>
+  );
   const accept = (f: Finding, e: Edit[]) => {
     if (ok[f.id]) return;
     const same = chosen.find((c) => c.file === f.file);
@@ -209,7 +228,7 @@ export function Scanner() {
       return;
     }
     setOk((o) => ({ ...o, [f.id]: e }));
-    say('Accepted.');
+    say(open > 1 ? `Accepted. ${open - 1} to go.` : 'Accepted. That was the last one.');
   };
   const undo = (id: string) => {
     setOk((o) => {
@@ -575,7 +594,7 @@ export function Scanner() {
           {now ? (
             <article ref={detail} className="stack" style={{ scrollMarginTop: 90 }} key={now.id}>
               <header>
-                <h2>{RULES[now.rule].name}</h2>
+                <h2 tabIndex={-1}>{RULES[now.rule].name}</h2>
                 <p style={{ overflowWrap: 'anywhere' }}>
                   {now.file}, line {now.line}.{' '}
                   {now.sure === 'high'
@@ -635,6 +654,7 @@ export function Scanner() {
                         Undo
                       </button>
                     )}
+                    {ok[now.id] && next}
                   </div>
                 </>
               ) : (
@@ -675,6 +695,7 @@ export function Scanner() {
                 >
                   This is fine
                 </button>
+                {!fix && next}
               </div>
               {asking && (
                 <fieldset className="pills">
