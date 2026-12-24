@@ -96,6 +96,9 @@ test('the gate cools the word down', async ({ page }) => {
   await expect
     .poll(() => page.locator('#wasted .word').evaluate((e) => (e as HTMLElement).style.getPropertyValue('--heat')))
     .toBe('0');
+  // The flat view has the same two arms, and they're down there too.
+  await page.getByRole('button', { name: 'Flat view' }).click();
+  await expect(page.locator('.boom')).toHaveAttribute('data-on', 'true');
 });
 
 test('the Tab key reaches every button and link in 3D, and the cart goes there', async ({ page, browserName }) => {

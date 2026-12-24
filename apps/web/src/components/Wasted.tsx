@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRef } from 'react';
 import { GATE } from '@/content/gate';
 import { bell } from '@/lib/sound';
-import { useCell } from '@/lib/use';
+import { useCell, useScrollStop } from '@/lib/use';
 import { gateCell, rideDo } from '@/ride/state';
 import { Lay } from './Lay';
 import { Magnet } from './Magnet';
@@ -11,7 +11,8 @@ import { RepeatFinder } from './RepeatFinder';
 /** The one stop on burning ground. The word is hot while repeats run, and cools down when the gate stops them. */
 export function Wasted() {
   const gate = useCell(gateCell),
-    word = useRef<HTMLHeadingElement>(null);
+    word = useRef<HTMLHeadingElement>(null),
+    code = useScrollStop<HTMLPreElement>();
   const flip = () => {
     const on = !gate;
     gateCell.set(on);
@@ -34,7 +35,7 @@ export function Wasted() {
           The gate stands in front of a check. If every file is the same as when it last passed, the check is skipped.
           One cell in twelve around you is lit. Those are the repeats. Put them out.
         </p>
-        <pre className="diff" aria-label="What you add to a check">
+        <pre ref={code} className="diff" aria-label="What you add to a check">
           <ins>{GATE}</ins>
         </pre>
         <div className="row">
@@ -43,6 +44,11 @@ export function Wasted() {
           </Magnet>
           <Link href="/repeats">See every repeat</Link>
         </div>
+      </div>
+      {/* The flat twin of the two arms in 3D (ride/boom.ts). */}
+      <div className="boom" data-on={gate || undefined} aria-hidden="true">
+        <i />
+        <i />
       </div>
       <Lay>{'Skip what’s\ndone, time\nthe rest'}</Lay>
     </section>

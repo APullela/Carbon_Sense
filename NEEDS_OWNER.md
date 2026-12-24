@@ -6,6 +6,8 @@ Nothing here is urgent, and the site works on your computer without any of it.
 
 - [ ] **Ask your 804 Hacks teammates** if it's okay to use the idea and the grid API for Technovation 2027, and how they want to be named on the About page. No names are on the site now.
 - [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
+- [ ] **Say if you like the new colors and the flat view.** Electric blue, carbon black and acid yellow. If it's too much, or not enough, one sentence is enough.
+- [ ] **Ask one person with a GitHub project to put the gate in it.** So far only this project uses it. The finder on `/repeats` shows what the gate stopped.
 - [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
 
@@ -46,12 +48,12 @@ Do this when you decide the site should be public. It's free to start.
 
 That's all the site needs. The next ones are extras. You add them in Vercel under **Settings**, then **Environment Variables**, and press **Redeploy** afterwards. Never paste a key into a chat, a file in this folder, or GitHub.
 
-| Extra | What it turns on | Name in Vercel | Where it comes from |
-|---|---|---|---|
-| Clubs | Club pages and shared tickets | `DATABASE_URL` | Make a free database at neon.com and copy its connection address |
-| Daily tidy-up | Removes clubs nobody used for a year | `CRON_SECRET` | Any long random words you make up |
-| The AI that reads checks | Says which jobs are safe to skip | `GROQ_API_KEY` | The same key as above |
-| Ask Claude | A fix written by Claude for code our templates can't fix | `ANTHROPIC_API_KEY` | console.anthropic.com. **This costs money**, a few cents for each fix. Set a monthly limit there first |
+| Extra                    | What it turns on                                         | Name in Vercel      | Where it comes from                                                                                    |
+| ------------------------ | -------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
+| Clubs                    | Club pages and shared tickets                            | `DATABASE_URL`      | Make a free database at neon.com and copy its connection address                                       |
+| Daily tidy-up            | Removes clubs nobody used for a year                     | `CRON_SECRET`       | Any long random words you make up                                                                      |
+| The AI that reads checks | Says which jobs are safe to skip                         | `GROQ_API_KEY`      | The same key as above                                                                                  |
+| Ask Claude               | A fix written by Claude for code our templates can't fix | `ANTHROPIC_API_KEY` | console.anthropic.com. **This costs money**, a few cents for each fix. Set a monthly limit there first |
 
 About Ask Claude: Anthropic keeps what is sent for 30 days with the model we use. The site tells people that before they say yes. It hasn't been tried with a real key, so test it once yourself.
 

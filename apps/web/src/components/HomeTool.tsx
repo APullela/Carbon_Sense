@@ -11,6 +11,7 @@ import { Flap } from './Flap';
 import { HowWeKnow } from './HowWeKnow';
 import { ThingIcon } from './Icons';
 import { Strip, Stretched } from './Strip';
+import { Versus } from './Versus';
 const CROWD = [
   ['A street', 40],
   ['A school’s families', 900],
@@ -117,7 +118,7 @@ export function HomeTool() {
           </a>
         </p>
       </section>
-      <section className="stack night" aria-live="polite">
+      <section className="night verdict" aria-live="polite">
         {!ok ? (
           <p className="warn">
             Type an energy use between 0.1 and 200 kWh, and a time between half an hour and 24 hours.
@@ -128,49 +129,57 @@ export function HomeTool() {
           </p>
         ) : (
           <>
-            <Flap text={best.start === 0 || level ? 'NOW' : clock(at)} size={92} />
-            <h2 style={{ fontSize: 42 }}>
-              {tooOld(s)
-                ? OLD
-                : best.start === 0 || save <= 0
-                  ? 'Now is the best time.'
-                  : level
-                    ? `Now is about as good as any time. The cleanest start is ${clock(at)}, and it saves about ${twoDigits(save)} g of CO₂.`
-                    : `Start it at ${clock(at)}. That saves about ${twoDigits(save)} g of CO₂.`}
-            </h2>
-            <p style={{ fontSize: 21 }}>
-              {save > 0.5 && (
-                <>
-                  That’s like driving{' '}
-                  {miles(save) < 0.1 ? 'less than a tenth of a mile' : `${twoDigits(miles(save))} miles`}.{' '}
-                </>
-              )}
-              {save < 200 && 'One use is small, and we’d rather tell you than pretend.'}{' '}
-              <span className="tag">{aheadLabel(s)}</span>{' '}
-              <HowWeKnow title="The saving, step by step">
-                <dl>
-                  <dt>Starting now</dt>
-                  <dd>
-                    {twoDigits(use.kwh)} kWh × {Math.round(now)} g = {twoDigits(use.kwh * now)} g
-                  </dd>
-                  <dt>Starting at {clock(at)}</dt>
-                  <dd>
-                    {twoDigits(use.kwh)} kWh × {Math.round(best.average)} g = {twoDigits(use.kwh * best.average)} g
-                  </dd>
-                  <dt>Miles</dt>
-                  <dd>
-                    Grams ÷ 400. <a href={MILE_SOURCE}>EPA</a> says a typical car puts out about 400 grams a mile from
-                    its tailpipe.
-                  </dd>
-                  <dt>What could be wrong</dt>
-                  <dd>
-                    The grid numbers are an estimate, and your machine may use more or less. Moving a load lowers its
-                    share of the average. What it really changes depends on which power plant turns down.
-                  </dd>
-                </dl>
-              </HowWeKnow>
-            </p>
-            {a.note && <p className="warn">{a.note}</p>}
+            <div className="stack">
+              <Flap text={best.start === 0 || level ? 'NOW' : clock(at)} size={92} />
+              <h2 style={{ fontSize: 42 }}>
+                {tooOld(s)
+                  ? OLD
+                  : best.start === 0 || save <= 0
+                    ? 'Now is the best time.'
+                    : level
+                      ? `Now is about as good as any time. The cleanest start is ${clock(at)}, and it saves about ${twoDigits(save)} g of CO₂.`
+                      : `Start it at ${clock(at)}. That saves about ${twoDigits(save)} g of CO₂.`}
+              </h2>
+              <p style={{ fontSize: 21 }}>
+                {save > 0.5 && (
+                  <>
+                    That’s like driving{' '}
+                    {miles(save) < 0.1 ? 'less than a tenth of a mile' : `${twoDigits(miles(save))} miles`}.{' '}
+                  </>
+                )}
+                {save < 200 && 'One use is small, and we’d rather tell you than pretend.'}{' '}
+                <span className="tag">{aheadLabel(s)}</span>{' '}
+                <HowWeKnow title="The saving, step by step">
+                  <dl>
+                    <dt>Starting now</dt>
+                    <dd>
+                      {twoDigits(use.kwh)} kWh × {Math.round(now)} g = {twoDigits(use.kwh * now)} g
+                    </dd>
+                    <dt>Starting at {clock(at)}</dt>
+                    <dd>
+                      {twoDigits(use.kwh)} kWh × {Math.round(best.average)} g = {twoDigits(use.kwh * best.average)} g
+                    </dd>
+                    <dt>Miles</dt>
+                    <dd>
+                      Grams ÷ 400. <a href={MILE_SOURCE}>EPA</a> says a typical car puts out about 400 grams a mile from
+                      its tailpipe.
+                    </dd>
+                    <dt>What could be wrong</dt>
+                    <dd>
+                      The grid numbers are an estimate, and your machine may use more or less. Moving a load lowers its
+                      share of the average. What it really changes depends on which power plant turns down.
+                    </dd>
+                  </dl>
+                </HowWeKnow>
+              </p>
+              {a.note && <p className="warn">{a.note}</p>}
+            </div>
+            {best.start > 0 && save > 0 && (
+              <Versus
+                a={{ grams: use.kwh * now, name: 'Now' }}
+                b={{ grams: use.kwh * best.average, name: clock(at) }}
+              />
+            )}
           </>
         )}
       </section>

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { COLORS, stickerName, type Animal, type Color } from '@/content/stickers';
+import { COLORS, colorOf, stickerName, type Animal, type Color } from '@/content/stickers';
 import { Spring, stillPlease } from '@/lib/env';
 
 const dot = (x: number, y: number, r = 3.4) => <circle cx={x} cy={y} r={r} fill="#070B2B" stroke="none" />;
@@ -183,7 +183,7 @@ export function Sticker({
       </clipPath>
       <g clipPath={`url(#${id}a)`}>
         <circle cx="60" cy="60" r={R} fill="#fff" stroke="#070B2B" strokeWidth="3" />
-        <circle cx="60" cy="60" r="48" fill={COLORS[color].fill} />
+        <circle cx="60" cy="60" r="48" fill={colorOf(color).fill} />
         <g transform="translate(20 20)">
           <Face animal={animal} />
         </g>

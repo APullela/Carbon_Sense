@@ -65,7 +65,7 @@ export function Club() {
 }
 
 function Door({ open }: { open: (code: string) => void }) {
-  const [who, setWho] = useState<Who>({ color: 'orange', animal: 'fox' }),
+  const [who, setWho] = useState<Who>({ color: 'yellow', animal: 'fox' }),
     [typed, setTyped] = useState(''),
     [said, say] = useState(''),
     [busy, setBusy] = useState(false),
@@ -201,7 +201,7 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
     [mine, setMine] = useState<Mine | null>(null),
     [said, say] = useState(''),
     [ticket, setTicket] = useState(''),
-    [who, setWho] = useState<Who>({ color: 'orange', animal: 'fox' }),
+    [who, setWho] = useState<Who>({ color: 'yellow', animal: 'fox' }),
     busy = useRef(false);
   const load = useCallback(async () => {
     const r = await ask<ClubView>(`/api/club/${code}`);

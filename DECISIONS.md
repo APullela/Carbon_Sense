@@ -1,7 +1,9 @@
 # Decisions
 
 ## Carbon, evening of December 23
+
 The owner asked for readable big words, a stronger and scenic background about carbon, the best 3D we can make, two soft colors and one jarring one at 45, 45 and 10 parts, one button style, and studies next to the joules. This replaces the sea, the pier, the visitors and the Tilt Warp font described further down.
+
 - **Three colors and no others.** Graphite blue and paper are the two soft ones. Ember orange is the jarring one, and it always means burning carbon, electricity, what holds atoms together, or a thing you can press. Blue and orange are opposites, so the ember jumps out. A test fails if any other color gets in. `tools/colors.mjs` measures the shares in pictures of the ride: about 46% blue, 48% paper and 6% ember. Ember stays under the 10% asked for, because more of it made the words harder to read.
 - **The scanner was tried on code we didn't write.** Python's own library and npm, 495,450 lines. It went from 122 finds to 34, because many were wrong. The 60 test pieces stay as they were, and the new cases are kept apart in `real.test.ts`, so the score on the page isn't made to look better with them.
 - **One part of each page is orange.** The owner asked for 45% blue, 45% white and 10% orange. On the pages after the ride, the orange part is the thing to do there or the thing to watch out for, such as the one exception on Privacy. Measured on 11 pages at 1440 wide: 48% blue, 42% white, 10% orange.
@@ -17,7 +19,9 @@ The owner asked for readable big words, a stronger and scenic background about c
 - **The site is presented for Technovation 2027.** The idea and the grid API came from a team at 804 Hacks, and About still says so, because the plan says sources must be credited.
 
 ## The look before that, December 23
+
 The owner said the first look was bad: the letters, the empty backgrounds, the flat colors. They asked for the 3D quality of their own receptionist site, a strong idea like its telephone, loops on the coaster, and a stop that explains the code. That replaces the flat poster look and the ban on that site's ideas in section 4.8 of the spec. No code was copied from it.
+
 - **The one strong idea is an electric meter.** Code uses power and nobody can see it, so the first thing you meet is a meter plugged into this very page. It really counts. Its lever runs a wasteful loop on your computer, and the loop always stops after six seconds.
 - The meter times our own code and counts 6 joules for each busy second. It can't see the graphics chip, the screen or the browser, so it is labelled Estimate and the page says the real number is higher.
 - **The font is Tilt Warp**, drawn after shop signs. Climate Crisis and its melting are gone. Waste is now shown as heat: the word glows until the fix is in.
@@ -32,6 +36,7 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - "devreacts" is most likely React Bits. Nothing was bought or copied from it. "prodereavts.com", used "to make sure the site is good", is most likely React Doctor. We ran it on a separate copy with the internet blocked, so nothing was sent. Of its 70 remarks, the ones that were real are fixed: shader math that only works on some graphics chips, a drag that could get stuck, a measurement that kept running after its fixes changed, and three lists that weren't real lists. The rest were read and left alone, mostly long functions and words about style.
 
 ## The ride
+
 - **Signs and cards are the page's own elements, not textures.** The spec suggested drawing live HTML into the 3D scene in Chrome and taking pictures of the page for Safari and Firefox. Instead, the canvas has a transparent hole exactly where each sign stands, and the real element is carried there with the same camera as a CSS matrix. The result is one path for every browser, text the browser draws itself, and links, selecting, typing and focus that simply work. Nothing is moved in the document, so going flat and back can't lose anything.
 - **The poster and the ride have different spacing.** A standing thing hides the road behind it, so the ride needs more room than a poster does. Each thing slides between its two places during the fold.
 - **Big words stand on posts behind their cards and look over them**, like a sign on a hillside. On the ground they were hidden by the cards in front.
@@ -41,6 +46,7 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - "Eight stacked blocks" for the fuel mix became one block for each fuel, with its height showing its share. Eight equal blocks can't show a fuel that is 2%.
 
 ## Numbers
+
 - The grid API's numbers are labelled Estimate everywhere, because it reports `is_real_time: false`.
 - The API's 5-minute points are averaged into clock hours, not into blocks counted from this minute, so "9 PM" means 9 PM.
 - With today's API the day is nearly level (about 387 to 410 g), so the honest answer is often "Now is about as good as any time."
@@ -50,6 +56,7 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - The washing machine and dehumidifier have no source for one use, so the page calls them our own guess and says how to check yours.
 
 ## The product
+
 - **The helper isn't in the npm store yet**, so the site never tells people to type `npx carbonsense` by itself. It shows how to get it from the repo. One line in `content/helper.ts` changes that after the owner publishes it.
 - The helper opens the same pages as the website, built as plain files, so there is one scanner screen to look after.
 - The team's club server and the Claude fix don't exist in the helper's copy.
@@ -93,3 +100,5 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - **The demo starts with real repeats**: 445 checks of one well-known project, saved in the site, so it works with the internet off. It also says that 2 of its 70 repeats ended differently.
 - **The number that justifies the AI** is measured: our plain rules can't decide 502 of 598 real jobs. It says nothing about how good the AI is. That still needs the key.
 - **Our own project uses our own gate** for types and unit tests on GitHub. The browser tests stay on this computer, because the ride needs a graphics chip.
+- **The gate is a thing you can see.** Pressing "Try the gate" lets two striped arms down across the road, because a word on a button didn't show what the gate does.
+- **Club colors are called Yellow and Lemon now**, not Orange and Peach. Old Orange and Peach stickers show as Yellow.

@@ -12,6 +12,7 @@ import { Flap } from './Flap';
 import { GridTable, GridWhy } from './GridWhy';
 import { Strip, Stretched } from './Strip';
 import { TrimRange } from './TrimRange';
+import { Versus } from './Versus';
 const pad = (n: number) => String(n).padStart(2, '0'),
   stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
 /** The next time the clock says this hour. Our copy of the grid can be from yesterday, and nobody can use a reminder in the past. */
@@ -138,6 +139,17 @@ export function CleanTool() {
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     };
+  // When nothing beats now, the other column is the worst start of the day.
+  const worst = v.reduce(
+      (w, _, i) => {
+        if (i + Math.ceil(len) > v.length) return w;
+        const g = bestWindow(v.slice(i), len, len)?.now ?? 0;
+        return g > w.g ? { g, i } : w;
+      },
+      { g: 0, i: 0 },
+    ),
+    other =
+      best && start > 0 ? { grams: best.average, name: clock(at) } : { grams: worst.g, name: clock(h[worst.i]!.at) };
   return (
     <>
       <section className="two wide" aria-label="Your job">
@@ -181,29 +193,32 @@ export function CleanTool() {
           </p>
         </div>
       </section>
-      <section className="stack night" aria-live="polite">
-        <div className="line" style={{ alignItems: 'center', gap: 26 }}>
-          <Flap text={rest ? 'NOW' : clock(at)} size={92} />
-          <Flap text={`${Math.round(rest ? nowAvg : (best?.average ?? 0))} G`} size={58} />
+      <section className="night verdict" aria-live="polite">
+        <div className="stack">
+          <div className="line" style={{ alignItems: 'center', gap: 26 }}>
+            <Flap text={rest ? 'NOW' : clock(at)} size={92} />
+            <Flap text={`${Math.round(rest ? nowAvg : (best?.average ?? 0))} G`} size={58} />
+          </div>
+          <h2 style={{ fontSize: 46 }}>
+            {tooOld(s) && !long
+              ? OLD
+              : start > 0 && !easy
+                ? `Start at ${when}. That’s about ${Math.round(cleaner)}% cleaner than starting now.`
+                : from > 0
+                  ? cleaner < -5
+                    ? `Start at ${when}. It’s the cleanest time you allowed, but now is cleaner.`
+                    : `Start at ${when}. It’s about as good as now.`
+                  : 'Now is about as good as any time. Go ahead.'}
+          </h2>
+          <p className="num">
+            Starting now averages {Math.round(nowAvg)} g per kWh.{' '}
+            {best && start > 0
+              ? `The cleanest start you allowed, ${when}, averages ${Math.round(best.average)}.`
+              : 'Nothing you allowed beats it.'}{' '}
+            <span className="tag">{tag}</span> <GridWhy />
+          </p>
         </div>
-        <h2 style={{ fontSize: 46 }}>
-          {tooOld(s) && !long
-            ? OLD
-            : start > 0 && !easy
-              ? `Start at ${when}. That’s about ${Math.round(cleaner)}% cleaner than starting now.`
-              : from > 0
-                ? cleaner < -5
-                  ? `Start at ${when}. It’s the cleanest time you allowed, but now is cleaner.`
-                  : `Start at ${when}. It’s about as good as now.`
-                : 'Now is about as good as any time. Go ahead.'}
-        </h2>
-        <p className="num">
-          Starting now averages {Math.round(nowAvg)} g per kWh.{' '}
-          {best && start > 0
-            ? `The cleanest start you allowed, ${when}, averages ${Math.round(best.average)}.`
-            : 'Nothing you allowed beats it.'}{' '}
-          <span className="tag">{tag}</span> <GridWhy />
-        </p>
+        <Versus a={{ grams: nowAvg, name: 'Now' }} b={other} />
       </section>
       <section className="stack" aria-label={long ? 'The next three days' : 'The next 24 hours'}>
         <Strip grid={s.grid} hours={h} from={start} length={len} />

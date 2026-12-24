@@ -45,6 +45,7 @@ import {
   type Wheel3,
   type Word3,
 } from './build';
+import { buildBoom, type Boom } from './boom';
 import { Atoms, inkFor, type Lay } from './atoms';
 import { buildCoaster, buildTrains, type Chunk, type Track } from './coaster';
 import { Light } from './light';
@@ -192,6 +193,7 @@ export class Ride {
   /** The most dots for each step of the page that this computer keeps up with. */
   private most = window.innerWidth * window.innerHeight > 1e6 ? 1.5 : 2;
   private bad = 0;
+  private boom: Boom | null = null;
   private heat = new Spring(gateCell.get() ? 0 : 1, gateCell.get() ? 0 : 1, 26, 8);
   private again = 0;
   private dead = false;
@@ -378,6 +380,7 @@ export class Ride {
     this.pieces = [];
     if (this.far) out.push(this.far.group);
     if (this.cable) out.push(this.cable);
+    if (this.boom) out.push(this.boom.group);
     if (all && this.land)
       out.push(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o), this.land.air.mesh);
     if (all && this.atoms) out.push(this.atoms.group);
@@ -385,7 +388,7 @@ export class Ride {
       this.scene.remove(m);
       toss(m);
     }
-    this.track = this.edges = this.cable = this.far = null;
+    this.track = this.edges = this.cable = this.far = this.boom = null;
     if (all) {
       this.land = this.atoms = null;
       this.landKey = '';
@@ -426,6 +429,14 @@ export class Ride {
       this.cable = buildCable(W, H, G, this.total, m.cx + m.w * m.S * 0.3, m.foot);
       this.scene.add(this.cable);
     }
+    const cards = this.stops[HOT]!.items.filter((i) => i.kind !== 'word');
+    this.boom = buildBoom(
+      W * (W < 600 ? 0.39 : 0.425),
+      Math.max(...cards.map((i) => i.foot)) + 0.075 * G,
+      G,
+      gateCell.get(),
+    );
+    this.scene.add(this.boom.group);
     this.far = buildWheel('hours', grid, this.picked());
     this.scene.add(this.far.group);
     if (key !== this.landKey) {
@@ -1170,6 +1181,7 @@ export class Ride {
     U.uGate.value = 1 - clamp(this.heat.x);
     for (const i of this.items) this.raise(i, e, dt, near);
     this.backdrop(e, near, dt);
+    this.boom!.step(gateCell.get(), dt, clamp((e - 0.5) / 0.5) * this.open);
     this.ride(e, pop, dt);
     this.paintSky(now);
     this.wire(made.bones);

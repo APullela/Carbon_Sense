@@ -71,7 +71,7 @@ test('two people share a club from start to finish', async ({ browser }) => {
     b = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(),
     bad = listen(a);
   await a.goto('/club');
-  await a.getByRole('radio', { name: 'Orange' }).first().check({ force: true });
+  await a.getByRole('radio', { name: 'Yellow' }).first().check({ force: true });
   await a.getByRole('button', { name: 'Make the club' }).dblclick(); // twice by mistake still makes one
   await expect(a.locator('.clubcode')).toBeVisible();
   const code = (await a.locator('.clubcode').textContent())!;
@@ -133,7 +133,7 @@ test('a shared ticket shows on the front page only after the owner says yes', as
 test('the server turns away other sites, bad tickets and strangers', async ({ request }) => {
   const send = (url: string, data: object, origin = 'http://localhost:3050') =>
     request.post(url, { data, headers: { origin } }).then((r) => r.status());
-  expect(await send('/api/club', { sticker: { color: 'orange', animal: 'fox' } }, 'https://evil.example')).toBe(403);
+  expect(await send('/api/club', { sticker: { color: 'yellow', animal: 'fox' } }, 'https://evil.example')).toBe(403);
   expect(await send('/api/club', { sticker: { color: '<script>', animal: 'fox' } })).toBe(400);
   expect(await send('/api/tickets', { ticket: 'CS1.' + 'a'.repeat(60) })).toBe(400);
   expect(await send('/api/tickets', { ticket: ticketCode(1, { m: 'my name is Sam' }) })).toBe(400);
