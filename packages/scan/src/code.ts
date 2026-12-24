@@ -82,9 +82,10 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     fn = (c: Node) =>
       (c.childForFieldName('function') ?? c.childForFieldName('constructor'))?.text.replace(/\s+/g, '') ?? '';
   /** How many items, if the code says so itself. */
-  const count = (n: Node | null): number | null => {
+  const count = (n: Node | null, deep = 0): number | null => {
     const v = value(n);
-    if (!v) return null;
+    // `rows = rows.items()` leads back to itself, so stop after a few steps.
+    if (!v || deep > 6) return null;
     if (['list', 'tuple', 'set', 'array', 'dictionary', 'object'].includes(v.type))
       return kids(v).some((k) => /splat|spread/.test(k.type)) ? null : kids(v).length;
     if (v.type === CALL) {
@@ -95,12 +96,13 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         if (q.some(Number.isNaN)) return null;
         return q.length === 1 ? q[0]! : Math.ceil((q[1]! - q[0]!) / (q[2] ?? 1));
       }
-      if (/^(enumerate|reversed|sorted|list|Object\.(keys|entries|values))$/.test(f)) return count(a[0] ?? null);
+      if (/^(enumerate|reversed|sorted|list|Object\.(keys|entries|values))$/.test(f))
+        return count(a[0] ?? null, deep + 1);
       const base =
         v.childForFieldName('function')?.childForFieldName('object') ??
         v.childForFieldName('function')?.childForFieldName('attribute');
       if (/\.(items|keys|values|entries)$/.test(f))
-        return count(v.childForFieldName('function')?.namedChildren[0] ?? base ?? null);
+        return count(v.childForFieldName('function')?.namedChildren[0] ?? base ?? null, deep + 1);
     }
     if (v.type === 'subscript' && /\[:\s*\d+\]$/.test(v.text)) return Number(/\[:\s*(\d+)\]$/.exec(v.text)![1]);
     if (v.type === CALL && /\.slice$/.test(fn(v))) {
@@ -144,7 +146,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     moved.set(l.node.id, s);
     all(l.node, (n) => {
       if (ASSIGN.has(n.type) || n.type === 'named_expression') for (const x of names(left(n))) s.add(x);
-      if (n.type === 'update_expression') for (const x of names(n)) s.add(x);
+      if (n.type === 'update_expression' || n.type === 'as_pattern_target') for (const x of names(n)) s.add(x);
       if (FOR.has(n.type))
         for (const x of names(n.childForFieldName('left') ?? n.childForFieldName('initializer'))) s.add(x);
       if (n.type === CALL) {
@@ -387,11 +389,28 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       visit(c, loop && !body ? [...loops, loop] : loops);
     }
   };
+  /** `while (queue.shift()) {}` has an empty body too, but each question takes the next piece. That's work, not waiting. */
+  const takes = (c: Node) => {
+    let yes = false;
+    all(c, (x) => {
+      if (x.type === 'update_expression' || x.type === 'named_expression' || ASSIGN.has(x.type)) yes = true;
+      if (x.type !== CALL) return;
+      const last = /(\w+)\]?$/.exec(fn(x))?.[1] ?? '';
+      if (
+        /(^|_)(read(?!y)|recv|receive|next|pop|shift|acquire|take|drain|flush|process|consume|advance|step|exec|write|eat|skip|feed)|(Next|Pop|Shift|Read|SHIFT)$|^[A-Z_]*(FLUSH|PROCESS|READ(?!Y)|WRITE)/.test(
+          last,
+        )
+      )
+        yes = true;
+    });
+    return yes;
+  };
   const poll = (l: Loop) => {
     const c = l.node.childForFieldName('condition'),
       body = l.node.childForFieldName('body');
     if (!body) return;
     const inside = kids(body).filter((x) => x.type !== 'pass_statement' && x.type !== 'empty_statement');
+    if (!inside.length && c && takes(c)) return;
     if (!inside.length && c && !/^\(?(true|True|1)\)?$/.test(c.text)) {
       out.push({ rule: 'busy-polling', node: l.node, sure: 'high' });
       return;
@@ -449,12 +468,27 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     if (o.node.id === i.node.id || o.kind !== 'for' || some(names(i.over), o.vars)) return;
     const derived = moving({ ...o, vars: new Set(o.vars) });
     for (const x of names(i.over)) if (derived.has(x) && !i.vars.has(x)) return;
+    // One thing from each list has to meet: a == b, or a + b == 10. Looking at grid[row][col] is only a walk over a grid.
+    const outer = new Set([...o.vars].filter((x) => !i.vars.has(x))),
+      split = (n: Node, deep = 0): boolean => {
+        const k = kids(n);
+        if (k.length !== 2 || deep > 3) return false;
+        const [a, b] = k.map((x) => names(x)) as [Set<string>, Set<string>],
+          only = (s: Set<string>, has: Set<string>, not: Set<string>) => some(s, has) && !some(s, not);
+        return (
+          (only(a, outer, i.vars) && only(b, i.vars, outer)) ||
+          (only(b, outer, i.vars) && only(a, i.vars, outer)) ||
+          k.some((x) => /^binary_(operator|expression)$/.test(x.type) && split(x, deep + 1))
+        );
+      };
     let eq = false;
     all(i.node, (n) => {
-      if (/^(comparison_operator|binary_expression)$/.test(n.type) && /[^=!<>]={2,3}[^=]/.test(n.text)) {
-        const s = names(n);
-        if (some(s, o.vars) && some(s, i.vars)) eq = true;
-      }
+      if (
+        /^(comparison_operator|binary_expression)$/.test(n.type) &&
+        n.children.some((x) => x && /^={2,3}$/.test(x.type)) &&
+        split(n)
+      )
+        eq = true;
     });
     if (eq) out.push({ rule: 'nested-loop', node: i.node, sure: 'medium' });
   };
@@ -631,21 +665,33 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
           : null,
     });
   };
+  /** "a" + b, or "%s" % b. But 1 + b.count(",") is a number, even though it has text inside. */
+  const joined = (n: Node): boolean =>
+    /^(string|concatenated_string)$/.test(n.type) || (n.type === 'binary_operator' && kids(n).some(joined));
+  /** Text that is built in one function is one find, however many lines add to it. */
+  const built = new Set<string>();
   const concat = (n: Node, l: Loop) => {
     if (n.childForFieldName('operator')?.text !== '+=' && !/\+=/.test(n.text)) return;
     const t = n.childForFieldName('left')!,
-      r = right(n)!,
-      init = consts.get(t.text);
+      r = right(n)!;
     const stringy =
       /^(string|concatenated_string)$/.test(r.type) ||
       (r.type === CALL && fn(r) === 'str') ||
-      (r.type === 'binary_operator' && /(^|[^\w])f?['"]/.test(r.text));
-    let start: Node | null = null;
-    all(root, (x) => {
-      if (x.type === 'assignment' && left(x)?.text === t.text && /^f?['"]{2}$/.test(right(x)?.text ?? '')) start = x;
+      (r.type === 'binary_operator' && joined(r));
+    let home: Node = l.node;
+    while (home.parent && !FN.has(home.type)) home = home.parent;
+    let start: Node | null = null,
+      again = false;
+    all(home, (x) => {
+      const to = x.type === 'assignment' ? left(x) : null;
+      if (!to || (to.text !== t.text && !(/pattern|tuple/.test(to.type) && names(to).has(t.text)))) return;
+      // Started over on every trip? Then it never grows long.
+      if (x.startIndex >= l.node.startIndex && x.endIndex <= l.node.endIndex) again = true;
+      else if (/^f?['"]{2}$/.test(right(x)?.text ?? '')) start = x;
     });
-    if (!stringy && !start) return;
-    void init;
+    if (again || t.type === 'subscript' || l.vars.has(t.text) || (!stringy && !start)) return;
+    // Right before a break or a return, it happens once.
+    if (/^(break_statement|return_statement)$/.test(n.parent?.nextNamedSibling?.type ?? '')) return;
     let fix: Fix | null = null;
     const s = start as Node | null,
       st = n.parent!;
@@ -677,6 +723,9 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         };
       }
     }
+    const id = `${home.id} ${t.text}`;
+    if (built.has(id)) return;
+    built.add(id);
     out.push({ rule: 'string-concat-loop', node: n, sure: 'medium', fix });
   };
   const BIG = py

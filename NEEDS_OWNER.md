@@ -35,6 +35,10 @@ About Ask Claude: Anthropic keeps what is sent for 30 days with the model we use
 
 None of this has been tested on Vercel or with a Neon database. The same code was tested on this computer, with a small database of the same kind.
 
+## Check a few of the scanner's finds
+
+Claude sorted 34 finds in well-known code into worth a look, too small and wrong. A person should check some of them, because the site says nobody has yet. The list is in `docs/scanner-on-real-code.md`.
+
 ## Looking at shared tickets
 
 Visitors can send a proof for the front page. Nobody else sees it until you say yes.

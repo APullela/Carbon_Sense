@@ -2,11 +2,13 @@ import type { Metadata } from 'next';
 import { ledHours, MILE_SOURCE } from '@cs/energy';
 import { EPA_LB_PER_MWH, FACTOR_SOURCE, FACTORS, gramsFromMix, lbPerMwhToGrams } from '@cs/grid';
 import proofs from '@data/sample-proofs.json';
+import real from '@data/scan-real.json';
 import score from '@data/scan-score.json';
 import { Page } from '@/components/Band';
 import { NextDay } from '@/components/GridWhy';
 import { NowLine } from '@/components/NowLine';
 import { Spread, Watts, Why } from '@/components/Studies';
+import { REPO } from '@/content/helper';
 import { WATTS } from '@/lib/watts';
 import { change, ruleName, type Ticket } from '@/lib/ticket';
 export const metadata: Metadata = { title: 'How we know' };
@@ -66,6 +68,17 @@ export default function How() {
           <p>
             <b>What could be wrong:</b> we wrote the scanner and the test together, so it does better here than it will
             on your code. It reads the shape of code. It can’t know how long your lists are.
+          </p>
+          <h3>On code we didn’t write</h3>
+          <p>
+            So we also ran it on {real.lines.toLocaleString('en-US')} lines of well-known code: Python’s own library and
+            npm. It found {real.found} places. {real.worth} are worth a look, {real.small} are really there but too
+            small to matter, and {real.wrong} are wrong.
+          </p>
+          <p>
+            The first try gave {real.first}, and many were wrong. We fixed the scanner on this same code, so it will do
+            worse on yours. Claude read and sorted them, and no person has checked that yet. Nobody knows how much it
+            missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
           </p>
         </div>
         <div className="stack" id="sample">
