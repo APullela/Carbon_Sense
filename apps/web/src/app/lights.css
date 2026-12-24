@@ -483,6 +483,28 @@ li[data-lit] .stamp {
 .file-foot[data-on] {
   opacity: 1;
 }
+/* In the gate writer the file stands on white already. */
+.writer .file {
+  border: 1.5px solid #c8d2d6;
+}
+.writer .file ol {
+  max-height: 660px;
+  overflow: auto;
+}
+.writer .file :is(li, p) {
+  max-width: none;
+}
+.writer .file li[data-j] {
+  padding-block: 3px;
+}
+.writer .file li[data-j] code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.file .file-gap {
+  color: #5c6a70;
+  font-size: 14px;
+}
 /* ---------- 6. clean hours ---------- */
 .hours {
   position: absolute;
@@ -867,6 +889,9 @@ li[data-lit] .stamp {
     font-size: 13px;
     min-height: 23px;
   }
+  .file :is(figcaption, .file-foot) {
+    padding-inline: 14px;
+  }
   .file code {
     min-width: 0;
   }
@@ -1047,6 +1072,12 @@ li[data-lit] .stamp {
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: clamp(28px, 5vw, 80px);
   align-items: start;
+}
+@media (min-width: 940px) {
+  .after-gate > div:first-child {
+    position: sticky;
+    top: 110px;
+  }
 }
 .after-gate > div {
   min-width: 0;

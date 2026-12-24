@@ -101,7 +101,7 @@ test('finds repeats, and writes a gate only for the job that is safe', async ({ 
   await page.getByRole('button', { name: 'Write its gate' }).click();
   await expect(page.locator('.judged li').nth(0)).toContainText('Safe to skip');
   await expect(page.locator('.judged li').nth(1)).toContainText('Always runs');
-  await expect(page.getByText('Read by our own rules, without AI.')).toBeVisible();
+  await expect(page.getByText('No AI was used for this answer.')).toBeVisible();
   const lines = page.locator('#gate .code');
   await expect(lines).toContainText('id: gate');
   await expect(page.getByRole('link', { name: 'open the file on GitHub' })).toHaveAttribute(
@@ -134,7 +134,10 @@ test('when our code overrules the AI, it says what the AI had said', async ({ pa
   await page.goto('/repeats?of=a/b');
   await expect(page.locator('.replist li')).toHaveCount(2);
   await page.getByRole('button', { name: 'Write its gate' }).click();
-  await expect(page.getByText('Read by the AI, then checked by our code.')).toBeVisible();
+  await expect(page.getByText('Then our code checked the answer, and changed 1 of 2.')).toBeVisible();
+  await expect(page.locator('#gate .file li[data-lit]')).toHaveCount(2);
+  await expect(page.locator('#gate .file mark').last()).toHaveText('npm publish');
+  await expect(page.locator('#gate .stamp').last()).toHaveText('Must run');
   const told = page.locator('.judged .overruled');
   await expect(told).toHaveCount(1);
   await expect(told).toHaveText(

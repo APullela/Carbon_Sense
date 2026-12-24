@@ -1,11 +1,12 @@
 'use client';
 import type { Edit, Judged } from '@cs/repeats/place';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LEMONADE } from '@/content/gate';
 import { secretIn } from '@/lib/secrets';
 import { copyText } from '@/lib/copy';
 import { gone, GONE } from '@/lib/gone';
 import { Diff } from './Diff';
+import { FileRead, useSteps } from './FileRead';
 type Check = { name: string; path: string; repeats: number };
 type Out = {
   who: 'ai' | 'rules';
@@ -28,6 +29,39 @@ const SAYS: Record<Judged['verdict'], string> = {
   'does-more': 'Always runs',
   'not-sure': 'Not sure, so it always runs',
 };
+/** The file with the words the answer rests on, and below it what our code made of that answer. */
+function Judge({ out }: { out: Out }) {
+  const jobs = useMemo(
+      () =>
+        out.jobs.map((j) => ({
+          ...j,
+          verdict: out.left.some((l) => l.job === j.job)
+            ? 'not-sure'
+            : out.mine.includes(j.job)
+              ? 'only-checks'
+              : j.verdict,
+        })),
+      [out],
+    ),
+    no = out.jobs.filter((j) => j.was).length,
+    n = useSteps(out.jobs.length + 1, true, Math.min(420, 2400 / (out.jobs.length + 1)));
+  return (
+    <FileRead
+      text={out.file}
+      jobs={jobs}
+      n={n}
+      foot={
+        out.who !== 'ai'
+          ? 'No AI was used for this answer.'
+          : no
+            ? `Then our code checked the answer, and changed ${no} of ${out.jobs.length}.`
+            : 'Then our code checked the answer. Every quote is in the file.'
+      }
+    >
+      <b>{out.who === 'ai' ? 'The AI read this.' : 'Our rules read this.'}</b> The marked words decided it.
+    </FileRead>
+  );
+}
 /** Reads one check, asks which of its jobs only look at the files, and puts the gate in front of those. */
 export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) {
   const [on, setOn] = useState<boolean | null>(null),
@@ -223,6 +257,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
       <div aria-live="polite">{said && <p className={state === 'error' ? 'warn' : ''}>{said}</p>}</div>
       {out && (
         <>
+          <Judge key={turn.current} out={out} />
           <ul className="judged">
             {out.jobs.map((j) => {
               const l = out.left.find((x) => x.job === j.job),
@@ -266,9 +301,6 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
             })}
           </ul>
           <p>
-            <b>
-              {out.who === 'ai' ? 'Read by the AI, then checked by our code.' : 'Read by our own rules, without AI.'}
-            </b>{' '}
             {out.placed.length
               ? 'Our code wrote these lines. Nothing changes until you put them in your project.'
               : out.jobs.some((j) => j.verdict === 'not-sure' && !out.left.some((x) => x.job === j.job))
