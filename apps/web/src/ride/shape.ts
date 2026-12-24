@@ -58,11 +58,16 @@ export const U = {
   uUnder: { value: new Matrix4() },
   uWet: { value: 0 },
 };
+/** Where the road rolls up, everything beside it sinks into the ground, or it would tower over what you read. It rises as you come near. */
+export const sunk = (a: number) => {
+  const t = clamp((a - 0.06) / 0.64);
+  return 1 - 0.86 * U.uBend.value * t * t * (3 - 2 * t);
+};
 /** Bends any point the way the road bends. For shaders of our own. */
 export const ROAD = `uniform float uBend,uNear,uFlat,uR,uArc,uPop,uTime,uGlow,uLoad,uEdge,uUnit,uLift,uWide,uGate,uOut,uGateAt;uniform vec2 uMouse;uniform mat4 uCam;
 float roadTip(float z){float R=mix(uR*40.,uR,uBend);return min(max(0.,uNear-z-uFlat)/R,uArc*uBend+1e-4);}
 vec3 bendPos(vec3 p){float s=uNear-p.z;float R=mix(uR*40.,uR,uBend);float over=max(0.,s-uFlat);float a=min(over/R,uArc*uBend+1e-4);
-float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y;return vec3(p.x,q.y,-q.x);}
+float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y*(1.-.86*uBend*smoothstep(.06,.7,a));return vec3(p.x,q.y,-q.x);}
 float riseAt(vec3 o){if(uPop>=1.)return 1.;float h=fract(sin(dot(floor(o.xz),vec2(12.9898,78.233)))*43758.5453);
 float d=clamp((abs(o.x)-uEdge)/(1500.*uUnit)+(uNear-o.z)/uFlat*.16+h*.1,0.,1.);float t=clamp(uPop*2.1-d*1.1,0.,1.)-1.;return max(0.,1.+2.1*t*t*t+1.1*t*t);}
 float outAt(vec3 o){return uOut*1.3-length(vec2(max(0.,abs(o.x)-uEdge),(o.z-uGateAt)*.7))/(2600.*uUnit);}
@@ -132,13 +137,14 @@ export function tip(y: number) {
     R = lerp(U.uR.value * 40, U.uR.value, b);
   return Math.min(Math.max(0, s - U.uFlat.value) / R, RIDE.arc * b + 1e-4);
 }
-export function bend(x: number, h: number, y: number, out = new Vector3()) {
+export function bend(x: number, high: number, y: number, out = new Vector3()) {
   const s = U.uNear.value - y,
     F = U.uFlat.value,
     b = U.uBend.value,
     R = lerp(U.uR.value * 40, U.uR.value, b),
     over = Math.max(0, s - F),
     a = tip(y),
+    h = high * sunk(a),
     rest = Math.max(0, over - a * R);
   return out.set(
     x,
@@ -211,7 +217,7 @@ outgoingLight=mix(outgoingLight,m.rgb/max(m.a,.01),m.a*uWet*uBend*(.3+.3*fr)*(1.
  */
 export function standing(f: number, word: boolean, meter: boolean, slim: boolean, out = 9) {
   const early = slim ? (meter ? 0.42 : 0.2) : 0,
-    end = Math.min(word ? 1.16 : meter ? 1.5 : 1.22, out + 0.24);
+    end = Math.min(meter ? 1.5 : 1.16, out + 0.24);
   return clamp((f + 0.12 + early - (word ? 0.05 : 0)) / 0.2) * clamp((end - f) / 0.24);
 }
 /**

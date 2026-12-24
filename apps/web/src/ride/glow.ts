@@ -16,7 +16,7 @@ const mat = (road: boolean, floor: number) =>
     uniforms: { ...U, uSize: { value: 900 }, uFloor: { value: floor }, uOn: { value: 1 } },
     vertexShader: `uniform float uBend,uNear,uFlat,uR,uArc,uTime,uGlow,uLoad,uSize,uFloor,uOn;attribute vec4 lamp;attribute vec3 tint;varying vec3 vC;
 vec3 bendPos(vec3 p){float s=uNear-p.z;float R=mix(uR*40.,uR,uBend);float over=max(0.,s-uFlat);float a=min(over/R,uArc*uBend+1e-4);
-float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y;return vec3(p.x,q.y,-q.x);}
+float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y*(1.-.86*uBend*smoothstep(.06,.7,a));return vec3(p.x,q.y,-q.x);}
 void main(){vec3 p=(modelMatrix*vec4(position,1.)).xyz;${road ? 'p=bendPos(p);' : ''}vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;
 float r=lamp.x*length(modelMatrix[0].xyz);gl_PointSize=min(400.,r*uSize/max(1.,-m.z));
 float f=1.-uLoad*.55*step(.5,fract(sin(floor(uTime*17.)+lamp.y*7.)*91.));

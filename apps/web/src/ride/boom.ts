@@ -64,7 +64,11 @@ export function buildBoom(x: number, y: number, G: number, closed: boolean): Boo
       bend(0, 0, y, group.position);
       group.rotation.x = tip(y);
       group.scale.set(1, Math.max(0.01, show), 1);
-      for (const a of arms) a.rotation.z = (1 - fall.x) * 1.5;
+      // Standing open an arm is slid in, so it doesn't tower over the cards. It slides out as it comes down.
+      for (const a of arms) {
+        a.rotation.z = (1 - fall.x) * 1.5;
+        a.scale.x = 1 - 0.56 * (1 - fall.x);
+      }
       return busy;
     },
   };

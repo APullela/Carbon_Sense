@@ -330,7 +330,7 @@ export function plumes(list: Stack[], each: number, sun: { value: Vector3 }) {
       blendDstAlpha: OneFactor,
       vertexShader: `uniform float uBend,uNear,uFlat,uR,uArc,uTime,uLoad,uUnit,uOn;attribute vec4 at,of;varying vec2 v;varying vec4 k;varying float far;
 vec3 bendPos(vec3 p){float s=uNear-p.z;float R=mix(uR*40.,uR,uBend);float over=max(0.,s-uFlat);float a=min(over/R,uArc*uBend+1e-4);
-float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y;return vec3(p.x,q.y,-q.x);}
+float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y*(1.-.86*uBend*smoothstep(.06,.7,a));return vec3(p.x,q.y,-q.x);}
 void main(){v=position.xy*2.;float t=fract(at.w+uTime*(.028+uLoad*.05)),s=of.w*6.28;
 vec3 p=at.xyz;p.y+=pow(t,.82)*of.z;p.x+=sin(s+t*4.)*of.x*(.2+t*1.3)+t*t*of.z*.34;p.z+=cos(s*2.+t*3.)*of.x*(.2+t);
 float size=of.x*(1.5+t*7.5);vec4 m=viewMatrix*vec4(bendPos(p),1.);float c=cos(s+t*1.2),n=sin(s+t*1.2);vec2 o=position.xy*size;
@@ -384,7 +384,7 @@ export function sparks(list: { x: number; y: number; h: number }[], u: number) {
       blendDstAlpha: OneFactor,
       vertexShader: `uniform float uBend,uNear,uFlat,uR,uArc,uTime,uLoad,uUnit,uSize;attribute vec3 of;varying float k;
 vec3 bendPos(vec3 p){float s=uNear-p.z;float R=mix(uR*40.,uR,uBend);float over=max(0.,s-uFlat);float a=min(over/R,uArc*uBend+1e-4);
-float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y;return vec3(p.x,q.y,-q.x);}
+float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y*(1.-.86*uBend*smoothstep(.06,.7,a));return vec3(p.x,q.y,-q.x);}
 void main(){float t=fract(of.x+uTime*(.09+uLoad*.25)*of.y);vec3 p=position;p.y+=t*of.z;p.x+=sin(t*9.+of.x*40.)*18.*uUnit*t+t*t*40.*uUnit;p.z+=cos(t*7.+of.x*70.)*16.*uUnit*t;
 vec4 m=viewMatrix*vec4(bendPos(p),1.);gl_Position=projectionMatrix*m;gl_PointSize=min(26.,uUnit*7.5*of.y*uSize*2.4/max(1.,-m.z));
 k=(1.-t)*(1.-t)*uBend*(.6+.4*sin(uTime*20.+of.x*90.));}`,

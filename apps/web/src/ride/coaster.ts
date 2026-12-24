@@ -64,13 +64,13 @@ export function buildCoaster(
     const i = Math.min(22, Math.max(0, Math.floor(h))),
       f = clamp(h - i),
       s = f * f * (3 - 2 * f);
-    return G * (0.09 + 0.3 * ((v[i]! + (v[i + 1]! - v[i]!) * s - lo) / Math.max(1, hi - lo)));
+    return G * (0.07 + 0.2 * ((v[i]! + (v[i + 1]! - v[i]!) * s - lo) / Math.max(1, hi - lo)));
   };
   // Loops: where, how big, and one or two in a row. They turn a little sideways, so you see them round and not from the edge.
   const loops: { h: number; r: number; n: number }[] = [];
   const every = (1.55 * H) / ((to - from) / 23);
   for (let h = 2.1, i = 0; h < 22; h += every, i++)
-    loops.push({ h, r: (slim ? 0.1 : 0.135 + (i % 2) * 0.02) * G, n: i % 3 === 0 ? 2 : 1 });
+    loops.push({ h, r: (slim ? 0.085 : 0.105 + (i % 2) * 0.015) * G, n: i % 3 === 0 ? 2 : 1 });
   const pts: Vector3[] = [],
     ups: Vector3[] = [],
     step = 26 * k,

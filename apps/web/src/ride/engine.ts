@@ -69,6 +69,7 @@ import {
   sightY,
   stand,
   standing,
+  sunk,
   tip,
   type Pose,
   U,
@@ -592,7 +593,7 @@ export class Ride {
           i.S = Math.min(
             i.S,
             row.length > 1 ? room / wide : room / i.w,
-            ((i.kind === 'wheel' ? 0.7 : i.kind === 'meter' ? 0.62 : 0.52) * G) / i.h,
+            ((i.kind === 'wheel' ? 0.56 : i.kind === 'meter' ? 0.58 : 0.48) * (W < 600 ? 1.09 : 1) * G) / i.h,
           );
           const lim = Math.max(0, room / 2 - (i.w * i.S) / 2);
           i.cx = clamp(i.fcx * Math.min(1.12, Math.max(1, i.S)), -lim, lim);
@@ -621,7 +622,7 @@ export class Ride {
                 return sightY(0.15 * G + q.back - (i.kind === 'word' ? i.foot : 0), q.h, G, H);
               }),
             );
-          if (peak >= this.line + (W < 600 ? 0 : 0.075 * H)) break;
+          if (peak >= this.line + (W < 600 ? 0 : 0.09 * H)) break;
           for (const i of row) i.S *= 0.975;
           if (row.length > 1) {
             const mid = row.reduce((a, i) => a + i.cx, 0) / row.length;
@@ -681,6 +682,13 @@ export class Ride {
       const q = this.reach(i);
       i.out = (reaches(this.line, q.back, q.h, G, H) + i.foot - i.front) / G;
     }
+    // A title goes when its cards go, and they go when it does. Neither stands there without the other.
+    for (const s of this.stops) {
+      const front = s.items.find((i) => i.kind === 'word')?.front,
+        group = s.items.filter((i) => i.front === front && !i.meter),
+        out = Math.min(...group.map((i) => i.out));
+      for (const i of group) i.out = out;
+    }
     this.stops.at(-1)!.y1 += G * 0.1;
     this.total = this.stops.at(-1)!.y1;
   }
@@ -696,7 +704,7 @@ export class Ride {
     w.S = Math.min(
       w.S,
       sees / w.w,
-      (0.115 * G) / size,
+      (0.105 * G) / size,
       mate && row.length > 1 ? (mate.w * mate.S * (row.some((o) => o.meter) ? 1.05 : 1.22)) / w.w : 9,
     );
     const lim = Math.max(0, sees / 2 - (w.w * w.S) / 2);
@@ -720,9 +728,10 @@ export class Ride {
     const tall = i.h * i.S + (i.kind === 'word' ? 0 : 10);
     return { h: i.lift + tall * Math.sin(i.lean), back: tall * Math.cos(i.lean) };
   }
-  /** Nothing that stands may come closer to the top of the window than this, in dots. The menu is there. */
+  /** What you read lies down before it gets higher in the window than this, in dots. The top fifth stays open: only the road and the
+   * sky are there. */
   private get line() {
-    return this.W < 600 ? 84 : 104;
+    return this.W < 600 ? Math.max(84, this.H * 0.2) : Math.max(96, this.H * 0.215);
   }
   private flatFrom(y: number) {
     const p = y + this.H * 0.5;
@@ -1197,6 +1206,8 @@ export class Ride {
     // It asks more often again, so the battery is charging.
     if (this.late < this.beat * 0.8) this.beat = Math.max(17, this.late);
     this.smooth = this.late < this.beat * 1.1 ? this.smooth + ms / 1000 : 0;
+    // Only slowness without a break takes the ride away, not a few slow moments spread over a long visit.
+    if (this.smooth > 1.5) this.bad = 0;
     if (this.smooth > this.patience && (this.light.cheap || this.dpr < this.best())) {
       this.more();
       return;
@@ -1212,12 +1223,14 @@ export class Ride {
     }
     this.less();
   }
-  /** As sharp as this screen can show. Only a very big window gets a little less, because the dots go up with its size. */
-  /** An ordinary monitor has few dots, so edges look like stairs. There it may draw half as many again each way and shrink the picture,
+  /** Drawing more dots than the screen has was too much once, so it isn't tried again. */
+  private plain = false;
+  /** As sharp as this screen can show. Only a very big window gets a little less, because the dots go up with its size.
+   * An ordinary monitor has few dots, so edges look like stairs. There it may draw half as many again each way and shrink the picture,
    * but it starts without that, and only goes there when the pictures keep coming smoothly. */
   private best() {
     return Math.min(
-      Math.max(1.5, window.devicePixelRatio),
+      Math.max(this.plain ? 1 : 1.5, window.devicePixelRatio),
       Math.max(1, Math.min(2, Math.sqrt(7.5e6 / (this.W * this.H)))),
     );
   }
@@ -1238,6 +1251,7 @@ export class Ride {
   private less() {
     this.smooth = 0;
     this.patience = Math.min(120, this.patience * 2);
+    if (this.dpr > window.devicePixelRatio) this.plain = true;
     if (this.dpr > 1) {
       this.most = this.dpr = Math.max(1, this.dpr - 0.25);
       this.gl.setPixelRatio(this.dpr);
@@ -1337,7 +1351,7 @@ export class Ride {
       const r = riseAt(t.x, t.y);
       bend(t.x, t.h * r, t.y, t.o.position);
       t.o.rotation.x = tip(t.y);
-      t.o.scale.y = t.o.scale.x * Math.max(0.01, r);
+      t.o.scale.y = t.o.scale.x * Math.max(0.01, r * sunk(tip(t.y)));
       if (!still) t.spin(t.o as Group, now, dt, meter.load);
       const sign = t.o.userData.sign ? t.o : (t.o.userData.name as Object3D | undefined);
       if (!sign) continue;
@@ -1442,8 +1456,10 @@ export class Ride {
         over = covers.filter(
           ([a, b, c, d, far]) => far < away && Math.abs(x - a) < w * px + c && Math.abs(y - b) < h * px + d,
         ),
+        high = y > this.H / 2 - 0.2 * this.H,
         free =
           !over.length &&
+          !high &&
           x - w * px > left &&
           x + w * px < right &&
           !shown.some(([a, b, c, d]) => Math.abs(x - a) < w * px + c + 4 && Math.abs(y - b) < h * px + d + 4),
@@ -1455,11 +1471,11 @@ export class Ride {
       o.userData.is = is + ((free ? 1 : 0) - is) * k;
       o.scale.y *= Math.max(0.01, o.userData.is as number);
       o.visible = (o.userData.is as number) > 0.02;
-      // A whole carbon model behind the spokes of a wheel is only clutter, so it lies down with its name.
+      // A whole carbon model behind the spokes of a wheel, or up beside the menu, is only clutter, so it lies down with its name.
       const model = o.parent?.userData.name === o ? o.parent : null;
       if (model) {
         const up = (model.userData.up as number | undefined) ?? 1;
-        model.userData.up = up + ((over.some((c) => c[5]) ? 0 : 1) - up) * k;
+        model.userData.up = up + ((high || over.some((c) => c[5]) ? 0 : 1) - up) * k;
         model.scale.y *= Math.max(0.01, model.userData.up as number);
         if ((model.userData.up as number) < 0.02) model.visible = false;
       }
@@ -1472,7 +1488,7 @@ export class Ride {
   private covers() {
     const out: [number, number, number, number, number, boolean][] = [];
     for (const i of this.items) {
-      if (!i.seen || i.pop < 0.4 || (i.kind !== 'wheel' && i.kind !== 'card' && i.kind !== 'meter')) continue;
+      if (!i.seen || i.pop < 0.4 || i.kind === 'sign') continue;
       const x: number[] = [],
         y: number[] = [];
       for (const [a, b] of [
@@ -1510,7 +1526,7 @@ export class Ride {
     const f = (near - i.front) / this.G,
       up = standing(f, i.kind === 'word', !!i.meter, this.W < 600, i.out);
     // Getting up follows your scrolling. What starts to leave goes all the way, or it would lie there half flat when you stop.
-    return f > 0.6 && up < 0.8 ? 0 : up;
+    return f > Math.min(0.6, i.out) && up < 0.8 ? 0 : up;
   }
   private raise(i: Item, e: number, dt: number, near: number) {
     const G = this.G,
@@ -1591,10 +1607,10 @@ export class Ride {
       s0 = G * (slim ? 1.86 : 1.16),
       k = (() => {
         let v = (slim ? 0.92 * W : lerp(0.6, 0.72, wide) * G) / Q.box;
-        while (v > 0.2 && sightY(s0, tall * v, G, H) < this.line + 10) v *= 0.97;
+        while (v > 0.2 && sightY(s0, tall * v, G, H) < 0.19 * H) v *= 0.97;
         return v;
       })(),
-      out = reaches(this.line - 6, 0, tall * k, G, H) / G,
+      out = reaches(0.17 * H, 0, tall * k, G, H) / G,
       up =
         stand(clamp(this.open * 1.6 - 0.5)) * (e < 1 ? clamp((e - 0.3) / 0.7) : 1) * clamp((out + 0.24 - s / G) / 0.24);
     w.group.visible = e > 0.1 && s < 4.4 * G && up > 0.01;

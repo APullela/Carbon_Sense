@@ -36,7 +36,7 @@ for (const [width, height] of [
   [1280, 640],
   [390, 844],
 ] as const)
-  test(`nothing that stands slides under the menu while you scroll, at ${width} by ${height}`, async ({
+  test(`nothing you read gets into the top of the window while you scroll, at ${width} by ${height}`, async ({
     page,
     browserName,
   }) => {
@@ -44,6 +44,8 @@ for (const [width, height] of [
     test.slow();
     await page.setViewportSize({ width, height });
     await openRide(page);
+    // A busy test computer may get the flat page back. This test is about height, not speed.
+    await page.evaluate(() => localStorage.setItem('cs-view', 'ride'));
     const high = await page.evaluate(async () => {
       const total = document.documentElement.scrollHeight - innerHeight,
         out: string[] = [];
@@ -52,7 +54,8 @@ for (const [width, height] of [
         for (let i = 0; i < 9; i++) await new Promise(requestAnimationFrame);
         for (const e of document.querySelectorAll<HTMLElement>('[data-stand="card"], [data-stand="sign"]')) {
           const r = e.getBoundingClientRect();
-          if (!e.dataset.away && r.height > 40 && r.top < 74) out.push(`${e.className} at ${k}: ${Math.round(r.top)}`);
+          if (!e.dataset.away && r.height > 40 && r.top < Math.max(74, innerHeight * 0.17))
+            out.push(`${e.className} at ${k}: ${Math.round(r.top)}`);
         }
       }
       return out;
@@ -119,8 +122,8 @@ test('every cabin can be picked, flat and in 3D, with a mouse and with keys', as
   for (let k = 0; k < 144 && picked.size < 8; k++) {
     // Two circles, one inside the other, so a wheel that is a little bigger or smaller still gets hit.
     const a = k * 2.39996,
-      r = k % 2 ? 245 : 205;
-    await page.mouse.click(400 + Math.sin(a) * r, 490 - Math.cos(a) * r * 0.93);
+      r = k % 2 ? 195 : 165;
+    await page.mouse.click(418 + Math.sin(a) * r, 570 - Math.cos(a) * r * 0.9);
     await page.waitForTimeout(40);
     picked.add(
       (await cabs.evaluateAll((all) => all.findIndex((c) => c.getAttribute('aria-pressed') === 'true'))).toString(),
