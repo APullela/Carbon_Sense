@@ -18,5 +18,10 @@
     "small": 26,
     "wrong": 12,
     "after": 33
+  },
+  "programs": {
+    "date": "2026-12-24",
+    "tried": 28,
+    "broke": 21
   }
 }

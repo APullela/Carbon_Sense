@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { runInNewContext } from 'node:vm';
 import { beforeAll, expect, it } from 'vitest';
+import real from '../../../data/scan-real.json' with { type: 'json' };
 import { apply, scan, type Tools } from './index.ts';
 import { nodeTools } from './node.ts';
 type Try = {
@@ -189,6 +190,9 @@ def go(code, calls):
         except BaseException as e: out.append("error " + type(e).__name__)
     return out
 print(json.dumps([[go(a, c), go(b, c)] for a, b, c in json.load(sys.stdin)]))`;
+it('there are as many programs as the site says', () => {
+  expect(PY.length + JS.length).toBe(real.programs.tried);
+});
 it('Python says the same before and after', async () => {
   const all = await Promise.all(PY.map(async (t) => [t.code, await fixed('a.py', t), t.calls] as const)),
     said = JSON.parse(

@@ -11,6 +11,7 @@ A website isn't allowed to run programs on your computer, and that's good. So me
 - It shows you the exact command and folder, and waits until you say yes. It only runs what you typed or what your project's `package.json` lists.
 - It never runs anything with `sudo`.
 - When you keep a fix, it goes on a new branch in git. Your open files and your main branch stay as they are.
+- A fix only knows line numbers. If a file changed after the scan, the helper says so and asks you to scan again.
 
 **Waiting for clean hours.** `run --by 8am --for 3h -- npm run train` looks up the best start before 8 AM, keeps a Mac awake with a built-in tool called `caffeinate`, runs the command, and says how much energy it used.
 

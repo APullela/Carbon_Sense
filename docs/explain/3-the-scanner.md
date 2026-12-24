@@ -12,7 +12,7 @@ A plain word search for `json.loads` would find hundreds of places that are fine
 
 **How we know it works.** `testset.ts` has 30 short pieces of wasteful code and 30 traps: code that looks wasteful and isn't. `npm run check` runs all 60. Today it finds 30 of 30 and is fooled by 0 of 30. We wrote those examples ourselves, so real projects will be harder.
 
-**Fixes.** Some findings come with a fix that a template writes. It only changes the lines it shows you. For others you can copy a question for Claude, or ask Claude on the site if the owner has turned that on.
+**Fixes.** Some findings come with a fix that a template writes. It only changes the lines it shows you. When it can't be sure that the program would still say the same, there is no fix, only the find. For others you can copy a question for Claude, or ask Claude on the site if the owner has turned that on.
 
 ## Check yourself
 

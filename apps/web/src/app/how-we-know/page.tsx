@@ -198,6 +198,22 @@ export default function How() {
           <p>
             <span className="tag">Measured</span> The command was <code>npm run busy</code>.
           </p>
+          <h3>Do the scanner’s fixes break anything?</h3>
+          <p>
+            We wrote {real.programs.tried} small programs with awkward code, and ran each one before and after its fix.{' '}
+            <b>The first time, {real.programs.broke} of them broke or said something else.</b> They’re the lit cells.
+          </p>
+          <RunField
+            cells={Array.from(
+              { length: real.programs.tried },
+              (_, i) => i >= real.programs.tried - real.programs.broke,
+            )}
+            say={`${real.programs.tried} programs, with the ${real.programs.broke} that broke the first time lit`}
+          />
+          <p>
+            We corrected that, and now all {real.programs.tried} give the same answers. We thought of them ourselves, so
+            run your own tests too. <a href={`${REPO}/blob/main/packages/scan/src/runs.test.ts`}>See the programs</a>
+          </p>
         </div>
       </section>
       <section className="two night">
