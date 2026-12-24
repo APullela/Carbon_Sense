@@ -24,21 +24,48 @@ export const pickedCabin = (g: Grid, i: number) => {
   const c = cabins(g.next24);
   return c[i] ?? c.find((x) => x.best)!;
 };
-let asked = false;
+const HOUR = 3600e3;
+/** How long ago the hour began that the page calls "now". */
+const age = (s: GridState) => Date.now() - new Date(s.grid.next24[0]!.at).getTime();
+let asked = false,
+  last = 0,
+  watching = false;
+/** A page can stay open all afternoon. When a new hour has begun it asks again, and after no answer it tries every ten minutes. */
+function watch() {
+  if (watching) return;
+  watching = true;
+  const look = () => {
+    const s = gridCell.get();
+    if (document.hidden || (s.fresh && age(s) < HOUR + 30_000) || Date.now() - last < 600_000) return;
+    asked = false;
+    tries = 0;
+    refresh();
+  };
+  setInterval(look, 60_000);
+  document.addEventListener('visibilitychange', look);
+}
 export function refresh() {
+  watch();
   if (asked) return;
   asked = true;
+  last = Date.now();
   fetch('/api/grid', { signal: AbortSignal.timeout(75_000) })
     .then((r) => (r.ok ? r.json() : null))
     .then((r: { grid: Grid; fresh: boolean } | null) => {
-      if (r?.grid?.next24?.length === 24 && r.fresh) gridCell.set({ grid: r.grid, fresh: true });
-      else again();
+      if (r?.grid?.next24?.length === 24 && r.fresh) {
+        gridCell.set({ grid: r.grid, fresh: true });
+        // Three days that are already on the page move along with it.
+        if (laterCell.get().is === 'here') void later().catch(() => {});
+      } else again();
     })
     .catch(again);
 }
 /** The API sleeps when nobody asks. Until it answers, the last good copy stays, with its date. */
 let tries = 0;
 function again() {
+  // Numbers from a few hours ago aren't "now" any more, so they get their date.
+  const s = gridCell.get();
+  if (s.fresh && age(s) > 2 * HOUR) gridCell.set({ ...s, fresh: false });
   if (++tries > 3) return;
   setTimeout(() => {
     asked = false;
@@ -46,24 +73,25 @@ function again() {
   }, 9000 * tries);
 }
 /** Numbers more than a day old say nothing about today, so then we give no advice. */
-export const tooOld = (s: GridState) => !s.fresh && Date.now() - new Date(s.grid.madeAt).getTime() > 24 * 3600e3;
+export const tooOld = (s: GridState) => !s.fresh && Date.now() - new Date(s.grid.madeAt).getTime() > 24 * HOUR;
 export const OLD = 'We only have old grid numbers right now, so we can’t say when to start today.';
 /** One rule for the whole site: under 5% cleaner isn't worth waiting for, because the forecast itself is less sure than that. */
 export const WORTH = 5;
 /** Three days ahead. Only asked for when somebody wants it. */
 export type LaterState = { is: 'off' | 'asking' | 'gone' } | { is: 'here'; hours: Hour[]; label: string };
 export const laterCell = cell<LaterState>({ is: 'off' });
-export function askLater() {
-  const { is } = laterCell.get();
-  if (is === 'asking' || is === 'here') return;
-  laterCell.set({ is: 'asking' });
+const later = () =>
   fetch('/api/grid/later', { signal: AbortSignal.timeout(75_000) })
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then((r: { hours: Hour[]; label: string }) => {
       if (r.hours?.length !== 72) throw new Error('Not three days');
       laterCell.set({ is: 'here', hours: r.hours, label: r.label === 'sample' ? 'Sample' : 'Estimate' });
-    })
-    .catch(() => laterCell.set({ is: 'gone' }));
+    });
+export function askLater() {
+  const { is } = laterCell.get();
+  if (is === 'asking' || is === 'here') return;
+  laterCell.set({ is: 'asking' });
+  later().catch(() => laterCell.set({ is: 'gone' }));
 }
 /** The first day keeps the numbers the wheel shows. The longer forecast is asked at another moment, and differs a little. */
 export function threeDays(s: GridState, later: Hour[]) {

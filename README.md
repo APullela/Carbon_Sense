@@ -128,4 +128,4 @@ Run every test with `npm run check`. It takes about three minutes, and needs Goo
 
 ## Safety
 
-The helper only listens on your own computer, shows every command before it runs, and refuses commands that say `sudo`. Clubs have no names, emails or passwords. There are no ads and no tracking. If you find a safety problem, please open an issue, and leave private details out of it.
+The helper only listens on your own computer, shows every command before it runs, and refuses commands that say `sudo`. Code leaves your computer only when you press a button for the AI step. It sends one file, and not if something in it looks like a password. Clubs have no names, emails or passwords. There are no ads and no tracking. If you find a safety problem, please open an issue, and leave private details out of it.

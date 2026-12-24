@@ -10,7 +10,7 @@ Virginia's electricity comes from a big shared grid called PJM. Some hours have 
 
 **Finding the best time.** `bestWindow()` in `window.ts` tries every start time that still meets your deadline, works out the average for each, and keeps the lowest. If the best one is less than 5% cleaner than now, we say "Now is about as good as any time", because it is.
 
-**When the API sleeps.** Our server keeps its last answer for an hour. If the API doesn't answer, the site uses a saved copy and says which day it is from. `believable()` throws away numbers that can't be right, like 5 grams or 5,000.
+**When the API sleeps.** Our server keeps its last answer for an hour. If the API doesn't answer, the site uses a saved copy and says which day it is from. A page that stays open asks again when a new hour begins (`watch()` in `apps/web/src/lib/grid.ts`), and numbers older than two hours get their date. `believable()` throws away numbers that can't be right, like 5 grams or 5,000.
 
 **The five labels.** Every grid number on the site has one: As of a time, Estimate, Forecast, From a day, or Sample.
 

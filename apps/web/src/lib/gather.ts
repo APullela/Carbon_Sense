@@ -121,7 +121,7 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
     );
   const notes = [
     keep.length > most || t.truncated ? `This repo is big, so only the first ${most} code files were read.` : '',
-    lost ? `${lost} files didn’t arrive.` : '',
+    lost ? `${lost} ${lost === 1 ? 'file' : 'files'} didn’t arrive.` : '',
   ]
     .filter(Boolean)
     .join(' ');
