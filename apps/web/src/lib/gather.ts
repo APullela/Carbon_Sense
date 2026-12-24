@@ -16,14 +16,25 @@ async function read(
   locks = list.map((x) => x.path).filter(isLock),
 ): Promise<Got> {
   const keep = list.filter((x) => wanted(x.path, x.file.size)),
-    files = await Promise.all(keep.slice(0, MOST).map(async (x) => ({ path: x.path, text: await x.file.text() })));
+    texts = await Promise.all(
+      // A file can be gone or locked by the time we get to it. The others still count.
+      keep.slice(0, MOST).map(async (x) => ({ path: x.path, text: await x.file.text().catch(() => null) })),
+    ),
+    files = texts.filter((x): x is SourceFile => x.text !== null),
+    lost = texts.length - files.length;
   return {
     name,
     files,
     all,
     locks,
     from: 'files',
-    note: keep.length > MOST ? `Only the first ${MOST.toLocaleString('en-US')} files were read.` : undefined,
+    note:
+      [
+        keep.length > MOST ? `Only the first ${MOST.toLocaleString('en-US')} files were read.` : '',
+        lost ? `${lost} ${lost === 1 ? 'file' : 'files'} couldn’t be read.` : '',
+      ]
+        .filter(Boolean)
+        .join(' ') || undefined,
   };
 }
 const strip = (paths: string[]) => {
@@ -81,7 +92,9 @@ export async function fromDrop(data: DataTransfer) {
 }
 /** Reads a public repo straight from GitHub to this browser. Our server never sees it. */
 export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: string) => void): Promise<Got> {
-  const m = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:\/.*)?$/.exec(typed.trim());
+  const m = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/.exec(
+    typed.trim(),
+  );
   if (!m) throw new Error('Type it like owner/name, or paste the address from GitHub.');
   const repo = `${m[1]}/${m[2]}`;
   const t = await askGitHub<{ tree: { path: string; type: string; size?: number }[]; truncated?: boolean }>(
