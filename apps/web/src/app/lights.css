@@ -436,9 +436,9 @@ html:has(.story, .look) {
 .file mark {
   background: linear-gradient(var(--color-ink), var(--color-ink)) no-repeat 0 0 / 0% 100%;
   color: inherit;
-  padding: 2px 4px;
-  margin: 0 -4px;
-  border-radius: 5px;
+  padding: 2px 2px;
+  margin: 0 -2px;
+  border-radius: 4px;
   transition:
     background-size 0.45s cubic-bezier(0.3, 0.7, 0.2, 1),
     color 0.2s 0.1s;
@@ -500,6 +500,9 @@ li[data-lit] .stamp {
 .writer .file li[data-j] code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  /* A long line goes on under its own words, not at the edge. */
+  padding-left: var(--in);
+  text-indent: calc(-1 * var(--in));
 }
 .file .file-gap {
   color: #5c6a70;
@@ -892,6 +895,14 @@ li[data-lit] .stamp {
     font-size: 13px;
     min-height: 23px;
   }
+  /* The marked words get the whole line, and the stamp goes under them. */
+  .writer .file li[data-j] {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .writer .file li[data-j] code {
+    flex: 1 1 100%;
+  }
   .file :is(figcaption, .file-foot) {
     padding-inline: 14px;
   }
@@ -1226,6 +1237,10 @@ main:has(> .sky) > .sheetpage,
 }
 .columns[data-long] {
   gap: 1px;
+}
+.clock-range b {
+  display: inline;
+  font-size: inherit;
 }
 .clock-range {
   margin-top: 26px;
@@ -1877,6 +1892,10 @@ html:has(.learn) {
     padding: 3px 10px;
   }
 }
+/* The lights measure from the whole window, and a slide is a little shorter. */
+.deck .hourring {
+  top: 53.75svh;
+}
 .deck .scene.paper {
   display: grid;
   align-content: center;
@@ -1936,6 +1955,24 @@ html:has(.learn) {
   .deck .scene {
     padding-bottom: 60px;
   }
+  .deck .hourring {
+    top: 38.74svh;
+  }
+  /* A slide is short on a phone, so it keeps only the answer. */
+  .deck .hours-words :is(.lightkey, .btn) {
+    display: none;
+  }
+  .deck-bar p {
+    order: 1;
+    width: 100%;
+  }
+  /* Room for the longest answer, so nothing jumps when it comes. */
+  .clock-say {
+    min-height: 214px;
+  }
+  .club-words > .big {
+    min-height: 3lh;
+  }
 }
 @media (max-width: 939px) {
   .names span {
@@ -1975,5 +2012,55 @@ html:has(.learn) {
 @media (max-width: 400px) and (max-height: 620px) {
   .gate-words {
     top: 28px;
+  }
+}
+/* The molecule and the name need room beside the words. So on a short phone these two parts are taller than the window. */
+@media (max-aspect-ratio: 19/20) {
+  .scene-start {
+    min-height: max(100svh, 850px);
+  }
+  .scene-yours {
+    min-height: max(100svh, min(730px, 113svh));
+  }
+}
+@media (max-width: 380px) {
+  /* Three don't fit on one line. */
+  .askbox-try button:last-of-type {
+    display: none;
+  }
+  .askbox .askbox-form input {
+    padding-inline: 10px 0;
+    font-size: 16px;
+  }
+  .askbox .askbox-form button.btn[type] {
+    padding-inline: 13px;
+    font-size: 16px;
+  }
+}
+@media (max-width: 380px) and (max-height: 620px) {
+  .names-say p > span {
+    display: none;
+  }
+  .scene-projects h2 {
+    top: 30px;
+  }
+  .names-say {
+    top: 138px;
+  }
+  .hours-words h2 {
+    font-size: 24px;
+  }
+}
+/* On a short phone the ring and its hours need the room of the key and some air. */
+@media (max-width: 939px) and (max-height: 740px) {
+  .hours .lightkey {
+    display: none;
+  }
+  .hours-words {
+    bottom: 2svh;
+  }
+  .hours-answer {
+    margin: 8px 0 10px;
+    font-size: 17px;
   }
 }

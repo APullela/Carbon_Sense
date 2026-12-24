@@ -14,12 +14,14 @@
 - **Stopping halfway changes nothing.** Before, the page changed its mind after 0.9 seconds, and the lights turned round by themselves. Now only a real move of about 110 dots turns them round, and then the same flight plays backwards.
 - **No light is drawn behind words.** There are no dark patches or see-through covers.
 - **Buttons are dark with a streak of colored light on the edge.** It turns towards the mouse, is stronger when you point, and tighter when you press. On white buttons nobody could see it. The model is the free Specular Button from React Bits. We wrote our own in CSS, because one graphics program for each button is too much for a page.
-- **The best hour is always for a three hour job on the first page**, and the page says so. When the hours are nearly equal it says "Today is flat. Run it now."
+- **The best hour is always for a three hour job on the first page**, and the page says so. When the hours are nearly equal it says how little waiting would help, and to run it now.
 - **Give back ends with a tree.** It was a wave of dots, which looked like the opening the owner found strange. We drew a tree, a sprout on a hill and one large leaf. The tree won: you see at once what it is, it grows from the ground up as the lights land, and its 1,076 leaves are the repeats.
 - **"1 in 13" is thirteen balls, and one is orange.** It was a planet with rings, which looked good and explained nothing. We also tried thirteen flat circles and two towers. Every ball has the same number of checks, so the picture is the sentence.
 - **The stream at the gate is a rope.** We compared flat lanes, a net around a tube, a road in perspective, and a rope with one strand for each project. In the rope you can follow claw-code, the project with the most repeats, as one orange strand, and you see the gate squeeze it. Phones keep the flat lanes, because a quarter of the lights is too few for a rope.
 - **The projects stay circles.** We tried bars and one large globe. Names didn't fit under the bars, and the globe hid half of the projects.
 - **The hours stay a ring.** We tried bars and a pie. The ring has room for the answer in its middle, and you can turn it.
+- **On a short phone the opening is taller than the window.** An iPhone shows about 664 dots of height once Safari's bars are there. The words took all of it, and the molecule was as small as a pea. Now you see it cut off at the bottom, which also says that there's more below.
+- **The hours a job may run are a sentence above the bar.** They were labels on the two handles, and ran into each other when the handles were close.
 - **Three of the 44 projects had no code checks** in what we read, so there are 41 circles.
 
 **Not tested:** a real phone, a real Windows computer, the Safari app itself (only its engine), and a screen reader with a person using it.

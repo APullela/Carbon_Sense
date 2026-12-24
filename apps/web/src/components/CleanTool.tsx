@@ -203,7 +203,7 @@ export function CleanTool() {
         </div>
         <div className="clock-range">
           <p>
-            <b>It can run between</b>
+            It can run between <b>{edge(from) === 'Now' ? 'now' : edge(from)}</b> and <b>{edge(to)}</b>
           </p>
           <TrimRange
             from={from}

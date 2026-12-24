@@ -211,3 +211,36 @@ test('leaving while the lights fly breaks nothing', async ({ page }) => {
   await page.waitForTimeout(1600);
   expect(bad).toEqual([]);
 });
+
+test('on short phones nothing on the first page lies on top of words', async ({ page }) => {
+  for (const [width, height] of [
+    [390, 664],
+    [360, 660],
+    [320, 568],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator('.names a')).toHaveCount(41);
+    const hit = await page.evaluate(() => {
+      const box = (q: string) => [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect()),
+        over = (a: string, b: string) =>
+          box(a).some((x) =>
+            box(b).some((y) => x.left < y.right && y.left < x.right && x.top < y.bottom - 1 && y.top < x.bottom - 1),
+          );
+      return {
+        projects: over('.names a > i', '.names-say p, .names-say .btn'),
+        heading: over('.names-say', '.scene-projects h2'),
+        ring: over('.hourring > span i', '.hours-words h2'),
+        opening: over('.start-key', '.askbox-try'),
+      };
+    });
+    expect(hit, `${width} by ${height}`).toEqual({ projects: false, heading: false, ring: false, opening: false });
+    // The molecule has room between the words.
+    const free = await page.evaluate(
+      () =>
+        document.querySelector('.start-key')!.getBoundingClientRect().top -
+        document.querySelector('.scene-start .askbox-try')!.getBoundingClientRect().bottom,
+    );
+    expect(free).toBeGreaterThan(190);
+  }
+});

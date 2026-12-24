@@ -1293,7 +1293,7 @@ table.plain {
 }
 .trim {
   position: relative;
-  height: 96px;
+  height: 56px;
   margin: 0 22px;
   touch-action: none;
   cursor: pointer;
@@ -1303,20 +1303,20 @@ table.plain {
   position: absolute;
   left: -22px;
   right: -22px;
-  top: 60px;
+  top: 20px;
   height: 16px;
   border-radius: 99px;
   background: var(--color-mint);
 }
 .trim-bar {
   position: absolute;
-  top: 60px;
+  top: 20px;
   height: 16px;
   background: var(--color-ink);
 }
 .trim-hold {
   position: absolute;
-  top: 46px;
+  top: 6px;
   width: 44px;
   height: 44px;
   margin-left: -22px;
@@ -1324,19 +1324,6 @@ table.plain {
   background: var(--color-yellow);
   border: 3px solid var(--color-ink);
   cursor: grab;
-}
-.trim-hold b {
-  position: absolute;
-  bottom: 48px;
-  left: 50%;
-  translate: -50% 0;
-  white-space: nowrap;
-}
-.trim-hold[data-side='0'] b {
-  translate: -26% 0;
-}
-.trim-hold[data-side='1'] b {
-  translate: -74% 0;
 }
 /* It fills up while somebody holds it. */
 .hold {

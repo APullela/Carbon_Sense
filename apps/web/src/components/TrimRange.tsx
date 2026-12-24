@@ -83,9 +83,7 @@ export function TrimRange({
             aria-valuenow={v}
             aria-valuetext={name(v)}
             onKeyDown={key(s)}
-          >
-            <b>{name(v)}</b>
-          </span>
+          />
         );
       })}
     </div>
