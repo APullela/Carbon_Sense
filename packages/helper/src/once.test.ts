@@ -1,0 +1,50 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fingerprint, readOnce } from './once.ts';
+let dir = '';
+const git = (...a: string[]) => execFileSync('git', a, { cwd: dir, stdio: 'pipe', encoding: 'utf8' });
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'once-test-'));
+  git('init', '-q');
+  writeFileSync(join(dir, 'a.txt'), 'one');
+  writeFileSync(join(dir, '.gitignore'), 'build\n');
+  git('add', '-A');
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+describe('once', () => {
+  it('gives the same number until something changes', async () => {
+    const f = () => fingerprint(dir, 'npm test'),
+      a = await f();
+    expect(await f()).toBe(a);
+    mkdirSync(join(dir, 'build'));
+    writeFileSync(join(dir, 'build', 'x'), 'made by a build');
+    expect(await f()).toBe(a);
+    writeFileSync(join(dir, 'a.txt'), 'two');
+    const b = await f();
+    expect(b).not.toBe(a);
+    writeFileSync(join(dir, 'a.txt'), 'one');
+    expect(await f()).toBe(a);
+    writeFileSync(join(dir, 'new.txt'), 'not added yet');
+    expect(await f()).not.toBe(a);
+    expect(await fingerprint(dir, 'npm run lint')).not.toBe(b);
+  });
+  it('leaves the project’s own list of changes alone', async () => {
+    writeFileSync(join(dir, 'new.txt'), 'x');
+    const before = git('status', '--porcelain');
+    await fingerprint(dir, 'npm test');
+    expect(git('status', '--porcelain')).toBe(before);
+  });
+  it('reads what was typed', () => {
+    expect(readOnce(['--fresh', '12h', '--', 'npm', 'test'])).toMatchObject({
+      command: 'npm test',
+      fresh: 12 * 3600e3,
+      again: false,
+    });
+    expect(readOnce(['--again', '--', 'npm', 'test'])).toMatchObject({ again: true });
+    for (const bad of [[], ['npm', 'test'], ['--fresh', 'soon', '--', 'npm', 'test'], ['--', 'sudo', 'rm', 'x']])
+      expect(readOnce(bad), bad.join(' ')).toHaveProperty('error');
+  });
+});

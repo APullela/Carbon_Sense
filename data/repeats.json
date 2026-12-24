@@ -1,0 +1,233 @@
+{
+ "date": "2026-12-24",
+ "projects": 44,
+ "read": 40742,
+ "checks": 14306,
+ "repeats": 1162,
+ "other": 8,
+ "merged": 1117,
+ "wait": 5,
+ "middle": 4.2,
+ "list": [
+  {
+   "repo": "ultraworkers/claw-code",
+   "checks": 885,
+   "repeats": 424
+  },
+  {
+   "repo": "mattpocock/skills",
+   "checks": 155,
+   "repeats": 53
+  },
+  {
+   "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+   "checks": 545,
+   "repeats": 92
+  },
+  {
+   "repo": "twbs/bootstrap",
+   "checks": 445,
+   "repeats": 70
+  },
+  {
+   "repo": "DietrichGebert/ponytail",
+   "checks": 830,
+   "repeats": 111
+  },
+  {
+   "repo": "microsoft/vscode",
+   "checks": 301,
+   "repeats": 32
+  },
+  {
+   "repo": "flutter/flutter",
+   "checks": 63,
+   "repeats": 6
+  },
+  {
+   "repo": "yt-dlp/yt-dlp",
+   "checks": 297,
+   "repeats": 28
+  },
+  {
+   "repo": "f/prompts.chat",
+   "checks": 487,
+   "repeats": 45
+  },
+  {
+   "repo": "anomalyco/opencode",
+   "checks": 349,
+   "repeats": 31
+  },
+  {
+   "repo": "freeCodeCamp/freeCodeCamp",
+   "checks": 399,
+   "repeats": 35
+  },
+  {
+   "repo": "ohmyzsh/ohmyzsh",
+   "checks": 344,
+   "repeats": 28
+  },
+  {
+   "repo": "morluto/rea",
+   "checks": 272,
+   "repeats": 22
+  },
+  {
+   "repo": "avelino/awesome-go",
+   "checks": 153,
+   "repeats": 11
+  },
+  {
+   "repo": "firecrawl/firecrawl",
+   "checks": 140,
+   "repeats": 10
+  },
+  {
+   "repo": "huggingface/transformers",
+   "checks": 113,
+   "repeats": 8
+  },
+  {
+   "repo": "vinta/awesome-python",
+   "checks": 447,
+   "repeats": 31
+  },
+  {
+   "repo": "affaan-m/ECC",
+   "checks": 407,
+   "repeats": 19
+  },
+  {
+   "repo": "langgenius/dify",
+   "checks": 496,
+   "repeats": 21
+  },
+  {
+   "repo": "msitarzewski/agency-agents",
+   "checks": 733,
+   "repeats": 30
+  },
+  {
+   "repo": "react/react",
+   "checks": 304,
+   "repeats": 9
+  },
+  {
+   "repo": "farion1231/cc-switch",
+   "checks": 406,
+   "repeats": 12
+  },
+  {
+   "repo": "Significant-Gravitas/AutoGPT",
+   "checks": 316,
+   "repeats": 8
+  },
+  {
+   "repo": "n8n-io/n8n",
+   "checks": 135,
+   "repeats": 2
+  },
+  {
+   "repo": "langflow-ai/langflow",
+   "checks": 463,
+   "repeats": 6
+  },
+  {
+   "repo": "open-webui/open-webui",
+   "checks": 475,
+   "repeats": 6
+  },
+  {
+   "repo": "Graphify-Labs/graphify",
+   "checks": 239,
+   "repeats": 2
+  },
+  {
+   "repo": "TheAlgorithms/Python",
+   "checks": 854,
+   "repeats": 7
+  },
+  {
+   "repo": "EbookFoundation/free-programming-books",
+   "checks": 678,
+   "repeats": 3
+  },
+  {
+   "repo": "CyC2018/CS-Notes",
+   "checks": 26,
+   "repeats": 0
+  },
+  {
+   "repo": "NousResearch/hermes-agent",
+   "checks": 160,
+   "repeats": 0
+  },
+  {
+   "repo": "Snailclimb/JavaGuide",
+   "checks": 0,
+   "repeats": 0
+  },
+  {
+   "repo": "anthropics/claude-code",
+   "checks": 0,
+   "repeats": 0
+  },
+  {
+   "repo": "clash-verge-rev/clash-verge-rev",
+   "checks": 240,
+   "repeats": 0
+  },
+  {
+   "repo": "github/gitignore",
+   "checks": 33,
+   "repeats": 0
+  },
+  {
+   "repo": "microsoft/markitdown",
+   "checks": 469,
+   "repeats": 0
+  },
+  {
+   "repo": "nilbuild/developer-roadmap",
+   "checks": 0,
+   "repeats": 0
+  },
+  {
+   "repo": "ollama/ollama",
+   "checks": 367,
+   "repeats": 0
+  },
+  {
+   "repo": "openclaw/openclaw",
+   "checks": 31,
+   "repeats": 0
+  },
+  {
+   "repo": "practical-tutorials/project-based-learning",
+   "checks": 68,
+   "repeats": 0
+  },
+  {
+   "repo": "public-apis/public-apis",
+   "checks": 277,
+   "repeats": 0
+  },
+  {
+   "repo": "sindresorhus/awesome",
+   "checks": 233,
+   "repeats": 0
+  },
+  {
+   "repo": "stablyai/orca",
+   "checks": 407,
+   "repeats": 0
+  },
+  {
+   "repo": "tensorflow/tensorflow",
+   "checks": 264,
+   "repeats": 0
+  }
+ ]
+}

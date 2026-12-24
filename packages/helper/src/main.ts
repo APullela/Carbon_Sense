@@ -9,6 +9,7 @@ import { clock } from '@cs/grid';
 import { getGrid } from './grid.ts';
 import { measure } from './measure.ts';
 import { refuse } from './prove.ts';
+import { once, readOnce } from './once.ts';
 import { serve } from './server.ts';
 import { nextTime, parseLength, parseTime, plan, say } from './wait.ts';
 const HELP = `CarbonSense
@@ -23,8 +24,18 @@ const HELP = `CarbonSense
 
       --in   the folder to run it in. Leave it out for the folder you’re in
 
+  npx carbonsense once -- npm test
+      Runs the command, unless it already passed on exactly these files. For checks and tests, not for things that send or publish.
+      --fresh  run it anyway after this long, like 7d or 12h. It’s 7 days when you leave it out
+      --again  run it now, whatever happened before
+
 It only listens on this computer. It refuses commands that say sudo.`;
 const print = (s = '') => process.stdout.write(`${s}\n`);
+/** One word stays as typed, so "a && b" in quotes works. Many words are quoted again, so spaces in file names survive. */
+export const oneLine = (words: string[]) =>
+  words.length === 1
+    ? words[0]!
+    : words.map((x) => (/^[\w@%+=:,./-]+$/.test(x) ? x : `'${x.replace(/'/g, `'\\''`)}'`)).join(' ');
 export function readRun(args: string[]) {
   const cut = args.indexOf('--'),
     flags = cut < 0 ? args : args.slice(0, cut),
@@ -51,11 +62,7 @@ export function readRun(args: string[]) {
     return { error: 'Put your command after two dashes, like: npx carbonsense run --for 3h -- npm run build' };
   if (length === null) return { error: 'Say how long it takes, like --for 3h' };
   if (length > 24) return { error: 'We can only see 24 hours ahead, so --for can be 24h at most.' };
-  // One word stays as typed, so "a && b" in quotes works. Many words are quoted again, so spaces in file names survive.
-  const command =
-      rest.length === 1
-        ? rest[0]!
-        : rest.map((x) => (/^[\w@%+=:,./-]+$/.test(x) ? x : `'${x.replace(/'/g, `'\\''`)}'`)).join(' '),
+  const command = oneLine(rest),
     no = refuse(command);
   return no ? { error: no } : { by, length, command, folder: folder || process.cwd() };
 }
@@ -193,6 +200,14 @@ async function open(args: string[]) {
 }
 export async function main(args: string[]): Promise<number> {
   if (args[0] === 'run') return runLater(args.slice(1));
+  if (args[0] === 'once') {
+    const r = readOnce(args.slice(1));
+    if ('error' in r) {
+      print(r.error);
+      return 2;
+    }
+    return once(r, print);
+  }
   if (!args.length || args[0] === '--no-open') return open(args);
   print(HELP);
   return /^(-h|--help|help)$/.test(args[0]!) ? 0 : 2;

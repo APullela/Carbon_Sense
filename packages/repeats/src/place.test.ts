@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+import { byRules, checkAnswer, jobsOf, place, sends, type Edit } from './place.ts';
+const FILE = `name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # get the files
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # then node
+      - uses: actions/setup-node@v6
+      - name: Tests
+        run: |
+          npm ci
+          npm test
+      - if: always()
+        run: npm run report
+      - name: Mac only
+        if: \${{ runner.os == 'macOS' }}
+        run: make check
+  ship:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm publish
+`;
+const apply = (text: string, edits: Edit[]) => {
+  const l = text.split('\n');
+  for (const e of [...edits].sort((a, b) => b.line - a.line || b.remove - a.remove))
+    l.splice(e.line - 1, e.remove, ...e.add);
+  return l.join('\n');
+};
+type Flow = { jobs: Record<string, { permissions?: object; steps: Record<string, string>[] }> };
+describe('placing the gate', () => {
+  it('puts it after the files and in front of everything else', () => {
+    const r = place(FILE, ['test']),
+      y = parse(apply(FILE, r.edits)) as Flow,
+      s = y.jobs.test!.steps;
+    expect(r.placed).toEqual(['test']);
+    expect(s[1]).toMatchObject({ id: 'gate' });
+    expect(s[0]).toEqual({ uses: 'actions/checkout@v6', with: { 'fetch-depth': 0 } });
+    for (const x of s.slice(2)) expect(x.if).toContain("steps.gate.outputs.needed == 'true'");
+    expect(s[3]!.run).toBe('npm ci\nnpm test\n');
+    expect(s[4]!.if).toBe("steps.gate.outputs.needed == 'true' && (always())");
+    expect(s[5]!.if).toBe("steps.gate.outputs.needed == 'true' && (runner.os == 'macOS')");
+  });
+  it('changes nothing else in the file', () => {
+    const after = parse(apply(FILE, place(FILE, ['test']).edits)) as Flow,
+      before = parse(FILE) as Flow;
+    expect(after.jobs.ship).toEqual(before.jobs.ship);
+    const bare = after.jobs.test!.steps.filter((s) => s.id !== 'gate').map(({ if: _, ...s }) => s);
+    expect(bare).toEqual(before.jobs.test!.steps.map(({ if: _, ...s }) => s));
+  });
+  it('asks for the right to read earlier runs only in a private project', () => {
+    const p = (o: boolean) => (parse(apply(FILE, place(FILE, ['test'], o).edits)) as Flow).jobs.test!.permissions;
+    expect(p(true)).toBeUndefined();
+    expect(p(false)).toEqual({ contents: 'read', actions: 'read' });
+  });
+  it('leaves alone what it can’t change safely', () => {
+    const one = (steps: string) => place(`on: push\njobs:\n  a:\n    steps:\n${steps}`, ['a']).left[0]?.why;
+    expect(one('      - run: npm test\n')).toMatch(/never gets/);
+    expect(one('      - uses: actions/checkout@v6\n')).toMatch(/Nothing happens/);
+    expect(one('      - uses: actions/checkout@v6\n      - {run: npm test}\n')).toMatch(/can’t change/);
+    expect(one('      - uses: actions/checkout@v6\n      - run: x\n        if: |\n          a\n          b\n')).toMatch(
+      /several lines/,
+    );
+    expect(one('      - uses: actions/checkout@v6\n        with: {repository: a/b}\n      - run: x\n')).toMatch(
+      /another project/,
+    );
+    expect(
+      one('      - uses: actions/checkout@v6\n      - uses: APullela/Carbon_Sense/gate@main\n      - run: x\n'),
+    ).toMatch(/already has/);
+    expect(place('on: push\njobs:\n  a:\n    uses: ./.github/workflows/b.yml\n', ['a']).left[0]!.why).toMatch(
+      /another file/,
+    );
+    expect(() => place('a: [', ['a'])).toThrow(/YAML/);
+  });
+});
+describe('who may be skipped', () => {
+  const [test, ship] = jobsOf(FILE) as [ReturnType<typeof jobsOf>[0], ReturnType<typeof jobsOf>[0]];
+  it('rules only say yes when they know every part', () => {
+    expect(byRules(test)).toMatchObject({ verdict: 'not-sure', quote: 'npm run report' });
+    const only = (run: string) => byRules({ id: 'a', name: 'a', steps: [{ name: '', uses: '', run }] }).verdict;
+    for (const r of ['npm ci\nnpm test', 'pip install -r a.txt && pytest -q', 'cargo test', './gradlew check'])
+      expect(only(r), r).toBe('only-checks');
+    for (const r of ['npm test && npx semantic-release', './run.sh', 'npm ci', 'npm test | mail x', 'npx something'])
+      expect(only(r), r).toBe('not-sure');
+    expect(byRules(ship)).toMatchObject({ verdict: 'does-more', quote: 'npm publish' });
+    expect(byRules({ id: 'a', name: 'a', steps: [{ name: '', uses: 'some/thing@v1', run: '' }] }).verdict).toBe(
+      'not-sure',
+    );
+  });
+  it('sees things that leave the computer', () => {
+    const run = (r: string) => sends({ id: 'a', name: 'a', steps: [{ name: '', uses: '', run: r }] });
+    for (const r of [
+      'git push origin main',
+      'docker push x',
+      'gh release create v1',
+      'curl -X POST https://x',
+      'kubectl apply -f a',
+    ])
+      expect(run(r), r).not.toBe('');
+    for (const r of ['npm test', 'curl -sSf https://sh.rustup.rs | sh', 'make check', 'git diff --exit-code'])
+      expect(run(r), r).toBe('');
+  });
+  it('never lets an AI overrule the list of things that send', () => {
+    const a = checkAnswer(FILE, jobsOf(FILE), [
+      { job: 'test', verdict: 'only-checks', because: 'Tests.', quote: 'npm test' },
+      { job: 'ship', verdict: 'only-checks', because: 'Harmless.', quote: 'npm publish' },
+    ]);
+    expect(a.map((x) => x.verdict)).toEqual(['only-checks', 'does-more']);
+  });
+  it('drops an answer that quotes words the file doesn’t have, or that is missing or given twice', () => {
+    const j = jobsOf(FILE).slice(0, 1),
+      v = { job: 'test', verdict: 'only-checks' as const, because: 'x', quote: 'pytest -q' };
+    expect(checkAnswer(FILE, j, [v])[0]!.verdict).toBe('not-sure');
+    expect(checkAnswer(FILE, j, [])[0]!.verdict).toBe('not-sure');
+    const ok = { ...v, quote: 'npm test' };
+    expect(checkAnswer(FILE, j, [ok, ok])[0]!.verdict).toBe('not-sure');
+    expect(checkAnswer(FILE, j, [ok])[0]!.verdict).toBe('only-checks');
+  });
+});

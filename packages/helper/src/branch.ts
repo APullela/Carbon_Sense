@@ -3,7 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { changed, type Change } from './copies.ts';
-const git = (cwd: string, args: string[], o: { input?: string; env?: NodeJS.ProcessEnv } = {}) =>
+export const git = (cwd: string, args: string[], o: { input?: string; env?: NodeJS.ProcessEnv } = {}) =>
   new Promise<string>((ok, no) => {
     const c = execFile(
       'git',

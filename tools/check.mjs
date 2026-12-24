@@ -43,13 +43,22 @@ const first = await Promise.all([
   run('types, site', 'npx', ['tsc', '-p', 'apps/web', '--noEmit']),
   run('types, packages', 'npx', ['tsc', '-p', '.']),
   run('unit tests', 'npx', ['vitest', 'run']),
+  run('the gate without AI never skips too much', 'node', ['tools/ai.mjs', '--strict']),
   run('building the helper’s pages', 'node', ['tools/helper.mjs', '--rebuild', '--build-only']).then(
     (ok) => ok && run('building the site', 'npm', ['run', 'build', '-w', '@cs/web']),
   ),
 ]); // The helper's pages go first, because both builds use the same work folder and the browser tests need the site
 if (first.includes(false)) stop();
 // The ride needs the graphics chip to itself, so its tests run after the others and only three at a time.
-const pages = await run('browser tests, pages', 'npx', ['playwright', 'test', 'pages', 'scan', 'tools', 'helper']),
+const pages = await run('browser tests, pages', 'npx', [
+    'playwright',
+    'test',
+    'pages',
+    'scan',
+    'tools',
+    'helper',
+    'repeats',
+  ]),
   ride = await run('browser tests, the ride', 'npx', ['playwright', 'test', 'ride', '--workers=3']);
 if (!pages || !ride) stop();
 if (!(await run('opening time, by itself', 'npx', ['playwright', 'test', 'opening', '--workers=1'], { CS_ALONE: '1' })))

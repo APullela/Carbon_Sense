@@ -1,0 +1,21 @@
+name: CarbonSense gate
+description: Skips a check when it has already passed on exactly the same files.
+author: The CarbonSense team
+inputs:
+  fresh-days:
+    description: Run the check anyway when the last real run is older than this many days, because the world outside your files changes too.
+    default: '7'
+  job:
+    description: The name of the job as GitHub shows it. Only needed when the job has a name of its own.
+    default: ''
+  token:
+    description: Lets the gate read the list of earlier runs. The one GitHub makes for each run is enough.
+    default: ${{ github.token }}
+outputs:
+  needed:
+    description: true when the check has to run, false when it already passed on these files
+  why:
+    description: The reason, in one sentence
+runs:
+  using: node24
+  main: gate.mjs

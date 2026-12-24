@@ -1,0 +1,21 @@
+# Repeats and the gate
+
+**What it does.** Finds checks that ran again for nothing, and stops the next ones.
+
+## The one idea: a number for all the files
+
+Git gives every state of a project a number, called the **tree**. Change one letter in one file and the tree changes. Put the letter back and the old tree comes back. So two runs with the same tree looked at exactly the same files.
+
+- `packages/repeats/src/index.ts` sorts the runs by time, remembers which check passed on which tree, and calls a later run with the same pair a repeat.
+- `gate/gate.mjs` runs on GitHub, in front of a check. It asks GitHub for earlier runs of the same check with the same tree. It only skips if every step of this job really ran back then. A run that was skipped itself doesn't count.
+- `packages/helper/src/once.ts` does the same on your computer, and also looks at files you haven't added to git yet.
+
+## The one place with AI
+
+`apps/web/src/lib/server/reader.ts` sends one check to a language model at Groq and asks: which of these jobs only look at the files? The answer has to have a fixed shape. Then `checkAnswer` in `packages/repeats/src/place.ts` takes it apart, and `place` writes the new lines. Read those two functions first. They are the reason we can let an AI near somebody's project.
+
+## Questions to check yourself
+
+1. Somebody changes a word and changes it back. Does the gate skip the second check? Why?
+2. The AI says a job with `npm publish` is safe to skip. What happens?
+3. Why does the gate never skip a check that a timer started?

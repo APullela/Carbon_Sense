@@ -4,7 +4,8 @@ import { cpSync, existsSync, rmSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 // npm run helper -- run --for 3h -- npm test      Waits for clean hours, then runs a command.
-if (process.argv[2] === 'run') {
+// npm run helper -- once -- npm test              Runs a command only if it hasn't passed on these files yet.
+if (process.argv[2] === 'run' || process.argv[2] === 'once') {
   process.chdir(process.env.INIT_CWD ?? process.cwd());
   const { main } = await import('../packages/helper/src/main.ts');
   process.exit(await main(process.argv.slice(2)));

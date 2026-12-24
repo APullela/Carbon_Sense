@@ -10,7 +10,8 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 SRC = 'node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2'
 WEB = 'apps/web/src/app/archivo-title.woff2'
-TEXT = 'Your code has a meter Right now Wasted Clean hours At home Proved How it works Give back'
+# Every letter and number, so a new title can never miss one.
+TEXT = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,?-’'
 
 font = instantiateVariableFont(TTFont(SRC), {'wght': 800, 'wdth': 112})
 unit = 1000 / font['head'].unitsPerEm
