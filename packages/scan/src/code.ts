@@ -429,6 +429,43 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     });
     return yes;
   };
+  /**
+   * A hundred times longer, but never more than a second. A program that looks a thousand times a second does so for a reason, and a whole
+   * second would break it.
+   */
+  const calmer = (n: Node, secs: number, more = '') => {
+    const to = Math.min(1, Math.max(0.05, Number((secs * 100).toPrecision(2)))),
+      late = to === 1 ? 'a second' : `${Math.round(to * 1000)} milliseconds`;
+    return swap(
+      n,
+      String(py ? to : to * 1000),
+      to === 1
+        ? 'It looks once a second instead of many times.'
+        : `It looks ${Math.round(1 / to)} times a second at most.`,
+      `It can notice a change up to ${late} later than before.${more}`,
+    );
+  };
+  /** `if (--tries === 0) throw` gives up by itself. That's a few careful tries, not waiting for ever. */
+  const givesUp = (l: Loop, body: Node) => {
+    const counts = new Set<string>();
+    let yes = false;
+    all(body, (x) => {
+      if (
+        x.type === 'update_expression' ||
+        x.type === 'augmented_assignment' ||
+        x.type === 'augmented_assignment_expression'
+      )
+        for (const n of names(x)) counts.add(n);
+    });
+    if (!counts.size) return false;
+    if (some(names(l.node.childForFieldName('condition')), counts)) return true;
+    all(body, (x) => {
+      if (x.type !== 'if_statement' || !some(names(x.childForFieldName('condition')), counts)) return;
+      const then = x.childForFieldName('consequence');
+      if (then) all(then, (y) => void (yes ||= /^(throw|raise|return|break)_statement$/.test(y.type)));
+    });
+    return yes;
+  };
   const poll = (l: Loop) => {
     const c = l.node.childForFieldName('condition'),
       body = l.node.childForFieldName('body');
@@ -454,7 +491,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       if (c.type === 'new_expression') return /setTimeout/.test(c.text);
       return /^(if_statement|break_statement|continue_statement|return_statement|try_statement)$/.test(e.type);
     });
-    if (!asks) return;
+    if (!asks || givesUp(l, body)) return;
     const move = moving(l);
     let hit: Raw | null = null;
     const seek = (n: Node, first = false) => {
@@ -471,15 +508,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
               rule: 'busy-polling',
               node: n,
               sure: 'high',
-              fix:
-                arg.type === 'identifier'
-                  ? null
-                  : swap(
-                      arg,
-                      py ? '1' : '1000',
-                      'It looks once a second instead of many times.',
-                      'It can notice a change up to a second later than before. Waiting for a signal would be better still.',
-                    ),
+              fix: arg.type === 'identifier' ? null : calmer(arg, s, ' Waiting for a signal would be better still.'),
             };
         }
       }
@@ -563,15 +592,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         rule: 'busy-polling',
         node: n,
         sure: 'medium',
-        fix:
-          a[1]!.type === 'number'
-            ? swap(
-                a[1]!,
-                '1000',
-                'It looks once a second instead of many times.',
-                'It can notice a change up to a second later than before.',
-              )
-            : null,
+        fix: a[1]!.type === 'number' ? calmer(a[1]!, num(a[1]) / 1000) : null,
       });
       return;
     }

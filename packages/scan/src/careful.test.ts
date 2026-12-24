@@ -78,6 +78,28 @@ describe('loops that rest to keep time', () => {
   it('asking over and over is still found', async () => {
     const f = await look('a.py', 'import time\nwhile True:\n    if done():\n        break\n    time.sleep(0.01)\n');
     expect(f.map((x) => x.rule)).toContain('busy-polling');
+    expect(f[0]!.fix!.edits[0]!.add).toEqual(['    time.sleep(1)']);
+  });
+  it('a few tries that end by themselves are left alone', async () => {
+    const js = `async function load(tries) {
+  while (true) {
+    try { return await get(); } catch (e) {
+      tries--;
+      if (tries <= 0) throw e;
+      await sleep(100);
+    }
+  }
+}
+`;
+    expect(await look('a.js', js)).toEqual([]);
+    const py = 'import time\nn = 0\nwhile not done() and n < 5:\n    n += 1\n    time.sleep(0.1)\n';
+    expect(await look('a.py', py)).toEqual([]);
+    expect(await look('a.js', js.replace('if (tries <= 0) throw e;', ''))).toHaveLength(1);
+  });
+  it('a program that looks a thousand times a second isn’t slowed down to one', async () => {
+    const f = await look('a.js', 'function wait(j) {\n  while (!j.done) {\n    sleep(1);\n  }\n}\n');
+    expect(f[0]!.fix!.edits[0]!.add).toEqual(['    sleep(100);']);
+    expect(f[0]!.fix!.careful).toContain('100 milliseconds');
   });
 });
 describe('odd files', () => {

@@ -70,6 +70,15 @@ We then fixed what caused those 12. The same five projects give 33 finds now, wi
 
 The biggest lesson: most of what was worth a look in good projects wasn't slow code. It was **automatic checks that run when they don't need to**. That led to the repeat finder. See `docs/problem.md`.
 
+## Do its fixes break the file?
+
+On December 24, 2026 we let it write every fix it could in 13,674 files: the workflow files of the 44 projects we counted, Python's library, a few Python packages, and everything in this site's own `node_modules`. It wrote 122 fixes, 103 of them for workflow files. **All of them could still be read as code afterwards, and the find was gone.** We didn't run any of that code, so this doesn't say that it still does the right thing.
+
+Claude then read the 23 fixes outside the workflow files. Four were bad ideas, and are gone now:
+
+- Two loops only tried a few times and then gave up by themselves. That isn't waste.
+- Two loops looked a thousand times a second, to pass messages between two programs. Our fix made them wait a whole second. Now it never waits more than a hundred times longer than before.
+
 ## What this doesn't tell
 
 - We don't know how much waste it missed. Nobody has a full list of what's in those files.
