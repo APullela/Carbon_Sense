@@ -520,7 +520,8 @@ pre {
 /* ---------- the stops ---------- */
 .stop {
   position: relative;
-  padding: 118px 7vw 104px;
+  /* On a very wide screen things stay close enough together to see them at once. */
+  padding: 118px max(7vw, (100vw - 170vh) / 2) 104px;
   min-height: 100vh;
   display: grid;
   align-content: start;
@@ -2809,5 +2810,36 @@ main [id]:not([data-stop]) {
     grid-template-columns: 1fr 1fr;
     column-gap: 36px;
     max-width: none;
+  }
+}
+/* A big screen shows a big scene, so the words in it have to grow too. */
+@media (min-width: 2200px) and (min-height: 1100px) {
+  .ride-main [data-stand='card'] > *,
+  .ride-main [data-stand='sign'] > * {
+    zoom: 1.36;
+  }
+  .ride-main .word {
+    font-size: 156px;
+  }
+  #start {
+    grid-template-columns: 1fr 800px;
+  }
+  #start .word {
+    font-size: 166px;
+  }
+}
+@media (min-width: 3400px) and (min-height: 1800px) {
+  .ride-main [data-stand='card'] > *,
+  .ride-main [data-stand='sign'] > * {
+    zoom: 2;
+  }
+  .ride-main .word {
+    font-size: 230px;
+  }
+  #start {
+    grid-template-columns: 1fr 1200px;
+  }
+  #start .word {
+    font-size: 250px;
   }
 }

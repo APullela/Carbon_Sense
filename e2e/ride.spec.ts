@@ -3,10 +3,11 @@ import { IDS, listen, openRide, ride } from './help';
 
 test.describe.configure({ mode: 'parallel' });
 
-for (const width of [1440, 1024, 390]) {
-  test(`every word, sign and card stands where you can reach it at ${width}`, async ({ page }) => {
+for (const width of [2560, 1440, 1024, 390]) {
+  test(`every word, sign and card stands where you can reach it at ${width}`, async ({ page, browserName }) => {
+    test.skip(width > 2000 && browserName !== 'chromium', 'so many dots are slow in the test browsers');
     test.slow();
-    await page.setViewportSize({ width, height: width < 500 ? 844 : 900 });
+    await page.setViewportSize({ width, height: width < 500 ? 844 : width > 2000 ? 1440 : 900 });
     await openRide(page);
     for (let i = 0; i < IDS.length; i++) {
       await ride(page, i);
