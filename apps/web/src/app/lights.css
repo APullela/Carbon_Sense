@@ -954,7 +954,7 @@ li[data-lit] .stamp {
   position: relative;
   min-height: 100svh;
   display: grid;
-  grid-template-rows: max(250px, 100svh - 405px) auto;
+  grid-template-rows: max(250px, 100svh - 350px) auto;
   transition: color 0.5s;
 }
 .look-field {

@@ -122,7 +122,7 @@ It can't see a variable you set in the terminal, most files git ignores, or what
 | `docs/explain`     | [Every part explained in plain words](docs/explain/README.md) |
 | `PROOF.md`         | [What we checked on every page, and what lost](PROOF.md)      |
 
-Run every test with `npm run check`. It takes about three minutes, and needs Google Chrome and Playwright's browsers (`npx playwright install webkit firefox`).
+Run every test with `npm run check`. It takes about a minute and a half on a fast Mac, and needs Google Chrome and Playwright's browsers (`npx playwright install webkit firefox`).
 
 [DECISIONS.md](DECISIONS.md) says why things are the way they are. [AI_LOG.md](AI_LOG.md) says what AI made and how it was checked. [SPEC.md](SPEC.md) is the plan it was built from.
 

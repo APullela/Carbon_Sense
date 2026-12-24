@@ -68,10 +68,8 @@ export function Names({ scene }: { scene: Scene }) {
         });
       },
     };
-    stage.ride = ride;
-    return () => {
-      if (stage.ride === ride) stage.ride = null;
-    };
+    stage.rides.add(ride);
+    return () => void stage.rides.delete(ride);
   }, [spots, scene]);
   /** One stop for the Tab key, and arrow keys from disc to disc. */
   const step = (e: React.KeyboardEvent) => {

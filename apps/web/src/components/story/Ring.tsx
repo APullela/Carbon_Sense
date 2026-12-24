@@ -85,6 +85,36 @@ export function Ring() {
     },
     [],
   );
+  // The hours come up as the lights of their part of the ring land, so they never stand alone in the dark.
+  useEffect(() => {
+    const el = box.current!.querySelector<HTMLElement>('.hourring')!,
+      part = el.closest('section')!,
+      was: number[] = [],
+      ride = {
+        scene: HOURS,
+        top: () => part.offsetTop,
+        go: (at: null | ((x: number, y: number, late: number) => [number, number, number])) => {
+          // Another part has the lights, and the hours have left already.
+          if (!at && was.length && was.every((k) => k === 0)) return;
+          const marks = el.querySelectorAll<HTMLElement>(':scope > i, :scope > span > i'),
+            q = el.getBoundingClientRect(),
+            x = q.left + q.width / 2,
+            y = q.top + q.height / 2;
+          marks.forEach((m, i) => {
+            // From left to right, the way the stream comes in.
+            const a = i ? parseFloat(m.parentElement!.style.getPropertyValue('--a')) * (Math.PI / 180) : 0,
+              late = (x + (Math.sin(a) * q.width) / 2) / innerWidth,
+              to = at?.(x, y, (late + 0.15) / 1.3)[2] ?? 0,
+              now = was[i] === undefined || Math.abs(to - was[i]!) < 0.01 ? to : was[i]! + (to - was[i]!) * 0.3;
+            if (now === was[i]) return;
+            was[i] = now;
+            m.style.scale = now === 1 ? '' : now.toFixed(3);
+          });
+        },
+      };
+    stage.rides.add(ride);
+    return () => void stage.rides.delete(ride);
+  }, []);
   const angle = (e: React.PointerEvent) => {
     const r = box.current!.querySelector('.hourring')!.getBoundingClientRect();
     return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);

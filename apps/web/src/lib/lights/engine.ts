@@ -652,9 +652,8 @@ export function start(canvas: HTMLCanvasElement) {
       };
     },
     carry = () => {
-      const r = stage.ride,
-        n = now;
-      if (r && n && trip && !still) r.go(along(r.scene, r.top()));
+      const n = now;
+      if (n && trip && !still) for (const r of stage.rides) r.go(along(r.scene, r.top()));
       for (const g of stage.tags) {
         const go = n && along(g.scene, g.top()),
           s = n && (trip!.to === g.scene ? n.b : n.a);

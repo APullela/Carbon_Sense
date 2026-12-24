@@ -29,12 +29,12 @@ export const stage = {
   flow: 0,
   /** The clock for lights that land one by one, in seconds. */
   drip: -9,
-  /** Rings and names that travel with the lights of one scene. `top` is where its part of the page begins. */
-  ride: null as null | {
+  /** Rings and names that travel with the lights of their scene. `top` is where its part of the page begins. */
+  rides: new Set<{
     scene: Scene;
     top: () => number;
     go: (at: null | ((x: number, y: number, late: number) => [dx: number, dy: number, size: number])) => void;
-  },
+  }>(),
   /** The names of the things in a picture (`Shape.tags`). For each: where it stands in its part of the page, in pixels, and how large, from 0 to 1. */
   tags: new Set<{
     scene: Scene;
