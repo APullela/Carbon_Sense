@@ -8,13 +8,23 @@ import { useCell } from '@/lib/use';
 import { restCell, spin, viewCell } from '@/ride/state';
 import { cabAt, cabPath, cabsOf, WHEELS, type WheelKind } from '@/ride/wheel-shape';
 let users = 0,
-  raf = 0;
-const steps = new Set<() => void>();
+  raf = 0,
+  nap = 0;
+/** What moves each flat wheel, and which of them are in the window. */
+const steps = new Map<Element, () => void>(),
+  shown = new Set<Element>();
 /** One clock turns every wheel: once a minute, and it stops while you point at it. */
 function turn() {
   let last = performance.now(),
     notch = Math.floor(spin.a / (Math.PI / 4));
   const f = (now: number) => {
+    // Lying flat, a wheel nobody can see doesn't turn.
+    if (viewCell.get() !== 'ride' && !shown.size) {
+      nap = window.setTimeout(() => {
+        raf = requestAnimationFrame(f);
+      }, 250);
+      return;
+    }
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (!spin.held && !stillPlease()) spin.a += (dt * spin.calm * Math.PI * 2) / 60;
@@ -25,7 +35,7 @@ function turn() {
     }
     if (viewCell.get() !== 'ride') {
       const t = performance.now();
-      steps.forEach((s) => s());
+      for (const e of shown) steps.get(e)?.();
       busy(performance.now() - t);
     }
     if (!restCell.get()) {
@@ -73,11 +83,22 @@ export function Wheel({ kind }: { kind: WheelKind }) {
       });
     };
     step();
-    steps.add(step);
+    steps.set(el, step);
+    const eye = new IntersectionObserver((all) => {
+      for (const x of all)
+        if (x.isIntersecting) shown.add(el);
+        else shown.delete(el);
+    });
+    eye.observe(el);
     if (users++ === 0) turn();
     return () => {
-      steps.delete(step);
-      if (--users === 0) cancelAnimationFrame(raf);
+      eye.disconnect();
+      steps.delete(el);
+      shown.delete(el);
+      if (--users === 0) {
+        cancelAnimationFrame(raf);
+        clearTimeout(nap);
+      }
     };
   }, [kind, Q, cabs]);
   const pick = (i: number) => (kind === 'give' ? giveCell : pickedCell).set(i),

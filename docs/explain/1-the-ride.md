@@ -41,6 +41,12 @@ The track is a long list of points. Each point also has an "up" direction. On a 
 
 **The first moment.** 3D takes a second or two to load. Until then `first.ts` draws the empty road and the land with the same math, so nothing jumps when the real thing arrives. The ride is built in small steps, with a short break after each, so the page keeps listening while it's being built. You can press Flat view at any time.
 
+**When nobody is there.** After 45 seconds without a touch, time in the ride slows down and stops. Then nothing is drawn at all, until you move. A page about computers that work for nothing shouldn't do it itself. Code: `loop` and `REST` in `engine.ts`.
+
+**Slow, or saving the battery?** A page is asked for a new picture 60 times a second, and a laptop or phone in low power mode asks only 30 times. For a while the ride took that for a slow computer. It got blurry and then went flat by itself, on a computer that was fast enough. Now it first draws nothing for seven pictures and counts how often it's asked. If the asking itself is slow, nothing changes. Code: `pace` in `engine.ts`.
+
+**When the graphics chip gives up.** A sleeping laptop or a full phone can throw the picture away. Then the ride is built again in the same place, up to three times. Code: `webglcontextlost` in `engine.ts`, and `lostAt` in `Landing.tsx`.
+
 **Flat view** lays everything down again. Someone who asked their computer for less motion gets the flat page straight away.
 
 **Try it.** The stop called How it works lets you see the skeleton, unroll the road and move the sun.

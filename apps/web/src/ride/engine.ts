@@ -550,8 +550,8 @@ export class Ride {
       last0 = 0;
     const meet = (a: Item, b: Item) => Math.abs(a.cx - b.cx) < (a.w * a.S + b.w * b.S) / 2 + 8;
     this.stops.forEach((s, n) => {
-      // On a phone everything is one column, and a wheel right behind the big word would hide it. So the wheel comes second.
-      if (W < 600) {
+      // On a phone or an upright tablet everything is one column, and a wheel in front of the big word would hide it. So it comes second.
+      if (W < 900) {
         const f = s.items.findIndex((i) => i.kind !== 'word');
         if (s.items[f]?.kind === 'wheel' && s.items[f + 1]) s.items.splice(f + 1, 0, ...s.items.splice(f, 1));
       }

@@ -2606,7 +2606,7 @@ main [id]:not([data-stop]) {
   margin-top: 40px;
 }
 /* On a phone the small meter would lie on top of what you're reading. The big one is one scroll away. */
-@media (max-width: 599px) {
+@media (max-width: 599px), (max-height: 500px) {
   .smallmeter:not([data-rest]) {
     display: none;
   }

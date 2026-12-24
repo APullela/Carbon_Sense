@@ -53,6 +53,11 @@ const VERT = 'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,1.,1.
     new FullScreenQuad(
       new ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false }),
     );
+/**
+ * A shape seen exactly from its edge can give one dot an impossible color (0 divided by 0). The glow would smear that dot over half the
+ * window, in black. So the film asks each dot first. It looks at the bits, because graphics chips may skip a plain question about it.
+ */
+const SOUND = 'bool bad(vec3 c){return any(equal(floatBitsToUint(c)&uvec3(0x7f800000u),uvec3(0x7f800000u)));}';
 /** Draws the scene in high range first. Then what is brighter than paper bleeds a little light, the way it does in a real lens. */
 export class Film {
   private full: WebGLRenderTarget;
@@ -61,7 +66,7 @@ export class Film {
   private size = new Vector2();
   private bright = pass(
     // The holes for the cards count as black, or the page's own white would glow.
-    `uniform sampler2D t;uniform vec2 px;varying vec2 v;vec3 g(vec2 o){vec4 c=texture2D(t,v+o*px);float m=max(c.r,max(c.g,c.b));
+    `uniform sampler2D t;uniform vec2 px;varying vec2 v;${SOUND}vec3 g(vec2 o){vec4 c=texture2D(t,v+o*px);if(bad(c.rgb))return vec3(0.);float m=max(c.r,max(c.g,c.b));
 return min(c.rgb,vec3(6.))*smoothstep(1.5,3.4,m)*step(.5,c.a)/(1.+m*.25);}
 void main(){gl_FragColor=vec4((g(vec2(-1,-1))+g(vec2(1,-1))+g(vec2(-1,1))+g(vec2(1,1)))*.25,1.);}`,
     { t: { value: null }, px: { value: new Vector2() } },
@@ -77,9 +82,9 @@ for(int i=0;i<8;i++){float a=float(i)*.7853982;c+=texture2D(t,v+px*1.5*vec2(cos(
     { t: { value: null }, b: { value: null }, px: { value: new Vector2() } },
   );
   private last = pass(
-    `uniform sampler2D t,b;uniform float on,time,bloom;uniform vec2 size;varying vec2 v;
+    `uniform sampler2D t,b;uniform float on,time,bloom;uniform vec2 size;varying vec2 v;${SOUND}
 vec3 soft(vec3 c){return mix(c,.84+.16*(1.-exp(-(c-.84)/.2)),step(.84,c));}
-void main(){vec4 c=texture2D(t,v);vec3 k=c.rgb+texture2D(b,v).rgb*bloom*on*mix(.1,1.,step(.5,c.a));
+void main(){vec4 c=texture2D(t,v);if(bad(c.rgb))c=texture2D(t,v+1.5/vec2(textureSize(t,0)));if(bad(c.rgb))c.rgb=vec3(0.);vec3 k=c.rgb+texture2D(b,v).rgb*bloom*on*mix(.1,1.,step(.5,c.a));
 vec2 q=(v-.5)*vec2(min(1.25,size.x/size.y),1.);k*=mix(1.,1.-.42*smoothstep(.32,.95,length(q)),on);
 k=mix(k,soft(k),on);k=clamp(k,0.,1.);
 k=mix(12.92*k,1.055*pow(max(k,vec3(1e-6)),vec3(1./2.4))-.055,step(.0031308,k));
