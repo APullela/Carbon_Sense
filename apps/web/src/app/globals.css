@@ -2693,3 +2693,20 @@ main [id]:not([data-stop]) {
   font: 400 clamp(28px, 3.1vw, 46px) / 1.05 var(--font-word);
   letter-spacing: -0.02em;
 }
+/* A word that doesn't fit its piece of the bar goes away, instead of being cut in half. */
+.fuelbar span {
+  container-type: inline-size;
+}
+.fuelbar i {
+  font-style: normal;
+}
+@container (max-width: 92px) {
+  .fuelbar i {
+    display: none;
+  }
+}
+@container (max-width: 44px) {
+  .fuelbar b {
+    display: none;
+  }
+}

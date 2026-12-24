@@ -117,7 +117,7 @@ function Now() {
             <span key={f} title={`${FUEL[f][0]} ${v}%`} style={{ background: FUEL[f][1], flex: v }}>
               {v >= 9 && (
                 <>
-                  <b>{FUEL[f][0]}</b> {v}%
+                  <b>{FUEL[f][0]}</b> <i>{v}%</i>
                 </>
               )}
             </span>

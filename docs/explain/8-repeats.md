@@ -10,6 +10,15 @@ Git gives every state of a project a number, called the **tree**. Change one let
 - `gate/gate.mjs` runs on GitHub, in front of a check. It asks GitHub for earlier runs of the same check with the same tree. It only skips if every step of this job really ran back then. A run that was skipped itself doesn't count.
 - `packages/helper/src/once.ts` does the same on your computer, and also looks at files you haven't added to git yet.
 
+## What it still gets wrong
+
+- **Two runs side by side.** The finder looks at when a run started, not at when the one before it ended. About 7 of 100 repeats started while the first was still going. Then nobody knew the answer yet, so it wasn't really a repeat.
+- **Pull requests.** GitHub tests a pull request mixed with the newest main branch, but its number for the files is the one without the mix. In 239 of 240 merges we looked up, the two were the same. The gate can still be fooled when a branch has a pull request and also runs its checks on every push.
+
+## A mistake that a test found
+
+Git saves time by looking at a file's length and time before it reads the file. `once` works on a copy of git's list, and the copy was newer than the original. So when somebody changed `one` to `two` in the same second, git believed nothing had changed. Now the copy keeps the old time, and git reads the file when it isn't sure.
+
 ## The one place with AI
 
 `apps/web/src/lib/server/reader.ts` sends one check to a language model at Groq and asks: which of these jobs only look at the files? The answer has to have a fixed shape. Then `checkAnswer` in `packages/repeats/src/place.ts` takes it apart, and `place` writes the new lines. Read those two functions first. They are the reason we can let an AI near somebody's project.

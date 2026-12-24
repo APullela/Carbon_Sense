@@ -115,3 +115,14 @@ test('a proof in the demo can be read too', async ({ page, browserName }) => {
   const r = await new AxeBuilder({ page }).withTags(['wcag2aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
 });
+
+test('a shared link has a picture and a title', async ({ page, request, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the same page everywhere');
+  await page.goto('/repeats');
+  const of = (p: string) => page.locator(`meta[property="og:${p}"]`).first().getAttribute('content');
+  expect(await of('title')).toContain('Repeats');
+  expect(await of('image:alt')).toContain('Stop doing it twice');
+  const r = await request.get(new URL((await of('image'))!).pathname);
+  expect(r.status()).toBe(200);
+  expect(r.headers()['content-type']).toBe('image/jpeg');
+});
