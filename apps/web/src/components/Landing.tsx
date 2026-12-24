@@ -493,7 +493,7 @@ export function Landing() {
     [busy, setBusy] = useState(false),
     /** Goes up when the graphics chip took the ride away and it has to be built again. */
     [round, setRound] = useState(0),
-    lostAt = useRef<number | null>(null);
+    lostAt = useRef<{ y: number; flat: boolean } | null>(null);
   useEffect(() => {
     refresh();
     const root = document.documentElement;
@@ -501,11 +501,14 @@ export function Landing() {
     let ride: import('@/ride/engine').Ride | null = null,
       off = false,
       waits: (() => void) | null = null;
+    const again = lostAt.current;
     if ('no3d' in root.dataset) setCan(false);
     if (!root.dataset.view) {
       const f = store.get('cs-view');
       root.dataset.view =
-        f === 'flat' || location.search.includes('flat') || (stillPlease() && f !== 'ride') ? 'flat' : 'wait';
+        again?.flat || f === 'flat' || location.search.includes('flat') || (stillPlease() && f !== 'ride')
+          ? 'flat'
+          : 'wait';
     }
     if (root.dataset.view === 'flat') viewCell.set('flat');
     // The page gives up on waiting after nine seconds. The button has to know.
@@ -524,9 +527,8 @@ export function Landing() {
           /* private */
         }
       },
-      again = lostAt.current,
       was = (() => {
-        if (again !== null) return again;
+        if (again) return again.y;
         try {
           const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined,
             y = Number(sessionStorage.getItem('cs-y'));
@@ -563,7 +565,7 @@ export function Landing() {
           },
           () => {
             if (off || waits) return;
-            lostAt.current = scrollY;
+            lostAt.current = { y: scrollY, flat: viewCell.get() === 'flat' };
             if (round >= 3) {
               show('flat');
               setCan(false);
@@ -584,7 +586,7 @@ export function Landing() {
         );
         if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_TEST)
           (window as unknown as { ride: unknown }).ride = ride;
-        const hash = again === null ? location.hash.slice(1) : '';
+        const hash = again ? '' : location.hash.slice(1);
         if (root.dataset.view === 'wait') {
           if (was && !hash) {
             root.dataset.view = 'ride';

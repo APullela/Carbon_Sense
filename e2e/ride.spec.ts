@@ -319,6 +319,30 @@ test('the ride comes back by itself when the graphics chip takes it away', async
   await expect(page.getByText('Your graphics chip stopped the ride')).toBeVisible();
 });
 
+test('somebody reading the flat page stays there when the graphics chip gives up', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
+  const root = page.locator('html');
+  await page.goto('/');
+  await expect(root).toHaveAttribute('data-view', 'ride', { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Flat view' }).click();
+  await expect(root).toHaveAttribute('data-view', 'flat');
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    // As if the choice couldn't be kept, which is so in a private window.
+    localStorage.removeItem('cs-view');
+    scrollTo({ top: 1500, behavior: 'instant' });
+    const c = document.querySelector<HTMLCanvasElement>('.ride-gl')!;
+    c.dataset.old = '';
+    c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext();
+  });
+  await expect(page.locator('.ride-gl:not([data-old])')).toHaveCount(1);
+  await page.waitForTimeout(1500);
+  await expect(root).toHaveAttribute('data-view', 'flat');
+  expect(await page.evaluate(() => scrollY)).toBe(1500);
+  await page.getByRole('button', { name: 'Go 3D' }).click();
+  await expect(root).toHaveAttribute('data-view', 'ride', { timeout: 20_000 });
+});
+
 test('it stops drawing when nobody touches it, and wakes at once', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
   await page.addInitScript(() => {

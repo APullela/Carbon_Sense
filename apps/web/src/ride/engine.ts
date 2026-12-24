@@ -1222,7 +1222,8 @@ export class Ride {
     }
     cam.updateMatrixWorld();
     const near = U.uNear.value,
-      here = this.stops.findLast((s) => s.y0 < this.y + H - G * 0.3)?.el.id ?? 'start';
+      // The menu moves on when the last cards lie down and the next title stands, not when the next ground comes into view.
+      here = this.stops.findLast((s) => s.at < this.y + G * 0.35)?.el.id ?? 'start';
     stopCell.set(here);
     for (const s of this.stops) {
       const first = s === this.stops[0],

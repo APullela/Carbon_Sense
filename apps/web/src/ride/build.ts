@@ -252,7 +252,6 @@ export function buildTell() {
     at = 0,
     done = true,
     fill = C.paper;
-  const abc = ' 0123456789AMPgperkWh';
   const draw = (k: number) => {
     q.setTransform(3, 0, 0, 3, 0, 0);
     q.clearRect(0, 0, W, H + 14);
@@ -274,18 +273,22 @@ export function buildTell() {
     q.fillStyle = C.ink;
     q.textAlign = 'center';
     const small = !text[2],
-      turn = (i: number) =>
-        k >= 1 || (!small && i > 1)
-          ? text[i]!
-          : [...text[i]!]
-              .map((c, j) =>
-                k * 1.6 - j * 0.08 > 0.7 || c === old[i]![j] ? c : abc[(j * 7 + Math.floor(k * 14)) % abc.length]!,
-              )
-              .join('');
+      e = 1 - (1 - k) ** 3;
+    // The old line rolls away and the new one rolls in. Nothing in between may look like a number that isn't true.
+    const line = (i: number, y: number, h: number, w: number) => {
+      if (k >= 1 || !old[i] || old[i] === text[i]) return q.fillText(text[i]!, W / 2, y, w);
+      q.save();
+      q.beginPath();
+      q.rect(4, y - h * 0.82, W - 8, h * 1.06);
+      q.clip();
+      q.fillText(old[i]!, W / 2, y - h * 1.1 * e, w);
+      q.fillText(text[i]!, W / 2, y + h * 1.1 * (1 - e), w);
+      q.restore();
+    };
     q.font = `800 ${small ? 24 : 27}px ${FONT}`;
-    q.fillText(turn(0), W / 2, small ? 38 : 30, W - 16);
+    line(0, small ? 38 : 30, 25, W - 16);
     q.font = `700 17px ${FONT}`;
-    q.fillText(turn(1), W / 2, small ? 62 : 51, W - 14);
+    line(1, small ? 62 : 51, 17, W - 14);
     if (text[2]) {
       q.font = `600 15px ${FONT}`;
       q.fillText(text[2], W / 2, 71);
@@ -304,7 +307,7 @@ export function buildTell() {
     },
     step(now: number) {
       if (done) return;
-      const k = Math.min(1, (now - at) / 420);
+      const k = Math.min(1, (now - at) / 260);
       draw(k);
       if (k >= 1) done = true;
     },
