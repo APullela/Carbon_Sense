@@ -160,6 +160,15 @@ test('the menu opens as big words on a phone and gives focus back', async ({ pag
   await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(b).toBeFocused();
+  // Nothing covers the words on the way down, and one step up brings the button back.
+  await b.blur();
+  const main = page.locator('#main');
+  await main.evaluate(() => scrollTo({ top: 900, behavior: 'instant' }));
+  await expect(b).toBeHidden();
+  await main.evaluate(() => scrollTo({ top: 700, behavior: 'instant' }));
+  await expect(b).toBeVisible();
+  await main.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }));
+  await expect(b).toBeVisible();
 });
 
 test('the meter counts, and the lever wastes power on purpose and always stops', async ({ page }) => {

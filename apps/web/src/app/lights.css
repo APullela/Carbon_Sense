@@ -855,22 +855,25 @@ li[data-lit] .stamp {
     padding-right: 0;
   }
   .gate-line {
-    top: 31svh;
-    bottom: 38svh;
+    top: max(31svh, 230px);
+    bottom: max(38svh, 248px);
   }
   .gate-count {
-    bottom: 21svh;
+    bottom: calc(3svh + 164px);
     left: var(--side);
     right: auto;
     text-align: left;
   }
   .gate-code {
-    bottom: 5svh;
-    gap: 10px;
-    padding: 12px;
+    right: var(--side);
+    bottom: 3svh;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 14px;
   }
   .gate-code pre {
-    font-size: 13px;
+    font-size: min(13px, 3.15vw);
   }
   .reads {
     grid-template-columns: minmax(0, 1fr);
@@ -1945,5 +1948,11 @@ html:has(.learn) {
 @media (min-width: 940px) {
   .picks ol li {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+}
+/* The smallest phones: the menu is away here, so the words can start higher. */
+@media (max-width: 400px) and (max-height: 620px) {
+  .gate-words {
+    top: 28px;
   }
 }

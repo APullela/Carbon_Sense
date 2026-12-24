@@ -138,7 +138,8 @@ export function SiteNav() {
       const d = scrollY - y;
       if (Math.abs(d) < 8) return;
       y = scrollY;
-      const now = d > 0 && y > 120;
+      // At the very end of a page there's nothing left to read, only somewhere else to go.
+      const now = d > 0 && y > 120 && y + innerHeight < document.documentElement.scrollHeight - 80;
       if (now !== small) head.current!.toggleAttribute('data-small', (small = now));
     };
     addEventListener('scroll', see, { passive: true });

@@ -407,6 +407,11 @@ pre {
   .nav-right .cta {
     display: none;
   }
+  /* A phone has no margin where the button could wait, so on the way down it leaves too. */
+  .nav[data-small]:not(:focus-within) .menu-btn {
+    translate: 0 -90px;
+    visibility: hidden;
+  }
   .nav {
     grid-template-columns: 1fr auto;
   }
