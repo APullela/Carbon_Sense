@@ -20,7 +20,7 @@ export function Track() {
     o.observe(el);
     return () => o.disconnect();
   }, []);
-  const small = W < 900,
+  const small = W < 940,
     H = small ? 140 : 176,
     LOW = small ? 104 : 128,
     RISE = small ? 42 : 58;

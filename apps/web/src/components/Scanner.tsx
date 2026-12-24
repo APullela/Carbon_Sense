@@ -192,7 +192,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
     heat = Math.min(1, open / 7);
   const pick = (id: string) => {
     setAt(id);
-    if (innerWidth < 900) requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'start' }));
+    if (innerWidth < 940) requestAnimationFrame(() => detail.current?.scrollIntoView({ block: 'start' }));
   };
   const accept = (f: Finding, e: Edit[]) => {
     if (ok[f.id]) return;

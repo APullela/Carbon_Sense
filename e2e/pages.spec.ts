@@ -166,3 +166,23 @@ test('the big number and the gate’s lines stay inside their cards', async ({ p
     expect(out.box, `the gate’s lines at ${width}`).toBeLessThanOrEqual(1);
   }
 });
+
+test('the menu bar has room for everything where it switches', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
+  await page.goto('/clean-hours');
+  for (const width of [939, 940]) {
+    await page.setViewportSize({ width, height: 800 });
+    const small = width < 940,
+      find = page.locator('.nav-right .cta');
+    await expect(page.locator('.brand')).toBeVisible({ visible: small });
+    await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ visible: small });
+    await expect(find).toBeVisible({ visible: !small });
+    // On one line, and beside the pill.
+    if (!small) {
+      const a = (await page.locator('.nav-track').boundingBox())!,
+        b = (await find.boundingBox())!;
+      expect(b.height).toBeLessThan(60);
+      expect(a.x + a.width).toBeLessThan(b.x - 60);
+    }
+  }
+});

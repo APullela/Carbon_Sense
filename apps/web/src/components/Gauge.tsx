@@ -240,7 +240,7 @@ export function LeverButton() {
         pull();
         // On a phone the meter stands a little further on, so go and look at it.
         const el = document.querySelector('[data-stand="meter"]');
-        if (el && !on && innerWidth < 900 && !rideDo.see?.(el)) el.scrollIntoView({ block: 'center' });
+        if (el && !on && innerWidth < 940 && !rideDo.see?.(el)) el.scrollIntoView({ block: 'center' });
       }}
       pressed={on}
     >
