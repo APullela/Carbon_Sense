@@ -110,6 +110,40 @@ test('finds repeats, and writes a gate only for the job that is safe', async ({ 
   );
   await expect(lines).not.toContainText('npm publish');
 });
+test('when our code overrules the AI, it says what the AI had said', async ({ page }) => {
+  await github(page);
+  // The AI is played by the test. No real one is asked.
+  await page.route('**/api/read-check', (r) =>
+    r.request().method() === 'GET'
+      ? r.fulfill({ json: { on: true } })
+      : r.fulfill({
+          json: {
+            jobs: [
+              { job: 'test', verdict: 'only-checks', because: 'It only runs the tests.', quote: 'npm test' },
+              {
+                job: 'ship',
+                verdict: 'does-more',
+                because: 'It sends something out. Our own rule decided this.',
+                quote: 'npm publish',
+                was: { verdict: 'only-checks', quote: 'npm run nothing' },
+              },
+            ],
+          },
+        }),
+  );
+  await page.goto('/repeats?of=a/b');
+  await expect(page.locator('.replist li')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Write its gate' }).click();
+  await expect(page.getByText('Read by the AI, then checked by our code.')).toBeVisible();
+  const told = page.locator('.judged .overruled');
+  await expect(told).toHaveCount(1);
+  await expect(told).toHaveText(
+    'The AI had said “Safe to skip” and quoted npm run nothing. Our code didn’t accept that.',
+  );
+  await told.scrollIntoViewIfNeeded();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await expect(page.locator('#gate .code')).not.toContainText('npm publish');
+});
 test('says what went wrong', async ({ page }) => {
   await github(page, 403);
   await page.goto('/repeats');

@@ -1446,6 +1446,7 @@ input[type='range']::-moz-range-thumb {
 }
 .judged-v {
   display: inline-block;
+  margin-left: 10px;
   border-radius: 99px;
   padding: 1px 11px;
   font-size: 16px;
@@ -1453,10 +1454,12 @@ input[type='range']::-moz-range-thumb {
   background: var(--color-mist);
 }
 .judged li[data-v='only-checks'] .judged-v {
-  background: var(--color-mint);
+  background: var(--color-clean, #3dcca3);
+  color: var(--color-ink);
 }
 .judged li[data-v='does-more'] .judged-v {
-  background: var(--color-yellow);
+  background: var(--color-ink);
+  color: var(--color-paper);
 }
 .shares {
   list-style: none;

@@ -237,6 +237,18 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
                   <p>
                     {l ? l.why : j.because} {!l && j.quote && <code>{j.quote}</code>}
                   </p>
+                  {!l && j.was && (
+                    <p className="overruled">
+                      The AI had said “{SAYS[j.was.verdict]}”
+                      {j.was.quote ? (
+                        <>
+                          {' '}
+                          and quoted <code>{j.was.quote}</code>
+                        </>
+                      ) : null}
+                      . Our code didn’t accept that.
+                    </p>
+                  )}
                   {!l && s && (
                     <p>
                       In package.json, “{s.name}” is{' '}

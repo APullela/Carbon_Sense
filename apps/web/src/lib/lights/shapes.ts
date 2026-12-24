@@ -277,8 +277,12 @@ export function molecule(v: View, id = ''): Shape {
 }
 export type Group = { project: number; x: number; y: number; r: number };
 export type Room = { x: number; y: number; w: number; h: number };
-const spacious = (v: View): Room =>
-  v.tall ? { x: 0, y: -2, w: v.w * 0.9, h: 2.3 } : { x: 0, y: -1.5, w: v.w * 0.9, h: 3 };
+const spacious = (v: View): Room => {
+  // The bar below the slides of the demo stands in front of the lights.
+  const bar = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.deck-bar'),
+    up = bar ? (bar.offsetHeight / innerHeight) * v.h : 0;
+  return v.tall ? { x: 0, y: up - 2, w: v.w * 0.9, h: 2.3 - up } : { x: 0, y: up - 1.5, w: v.w * 0.9, h: 3 - up };
+};
 /** Where each project stands: in rows, the most repeats first. Its size is how many checks we read. */
 export function groups(v: View, room = spacious(v)): Group[] {
   const n = PROJECTS.length,

@@ -247,7 +247,10 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
       <div className="look-words">
         <div className="look-answer" aria-live="polite" data-calm="8">
           {state === 'idle' ? (
-            <h1>Which checks ran twice?</h1>
+            <>
+              <h1>Which checks ran twice?</h1>
+              <p>Each circle is a project we read. The orange part is its repeats.</p>
+            </>
           ) : state === 'busy' ? (
             <>
               <h1>

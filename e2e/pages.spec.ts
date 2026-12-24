@@ -258,6 +258,30 @@ test('the white words in the bar sit exactly on the dark ones', async ({ page })
   expect(off).toBeLessThan(0.6);
 });
 
+test('the lights follow the slides of the demo, and nothing ends below the bar', async ({ page }) => {
+  await page.goto('/demo');
+  const next = page.getByRole('button', { name: 'Next', exact: true }),
+    first = page.locator('.names a').first();
+  await expect(page.locator('.tags b').first()).toBeVisible();
+  await next.click();
+  // The names ride on the lights, so they only arrive if the lights do.
+  await expect.poll(() => first.evaluate((e) => (e as HTMLElement).style.transform), { timeout: 12_000 }).toBe('');
+  const bar = (await page.locator('.deck-bar').boundingBox())!.y;
+  for (const id of ['projects', 'reveal', 'gate', 'reads', 'clean', 'yours']) {
+    await expect(page.locator(`#${id}`)).toBeVisible();
+    const low = await page.locator(`#${id}`).evaluate((s) =>
+      Math.max(
+        ...[...s.querySelectorAll('h2, p, button, figure, .names span')].map((e) => {
+          const q = e.getBoundingClientRect();
+          return q.width ? q.bottom : 0;
+        }),
+      ),
+    );
+    expect(low, id).toBeLessThanOrEqual(bar + 1);
+    if (id !== 'yours') await next.click();
+  }
+});
+
 test('every slide of the demo can be read by everybody', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'the rules read the page, so one browser is enough');
   await page.goto('/demo');

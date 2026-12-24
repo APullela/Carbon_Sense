@@ -69,7 +69,7 @@ export function Story() {
         vh = innerHeight;
         marks = parts.map((p) => ({ id: p.id, top: p.offsetTop }));
         // The places for their lights have moved.
-        for (const id of ['start', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
+        for (const id of ['start', 'projects', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
         look();
       },
       look = () => {
@@ -91,7 +91,7 @@ export function Story() {
       // The next picture's turn comes while the old one is still in the window. Turning round takes a real move, so stopping or trembling halfway changes nothing.
       if (marks.length) {
         const down = way > 110 ? 0.68 : 0.5,
-          up = way < -110 ? 0.5 : 0.76;
+          up = way < -110 ? 0.32 : 0.76;
         while (here < marks.length - 1 && top(here + 1) < down) here++;
         while (here > 0 && top(here) > up) here--;
       }

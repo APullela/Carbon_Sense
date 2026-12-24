@@ -108,6 +108,12 @@ html:has(.story, .look) {
   font-weight: 600;
   color: var(--color-paper);
 }
+.judged .overruled {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
 .lightkey {
   font-size: 17px;
   line-height: 1.4;
@@ -557,6 +563,10 @@ li[data-lit] .stamp {
   text-align: center;
   line-height: 1.25;
 }
+.ring-in div {
+  display: grid;
+  justify-items: center;
+}
 .ring-in b {
   font: 600 min(8.6svh, 5.4vw) / 1 var(--font-word);
   letter-spacing: -0.03em;
@@ -716,6 +726,13 @@ li[data-lit] .stamp {
   font-size: 17px;
   line-height: 1.2;
   border-radius: 10px;
+  text-shadow:
+    0 0 6px var(--color-night),
+    0 0 2px var(--color-night);
+  transition: opacity 0.25s;
+}
+.explore li a:is(:hover, :focus-visible) {
+  text-shadow: none;
 }
 .explore li a span {
   display: block;
@@ -945,6 +962,7 @@ li[data-lit] .stamp {
 }
 .look h1 b {
   display: block;
+  font-weight: 600;
   font-size: clamp(54px, 8.6vw, 140px);
   line-height: 0.9;
   letter-spacing: -0.03em;
@@ -986,6 +1004,13 @@ li[data-lit] .stamp {
   }
   .look h1 b {
     font-size: 17.5vw;
+  }
+  .look-do .btn[data-kind='line'] {
+    flex: 1;
+    padding-inline: 12px;
+  }
+  .look-do .btn:first-child {
+    flex: 1 0 100%;
   }
 }
 .after {
@@ -1732,6 +1757,30 @@ html:has(.learn) {
 }
 .deck .scene {
   min-height: calc(100svh - 76px);
+}
+/* A slide has to fit into the window, and the bar takes 76 of its dots. */
+.deck .scene-yours {
+  min-height: 100svh;
+}
+@media (min-width: 940px) {
+  .deck .scene-reads {
+    padding-block: 82px 14px;
+  }
+  .deck .reads-words h2 {
+    font-size: min(4.2vw, 7.4svh);
+  }
+  .deck .reads-pile {
+    height: 14svh;
+    margin-top: 20px;
+  }
+  .deck .file li {
+    min-height: calc((100svh - 300px) / 23);
+    line-height: 1.15;
+    font-size: min(15.5px, 1.75svh);
+  }
+  .deck .file .stamp {
+    padding: 3px 10px;
+  }
 }
 .deck .scene.paper {
   display: grid;

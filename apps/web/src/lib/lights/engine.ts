@@ -897,6 +897,8 @@ export function start(canvas: HTMLCanvasElement) {
     },
     // The canvas rests while no part of the page shows it.
     eyes = new IntersectionObserver((es) => {
+      // A part of the page was swapped for another one, as the slides of the demo are.
+      if (es.some((e) => !e.target.isConnected)) return look();
       for (const e of es) windows.set(e.target, e.isIntersecting);
       seen = !windows.size || [...windows.values()].some(Boolean);
       last = performance.now();

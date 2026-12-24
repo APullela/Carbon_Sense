@@ -28,24 +28,41 @@ export function Explore() {
     const v = view(innerWidth, innerHeight),
       at = deepGroups(v),
       links = [...names.current!.querySelectorAll<HTMLAnchorElement>('a')];
-    let raf = 0;
+    let raf = 0,
+      wide: number[] = [];
+    const shown = new Set<number>(),
+      born = performance.now();
     const follow = () => {
-      for (const [i, g] of at.entries()) {
-        const q = stage.place?.(g.x, g.y - g.r - 0.05, g.z),
-          a = links[i]!;
-        if (!q?.near) {
-          a.style.visibility = 'hidden';
-          continue;
+      if (!wide.length) wide = links.map((a) => a.offsetWidth);
+      const spots = at.map((g, i) => {
+          const q = stage.place?.(g.x, g.y - g.r - 0.05, g.z);
+          return q?.near ? { i, x: q.x, y: q.y, size: q.near * g.r * (shown.has(i) ? 1.25 : 1) } : null;
+        }),
+        // The hint and the button keep their places. After that, the nearest and largest groups get their names first.
+        taken = [
+          [0, innerHeight - 60, 620, innerHeight],
+          [innerWidth - 150, 0, innerWidth, 84],
+        ];
+      shown.clear();
+      if (performance.now() - born > 1100)
+        for (const s of spots.filter((s) => !!s).sort((a, b) => b.size - a.size)) {
+          const w = wide[s.i]! / 2,
+            box = [s.x - w, s.y + 2, s.x + w, s.y + 52];
+          if (taken.some((t) => box[0]! < t[2]! && box[2]! > t[0]! && box[1]! < t[3]! && box[3]! > t[1]!)) continue;
+          taken.push(box);
+          shown.add(s.i);
         }
-        a.style.visibility = '';
-        a.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,2px)`;
-        a.toggleAttribute('data-far', i > 7 && q.near < 1.25);
+      for (const [i, s] of spots.entries()) {
+        const a = links[i]!;
+        a.style.visibility = s ? '' : 'hidden';
+        if (s) a.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,2px)`;
+        a.toggleAttribute('data-far', !shown.has(i));
       }
       raf = requestAnimationFrame(follow);
     };
     raf = requestAnimationFrame(follow);
     const held = new Map<number, { x: number; y: number }>();
-    let wide = 0;
+    let gap = 0;
     const spread = () => {
         const [a, b] = [...held.values()];
         return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
@@ -54,7 +71,7 @@ export function Explore() {
         if ((e.target as Element).closest('a,button')) return;
         held.set(e.pointerId, { x: e.clientX, y: e.clientY });
         el.setPointerCapture(e.pointerId);
-        wide = spread();
+        gap = spread();
       },
       move = (e: PointerEvent) => {
         const p = held.get(e.pointerId);
@@ -67,13 +84,13 @@ export function Explore() {
         p.y = e.clientY;
         if (held.size === 2) {
           const s = spread();
-          if (wide) eye.far = clamp((eye.far * wide) / s, 1.5, 20);
-          wide = s;
+          if (gap) eye.far = clamp((eye.far * gap) / s, 1.5, 20);
+          gap = s;
         }
       },
       up = (e: PointerEvent) => {
         held.delete(e.pointerId);
-        wide = spread();
+        gap = spread();
       },
       wheel = (e: WheelEvent) => {
         e.preventDefault();

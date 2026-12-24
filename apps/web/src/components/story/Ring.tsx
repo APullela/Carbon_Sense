@@ -164,9 +164,11 @@ export function Ring() {
           ),
         )}
         <div className="ring-in" aria-hidden="true">
-          <b>{clock(here.at)}</b>
-          <span className="num">{Math.round(here.grams)} g per kWh</span>
-          <small>Turn the ring</small>
+          <div data-calm="">
+            <b>{clock(here.at)}</b>
+            <span className="num">{Math.round(here.grams)} g per kWh</span>
+            <small>Turn the ring</small>
+          </div>
         </div>
       </div>
     </div>
