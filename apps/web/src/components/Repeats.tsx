@@ -1,0 +1,99 @@
+'use client';
+import { useMemo, useState } from 'react';
+import { Command } from './Copy';
+import { GateWriter } from './GateWriter';
+import { eventName, RepeatFinder, type Answer } from './RepeatFinder';
+import { SETUP } from '@/content/helper';
+const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+/** The whole prototype on one page: find the repeats, let a gate be written, and stop them on your own computer too. */
+export function Repeats() {
+  const [a, set] = useState<Answer | null>(null),
+    [all, setAll] = useState(false),
+    checks = useMemo(() => {
+      const m = new Map<string, { name: string; path: string; repeats: number; runs: number }>();
+      for (const r of a?.checks ?? []) {
+        // GitHub writes "file@branch" for some runs.
+        const path = r.path.split('@')[0]!;
+        if (!path.startsWith('.github/workflows/')) continue;
+        const x = m.get(path) ?? { name: r.name, path, repeats: 0, runs: 0 };
+        x.runs++;
+        m.set(path, x);
+      }
+      for (const { run } of a?.repeats ?? []) {
+        const x = m.get(run.path.split('@')[0]!);
+        if (x) x.repeats++;
+      }
+      return [...m.values()].sort((p, q) => q.repeats - p.repeats || q.runs - p.runs);
+    }, [a]),
+    list = a ? [...a.repeats].reverse() : [];
+  return (
+    <>
+      <section className="box finderbox" aria-label="Find repeats">
+        <RepeatFinder onAnswer={set} />
+        {list.length > 0 && (
+          <div className="stack" style={{ marginTop: 22 }}>
+            <h3>The newest repeats</h3>
+            <ul className="replist">
+              {list.slice(0, all ? 60 : 5).map(({ run, first }) => (
+                <li key={run.id}>
+                  <a href={run.url}>{run.name}</a> ran on {day.format(new Date(run.at))} because of{' '}
+                  {eventName(run.event)}. It had <a href={first.url}>passed on the same files</a> on{' '}
+                  {day.format(new Date(first.at))}.
+                </li>
+              ))}
+            </ul>
+            {list.length > 5 && (
+              <button type="button" className="how" onClick={() => setAll(!all)}>
+                {all ? 'Show fewer' : `Show ${Math.min(60, list.length)}`}
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+      <section className="two wide night" id="gate">
+        <div className="stack">
+          <h2>Put a gate in front</h2>
+          <p>
+            The gate asks one question before a check starts: did this already pass on exactly these files? If yes, it
+            skips the work. If anything is unclear, the check runs.
+          </p>
+          <ol className="steps4">
+            <li>
+              <b>Code finds</b> the repeats by comparing git’s own numbers for the files.
+            </li>
+            <li data-ai="">
+              <b>AI reads</b> the check and says which jobs only look at files, and which do something in the world.
+            </li>
+            <li>
+              <b>Code checks</b> that answer, then writes the lines itself.
+            </li>
+            <li>
+              <b>You decide</b> whether they go into your project.
+            </li>
+          </ol>
+        </div>
+        <div className="box">
+          <GateWriter repo={a?.repo ?? ''} checks={checks} />
+        </div>
+      </section>
+      <section className="two" id="once">
+        <div className="stack">
+          <h2>On your own computer</h2>
+          <p>
+            The same idea works before you push. Put <code>once</code> in front of a slow command. It runs the first
+            time. After that it only runs when a file, the command or your computer has changed.
+          </p>
+          <p>
+            Passes count for seven days, and stay in your project’s own <code>.git</code> folder. Nothing is sent.
+          </p>
+        </div>
+        <div>
+          {SETUP.map((s) => (
+            <Command key={s.cmd} text={s.cmd} />
+          ))}
+          <Command text="npm run helper -- once --in ../my-project -- npm test" />
+        </div>
+      </section>
+    </>
+  );
+}

@@ -9,7 +9,6 @@ import { RUN } from '@/content/helper';
 import { GIVE, STOPS } from '@/content/stops';
 import { clamp, moved, stillPlease, store } from '@/lib/env';
 import {
-  aboutNow,
   OLD,
   tooOld,
   WORTH,
@@ -32,8 +31,12 @@ import { HowWeKnow } from './HowWeKnow';
 import { ThingIcon } from './Icons';
 import type { ClubTicket } from '@/lib/server/clubs';
 import { energy, less, pct, ruleName, shown, type Ticket } from '@/lib/ticket';
+import { ONE_IN } from '@/content/repeats';
+import study from '@data/repeats.json';
 import proofs from '@data/sample-proofs.json';
+import { CI } from '@/content/studies';
 import { Gauge, LeverButton, LeverLine, SmallMeter } from './Gauge';
+import { Lay } from './Lay';
 import { Made } from './Made';
 import { Magnet } from './Magnet';
 import { Strip, STRIP } from './Strip';
@@ -58,19 +61,21 @@ function Start() {
   return (
     <section id="start" className="stop" data-stop="" data-ground="blue">
       <h1 className="word" data-stand="word" data-row="0" data-grow="1.18">
-        {'Your code\nhas a meter'}
+        {'Stop doing\nit twice'}
       </h1>
       <div className="sign" data-stand="sign" data-row="1" data-grow="1.3">
         <p className="lead">
-          Find the waste in your code and fix it. Then run what’s left when Virginia’s power is cleanest.
+          Computers run the same check on the same files, again and again. We find the repeats, stop them, and run
+          what’s left when Virginia’s power is cleaner.
         </p>
         <div className="row" style={{ marginTop: 20 }}>
-          <Magnet href="/scan">Scan my code</Magnet>
+          <Magnet href="/repeats">Find repeats</Magnet>
           <LeverButton />
         </div>
         <LeverLine />
       </div>
       <Gauge />
+      <Lay>{'Same files,\nsame check,\nrun again'}</Lay>
     </section>
   );
 }
@@ -80,45 +85,50 @@ function Now() {
   return (
     <section id="now" className="stop" data-stop="" data-ground="paper">
       <h2 className="word" data-stand="word">
-        Right now
+        The problem
       </h2>
       <div className="card" data-stand="card" data-row="1">
-        <h3>The grid Virginia is on</h3>
+        <h3>Passed. Merged. Checked again.</h3>
         <b className="big">
-          {Math.round(s.grid.now.grams)} <small>g per kWh</small>
+          1 in {ONE_IN} <small>checks</small>
         </b>
-        <p style={{ margin: '10px 0 12px' }}>
-          <span className="tag">{labelOf(s)}</span> for {clock(s.grid.next24[0]!.at)}
+        <p style={{ marginTop: 12 }}>
+          A change passes its checks. Somebody presses merge, and a computer checks the same files again. We read{' '}
+          {study.checks.toLocaleString('en-US')} checks at {study.projects} well-known projects.{' '}
+          {study.repeats.toLocaleString('en-US')} were repeats like that.
         </p>
-        <p>
-          {aboutNow(s.grid)} Beside the road, one CO₂ molecule floats for every 4 of those grams, and the ground glows
-          more in dirtier hours.
-        </p>
-        <p style={{ marginTop: 14 }}>
-          <GridWhy />
+        <p style={{ marginTop: 12 }}>
+          <Link href="/repeats#study">How we counted</Link>
         </p>
       </div>
       <div className="card" data-stand="card" data-row="1">
-        <h3>What’s making it, on a typical day</h3>
-        <div className="fuels">
+        <h3>One is small. All of them aren’t.</h3>
+        <p>
+          Researchers measured the checks of 396 projects. One run took about <b>10 Wh</b>. With every run counted, a
+          project came to about <b>22 kWh</b>. <a href={CI.url}>{CI.name}</a>
+        </p>
+        <h3 style={{ margin: '20px 0 6px' }}>What powers it in Virginia</h3>
+        <div className="fuelbar">
           {mix.map(([f, v]) => (
-            <div
+            <span
               key={f}
-              style={{
-                background: FUEL[f][1],
-                color: FUEL[f][1] === '#B83900' ? '#FFFFFF' : undefined,
-                height: Math.max(27, v * 2.9),
-              }}
+              title={`${FUEL[f][0]} ${v}%`}
+              style={{ background: FUEL[f][1], color: FUEL[f][1] === '#B83900' ? '#FFFFFF' : undefined, flex: v }}
             >
-              <span>{FUEL[f][0]}</span>
-              <span className="num">{v}%</span>
-            </div>
+              {v >= 9 && (
+                <>
+                  <b>{FUEL[f][0]}</b> {v}%
+                </>
+              )}
+            </span>
           ))}
         </div>
-        <p style={{ marginTop: 12 }}>
-          <span className="tag">{labelOf(s)}</span>
+        <p style={{ marginTop: 10 }}>
+          About <b className="num">{Math.round(s.grid.now.grams)} g</b> of CO₂ per kWh at {clock(s.grid.next24[0]!.at)}.{' '}
+          <span className="tag">{labelOf(s)}</span> <GridWhy />
         </p>
       </div>
+      <Lay>{'Nobody\nchose to\nrun it again'}</Lay>
     </section>
   );
 }
@@ -199,6 +209,8 @@ function Clean() {
           <Link href="/clean-hours">Calendar file, cron line and more</Link>
         </p>
       </div>
+      <Lay at="beside">{'The wheel\nis the next\n24 hours'}</Lay>
+      <Lay>{'Dishes can\nwait too'}</Lay>
     </section>
   );
 }
@@ -305,6 +317,7 @@ function Home() {
           {save > 0.5 && !level && !old && ` That saves about ${twoDigits(save)} g of CO₂.`}
         </p>
       </div>
+      <Lay at="mid">{'Pick a thing,\nthen an hour'}</Lay>
       <div className="card" data-stand="card" data-row="2" data-grow="1.05">
         <div ref={strip}>
           <Strip grid={g} from={from} length={a.hours} />
@@ -324,6 +337,7 @@ function Home() {
           <Link href="/home">Change the numbers</Link>
         </p>
       </div>
+      <Lay>{'Don’t guess,\nmeasure it'}</Lay>
       {drag &&
         createPortal(
           <div
@@ -404,6 +418,7 @@ function Proof() {
         )}
         <div className="stub" aria-hidden="true" />
       </div>
+      <Lay>{'12 runs\nbefore,\n12 after'}</Lay>
     </section>
   );
 }

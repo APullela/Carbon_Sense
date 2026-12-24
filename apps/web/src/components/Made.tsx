@@ -4,6 +4,7 @@ import { gridCell } from '@/lib/grid';
 import { clock } from '@cs/grid';
 import { useCell } from '@/lib/use';
 import { factsCell, made, rideDo, viewCell } from '@/ride/state';
+import { Lay } from './Lay';
 import { Magnet } from './Magnet';
 /** Real lines from this site's own code, shortened only where three dots say so. */
 const PIECES = [
@@ -154,6 +155,7 @@ export function Made() {
           ))}
         </div>
       </div>
+      <Lay>{'Take it\nfurther\nthan your\ncode'}</Lay>
     </section>
   );
 }

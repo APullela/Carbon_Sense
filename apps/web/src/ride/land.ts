@@ -81,7 +81,7 @@ function column(u: number) {
 }
 /** The ground answers the pointer, and when the page works hard it starts to pump. `cell` is heat, a number from the dice, and how loose it is. */
 const MOVE =
-    'vec3 org=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float up=landUp(org)*cell.z;p.y+=(up*52.+uLoad*cell.z*(8.+30.*cell.x)*(.5+.5*sin(uTime*11.+cell.y*40.))+sin(uTime*.55+org.x*.0031+org.z*.0043)*5.*cell.z)*uUnit;vCell=vec3(cell.x,cell.y,up);vDeep=(org.y-(modelMatrix*instanceMatrix*vec4(position,1.)).y)/uUnit;vHex=position.xz/uUnit;',
+    'vec3 org=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float up=landUp(org)*cell.z;p.y+=(up*52.+uLoad*cell.z*(8.+30.*cell.x)*(.5+.5*sin(uTime*11.+cell.y*40.))+sin(uTime*.55+org.x*.0031+org.z*.0043)*5.*cell.z)*uUnit;vCell=vec3(cell.x,cell.y,up);vDeep=(org.y-(modelMatrix*instanceMatrix*vec4(position,1.)).y)/uUnit;vHex=position.xz/uUnit;p.y-=(org.y+16.*uUnit)*(1.-riseAt(org));',
   HEAD = 'attribute vec3 cell;varying vec3 vCell;varying float vDeep;varying vec2 vHex;',
   depth = () =>
     onRoad(new MeshDepthMaterial(), MOVE, 'landDepth', '', '', {
@@ -212,6 +212,7 @@ export function buildLand(o: {
     m.frustumCulled = false;
     m.castShadow = m.receiveShadow = !k.endsWith('b');
     m.customDepthMaterial = deep;
+    m.userData.rises = true;
     const z = parseInt(k);
     return { o: m, y0: z * size, y1: (z + 1) * size, casts: m.castShadow };
   });
@@ -220,7 +221,7 @@ export function buildLand(o: {
 /** Things that stand on one column move with it. */
 export const RIDES_ALONG = {
   v: '',
-  move: 'vec3 org=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;p.y+=(landUp(org)*52.+sin(uTime*.55+org.x*.0031+org.z*.0043)*5.)*uUnit;',
+  move: 'vec3 org=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;p.y+=(landUp(org)*52.+sin(uTime*.55+org.x*.0031+org.z*.0043)*5.)*uUnit;float ri=riseAt(org);p=org+(p-org)*min(1.,ri);p.y-=(org.y+16.*uUnit)*(1.-ri);',
 };
 
 /** A diamond, cut the way jewelers cut them: a flat table, a crown and a deep point. Also carbon. */
@@ -412,7 +413,7 @@ export function molecules(W: number, G: number, coaster: number) {
     u = G / 900,
     slim = W < 600,
     r = dice(44),
-    ball = (x: number, s: number) => new SphereGeometry(s, 28, 20).translate(x, 0, 0),
+    ball = (x: number, s: number) => new SphereGeometry(s, 16, 10).translate(x, 0, 0),
     m = new InstancedMesh(
       painted(
         [

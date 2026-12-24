@@ -1,0 +1,191 @@
+'use client';
+import type { Edit, Judged } from '@cs/repeats/place';
+import { useEffect, useState } from 'react';
+import { LEMONADE } from '@/content/gate';
+import { secretIn } from '@/lib/secrets';
+import { Diff } from './Diff';
+type Check = { name: string; path: string; repeats: number };
+type Out = {
+  who: 'ai' | 'rules';
+  jobs: Judged[];
+  left: { job: string; why: string }[];
+  placed: string[];
+  edits: Edit[];
+  file: string;
+};
+const SAYS: Record<Judged['verdict'], string> = {
+  'only-checks': 'Safe to skip',
+  'does-more': 'Always runs',
+  'not-sure': 'Not sure, so it always runs',
+};
+/** Reads one check, asks which of its jobs only look at the files, and puts the gate in front of those. */
+export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) {
+  const [on, setOn] = useState<boolean | null>(null),
+    [pick, setPick] = useState(''),
+    [own, setOwn] = useState(''),
+    [state, set] = useState<'idle' | 'busy' | 'done' | 'error'>('idle'),
+    [said, say] = useState(''),
+    [out, setOut] = useState<Out | null>(null),
+    [copied, setCopied] = useState('');
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_HELPER) {
+      setOn(false);
+      return;
+    }
+    fetch('/api/read-check', { signal: AbortSignal.timeout(6000) })
+      .then((r) => (r.ok ? r.json() : { on: false }))
+      .then((x: { on?: boolean }) => setOn(x.on === true))
+      .catch(() => setOn(false));
+  }, []);
+  // The check with the most repeats comes first.
+  const first = checks[0]?.path ?? '';
+  useEffect(() => {
+    setPick(first || 'sample');
+    setOut(null);
+    set('idle');
+    say('');
+  }, [first, repo]);
+  const go = async () => {
+    if (state === 'busy') return;
+    set('busy');
+    setOut(null);
+    try {
+      let file = pick === 'sample' ? LEMONADE : own;
+      if (pick !== 'sample' && pick !== 'own') {
+        say('Getting the file from GitHub');
+        const r = await fetch(
+          `https://raw.githubusercontent.com/${repo}/HEAD/${pick.split('/').map(encodeURIComponent).join('/')}`,
+          { signal: AbortSignal.timeout(20_000) },
+        ).catch(() => null);
+        if (!r) throw new Error('GitHub didn’t answer. Check your internet and try again.');
+        if (!r.ok) throw new Error('That file isn’t in the project any more. Pick another one.');
+        file = await r.text();
+      }
+      if (!file.trim()) throw new Error('Paste a check first.');
+      const { byRules, jobsOf, place } = await import('@cs/repeats/place'),
+        jobs = jobsOf(file);
+      let judged = jobs.map(byRules),
+        who: Out['who'] = 'rules',
+        note = '';
+      if (on && !secretIn(file)) {
+        say('The AI is reading it');
+        const r = await fetch('/api/read-check', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            signal: AbortSignal.timeout(45_000),
+            body: JSON.stringify({ file, yes: true }),
+          }).catch(() => null),
+          v = (await r?.json().catch(() => null)) as { jobs?: Judged[]; error?: string } | null;
+        if (r?.ok && v?.jobs) {
+          judged = v.jobs;
+          who = 'ai';
+        } else note = `${v?.error ?? 'The AI didn’t answer.'} This is what our own rules say.`;
+      } else if (on)
+        note = 'It holds something that looks like a password, so the AI didn’t see it. Our own rules read it.';
+      const p = place(
+        file,
+        judged.filter((j) => j.verdict === 'only-checks').map((j) => j.job),
+        pick !== 'own',
+      );
+      setOut({ who, jobs: judged, ...p, file });
+      say(note);
+      set('done');
+    } catch (e) {
+      set('error');
+      say(e instanceof Error && !/abort|timeout/i.test(e.name) ? e.message : 'That took too long. Try again.');
+    }
+  };
+  const copy = async () => {
+    const { apply } = await import('@cs/scan'),
+      done = apply(out!.file, out!.edits);
+    await navigator.clipboard.writeText(done).then(
+      () => setCopied('Copied'),
+      () => setCopied('Your browser said no'),
+    );
+    setTimeout(() => setCopied(''), 1800);
+  };
+  return (
+    <div className="writer stack">
+      <form
+        className="finder-ask"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void go();
+        }}
+      >
+        <label className="field">
+          Which check?
+          <select value={pick} onChange={(e) => setPick(e.target.value)}>
+            {checks.map((c) => (
+              <option key={c.path} value={c.path}>
+                {c.name}
+                {c.repeats ? `, ${c.repeats} ${c.repeats === 1 ? 'repeat' : 'repeats'}` : ''}
+              </option>
+            ))}
+            <option value="sample">Sample: a lemonade stand</option>
+            <option value="own">Paste my own</option>
+          </select>
+        </label>
+        <button type="submit" className="btn" data-kind="ink">
+          {state === 'busy' ? 'Reading' : 'Write its gate'}
+        </button>
+      </form>
+      {pick === 'own' && (
+        <label className="field">
+          The file, from .github/workflows
+          <textarea
+            value={own}
+            rows={9}
+            spellCheck={false}
+            onChange={(e) => setOwn(e.target.value)}
+            maxLength={30_000}
+          />
+        </label>
+      )}
+      <p className="hint">
+        {on === null
+          ? 'Looking whether the AI is on.'
+          : on
+            ? 'Pressing the button sends this one file to Groq, whose computers run the AI. We look for passwords first.'
+            : 'The AI isn’t switched on here, so our own plain rules read the file. They say “not sure” more often.'}
+      </p>
+      <div aria-live="polite">{said && <p className={state === 'error' ? 'warn' : ''}>{said}</p>}</div>
+      {out && (
+        <>
+          <ul className="judged">
+            {out.jobs.map((j) => {
+              const l = out.left.find((x) => x.job === j.job);
+              return (
+                <li key={j.job} data-v={l ? 'not-sure' : j.verdict}>
+                  <b>{j.job}</b>
+                  <span className="judged-v">{l ? 'We can’t place a gate here' : SAYS[j.verdict]}</span>
+                  <p>
+                    {l ? l.why : j.because} {!l && j.quote && <code>{j.quote}</code>}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+          <p>
+            <b>
+              {out.who === 'ai' ? 'Read by the AI, then checked by our code.' : 'Read by our own rules, without AI.'}
+            </b>{' '}
+            {out.placed.length
+              ? 'Our code wrote these lines. Nothing changes until you put them in your project.'
+              : 'No job here is surely safe to skip, so we left the file as it is.'}
+          </p>
+          {out.placed.length > 0 && (
+            <>
+              <Diff text={out.file} edits={out.edits} around={1} />
+              <p>
+                <button type="button" className="btn" onClick={() => void copy()}>
+                  <span aria-live="polite">{copied || 'Copy the new file'}</span>
+                </button>
+              </p>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

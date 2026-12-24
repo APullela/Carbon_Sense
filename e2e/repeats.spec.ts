@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test';
+const flow = `name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm ci
+      - run: npm test
+  ship:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm publish
+`;
+const run = (id: number, event: string, tree: string, minute: number) => ({
+  id,
+  workflow_id: 7,
+  name: 'CI',
+  path: '.github/workflows/ci.yml',
+  event,
+  conclusion: 'success',
+  head_commit: { tree_id: tree },
+  created_at: `2026-12-01T10:${String(minute).padStart(2, '0')}:00Z`,
+  run_started_at: `2026-12-01T10:${String(minute).padStart(2, '0')}:00Z`,
+  updated_at: `2026-12-01T10:${String(minute + 1).padStart(2, '0')}:00Z`,
+  html_url: `https://github.com/a/b/actions/runs/${id}`,
+});
+/** GitHub is played by the test, so it says the same thing every time and nobody's hourly questions get used up. */
+async function github(page: Page, status = 200) {
+  await page.route('https://api.github.com/**', (r) =>
+    status === 200
+      ? r.fulfill({
+          json: {
+            total_count: 4,
+            workflow_runs: [
+              run(4, 'push', 'y', 9),
+              run(3, 'pull_request', 'y', 7),
+              run(2, 'push', 'x', 5),
+              run(1, 'pull_request', 'x', 1),
+            ],
+          },
+        })
+      : r.fulfill({ status, json: {} }),
+  );
+  await page.route('https://raw.githubusercontent.com/**', (r) => r.fulfill({ body: flow }));
+}
+test('finds repeats, and writes a gate only for the job that is safe', async ({ page }) => {
+  await github(page);
+  await page.goto('/repeats');
+  await page.getByLabel('A public project on GitHub').fill('https://github.com/a/b/tree/main');
+  await page.getByRole('button', { name: 'Look', exact: true }).click();
+  await expect(page.locator('.finder-say')).toContainText('2 of 4 ran again');
+  await expect(page.locator('.replist li')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Write its gate' }).click();
+  await expect(page.locator('.judged li').nth(0)).toContainText('Safe to skip');
+  await expect(page.locator('.judged li').nth(1)).toContainText('Always runs');
+  await expect(page.getByText('Read by our own rules, without AI.')).toBeVisible();
+  const lines = page.locator('#gate .code');
+  await expect(lines).toContainText('id: gate');
+  await expect(lines).not.toContainText('npm publish');
+});
+test('says what went wrong', async ({ page }) => {
+  await github(page, 403);
+  await page.goto('/repeats');
+  const say = page.locator('.finder-say'),
+    look = page.getByRole('button', { name: 'Look', exact: true });
+  await look.click();
+  await expect(say).toContainText('owner/name');
+  await page.getByLabel('A public project on GitHub').fill('a/b');
+  await look.click();
+  await expect(say).toContainText('60 times an hour');
+  await page.unroute('https://api.github.com/**');
+  await github(page, 404);
+  await look.click();
+  await expect(say).toContainText('can’t find');
+});
+test('the sample works without asking anybody', async ({ page }) => {
+  await page.goto('/repeats');
+  await page.getByLabel('Which check?').selectOption('sample');
+  await page.getByRole('button', { name: 'Write its gate' }).click();
+  await expect(page.locator('.judged li')).toHaveCount(3);
+  await expect(page.locator('.judged li').nth(2)).toContainText('Not sure');
+});

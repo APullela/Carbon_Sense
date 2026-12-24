@@ -2,19 +2,21 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
-import { clamp, lerp, moved, Spring, stillPlease, store } from '@/lib/env';
+import { moved, store } from '@/lib/env';
 import { setSound, soundCell } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { rideDo, stopCell } from '@/ride/state';
 import { Magnet } from './Magnet';
 const ITEMS = [
-  { label: 'Right now', stop: 'now', href: '/#now' },
-  { label: 'Scan', stop: 'wasted', href: '/scan' },
+  { label: 'Problem', stop: 'now', href: '/#now' },
+  { label: 'Repeats', stop: 'wasted', href: '/repeats' },
   { label: 'Clean hours', stop: 'clean', href: '/clean-hours' },
-  { label: 'At home', stop: 'home', href: '/home' },
+  { label: 'Proved', stop: 'proof', href: '/#proof' },
   { label: 'Give back', stop: 'give', href: '/#give' },
 ];
-const WHERE: Record<string, number> = { start: 0, now: 1, wasted: 2, clean: 3, home: 4, proof: -1, made: -1, give: 5 };
+/** Every stop belongs to a word, so on the ride the pill always has a place to be. */
+const WHERE: Record<string, number> = { start: 0, now: 1, wasted: 2, clean: 3, home: 3, proof: 4, made: 4, give: 5 },
+  PAGES: Record<string, number> = { '/': 0, '/repeats': 2, '/scan': 2, '/clean-hours': 3, '/home': 3 };
 export function Bell() {
   const on = useCell(soundCell);
   return (
@@ -44,104 +46,52 @@ export function Bell() {
     </button>
   );
 }
-/** An outline with one solid pill. The pill's two ends sit on their own springs, so it stretches the way it is going. */
+/**
+ * An outline with one solid pill. The pill is two windows inside each other: one keeps the left end, one keeps the right end, and the white
+ * words behind them stand still. Only transforms move, so the graphics card does it alone and busy 3D can't make it stutter.
+ * It answers the pointer once the pointer has rested on a word, so crossing the menu doesn't make it jump about.
+ */
 export function SiteNav() {
   const path = usePathname(),
     home = path === '/',
     stop = useCell(stopCell),
     track = useRef<HTMLDivElement>(null),
-    pill = useRef<HTMLSpanElement>(null),
-    copy = useRef<HTMLUListElement>(null),
     menu = useRef<HTMLDialogElement>(null),
     go = useRef<(i: number, jump?: boolean) => void>(() => {}),
-    ready = useRef(false);
-  const at = home ? (WHERE[stop] ?? 0) : ITEMS.findIndex((i) => i.href === path) + 1 || -1,
+    ready = useRef(false),
+    wait = useRef(0);
+  const at = home ? (WHERE[stop] ?? 0) : (PAGES[path] ?? -1),
     rest = useRef(at);
   useEffect(() => {
     rest.current = at;
   }, [at]);
   useEffect(() => {
-    const el = track.current!,
-      a = new Spring(0),
-      b = new Spring(0);
-    let raf = 0,
-      last = 0,
+    const el = track.current!;
+    let l = -1,
+      r = -1,
       off = false;
-    const span = (i: number) => {
-      const n = el.querySelectorAll<HTMLElement>(':scope > .nav-face:not(.nav-copy) > li')[i]!;
-      return [n.offsetLeft, n.offsetLeft + n.offsetWidth] as const;
-    };
-    const draw = () => {
-      const w = el.clientWidth;
-      pill.current!.style.transform = `translateX(${a.x.toFixed(1)}px)`;
-      pill.current!.style.width = `${Math.max(0, b.x - a.x).toFixed(1)}px`;
-      copy.current!.style.clipPath = `inset(6px ${(w - b.x).toFixed(1)}px 6px ${a.x.toFixed(1)}px round 99px)`;
-    };
-    const run = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
-      last = now;
-      const p = a.step(dt),
-        q = b.step(dt);
-      draw();
-      raf = p || q ? requestAnimationFrame(run) : 0;
-    };
     go.current = (i, jump) => {
       if (!el.offsetWidth) return;
-      const none = i < 0,
-        was = pill.current!.style.opacity === '0';
-      pill.current!.style.opacity = copy.current!.style.opacity = none ? '0' : '1';
-      if (none) return;
-      if (was) jump = true;
-      const [l, r] = span(i),
-        right = l + r > a.to + b.to;
-      a.to = l;
-      b.to = r;
-      a.k = right ? 190 : 380;
-      b.k = right ? 380 : 190;
-      a.c = 2 * 0.86 * Math.sqrt(a.k);
-      b.c = 2 * 0.86 * Math.sqrt(b.k);
-      if (jump || stillPlease()) {
-        a.x = l;
-        b.x = r;
-        a.v = b.v = 0;
-        draw();
-        return;
-      }
-      if (!raf) {
-        last = performance.now();
-        raf = requestAnimationFrame(run);
-      }
+      const was = el.dataset.pill === 'on';
+      el.dataset.pill = i < 0 ? '' : 'on';
+      if (i < 0) return;
+      const n = el.querySelectorAll<HTMLElement>(':scope > .nav-face > li')[i]!,
+        x = n.offsetLeft,
+        y = x + n.offsetWidth;
+      if (x === l && y === r) return;
+      // The end that leads is quicker, so the pill stretches the way it's going.
+      el.dataset.way = jump || !was ? 'jump' : x + y > l + r ? 'right' : 'left';
+      l = x;
+      r = y;
+      el.style.setProperty('--l', `${x}px`);
+      el.style.setProperty('--r', `${y - el.clientWidth}px`);
     };
-    const done = () => {
-      el.removeAttribute('data-bones');
-      ready.current = true;
-      go.current(rest.current);
-    };
+    // The empty outlines fill with their words one after another. That runs in CSS, so the 3D that is being built can't make it stutter.
     void document.fonts.ready.then(() => {
-      if (off || !el.offsetWidth || stillPlease()) {
-        el.removeAttribute('data-bones');
-        ready.current = true;
-        go.current(rest.current, true);
-        return;
-      }
-      const lis = [...el.querySelectorAll<HTMLElement>(':scope > .nav-face:not(.nav-copy) > li')],
-        end = el.clientWidth,
-        t0 = performance.now();
-      const sweep = (now: number) => {
-        if (off) return;
-        const k = clamp((now - t0) / 800),
-          e = k * k * (3 - 2 * k),
-          x = lerp(-60, end - 70, e);
-        a.x = a.to = Math.max(4, x);
-        b.x = b.to = Math.min(end - 4, x + 90 + Math.sin(Math.PI * k) * 60);
-        draw();
-        lis.forEach((li) => {
-          if (b.x > li.offsetLeft + li.offsetWidth * 0.6) li.dataset.in = '';
-        });
-        if (k < 1) requestAnimationFrame(sweep);
-        else done();
-      };
-      requestAnimationFrame(sweep);
+      if (off) return;
+      ready.current = true;
+      go.current(rest.current, true);
+      el.dataset.bones = 'fill';
     });
     const re = () => {
       if (ready.current) go.current(rest.current, true);
@@ -149,7 +99,7 @@ export function SiteNav() {
     addEventListener('resize', re);
     // The letters can arrive after the first measuring, and then every word sits a little further along.
     const wider = new ResizeObserver(re);
-    el.querySelectorAll(':scope > .nav-face:not(.nav-copy) > li').forEach((li) => wider.observe(li));
+    el.querySelectorAll(':scope > .nav-face > li').forEach((li) => wider.observe(li));
     if (store.get('cs-sound')) {
       const f = () => {
         setSound(true);
@@ -158,12 +108,12 @@ export function SiteNav() {
     }
     return () => {
       off = true;
-      cancelAnimationFrame(raf);
       removeEventListener('resize', re);
       wider.disconnect();
     };
   }, []);
   useEffect(() => {
+    clearTimeout(wait.current);
     if (ready.current) go.current(at);
   }, [at]);
   useEffect(() => {
@@ -187,17 +137,26 @@ export function SiteNav() {
     rideDo.go(id);
     history.replaceState(null, '', id === 'start' ? '/' : `#${id}`);
   }, []);
-  const on = (i: number) => ({
-    onPointerEnter: () => ready.current && go.current(i),
-    onPointerLeave: () => ready.current && go.current(rest.current),
-    onFocus: () => ready.current && go.current(i),
-    onBlur: () => ready.current && go.current(rest.current),
-  });
+  const soon = (i: number | null, ms: number) => {
+      clearTimeout(wait.current);
+      wait.current = window.setTimeout(() => {
+        if (ready.current) go.current(i ?? rest.current);
+      }, ms);
+    },
+    on = (i: number) => ({
+      onPointerEnter: (e: React.PointerEvent) => {
+        if (e.pointerType === 'mouse') soon(i, 70);
+      },
+      onFocus: (e: React.FocusEvent) => {
+        if (e.currentTarget.matches(':focus-visible')) soon(i, 0);
+      },
+      onBlur: () => soon(null, 60),
+    });
   const hrefOf = (i: (typeof ITEMS)[number]) => i.href,
     jumps = (i: (typeof ITEMS)[number]) => i.href.startsWith('/#');
   return (
     <header className="nav">
-      <div ref={track} className="nav-track" data-bones="">
+      <div ref={track} className="nav-track" data-bones="" onPointerLeave={() => soon(null, 140)}>
         <ul className="nav-face">
           <li>
             <Link href="/" className="home" prefetch={false} {...on(0)} onClick={(e) => follow(e, 'start')}>
@@ -212,7 +171,7 @@ export function SiteNav() {
                 aria-current={at === n + 1 ? 'true' : undefined}
                 {...on(n + 1)}
                 onClick={(e) => {
-                  if (jumps(i) || (home && i.stop !== 'wasted')) follow(e, i.stop);
+                  if (jumps(i) || home) follow(e, i.stop);
                 }}
               >
                 {i.label}
@@ -220,17 +179,22 @@ export function SiteNav() {
             </li>
           ))}
         </ul>
-        <span ref={pill} className="nav-pill" aria-hidden="true" style={{ width: 0 }} />
-        <ul ref={copy} className="nav-face nav-copy" aria-hidden="true">
-          <li>
-            <span className="it home">CarbonSense</span>
-          </li>
-          {ITEMS.map((i) => (
-            <li key={i.label}>
-              <span className="it">{i.label}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="nav-pill" aria-hidden="true">
+          <div>
+            <div>
+              <ul className="nav-face">
+                <li>
+                  <span className="it home">CarbonSense</span>
+                </li>
+                {ITEMS.map((i) => (
+                  <li key={i.label}>
+                    <span className="it">{i.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
       {!home && (
         <Link href="/" className="brand" prefetch={false}>
@@ -239,8 +203,8 @@ export function SiteNav() {
       )}
       <div className="nav-right">
         <Bell />
-        <Magnet href="/scan" className="cta">
-          Scan my code
+        <Magnet href="/repeats" className="cta">
+          Find repeats
         </Magnet>
         <button
           type="button"
@@ -287,6 +251,8 @@ export function SiteNav() {
             </li>
           ))}
           {[
+            ['Scan code', '/scan'],
+            ['At home', '/home'],
             ['Learn', '/learn'],
             ['How we know', '/how-we-know'],
             ['Demo', '/demo'],
@@ -296,8 +262,8 @@ export function SiteNav() {
             </li>
           ))}
         </ul>
-        <Link href="/scan" className="btn">
-          Scan my code
+        <Link href="/repeats" className="btn">
+          Find repeats
         </Link>
       </dialog>
     </header>

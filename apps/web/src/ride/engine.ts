@@ -45,6 +45,7 @@ import {
   type Wheel3,
   type Word3,
 } from './build';
+import { Atoms, inkFor, type Lay } from './atoms';
 import { buildCoaster, buildTrains, type Chunk, type Track } from './coaster';
 import { Light } from './light';
 import { Film, studioLight } from './look';
@@ -60,6 +61,7 @@ import {
   GRAPHENE,
   onRoad,
   poses,
+  riseAt,
   RIDE,
   stand,
   tip,
@@ -86,6 +88,8 @@ type Item = {
   ffoot: number;
   cx: number;
   foot: number;
+  /** Where the first row of its stop stands, if it is a word. */
+  front: number;
   S: number;
   lean: number;
   lift: number;
@@ -93,7 +97,6 @@ type Item = {
   pop: number;
   /** The size it had when it was measured. */
   box: { w: number; h: number };
-  up: boolean;
   wait: number;
   hover: Spring;
   group: Group;
@@ -145,7 +148,12 @@ export class Ride {
   private sky = buildSky();
   private light = new Light(this.scene);
   private land: World | null = null;
+  private atoms: Atoms | null = null;
   private landKey = '';
+  /** The numbers changed while the page lay flat. */
+  private stale = false;
+  /** While the page folds: where it is scrolled to lying flat, and where standing up, so the same thing stays in front of you. */
+  private pair: { flat: number; ride: number } | null = null;
   /** The track, the curb and the posts, cut into pieces along the road. */
   private pieces: Chunk[] = [];
   private film: Film;
@@ -161,6 +169,8 @@ export class Ride {
   private raf = 0;
   private last = 0;
   private y = 0;
+  /** How fast the picture is following the page's own scrolling. */
+  private vy = 0;
   /** The columns under the pointer rise. */
   private mouse = new Vector2(9, 9);
   private push = new Spring(0, 0, 60, 13);
@@ -176,6 +186,11 @@ export class Ride {
   private hot: Hot | null = null;
   private slow = 0;
   private tick = 0;
+  /** How long a picture takes lately, in milliseconds. */
+  private late = 17;
+  /** The most dots for each step of the page that this computer keeps up with. */
+  private most = window.innerWidth * window.innerHeight > 1e6 ? 1.5 : 2;
+  private bad = 0;
   private heat = new Spring(1, 1, 26, 8);
   private again = 0;
   private dead = false;
@@ -247,7 +262,7 @@ export class Ride {
     this.poses = poses(H, G);
     this.sky.fit(W, H);
     this.light.fit(G, W, this.slow > 0 || W < 600);
-    this.dpr = Math.min(window.devicePixelRatio, this.slow > 1 ? 1 : 2);
+    this.dpr = Math.min(window.devicePixelRatio, this.most);
     this.gl.setPixelRatio(this.dpr);
     this.gl.setSize(W, H, false);
     this.film.cheap = this.slow > 2;
@@ -292,13 +307,13 @@ export class Ride {
           ffoot: q.y + q.h,
           cx: 0,
           foot: 0,
+          front: 0,
           lift: 0,
           posts: [],
           S: grow,
           lean: kind === 'word' ? RIDE.word : kind === 'wheel' || kind === 'meter' ? RIDE.wheel : RIDE.board,
           box: { w: e.offsetWidth, h: e.offsetHeight },
           pop: old.get(e) ?? 0,
-          up: old.has(e),
           wait: 0,
           hover: new Spring(0, 0, 200, 20),
           group,
@@ -364,13 +379,14 @@ export class Ride {
     if (this.cable) out.push(this.cable);
     if (all && this.land)
       out.push(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o), this.land.air.mesh);
+    if (all && this.atoms) out.push(this.atoms.group);
     for (const m of out) {
       this.scene.remove(m);
       toss(m);
     }
     this.track = this.edges = this.cable = this.far = null;
     if (all) {
-      this.land = null;
+      this.land = this.atoms = null;
       this.landKey = '';
     }
   }
@@ -422,7 +438,8 @@ export class Ride {
         this.track,
         this.stops.map((s, n) => ({
           id: STOPS[n]!.id,
-          gap: this.gap(s),
+          // On a phone the road after the wheel has a sentence.
+          gap: W < 600 && s.items.some((i) => i.wheel) ? null : this.gap(s),
           y0: s.y0,
           y1: s.y1,
           top: Math.min(...s.items.map((i) => (i.kind === 'word' ? 1e9 : i.foot - i.h * i.S * Math.cos(i.lean)))),
@@ -430,7 +447,50 @@ export class Ride {
         })),
       );
       this.scene.add(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o), this.land.air.mesh);
+      this.atoms = new Atoms(this.lays(), U.uUnit.value, W < 600);
+      this.scene.add(this.atoms.group);
     }
+  }
+  /** Every bare stretch of road gets the sentence its stop has for it. */
+  private lays() {
+    const { W, G } = this,
+      u = G / 900,
+      slim = W < 600,
+      out: Lay[] = [],
+      far = (i: Item) => i.foot - i.h * i.S * (i.kind === 'word' ? 1 : Math.cos(i.lean));
+    this.stops.forEach((s, n) => {
+      const own = s.items.filter((i) => i.kind !== 'word').sort((a, b) => a.foot - b.foot),
+        next = this.stops[n + 1]?.items ?? [];
+      s.el.querySelectorAll<HTMLElement>('[data-lay]').forEach((el) => {
+        const kind = el.dataset.lay,
+          before = kind === 'after' ? own.at(-1) : slim ? own.find((i) => i.wheel) : own[0],
+          then = kind === 'after' ? next : own.filter((i) => i.foot > (before?.foot ?? 1e9) + 1);
+        if (!before || !then.length || !el.textContent) return;
+        // It starts where the road has its new color, or half of it would be ink on ink.
+        const a = kind === 'after' ? s.y1 + 0.02 * G : before.foot + 0.09 * G,
+          b = kind === 'beside' && !slim ? then[0]!.foot : Math.min(...then.map(far)) - 0.03 * G,
+          h = Math.min(b - a, 0.92 * G);
+        if (h < 0.3 * G) return;
+        const y = kind === 'beside' && !slim ? (a + b) / 2 : b - h / 2,
+          ground = STOPS[this.stops.findLastIndex((x) => x.y0 < y)]!.ground,
+          // The model of the next stop stands on one side, and the sentence lies on the other. Beside a card it gets the free side.
+          card = then[0]!,
+          free = card.cx - (card.w * card.S) / 2 + W * 0.42,
+          side = slim || kind === 'mid' ? 0 : (next.find((i) => i.kind === 'word')?.cx ?? 0) > 0 ? 1 : -1,
+          x = kind === 'beside' && !slim ? -W * 0.42 + (free - 0.03 * W) / 2 : side < 0 ? -W * 0.105 : side * W * 0.135;
+        out.push({
+          text: el.textContent,
+          x,
+          y,
+          w: kind === 'beside' && !slim ? free - 0.05 * W : slim ? W * 0.8 : side ? W * 0.52 : W * 0.74,
+          h,
+          from: new Vector3(side && kind !== 'beside' ? -side * W * 0.31 : x, 150 * u, y),
+          ink: inkFor(ground),
+          hot: ground === 'ember' ? '#FFFFFF' : C.sun,
+        });
+      });
+    });
+    return out;
   }
   /**
    * The bare road between the first thing you read at a stop and the second, or null when they stand side by side. You can look through
@@ -450,7 +510,8 @@ export class Ride {
     const { W, G, H } = this,
       done: Item[] = [],
       sees = (1.107 * G * W * 0.95) / H;
-    let start = 0;
+    let start = 0,
+      last0 = 0;
     const meet = (a: Item, b: Item) => Math.abs(a.cx - b.cx) < (a.w * a.S + b.w * b.S) / 2 + 8;
     this.stops.forEach((s, n) => {
       // On a phone everything is one column, and a wheel right behind the big word would hide it. So the wheel comes second.
@@ -482,7 +543,7 @@ export class Ride {
           i.S = Math.min(
             i.S,
             row.length > 1 ? room / wide : room / i.w,
-            ((i.kind === 'wheel' ? 0.8 : i.kind === 'meter' ? (W < 600 ? 0.62 : 0.74) : 0.6) * G) / i.h,
+            ((i.kind === 'wheel' ? 0.7 : i.kind === 'meter' ? 0.62 : 0.52) * G) / i.h,
           );
           const lim = Math.max(0, room / 2 - (i.w * i.S) / 2);
           i.cx = clamp(i.fcx * Math.min(1.12, Math.max(1, i.S)), -lim, lim);
@@ -507,8 +568,22 @@ export class Ride {
           const back = hidden((i.lift + i.h * i.S * Math.sin(i.lean)) / Math.sin(i.lean), i.lean, G);
           for (const o of done)
             if (o.kind !== 'word' && meet(o, i))
-              foot = Math.max(foot, o.foot + Math.min(back + (i.kind === 'word' ? -i.foot : 0), G * 2.2) + G * 0.04);
+              foot = Math.max(foot, o.foot + Math.min(back + (i.kind === 'word' ? -i.foot : 0), G * 1.12) + G * 0.04);
         }
+        // Room for the sentence on the road, and for the next big word, which lies there before it gets up.
+        const lay = k
+          ? s.el.querySelector(W >= 600 ? '[data-lay="mid"]' : rows[k - 1]![0]!.wheel ? '[data-lay="beside"]' : 'none')
+          : n && this.stops[n - 1]!.el.querySelector('[data-lay="after"]');
+        if (lay)
+          foot = Math.max(
+            foot,
+            last0 +
+              G * (W < 600 ? 0.98 : 0.76) +
+              (k
+                ? Math.max(...row.map((i) => i.h * i.S * Math.cos(i.lean)))
+                : Math.max(...words.map((w) => w.h * w.S - w.foot))),
+          );
+        last0 = foot;
         for (const i of row) i.foot = foot;
         if (!k) for (const w of words) w.foot = foot + w.foot;
         done.push(...row);
@@ -520,12 +595,18 @@ export class Ride {
       if (n === 0) {
         const shift = H - G * 0.13 - at;
         for (const i of s.items) i.foot += shift;
+        last0 += shift;
         s.y0 = -6 * H;
         s.y1 = Math.max(H, s.y1 + shift);
       }
       start = s.y1;
       s.at = n === 0 ? 0 : Math.max(0, at + G * 0.15 - H);
     });
+    for (const i of this.items)
+      i.front =
+        i.kind === 'word'
+          ? Math.min(...this.stops[i.stop]!.items.filter((o) => o.kind !== 'word').map((o) => o.foot))
+          : i.foot;
     this.stops.at(-1)!.y1 += G * 0.1;
     this.total = this.stops.at(-1)!.y1;
   }
@@ -561,7 +642,6 @@ export class Ride {
         lit(C.wood),
       );
       m.castShadow = true;
-      m.scale.y = Math.max(1, w.lift / w.S);
       w.posts.push(m);
       w.group.add(m);
     }
@@ -589,11 +669,14 @@ export class Ride {
 
   // ---------- in and out ----------
   /** `opening` builds straight into the riding pose and lets everything stand up. */
-  async enter(opening: boolean, atOnce = !opening) {
+  async enter(opening: boolean, atOnce = false) {
     if (this.on || this.dead) return;
     const y = window.scrollY;
-    this.measure();
-    if (!atOnce) {
+    // The world is kept while the page lies flat, so standing up again starts at once.
+    const kept = this.kept();
+    if (!kept) this.measure();
+    this.stale = false;
+    if (!atOnce && !kept) {
       // The graphics chip prepares its programs in the background, and the drawn first picture stays until it's done.
       // They depend on where the picture goes, so the film has to be in place first. Otherwise every program gets built twice.
       this.gl.setRenderTarget(this.film.target);
@@ -607,32 +690,59 @@ export class Ride {
     this.to = 1;
     this.open = opening ? 0 : 1;
     this.popped = 0;
-    this.y = opening ? y : this.rideFrom(y);
+    this.y = opening ? y : this.across(y);
+    this.pair = opening ? null : { flat: y, ride: this.y };
     const order = [...this.items]
       .sort((a, b) => b.foot - a.foot)
       .filter((i) => this.y + this.H - i.foot > -0.05 * this.G && this.y + this.H - i.foot < 3 * this.G);
     for (const i of this.items) {
-      i.pop = opening ? 0 : 1;
-      i.up = !opening;
+      i.pop = opening ? 0 : this.goal(i, this.y + this.H);
       i.wait = 0;
     }
     order.forEach((i, k) => {
-      i.up = true;
       i.wait = opening ? 0.08 + k * 0.11 : 0;
     });
     document.documentElement.dataset.view = 'ride';
     this.spacer.style.height = `${this.total}px`;
     window.scrollTo({ top: this.y, behavior: 'instant' });
     this.y = window.scrollY;
-    if (!opening) this.fy = y;
+    if (this.pair) this.pair.ride = this.y;
     viewCell.set('ride');
     this.draw(0);
     this.wake();
   }
-  private fy = 0;
+  private kept() {
+    return (
+      !!this.land &&
+      !this.stale &&
+      this.W === document.documentElement.clientWidth &&
+      this.H === window.innerHeight &&
+      Math.abs(this.flatTotal - this.main.offsetHeight) < 2 &&
+      this.items.every((i) => i.el.offsetWidth === i.box.w && i.el.offsetHeight === i.box.h)
+    );
+  }
+  /** From a place on the flat page to the same thing on the road: whatever is in the middle of the window stays in front of you. */
+  private across(y: number) {
+    if (y < this.H * 0.25) return 0;
+    const mid = y + this.H * 0.5,
+      far = (i: Item) => Math.max(0, Math.abs(mid - (i.ffoot - i.h / 2)) - i.h / 2),
+      i = this.items.filter((o) => o.kind !== 'word').reduce((a, b) => (far(b) < far(a) ? b : a));
+    return clamp(i.foot + 0.15 * this.G - this.H, 0, this.total - this.H);
+  }
+  private back(y: number) {
+    if (y < this.H * 0.12) return 0;
+    const at = y + this.H - 0.15 * this.G,
+      i = this.items
+        .filter((o) => o.kind !== 'word')
+        .reduce((a, b) => (Math.abs(b.foot - at) < Math.abs(a.foot - at) ? b : a)),
+      top = this.stops[i.stop]!.fy,
+      first = i.ffoot - top < this.H * 1.1;
+    return Math.round(clamp(first ? top : i.ffoot - i.h / 2 - this.H / 2, 0, Math.max(0, this.flatTotal - this.H)));
+  }
   exit() {
     if (!this.on) return;
-    const y = this.flatFrom(window.scrollY);
+    const y = this.pair?.flat ?? this.back(window.scrollY);
+    this.pair = null;
     this.on = false;
     cancelAnimationFrame(this.raf);
     this.raf = 0;
@@ -657,6 +767,7 @@ export class Ride {
       return;
     }
     this.to = this.to ? 0 : 1;
+    if (!this.to && !this.pair) this.pair = { flat: this.back(this.y), ride: window.scrollY };
     store.set('cs-view', this.to ? 'ride' : 'flat');
     this.drop();
     this.wake();
@@ -705,13 +816,17 @@ export class Ride {
         if (this.on) {
           this.world();
           this.rewheel('hours');
-        }
+        } else this.stale = true;
       }),
       pickedCell.on(() => {
+        if (!this.on) this.stale = true;
         this.rewheel('hours');
         this.refar();
       }),
-      giveCell.on(() => this.rewheel('give')),
+      giveCell.on(() => {
+        if (!this.on) this.stale = true;
+        this.rewheel('give');
+      }),
     );
     add(window, 'resize', () => {
       if (
@@ -772,6 +887,13 @@ export class Ride {
       }
       const it = this.byEl.get(el.closest?.('[data-stand="card"]') as Element);
       if (it) this.lift(it);
+      else if (!el.closest?.('[data-stand="sign"]') && !stillPlease()) {
+        // The road is level near you, so the place under the pointer is where its ray meets the ground.
+        this.ray.setFromCamera(new Vector2((e.clientX / this.W) * 2 - 1, 1 - (e.clientY / this.H) * 2), this.cam);
+        const { origin: o, direction: d } = this.ray.ray,
+          t = -o.y / d.y;
+        if (t > 0) this.atoms?.ring(o.x + d.x * t, U.uNear.value + o.z + d.z * t);
+      }
     });
     add(window, 'keydown', (e: KeyboardEvent) => {
       if (e.key === 'Escape' && this.card && !document.querySelector('dialog[open]')) {
@@ -903,6 +1025,7 @@ export class Ride {
         return;
       }
     }
+    if (this.t === 1) this.pair = null;
     const a = performance.now();
     this.draw(dt);
     const took = performance.now() - a;
@@ -912,23 +1035,28 @@ export class Ride {
     this.pace(raw);
     this.raf = requestAnimationFrame(this.loop);
   };
-  /** If the computer can't keep up, draw fewer pixels, then leave out the shadows. If that isn't enough, give the flat page back. */
+  /**
+   * Smooth comes first. When pictures arrive late for about half a second, it draws fewer dots, one small step at a time, so you don't see
+   * the change. After that it leaves out the shadows, and if even that isn't enough, it gives the flat page back.
+   */
   private pace(ms: number) {
-    if (ms > 200 || this.stats.frames < 90) return;
-    this.tick = ms > 25 ? this.tick + ms : Math.max(0, this.tick - ms * 1.5);
-    if (this.tick < 2500) return;
+    // One long break is another program or a tab that was away, not a slow computer.
+    if (ms > 200 || this.stats.frames < 40) return;
+    this.late += (Math.min(ms, 60) - this.late) * 0.05;
+    this.tick++;
+    if (this.late < 20.5 || this.tick < 34) return;
     this.tick = 0;
-    if (this.slow === 0 && this.dpr > 1) {
-      this.slow = 2;
-      this.dpr = 1;
-      this.gl.setPixelRatio(1);
+    this.late = 17;
+    if (this.dpr > 1) {
+      this.most = this.dpr = Math.max(1, this.dpr - 0.25);
+      this.gl.setPixelRatio(this.dpr);
       this.gl.setSize(this.W, this.H, false);
-      this.film.fit(this.W, this.H);
+      this.film.fit(Math.round(this.W * this.dpr), Math.round(this.H * this.dpr));
     } else if (!this.light.cheap) {
       this.slow = 3;
       this.light.cheap = this.film.cheap = true;
       this.film.fit(this.W, this.H);
-    } else if (!store.get('cs-view') && !location.search.includes('keep')) {
+    } else if (++this.bad > 8 && !store.get('cs-view') && !location.search.includes('keep')) {
       this.to = 0;
     }
   }
@@ -940,11 +1068,11 @@ export class Ride {
   draw(dt: number) {
     const { W, H, G, cam } = this,
       e = this.unrolled(dt) * ease(clamp(this.t));
-    this.y = window.scrollY;
-    if (this.card && Math.abs(this.y - this.cardY) > 24) this.drop();
+    this.glide(dt, e);
+    if (this.card && Math.abs(window.scrollY - this.cardY) > 24) this.drop();
     U.uBend.value = e;
-    U.uNear.value = lerp(this.flatFrom(this.y), this.y, e) + H;
-    this.open = Math.min(1, this.open + dt / 0.9);
+    U.uNear.value = lerp(this.pair ? this.pair.flat + this.y - this.pair.ride : this.flatFrom(this.y), this.y, e) + H;
+    this.open = Math.min(1, this.open + dt / 1.5);
     const { flat: p0, ride: p1 } = this.poses,
       sx = this.sway.x.step(dt),
       sy = this.sway.y.step(dt);
@@ -981,6 +1109,7 @@ export class Ride {
     if (!still) U.uTime.value = now % 3600;
     U.uLoad.value = meter.load;
     this.light.step(gridCell.get().grid, made.hour >= 0 ? made.hour : this.hourAt, e, dt, still);
+    U.uPop.value = e < 1 ? pop : all;
     const up = Math.max(0.004, pop);
     // From here you never see further than about three screens up the road, so nothing beyond that is drawn.
     const far = (e < 1 ? 5.6 : 3.4) * G,
@@ -998,7 +1127,7 @@ export class Ride {
     if (this.cable) this.cable.visible = pop > 0.4;
     for (const c of this.land!.chunks) {
       show(c, e > 0.02);
-      c.o.scale.y = Math.max(0.004, Math.min(1, pop));
+      if (!c.o.userData.rises) c.o.scale.y = Math.max(0.004, Math.min(1, pop));
       // The shadow camera can't see further than this, so nothing beyond it needs to be drawn twice.
       if (c.casts) c.o.castShadow = near - c.y1 < 2.75 * G;
     }
@@ -1013,11 +1142,26 @@ export class Ride {
       const s = near - t.y;
       t.o.visible = e > 0.05 && s > -0.5 * G && s < far;
       if (!t.o.visible) continue;
-      bend(t.x, t.h * pop, t.y, t.o.position);
+      const r = riseAt(t.x, t.y);
+      bend(t.x, t.h * r, t.y, t.o.position);
       t.o.rotation.x = tip(t.y);
-      t.o.scale.y = t.o.scale.x * Math.max(0.01, pop);
+      t.o.scale.y = t.o.scale.x * Math.max(0.01, r);
       if (!still) t.spin(t.o as Group, now, dt, meter.load);
     }
+    this.atoms!.step(
+      near,
+      G,
+      e,
+      clamp(this.open * 1.4 - 0.4),
+      this.film.target.height,
+      this.v
+        .copy(this.light.sun.position)
+        .sub(this.light.sun.target.position)
+        .normalize()
+        .transformDirection(cam.matrixWorldInverse),
+      still,
+      dt,
+    );
     this.heat.step(dt);
     for (const i of this.items) this.raise(i, e, dt, near);
     this.backdrop(e, near, dt);
@@ -1036,6 +1180,24 @@ export class Ride {
     }
     this.carry();
   }
+  /**
+   * A mouse wheel scrolls in jumps. The picture follows it like something with weight: it never overshoots, and its speed never jumps.
+   * The page itself still scrolls the browser's own way.
+   */
+  private glide(dt: number, e: number) {
+    const to = window.scrollY,
+      x = this.y - to;
+    if (!dt || e < 1 || stillPlease() || Math.abs(x) > 2.5 * this.H || (Math.abs(x) < 0.05 && Math.abs(this.vy) < 2)) {
+      this.y = to;
+      this.vy = 0;
+      return;
+    }
+    const w = 19,
+      c = this.vy + w * x,
+      k = Math.exp(-w * dt);
+    this.y = to + (x + c * dt) * k;
+    this.vy = (this.vy - w * c * dt) * k;
+  }
   /** Flat for a second in the middle, and rolled up at both ends. */
   private unrolled(dt: number) {
     if (!this.bow) return 1;
@@ -1046,39 +1208,47 @@ export class Ride {
     }
     return 1 - ease(clamp(Math.min(this.bow, 1 - this.bow) / 0.36));
   }
+  /** How far up something should be, for where you are on the road. Far behind you it lies back down, and stays there to be seen. */
+  private goal(i: Item, near: number) {
+    const f = (near - i.front) / this.G,
+      early = this.W < 600 ? (i.meter ? 0.42 : 0.2) : 0;
+    return clamp((f + 0.12 + early - (i.kind === 'word' ? 0.05 : 0)) / 0.2) * clamp((1.5 - f) / 0.3);
+  }
   private raise(i: Item, e: number, dt: number, near: number) {
     const G = this.G,
       foot = lerp(i.ffoot, i.foot, e),
       s = near - foot,
       tall = i.h * i.S;
-    if (this.on && e === 1) {
-      // On a phone things stand further apart, so they get up while their feet are still below the window. Then the road is never bare for long.
-      const early = this.W < 600 ? (i.meter ? 0.42 : 0.12) : 0;
-      if (!i.up && s > (0.015 - early) * G) {
-        i.up = true;
-        i.wait = 0;
-      } else if (i.up && s < (-0.12 - early) * G) {
-        i.up = false;
-        i.pop = 0;
-      }
-    }
-    if (i.up && i.pop < 1) {
-      if (i.wait > 0) i.wait -= dt;
-      else i.pop = Math.min(1, i.pop + dt / (stillPlease() ? 0.001 : 0.5));
+    // Everything at a stop gets up as its first row comes into the picture, driven by the scrolling. So it goes down the same way too, and
+    // nothing ever jumps. A big word lies painted on the road until then, and rises a little after its cards, so its posts never cross them.
+    if (i.wait > 0) i.wait -= dt;
+    else if (this.on && e === 1) {
+      const goal = this.goal(i, near),
+        k = goal - i.pop,
+        most = stillPlease() ? 1 : dt / 0.42;
+      i.pop += clamp(k * (stillPlease() ? 1 : 1 - Math.exp(-dt * 16)), -most, most);
+      if (Math.abs(goal - i.pop) < 0.002) i.pop = goal;
     }
     i.hover.step(dt);
-    // Up on the curve everything leans together, and a word's posts would cross the card in front of it. A card that is just getting up would too.
+    // Up on the curve everything leans together, and a word's posts would cross the card in front of it.
     if (i.posts.length) {
-      const rising = this.stops[i.stop]!.items.some((o) => o !== i && o.pop > 0 && o.pop < 1);
-      for (const p of i.posts) p.visible = e > 0.9 && i.pop > 0.3 && tip(foot) < 0.16 && !rising;
+      const long = clamp((i.pop - 0.6) / 0.4) * clamp((0.2 - tip(foot)) / 0.08) * clamp((e - 0.8) / 0.2);
+      for (const p of i.posts) {
+        p.visible = long > 0.01;
+        p.scale.y = Math.max(0.01, (i.lift / i.S) * ease(long));
+      }
     }
     // While the page lies down, a card that starts above the bottom edge must already be there.
-    i.seen = (i.pop > 0 || e < 1) && s > -0.6 * G - (e < 1 ? tall : 0) && s - tall < (e < 1 ? 4.4 : 3.3) * G;
+    i.seen =
+      (i.pop > 0 || e < 1 || s > 0.5 * G || (i.kind === 'word' && this.open > 0.9)) &&
+      s > -0.6 * G - (e < 1 ? tall : 0) &&
+      s - tall < (e < 1 ? 4.4 : 3.3) * G;
     i.group.visible = i.seen;
     const a = tip(foot),
       up = (e < 1 ? clamp((e - 0.12) / 0.88) : 1) * stand(i.pop),
       lean = i.lean * up + i.hover.x * 0.1 * e,
-      S = lerp(1, i.S, e);
+      // Lying behind you it draws back a little, so it doesn't cover the sentence before it.
+      S = lerp(1, i.S * (i.kind === 'word' || near - i.front < G ? 1 : lerp(0.62, 1, clamp(i.pop))), e);
     if (!i.seen) return;
     bend(lerp(i.fcx, i.cx, e), lerp(0.4, 1.5, e) + i.lift * e * clamp(i.pop * 1.4), foot, i.group.position);
     i.group.rotation.x = a + lean - Math.PI / 2;
@@ -1095,8 +1265,10 @@ export class Ride {
         glow = U.uGlow.value;
       // The faces stay plain so they can be read. The sides glow, more after dark, and where waste is shown they flicker like a coal.
       w.face.emissiveIntensity = 0.5 * glow * e;
-      w.rim.opacity = clamp((e - 0.1) / 0.3);
-      w.rim.visible = e > 0.1;
+      // Lying down it has no rim: pressed that thin, the two would fight for the same place.
+      const rim = clamp((e - 0.1) / 0.3) * clamp((up - 0.12) / 0.3);
+      w.rim.opacity = rim;
+      w.rim.visible = rim > 0.01;
       const flicker = hot > 0.4 && !stillPlease() ? 0.7 + 0.5 * Math.sin(performance.now() / 70) : 1;
       w.side.emissiveIntensity = (0.35 + 0.4 * glow) * flicker * e;
       if (hot > 0.01 && !stillPlease()) w.group.rotation.z = Math.sin(performance.now() / 46) * 0.004 * hot;

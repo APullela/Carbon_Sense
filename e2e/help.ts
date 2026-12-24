@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 
 export const PATHS = [
   '/?flat',
+  '/repeats',
   '/scan',
   '/clean-hours',
   '/home',
@@ -13,7 +14,16 @@ export const PATHS = [
   '/demo',
   '/owner',
 ];
-export const STOPS = ['Start', 'Right now', 'Wasted', 'Clean hours', 'At home', 'Proof', 'How it works', 'Give back'];
+export const STOPS = [
+  'Start',
+  'The problem',
+  'Repeats',
+  'Clean hours',
+  'At home',
+  'Proved',
+  'How it works',
+  'Give back',
+];
 export const IDS = ['start', 'now', 'wasted', 'clean', 'home', 'proof', 'made', 'give'];
 
 /** Collects every error a page reports. A missing answer from our own optional servers isn't a page error. */

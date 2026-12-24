@@ -73,3 +73,15 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - With a finger you tap a machine on the At home stop. With a mouse you can also drag it onto the track. Dragging with a finger would stop the page from scrolling.
 - **Every other page has its own small drawing at the top**, on a six-sided column: a lighthouse for Learn, wind turbines and a clock for Clean hours, a lemonade stand for the demo. They are drawings, not 3D, so those pages stay light. Scrolling turns the wheel and the turbines where the browser can do that. In other browsers they stand still.
 - **Clean hours can look three days ahead**, with the API's longer forecast. It's only asked for when somebody picks it. The first day keeps the numbers the wheel shows, because the API gives slightly different ones each time it's asked. If the API doesn't answer, the page says so and stays at one day, because a days-old guess about the coming days is worth nothing.
+
+## The night of December 23, 2026: a sharper problem
+
+- **The problem is now repeats**, not "wasteful code" in general. A finder, a gate and `carbonsense once` are the prototype. The scanner, clean hours and the rest stay, as what you do next. `docs/problem.md` has the evidence.
+- **Timers, security checks and random tests don't count as repeats.** The first count included them and gave 1 in 11. Doing those again has a point, so the number on the site is the lower one, 1 in 12. The site says that we changed this after looking.
+- **The gate runs the check whenever it isn't sure**, always runs on a timer, a re-run or a manual start, and only trusts an earlier run in which every step of the job really ran.
+- **AI has one job: say if a job is safe to skip.** It runs on Groq because the owner chose that, with `openai/gpt-oss-120b`, a production model there that can be held to a fixed answer shape. The AI never writes code. Our code checks its answer and writes the lines.
+- **The older "Ask Claude for a fix" in the scanner stays off** until there's a key for it, as SPEC says.
+- **`GET /api/read-check` only says on or off.** The key never leaves the server.
+- **Shadows no longer switch off and on** and the 3D world is kept while you're in the flat view, because rebuilding it froze the picture for a third of a second.
+- **The menu pill moves with transforms only.** It answers the pointer after 70 ms, so crossing the menu doesn't make it jump.
+

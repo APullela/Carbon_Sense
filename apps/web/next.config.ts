@@ -20,7 +20,7 @@ const config: NextConfig = {
   pageExtensions: helper ? ['tsx'] : ['web.ts', 'tsx', 'ts'],
   ...(helper ? { output: 'export' as const, distDir: '.next-helper' } : {}),
   env: { NEXT_PUBLIC_HELPER: helper ? '1' : '' },
-  transpilePackages: ['@cs/grid', '@cs/energy', '@cs/scan'],
+  transpilePackages: ['@cs/grid', '@cs/energy', '@cs/scan', '@cs/repeats'],
   turbopack: { root: path.resolve(import.meta.dirname, '../..') },
   poweredByHeader: false,
   serverExternalPackages: ['@electric-sql/pglite'],

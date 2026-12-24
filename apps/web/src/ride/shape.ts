@@ -19,9 +19,9 @@ export const RIDE = {
   flat: 2,
   radius: 0.6,
   arc: (88 * Math.PI) / 180,
-  word: (80 * Math.PI) / 180,
-  board: (57 * Math.PI) / 180,
-  wheel: (82 * Math.PI) / 180,
+  word: (68 * Math.PI) / 180,
+  board: (50 * Math.PI) / 180,
+  wheel: (78 * Math.PI) / 180,
 };
 export const U = {
   uBend: { value: 0 },
@@ -48,10 +48,13 @@ export const U = {
   uCam: { value: new Matrix4() },
   uWide: { value: 1.6 },
 };
-const GLSL = `uniform float uBend,uNear,uFlat,uR,uArc,uPop,uTime,uGlow,uLoad,uEdge,uUnit,uLift,uWide;uniform vec2 uMouse;uniform mat4 uCam;
+/** Bends any point the way the road bends. For shaders of our own. */
+export const ROAD = `uniform float uBend,uNear,uFlat,uR,uArc,uPop,uTime,uGlow,uLoad,uEdge,uUnit,uLift,uWide;uniform vec2 uMouse;uniform mat4 uCam;
 float roadTip(float z){float R=mix(uR*40.,uR,uBend);return min(max(0.,uNear-z-uFlat)/R,uArc*uBend+1e-4);}
 vec3 bendPos(vec3 p){float s=uNear-p.z;float R=mix(uR*40.,uR,uBend);float over=max(0.,s-uFlat);float a=min(over/R,uArc*uBend+1e-4);
 float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y;return vec3(p.x,q.y,-q.x);}
+float riseAt(vec3 o){if(uPop>=1.)return 1.;float h=fract(sin(dot(floor(o.xz),vec2(12.9898,78.233)))*43758.5453);
+float d=clamp((abs(o.x)-uEdge)/(1500.*uUnit)+(uNear-o.z)/uFlat*.16+h*.1,0.,1.);float t=clamp(uPop*2.1-d*1.1,0.,1.)-1.;return max(0.,1.+2.1*t*t*t+1.1*t*t);}
 float landUp(vec3 o){vec4 c=uCam*vec4(bendPos(o),1.);vec2 d=(c.xy/c.w-uMouse)*vec2(uWide,1.);return uLift*exp(-dot(d,d)*30.);}
 #ifdef USE_INSTANCING
 #define ROAD_AT (modelMatrix*instanceMatrix*vec4(position,1.))
@@ -77,7 +80,7 @@ export function onRoad<M extends Material>(
     old.call(m, s, g);
     Object.assign(s.uniforms, U, more.u);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${GLSL}\nvarying vec3 vRoad;\n${more.v ?? ''}`)
+      .replace('#include <common>', `#include <common>\n${ROAD}\nvarying vec3 vRoad;\n${more.v ?? ''}`)
       .replace(
         '#include <defaultnormal_vertex>',
         `vec3 wn=objectNormal;
@@ -130,6 +133,13 @@ export function bend(x: number, h: number, y: number, out = new Vector3()) {
     -(Math.min(s, F) + R * Math.sin(a) + rest * Math.cos(a) - Math.sin(a) * h),
   );
 }
+/** How far the land at this place has risen. It starts at the road and runs outward like a wave. The shader has the same line. */
+export const riseAt = (x: number, y: number) => {
+  const d = clamp(
+    (Math.abs(x) - U.uEdge.value) / (1500 * U.uUnit.value) + ((U.uNear.value - y) / U.uFlat.value) * 0.16 + 0.05,
+  );
+  return U.uPop.value >= 1 ? 1 : Math.max(0, stand(clamp(U.uPop.value * 2.1 - d * 1.1)));
+};
 export const ease = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
 /** Past the end a little, then back, like stiff paper. */
 export const stand = (x: number) => {

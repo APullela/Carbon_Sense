@@ -9,6 +9,7 @@ import {
   CylinderGeometry,
   InstancedMesh,
   Matrix4,
+  MeshDepthMaterial,
   Object3D,
   Vector3,
   type Group,
@@ -28,6 +29,7 @@ import { board, hall, homeShape, LIT_WINDOWS, plant } from './shapes';
 
 type Part = { m: Matrix4; c: Color; y: number };
 /** One shape, drawn many times. It is cut into pieces along the road, and pieces you can't see aren't drawn. */
+const propDepth = onRoad(new MeshDepthMaterial(), RIDES_ALONG.move, 'propDepth');
 class Many {
   private list: Part[] = [];
   private o = new Object3D();
@@ -70,7 +72,8 @@ class Many {
       m.frustumCulled = false;
       m.castShadow = this.casts;
       m.receiveShadow = true;
-      m.customDepthMaterial = roadDepth;
+      m.customDepthMaterial = propDepth;
+      m.userData.rises = true;
       return { o: m, y0: k * size, y1: (k + 1) * size, casts: this.casts };
     });
   }

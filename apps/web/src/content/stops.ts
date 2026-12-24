@@ -10,9 +10,9 @@ export const GROUND: Record<Ground, { road: string; word: string; side: string }
   ember: { road: '#FF5C1A', word: '#0B1B33', side: '#FFFFFF' },
 };
 export const STOPS: { id: StopId; name: string; word: string; ground: Ground }[] = [
-  { id: 'start', name: 'Start', word: 'Your code has a meter', ground: 'blue' },
-  { id: 'now', name: 'Right now', word: 'Right now', ground: 'paper' },
-  { id: 'wasted', name: 'Wasted', word: 'Wasted', ground: 'ember' },
+  { id: 'start', name: 'Start', word: 'Stop doing it twice', ground: 'blue' },
+  { id: 'now', name: 'The problem', word: 'The problem', ground: 'paper' },
+  { id: 'wasted', name: 'Repeats', word: 'Repeats', ground: 'ember' },
   { id: 'clean', name: 'Clean hours', word: 'Clean hours', ground: 'blue' },
   { id: 'home', name: 'At home', word: 'At home', ground: 'paper' },
   { id: 'proof', name: 'Proved', word: 'Proved', ground: 'blue' },

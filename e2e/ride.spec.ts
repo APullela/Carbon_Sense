@@ -61,9 +61,11 @@ test('every cabin can be picked, flat and in 3D, with a mouse and with keys', as
   // In 3D the cabins are drawn, so click all the way round the wheel and see which ones answer.
   const cabs = page.locator('#clean .cab'),
     picked = new Set<string>();
-  for (let k = 0; k < 24; k++) {
-    const a = (k / 24) * Math.PI * 2;
-    await page.mouse.click(362 + Math.sin(a) * 250, 470 - Math.cos(a) * 235);
+  for (let k = 0; k < 48; k++) {
+    // Two circles, one inside the other, so a wheel that is a little bigger or smaller still gets hit.
+    const a = (k / 24) * Math.PI * 2,
+      r = k < 24 ? 245 : 205;
+    await page.mouse.click(400 + Math.sin(a) * r, 490 - Math.cos(a) * r * 0.93);
     await page.waitForTimeout(40);
     picked.add(
       (await cabs.evaluateAll((all) => all.findIndex((c) => c.getAttribute('aria-pressed') === 'true'))).toString(),
@@ -85,13 +87,11 @@ test('every cabin can be picked, flat and in 3D, with a mouse and with keys', as
   }
 });
 
-test('the Wasted test runs for real and cools the word down', async ({ page }) => {
+test('the gate cools the word down', async ({ page }) => {
   await openRide(page);
   await ride(page, 2);
-  await page.getByRole('button', { name: 'Test this fix' }).click();
-  await expect(page.getByText(/In your browser, just now: [\d,]+ checks before, 1 after/)).toBeVisible({
-    timeout: 15_000,
-  });
+  await page.getByRole('button', { name: 'Try the gate' }).click();
+  await expect(page.getByRole('button', { name: 'Gate is on' })).toBeVisible();
   await expect
     .poll(() => page.locator('#wasted .word').evaluate((e) => (e as HTMLElement).style.getPropertyValue('--heat')))
     .toBe('0');

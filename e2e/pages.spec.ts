@@ -98,7 +98,7 @@ test('nothing moves by itself when somebody asked for less motion', async ({ pag
 test('the white words in the bar sit exactly on the dark ones', async ({ page }) => {
   await page.goto('/scan');
   const off = await page.evaluate(() => {
-    const [a, b] = ['.nav-face:not(.nav-copy) li', '.nav-copy li'].map((q) =>
+    const [a, b] = ['> .nav-face li', '.nav-pill li'].map((q) =>
       [...document.querySelectorAll(`.nav-track ${q}`)].map((l) => l.getBoundingClientRect().left),
     );
     return Math.max(...a!.map((x, i) => Math.abs(x - b![i]!)));

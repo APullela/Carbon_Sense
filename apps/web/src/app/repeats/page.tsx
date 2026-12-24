@@ -1,0 +1,79 @@
+import type { Metadata } from 'next';
+import study from '@data/repeats.json';
+import { Page } from '@/components/Band';
+import { ONE_IN } from '@/content/repeats';
+import { Repeats } from '@/components/Repeats';
+import { REPO } from '@/content/helper';
+export const metadata: Metadata = {
+  title: 'Repeats',
+  description: 'Find the checks a project runs again for nothing, and stop them.',
+};
+const n = (x: number) => x.toLocaleString('en-US'),
+  big = study.list.filter((x) => x.checks >= 50),
+  pct = (x: { repeats: number; checks: number }) => (x.repeats / x.checks) * 100,
+  top = Math.max(...big.map(pct));
+export default function RepeatsPage() {
+  return (
+    <Page word="Repeats" lead="Type a project. See which checks ran again on files that had already passed.">
+      <Repeats />
+      <section className="stack night burn" id="study">
+        <h2>1 in {ONE_IN}: passed, merged, checked again</h2>
+        <p>
+          On December 23, 2026 we read the newest finished runs, up to 1,000 each, of {study.projects} public projects.
+          We took the ones with the most stars on GitHub, in order, that had 200 runs or more.
+        </p>
+        <p>
+          {n(study.checks)} of those runs checked code. <b>{n(study.repeats)} of them</b> ran again after the same check
+          had passed on the same files. In {n(study.merged)} cases it was a change that had just passed and then went
+          in, usually about {study.wait} minutes later. Only {study.other} of all the repeats ended differently.
+        </p>
+        <p>
+          Our first count was higher, 1 in 11. We then left out timers, security checks and tests that try random
+          things, because doing those again has a point.
+        </p>
+      </section>
+      <section className="stack">
+        <h2>Project by project</h2>
+        <p>
+          Share of checks that were repeats, for the {big.length} projects with 50 checks or more. The one in the middle
+          has {study.middle}%.
+        </p>
+        <ol className="shares">
+          {big.map((x) => (
+            <li key={x.repo}>
+              <a href={`https://github.com/${x.repo}/actions`}>{x.repo}</a>
+              <span className="shares-bar" aria-hidden="true">
+                <i style={{ width: `${(pct(x) / top) * 100}%` }} />
+              </span>
+              <b className="num">{pct(x).toFixed(pct(x) < 10 ? 1 : 0)}%</b>
+              <span className="vh">
+                {x.repeats} of {x.checks}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="stack night">
+        <h2>What this can’t tell you</h2>
+        <ul>
+          <li>These are famous projects. Small ones may repeat more or less.</li>
+          <li>
+            Runs for pull requests never count here. GitHub mixes them with the newest main branch, and doesn’t say
+            which.
+          </li>
+          <li>We leave out runs that publish or label something, going by their names. Names can be wrong.</li>
+          <li>
+            A test that only fails sometimes can still be caught by a second run. That happened {study.other} times.
+          </li>
+          <li>
+            We count runs. We don’t know how much electricity each one used, or where, because GitHub doesn’t say where
+            its computers stand.
+          </li>
+        </ul>
+        <p>
+          <a href={`${REPO}/blob/main/tools/repeats.mjs`}>Count it yourself</a>
+        </p>
+      </section>
+    </Page>
+  );
+}

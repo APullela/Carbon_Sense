@@ -52,7 +52,7 @@ const ROWS = [
     low: '#C4D8F1',
     band: '#EFF5FE',
     sun: '#FEF2EC',
-    power: 2.25,
+    power: 1.72,
     up: '#DCE9FC',
     down: '#A7B7CB',
     fill: 1.75,
@@ -64,7 +64,7 @@ const ROWS = [
     low: '#B5CFEE',
     band: '#E3ECF8',
     sun: '#FFFBF2',
-    power: 2.4,
+    power: 1.78,
     up: '#E7F0FD',
     down: '#ADBBCE',
     fill: 1.8,
@@ -176,7 +176,8 @@ export class Light {
     this.sun.color.copy(this.is.sun);
     this.sun.intensity = this.is.power * q;
     this.sun.shadow.intensity = q * lerp(0.86, 0.6, this.lamp);
-    this.sun.castShadow = q > 0.02 && !this.cheap;
+    // Turning a shadow on or off makes every material build its program again, which stops the picture. So it only fades.
+    this.sun.castShadow = !this.cheap;
     const d = new Vector3(-0.62 * Math.sin((clock * Math.PI) / 12) - 0.18, 0.95, 0.52).normalize();
     this.sun.position.copy(this.sun.target.position).addScaledVector(d, this.sun.userData.far ?? 2000);
     this.sky.color.lerpColors(WHITE, this.is.up, q);

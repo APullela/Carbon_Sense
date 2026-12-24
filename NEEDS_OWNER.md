@@ -9,6 +9,27 @@ Nothing here is urgent, and the site works on your computer without any of it.
 - [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
 
+## Switch on the AI (you said you'll make the key)
+
+Everything for it is built. Without a key the site says the AI is off and uses plain rules instead.
+
+1. Go to console.groq.com, sign in, open **API Keys** and press **Create API Key**. Copy it. Groq shows it once.
+2. In VS Code, open the folder `apps/web` and look for `.env.local`. If it isn't there, right-click `apps/web`, choose **New File**, and name it `.env.local`.
+3. Write this on one line, with your key after the equals sign, and save. Don't paste the key into a chat or any other file.
+   ```
+   GROQ_API_KEY=
+   ```
+4. Stop the site with Ctrl and C, and start it again with `npm run dev`.
+5. Open `/repeats`, choose the lemonade stand and press **Write its gate**. It should say "Read by the AI, then checked by our code".
+6. Then see how often it's right. This sends 24 made-up checks and takes about a minute:
+   ```
+   npm run ai
+   ```
+
+Groq's site says it keeps nothing by default, except for up to 30 days when it looks into errors or misuse. You can switch that off under **Data Controls**. Its price list says $0.33 for a million pieces of text in and $0.71 out. One check is roughly 2,000 pieces in, so far less than a cent.
+
+**Not tested:** nothing here has talked to the real Groq yet. The tests use a stand-in.
+
 ## A button to show me
 
 - [ ] You asked for the "chromatic button" from "dev creates". That site couldn't be found (devcreates.com is an empty page). The buttons now have a rim of colored light that follows the mouse. If you meant another one, paste its link or a screenshot.
@@ -23,12 +44,13 @@ Do this when you decide the site should be public. It's free to start.
 4. Press **Deploy** and wait for the address.
 5. Open the address on your phone and on your computer.
 
-That's all the site needs. The next three are extras. You add them in Vercel under **Settings**, then **Environment Variables**, and press **Redeploy** afterwards. Never paste a key into a chat, a file in this folder, or GitHub.
+That's all the site needs. The next ones are extras. You add them in Vercel under **Settings**, then **Environment Variables**, and press **Redeploy** afterwards. Never paste a key into a chat, a file in this folder, or GitHub.
 
 | Extra | What it turns on | Name in Vercel | Where it comes from |
 |---|---|---|---|
 | Clubs | Club pages and shared tickets | `DATABASE_URL` | Make a free database at neon.com and copy its connection address |
 | Daily tidy-up | Removes clubs nobody used for a year | `CRON_SECRET` | Any long random words you make up |
+| The AI that reads checks | Says which jobs are safe to skip | `GROQ_API_KEY` | The same key as above |
 | Ask Claude | A fix written by Claude for code our templates can't fix | `ANTHROPIC_API_KEY` | console.anthropic.com. **This costs money**, a few cents for each fix. Set a monthly limit there first |
 
 About Ask Claude: Anthropic keeps what is sent for 30 days with the model we use. The site tells people that before they say yes. It hasn't been tried with a real key, so test it once yourself.
@@ -37,7 +59,7 @@ None of this has been tested on Vercel or with a Neon database. The same code wa
 
 ## Check a few of the scanner's finds
 
-Claude sorted 34 finds in well-known code into worth a look, too small and wrong. A person should check some of them, because the site says nobody has yet. The list is in `docs/scanner-on-real-code.md`.
+Claude sorted 80 finds in well-known code into worth a look, too small and wrong. A person should check some of them, because the site says nobody has yet. The list is in `docs/scanner-on-real-code.md`.
 
 ## Looking at shared tickets
 

@@ -63,3 +63,8 @@ export const TIME = {
 /** The lowest core and the average laptop: the honest edges of our number. */
 export const LOW = 1.3,
   HIGH = 10.15;
+/** What one run of an automatic check costs. The middle run took far less, 0.8 Wh, so a few long ones pull the average up. */
+export const CI = {
+  name: 'Perez and others, 2024',
+  url: 'https://arxiv.org/html/2410.15816v2',
+};

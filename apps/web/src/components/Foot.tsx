@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { Skyline } from './Skyline';
 export const LINKS = [
+  ['Repeats', '/repeats'],
+  ['Scan code', '/scan'],
   ['Learn', '/learn'],
   ['How we know', '/how-we-know'],
   ['Demo', '/demo'],

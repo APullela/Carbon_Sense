@@ -1,0 +1,40 @@
+/** One hexagon for each check, oldest first. A repeat burns. With the gate on, it's only an outline, because it never ran. */
+export function RunField({
+  cells,
+  gate = false,
+  say,
+  wide = 44,
+}: {
+  cells: boolean[];
+  gate?: boolean;
+  say: string;
+  wide?: number;
+}) {
+  const n = Math.max(6, Math.min(wide, Math.ceil(Math.sqrt(cells.length * 3.4)))),
+    S = 20,
+    R = 10.3,
+    H = S * 0.866,
+    rows = Math.ceil(cells.length / n),
+    hex = (i: number, r: number) => {
+      const y = Math.floor(i / n),
+        x = (i % n) * S + (y & 1 ? S / 2 : 0) + S * 0.55,
+        cy = y * H + 12;
+      return `M${Array.from({ length: 6 }, (_, k) => {
+        const a = ((k * 60 + 30) * Math.PI) / 180;
+        return `${(x + Math.cos(a) * r).toFixed(1)} ${(cy + Math.sin(a) * r).toFixed(1)}`;
+      }).join('L')}Z`;
+    },
+    path = (hot: boolean) => cells.map((c, i) => (c === hot ? hex(i, R - (hot ? 0.6 : 1.6)) : '')).join('');
+  return (
+    <svg
+      className="runs"
+      data-gate={gate ? '' : undefined}
+      viewBox={`0 0 ${n * S + S * 0.6} ${rows * H + 8}`}
+      role="img"
+      aria-label={say}
+    >
+      <path className="runs-ok" d={path(false)} />
+      <path className="runs-again" d={path(true)} />
+    </svg>
+  );
+}

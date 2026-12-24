@@ -169,38 +169,96 @@ pre {
   font-family: var(--font-word);
   font-size: 17px;
 }
-.nav-pill {
+.nav-pill,
+.nav-pill div {
   position: absolute;
-  left: 0;
-  top: 6px;
-  height: 42px;
+  inset: 6px 0;
+  overflow: hidden;
   border-radius: 99px;
-  background: var(--color-ink);
+  pointer-events: none;
+  will-change: transform;
 }
-.nav-copy {
-  position: absolute;
+.nav-pill div {
   inset: 0;
+}
+.nav-pill {
+  opacity: 0;
+  transition:
+    transform var(--tl) var(--ease),
+    opacity 0.2s;
+  transform: translateX(var(--l, 0));
+}
+.nav-pill > div {
+  overflow: visible;
+  transition: transform var(--tl) var(--ease);
+  transform: translateX(calc(-1 * var(--l, 0px)));
+}
+.nav-pill > div > div {
+  background: var(--color-ink);
+  transition: transform var(--tr) var(--ease);
+  transform: translateX(var(--r, 0));
+}
+.nav-pill .nav-face {
+  height: 42px;
   padding: 0 6px;
   color: var(--color-paper);
-  pointer-events: none;
-  clip-path: inset(0 100% 0 0);
+  will-change: transform;
+  transition: transform var(--tr) var(--ease);
+  transform: translateX(calc(-1 * var(--r, 0px)));
 }
-.nav-track[data-bones] .nav-face:not(.nav-copy) li a {
-  color: transparent;
+.nav-track {
+  --ease: cubic-bezier(0.22, 0.9, 0.28, 1);
+  --tl: 0s;
+  --tr: 0s;
 }
-.nav-track[data-bones] .nav-face:not(.nav-copy) li {
+.nav-track[data-way='right'] {
+  --tl: 0.46s;
+  --tr: 0.3s;
+}
+.nav-track[data-way='left'] {
+  --tl: 0.3s;
+  --tr: 0.46s;
+}
+.nav-track[data-pill='on'] .nav-pill {
+  opacity: 1;
+}
+/* The bones of the menu: empty outlines first, and then the words come in from left to right. */
+.nav-track > .nav-face li {
   position: relative;
 }
-.nav-track[data-bones] .nav-face:not(.nav-copy) li:not([data-in])::after {
+.nav-track > .nav-face li::after {
   content: '';
   position: absolute;
   inset: 8px 13px;
   border: 2.5px solid var(--color-ink);
   border-radius: 99px;
   pointer-events: none;
+  transition: opacity 0.24s calc(var(--n, 0) * 60ms);
 }
-.nav-track[data-bones] .nav-face:not(.nav-copy) li[data-in] a {
-  color: inherit;
+.nav-track > .nav-face li a {
+  opacity: 0;
+  transition: opacity 0.24s calc(var(--n, 0) * 60ms);
+}
+.nav-track[data-bones='fill'] > .nav-face li a {
+  opacity: 1;
+}
+.nav-track[data-bones='fill'] .nav-face li::after {
+  opacity: 0;
+}
+.nav-face li:nth-child(2) {
+  --n: 1;
+}
+.nav-face li:nth-child(3) {
+  --n: 2;
+}
+.nav-face li:nth-child(4) {
+  --n: 3;
+}
+.nav-face li:nth-child(5) {
+  --n: 4;
+}
+.nav-face li:nth-child(6) {
+  --n: 5;
 }
 .nav-right {
   margin-left: auto;
@@ -414,6 +472,7 @@ pre {
 }
 /* The words and wheels are real 3D on the ride. Their flat twins stay for screen readers and the Tab key, but must not show or catch a click. */
 [data-view='ride'] .word,
+[data-view='ride'] .lay,
 [data-view='ride'] .gauge,
 [data-view='ride'] .wheel {
   opacity: 0;
@@ -555,7 +614,7 @@ pre {
   grid-column: 1 / -1;
 }
 #wasted {
-  grid-template-columns: 5fr 7fr;
+  grid-template-columns: 1fr 1fr;
 }
 #wasted .word {
   grid-column: 1 / -1;
@@ -866,6 +925,218 @@ input[type='range']::-moz-range-thumb {
   gap: 6px 24px;
   padding: 0;
   margin: 0 0 8px;
+}
+/* ---------- repeats ---------- */
+.fuelbar {
+  display: flex;
+  height: 52px;
+  border: 3px solid var(--color-ink);
+  font-size: 17px;
+  overflow: hidden;
+}
+.fuelbar span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 9px;
+  min-width: 0;
+  white-space: nowrap;
+  border-left: 3px solid var(--color-ink);
+}
+.fuelbar span:empty {
+  padding: 0;
+}
+.fuelbar span:first-child {
+  border-left: 0;
+}
+.finder-ask {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+}
+.finder-ask .field {
+  flex: 1;
+}
+.finder-try {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 10px 0 12px;
+  font-size: 18px;
+}
+.finder-out {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.finder-out[data-state='busy'] .runs {
+  opacity: 0.35;
+}
+.finder-say {
+  min-height: 2.9em;
+}
+.finder-say b {
+  font-size: 1.45em;
+  line-height: 1;
+}
+.runs {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 230px;
+  transition: opacity 0.2s;
+}
+.runs-ok {
+  fill: var(--color-blue);
+}
+.runs-again {
+  fill: var(--color-sun);
+  stroke: var(--color-hot);
+  stroke-width: 1.4;
+  transition: fill 0.5s;
+}
+.runs[data-gate] .runs-again {
+  fill: #fff;
+  stroke: var(--color-sky);
+}
+.finderbox .runs {
+  max-height: 380px;
+}
+.replist {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.replist li {
+  border-left: 8px solid var(--color-sun);
+  padding-left: 14px;
+}
+.steps4 {
+  list-style: none;
+  padding: 0;
+  margin: 22px 0 0;
+  counter-reset: s;
+  display: grid;
+  gap: 14px;
+}
+.steps4 li {
+  counter-increment: s;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  column-gap: 14px;
+  align-items: center;
+  position: relative;
+}
+.steps4 li > b {
+  display: contents;
+}
+.steps4 li::before {
+  content: counter(s);
+  width: 52px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  font: 400 24px/1 var(--font-word);
+  color: var(--color-ink);
+  background: var(--color-pale);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+.steps4 li[data-ai]::before {
+  background: var(--color-sun);
+}
+.judged {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  border-top: 3px solid var(--color-ink);
+}
+.judged li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 14px;
+  border-bottom: 3px solid var(--color-ink);
+  padding: 12px 0;
+}
+.judged li p {
+  grid-column: 1 / -1;
+}
+.judged b {
+  overflow-wrap: anywhere;
+}
+.judged-v {
+  font-weight: 700;
+  padding: 0 10px;
+  border: 2px solid var(--color-ink);
+}
+.judged li[data-v='only-checks'] .judged-v {
+  background: var(--color-cool);
+}
+.judged li[data-v='does-more'] .judged-v {
+  background: var(--color-sun);
+}
+.field textarea {
+  border: 3px solid var(--color-ink);
+  background: #fff;
+  padding: 10px 12px;
+  font: 500 16px/1.5 var(--font-mono);
+  width: 100%;
+}
+.shares {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 5px;
+}
+.sheetpage .shares li {
+  max-width: none;
+  display: grid;
+  grid-template-columns: minmax(0, 19em) 1fr 3.4em;
+  gap: 14px;
+  align-items: center;
+  font-size: 18px;
+}
+.shares a {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shares-bar i {
+  display: block;
+  height: 20px;
+  min-width: 2px;
+  background: var(--color-sun);
+  border: 2px solid var(--color-ink);
+}
+.shares b {
+  text-align: right;
+}
+@media (max-width: 899px) {
+  .sheetpage .shares li {
+    grid-template-columns: 1fr 3.4em;
+    gap: 0 10px;
+  }
+  .shares-bar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .finder-ask {
+    flex-wrap: wrap;
+  }
+}
+/* The sentence at the end of a stop. In 3D it lies on the road and is made of atoms. */
+.lay {
+  grid-column: 1 / -1;
+  margin: 44px 0 0;
+  font-family: var(--font-word);
+  font-size: clamp(44px, 9.4vw, 176px);
+  line-height: 0.98;
+  letter-spacing: -0.015em;
+  white-space: pre-line;
+  color: color-mix(in srgb, currentColor 88%, transparent);
 }
 .foot a {
   font-weight: 650;
