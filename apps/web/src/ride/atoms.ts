@@ -174,9 +174,9 @@ export class Atoms {
       // They set off when the middle of the sentence comes into the picture, and all lie down while there is still time to read them.
       a.go.value = still ? 2 : Math.min(2, Math.max(0, (s + 0.12 * G) / (0.62 * G)) * 1.25);
       // Once the next cards stand in front of it, a sentence that has been read steps back.
-      a.show.value = show * (1 - 0.62 * Math.min(1, Math.max(0, (s - 0.95 * G) / (0.3 * G))));
+      a.show.value = show * (1 - 0.88 * Math.min(1, Math.max(0, (s - 0.95 * G) / (0.3 * G))));
       for (const p of a.parts) p.visible = show > 0.01 && s > -a.reach - 0.3 * G && s < 3.3 * G;
     }
   }
 }
-export const inkFor = (ground: string) => (ground === 'blue' ? '#E3ECF8' : C.ink);
+export const inkFor = (ground: string) => (ground === 'blue' ? '#DCEBFF' : C.ink);

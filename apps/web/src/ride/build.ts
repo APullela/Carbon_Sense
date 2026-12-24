@@ -191,7 +191,7 @@ export function rail(w: number, h: number) {
       g.add(m);
     },
     p = 13;
-  solid(new BoxGeometry(w + p * 2, h + p * 2, 18).translate(0, h / 2, -10), '#1B3D6C');
+  solid(new BoxGeometry(w + p * 2, h + p * 2, 18).translate(0, h / 2, -10), '#0B31DE');
   solid(new BoxGeometry(w + p * 2 + 8, h + p * 2 + 8, 8).translate(0, h / 2, -21), C.sky);
   for (const x of [-w * 0.36, w * 0.36]) solid(new BoxGeometry(14, h * 0.8, 12).translate(x, h * 0.3, -32), C.wood);
   const spots: [number, number][] = [],
@@ -200,7 +200,7 @@ export function rail(w: number, h: number) {
   // None along the bottom, where the board touches the road.
   for (let i = 0; i <= nx; i++) spots.push([(i / nx - 0.5) * (w + p), h + p / 2]);
   for (let i = 1; i < ny; i++) for (const x of [-1, 1]) spots.push([(x * (w + p)) / 2, -p / 2 + (i / ny) * (h + p)]);
-  const lamps = new InstancedMesh(bulb, lit('#FFC2A7', { emissive: '#FEA67E', emissiveIntensity: 0.4 }), spots.length),
+  const lamps = new InstancedMesh(bulb, lit('#F3FF99', { emissive: '#EFFF6A', emissiveIntensity: 0.4 }), spots.length),
     o = new Object3D();
   spots.forEach(([x, y], i) => {
     o.position.set(x, y, -1);
@@ -317,7 +317,7 @@ export function buildWheel(kind: WheelKind, grid: Grid, picked: number): Wheel3 
     cabs: Group[] = [],
     ink = C.pale,
     side = C.sky,
-    edgeMat = lit('#1D3E67');
+    edgeMat = lit('#0B31DE');
   // All beams that move together are one shape, so a whole wheel is drawn in a few strokes.
   const still: Piece[] = [],
     turning: Piece[] = [],
@@ -369,19 +369,19 @@ export function buildWheel(kind: WheelKind, grid: Grid, picked: number): Wheel3 
     };
   for (let i = 0; i < 32; i++) {
     const a = ((i + 0.5) / 32) * Math.PI * 2;
-    lamp(Math.sin(a) * Q.ring, Math.cos(a) * Q.ring, 4.6, i % 2 ? '#FEB392' : '#E1EDFD', i);
+    lamp(Math.sin(a) * Q.ring, Math.cos(a) * Q.ring, 4.6, i % 2 ? '#F1FF80' : '#DDECFF', i);
   }
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
-    lamp(Math.sin(a) * Q.inner, Math.cos(a) * Q.inner, 3.8, i % 2 ? '#FF8B54' : '#E1EDFD', i);
+    lamp(Math.sin(a) * Q.inner, Math.cos(a) * Q.inner, 3.8, i % 2 ? '#EBFF4F' : '#DDECFF', i);
   }
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    for (const r of [0.74, 0.86]) lamp(Math.sin(a) * Q.arm * r, Math.cos(a) * Q.arm * r, 3.6, '#FECCB6', i);
+    for (const r of [0.74, 0.86]) lamp(Math.sin(a) * Q.arm * r, Math.cos(a) * Q.arm * r, 3.6, '#F5FFA9', i);
   }
   const ring = new Mesh(
     painted(bulbs, true),
-    lit('#fff', { vertexColors: true, emissive: '#FEB392', emissiveIntensity: 0.4 }),
+    lit('#fff', { vertexColors: true, emissive: '#F1FF80', emissiveIntensity: 0.4 }),
   );
   turn.add(ring, glow(shine));
   const w = Q.cabW,
@@ -502,7 +502,7 @@ export function buildEdges(
       lit('#fff', { vertexColors: true }),
       '',
       'edge',
-      'float er=fract(vRoad.z*.0011-uTime*(.05+uLoad*.6));outgoingLight=vec3(1.,.107,.01)*(.95+.8*uGlow+(1.6+uLoad*3.)*smoothstep(.78,1.,er));',
+      'float er=fract(vRoad.z*.0011-uTime*(.05+uLoad*.6));outgoingLight=vec3(.79,1.,.0)*(.95+.8*uGlow+(1.6+uLoad*3.)*smoothstep(.78,1.,er));',
       '',
       { haze: 0.5 },
     );
@@ -569,10 +569,10 @@ export function buildCable(W: number, H: number, G: number, total: number, fromX
     m = new Mesh(
       g,
       onRoad(
-        lit('#122947'),
+        lit('#0A1876'),
         '',
         'cable',
-        'float run=fract(vRoad.z*.0032-uTime*(.16+uLoad*1.4));float hot=smoothstep(.8,1.,run);outgoingLight+=mix(vec3(1.,.62,.2),vec3(1.,.28,.1),uLoad)*hot*(.7+uLoad)*uBend;',
+        'float run=fract(vRoad.z*.0032-uTime*(.16+uLoad*1.4));float hot=smoothstep(.8,1.,run);outgoingLight+=mix(vec3(.9,1.,.2),vec3(.79,1.,.05),uLoad)*hot*(.7+uLoad)*uBend;',
       ),
     );
   m.frustumCulled = false;

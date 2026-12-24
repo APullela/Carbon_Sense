@@ -1,13 +1,13 @@
 export type StopId = 'start' | 'now' | 'wasted' | 'clean' | 'home' | 'proof' | 'made' | 'give';
 /**
- * The road has only three colors: blue, paper, and ember, the color of burning carbon, for the one stop where electricity is wasted.
- * Blue and paper take turns, so each gets about 45 parts of the picture and ember the last 10. See DECISIONS.md.
+ * The road has only three colors: electric blue, paper, and an acid yellow that is a little too much. In the code the yellow is still called
+ * ember. It always marks the same thing: work that is done again, or something you can press. See DECISIONS.md.
  */
 export type Ground = 'blue' | 'paper' | 'ember';
 export const GROUND: Record<Ground, { road: string; word: string; side: string }> = {
-  blue: { road: '#1F4477', word: '#FFFFFF', side: '#FF5C1A' },
-  paper: { road: '#E3ECF8', word: '#0B1B33', side: '#FF5C1A' },
-  ember: { road: '#FF5C1A', word: '#0B1B33', side: '#FFFFFF' },
+  blue: { road: '#0A3CFF', word: '#FFFFFF', side: '#EEFF00' },
+  paper: { road: '#DCEBFF', word: '#070B2B', side: '#EEFF00' },
+  ember: { road: '#FFF800', word: '#070B2B', side: '#FFFFFF' },
 };
 export const STOPS: { id: StopId; name: string; word: string; ground: Ground }[] = [
   { id: 'start', name: 'Start', word: 'Stop doing it twice', ground: 'blue' },

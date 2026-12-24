@@ -66,7 +66,7 @@ export function Strip({
       role="img"
       aria-label={`${long ? 'The next three days' : 'The next 24 hours'}. Cleanest at ${say(clean)}, ${Math.round(lo)} grams. Dirtiest at ${say(dirty)}, ${Math.round(hi)} grams.`}
     >
-      {boxed && <rect x={a} y={20} width={b - a} height={206} fill="#DAE6F4" stroke="#0B1B33" strokeWidth="4" />}
+      {boxed && <rect x={a} y={20} width={b - a} height={206} fill="#D1E6FF" stroke="#070B2B" strokeWidth="4" />}
       {v.map((g, h) => (
         <rect
           key={h}
@@ -75,17 +75,17 @@ export function Strip({
           width={long ? 8 : 16}
           height={226 - y(g)}
           fill={toneOf(g, lo, hi)}
-          stroke="#0B1B33"
+          stroke="#070B2B"
           strokeWidth={long ? 1.5 : 3}
         />
       ))}
-      <path d={d} fill="none" stroke="#0B1B33" strokeWidth={long ? 12 : 16} strokeLinecap="round" />
+      <path d={d} fill="none" stroke="#070B2B" strokeWidth={long ? 12 : 16} strokeLinecap="round" />
       <path d={d} fill="none" stroke="#fff" strokeWidth={long ? 6 : 8} strokeLinecap="round" />
-      <path d={`M10 226H${STRIP.w - 10}`} stroke="#0B1B33" strokeWidth="5" />
+      <path d={`M10 226H${STRIP.w - 10}`} stroke="#070B2B" strokeWidth="5" />
       {starts.slice(1).map((s) => (
-        <path key={s} d={`M${x(s)} 226v32`} stroke="#0B1B33" strokeWidth="3" />
+        <path key={s} d={`M${x(s)} 226v32`} stroke="#070B2B" strokeWidth="3" />
       ))}
-      <g className="hours" fontSize="21" fontWeight="650" fill="#0B1B33" textAnchor="middle">
+      <g className="hours" fontSize="21" fontWeight="650" fill="#070B2B" textAnchor="middle">
         {days.map((d) =>
           // A day with only a few hours left on the chart has no room for its name.
           d.e - d.s > 6 ? (
@@ -102,7 +102,7 @@ export function Strip({
           ) : null,
         )}
       </g>
-      <g className="ends" fontSize="21" fontWeight="800" fill="#0B1B33" textAnchor="middle">
+      <g className="ends" fontSize="21" fontWeight="800" fill="#070B2B" textAnchor="middle">
         <text x={Math.min(880, Math.max(80, X(dirty)))} y={y(hi) - 18}>
           {Math.round(hi)} g<tspan>, dirty</tspan>
         </text>

@@ -223,7 +223,7 @@ export function CleanTool() {
                   width: 18,
                   height: 18,
                   background: c,
-                  border: '3px solid #0B1B33',
+                  border: '3px solid #070B2B',
                   verticalAlign: -3,
                   marginRight: 8,
                 }}

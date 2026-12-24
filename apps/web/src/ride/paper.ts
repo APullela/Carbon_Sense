@@ -10,17 +10,17 @@ import {
 } from 'three';
 import { U } from './shape';
 export const C = {
-  ink: '#0B1B33',
-  pale: '#F4F8FE',
+  ink: '#070B2B',
+  pale: '#F2F8FF',
   paper: '#FFFFFF',
-  cool: '#B5CFEE',
-  sky: '#7CA6DB',
-  cobalt: '#2C62A8',
-  wood: '#496E9D',
-  steel: '#99B0CD',
+  cool: '#A9D2FF',
+  sky: '#6AA8FF',
+  cobalt: '#2D68FF',
+  wood: '#3673FF',
+  steel: '#7BB3FF',
   /** Ember, the jarring one. It always means burning carbon, electricity, or a thing you can press. */
-  sun: '#FF5C1A',
-  hot: '#D94300',
+  sun: '#EEFF00',
+  hot: '#BFD300',
 };
 /** Not touched by light: labels, holes and lamps. */
 export const flat = (c: string | Color, o = {}) => new MeshBasicMaterial({ color: c, toneMapped: false, ...o });

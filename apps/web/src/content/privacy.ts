@@ -1,11 +1,11 @@
 export const PRIVACY: { q: string; a: string }[] = [
   {
     q: 'Does my code go anywhere?',
-    a: 'No. The scanner runs in your browser, and the helper runs on your computer. If you pick a GitHub repo, your browser asks GitHub for it directly.',
+    a: 'No. The scanner runs in your browser, and the helper runs on your computer. If you type a GitHub project, your browser asks GitHub for it directly.',
   },
   {
-    q: 'Is there any exception?',
-    a: 'One. If this site’s owner has switched on fixes written by Claude, you can choose to send a few lines to Anthropic, who make Claude. You see the exact lines first and have to say yes. If they look like they hold a key or a password, we refuse. Anthropic may keep them for up to 30 days.',
+    q: 'Are there exceptions?',
+    a: 'Two, and both start only when you press a button. “Write its gate” can send that one check file to Groq, whose computers run the AI. Groq may keep it for up to 30 days, for errors and abuse. And if this site’s owner has switched on fixes written by Claude, you can send a few lines to Anthropic, who may also keep them for up to 30 days. You see those lines first and have to say yes. If anything looks like a key or a password, we don’t send it.',
   },
   {
     q: 'What do you know about me?',

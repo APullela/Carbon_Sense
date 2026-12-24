@@ -186,15 +186,15 @@ export function buildCoaster(
       rails.push([new TubeGeometry(new CatmullRomCurve3(line), N, r, 5), c]);
     },
     wide = 15 * k;
-  rail(-wide, 0, 3.8 * k, '#F4F8FE');
-  rail(wide, 0, 3.8 * k, '#F4F8FE');
+  rail(-wide, 0, 3.8 * k, '#F2F8FF');
+  rail(wide, 0, 3.8 * k, '#F2F8FF');
   rail(0, -13 * k, 6 * k, C.cobalt);
   const m = new Matrix4();
   for (let d = 0; d < length; d += 30 * k) {
     spot(d, s);
     right.crossVectors(s.t, s.u);
     m.makeBasis(right, s.u, s.t.clone().negate()).setPosition(s.p.clone().addScaledVector(s.u, -4 * k));
-    rails.push([new BoxGeometry(38 * k, 4 * k, 7 * k).applyMatrix4(m), '#D4E1F1']);
+    rails.push([new BoxGeometry(38 * k, 4 * k, 7 * k).applyMatrix4(m), '#C9E2FF']);
   }
   // A leg every so often. Its color says how clean that hour is.
   for (let d = 40 * k; d < length; d += 88 * k) {
@@ -248,7 +248,7 @@ export function buildCoaster(
       y: s.p.y - 14 * k,
       z: s.p.z,
       r: 24 * k,
-      c: d % (124 * k) < 62 * k ? '#FEBFA2' : '#FF8B54',
+      c: d % (124 * k) < 62 * k ? '#F3FF93' : '#EBFF4F',
       p: d,
     });
   }
@@ -288,7 +288,7 @@ function car(front: boolean) {
   ] as const)
     g.push(
       [new CylinderGeometry(5.5, 6.5, 13, 8).translate(dx, 23, 3), c],
-      [new SphereGeometry(5.6, 10, 8).translate(dx, 34, 3), dx < 0 ? '#3668A7' : '#BDD1EC'],
+      [new SphereGeometry(5.6, 10, 8).translate(dx, 34, 3), dx < 0 ? '#316EFF' : '#AED4FF'],
       [new CylinderGeometry(1.5, 1.5, 13, 5).rotateX(-0.35).translate(dx - 4, 37, 0), c],
       [new CylinderGeometry(1.5, 1.5, 13, 5).rotateX(-0.35).translate(dx + 4, 37, 0), c],
     );

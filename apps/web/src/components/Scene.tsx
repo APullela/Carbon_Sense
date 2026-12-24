@@ -3,19 +3,19 @@
  * Things that turn are turned by scrolling, like the coaster under them.
  */
 import type { ReactNode } from 'react';
-const INK = '#0B1B33',
-  CREAM = '#F4F8FE',
-  RED = '#2C62A8',
-  SUN = '#FF5C1A',
-  SKY = '#7CA6DB',
-  CORAL = '#D94300',
-  PINK = '#FF5C1A',
-  LIME = '#C4D8F1',
-  MINT = '#B5CFEE',
-  WOOD = '#496E9D',
-  STEEL = '#C9D8EA';
+const INK = '#070B2B',
+  CREAM = '#F2F8FF',
+  RED = '#2D68FF',
+  SUN = '#EEFF00',
+  SKY = '#6AA8FF',
+  CORAL = '#BFD300',
+  PINK = '#EEFF00',
+  LIME = '#B9DAFF',
+  MINT = '#A9D2FF',
+  WOOD = '#3673FF',
+  STEEL = '#BADAFF';
 const spin = (x: number, y: number) => ({ transformOrigin: `${x}px ${y}px` });
-export const Tree = ({ x, y, k = 1, c = '#4A7FC0' }: { x: number; y: number; k?: number; c?: string }) => (
+export const Tree = ({ x, y, k = 1, c = '#4585FF' }: { x: number; y: number; k?: number; c?: string }) => (
   <g transform={`translate(${x} ${y}) scale(${k})`}>
     <path d="M0 0v-26" strokeWidth="7" stroke={WOOD} />
     <path d="M-21 -20L0 -52L21 -20ZM-16 -40L0 -72L16 -40Z" fill={c} />
@@ -93,12 +93,12 @@ const SCENES: Record<string, ReactNode> = {
       <g stroke="none">
         {[
           [98, 84, 92, INK],
-          [118, 106, 64, '#5085C7'],
+          [118, 106, 64, '#4B8BFF'],
           [190, 106, 74, INK],
           [118, 128, 126, INK],
           [138, 150, 176, CORAL],
           [138, 172, 88, INK],
-          [118, 194, 46, '#5085C7'],
+          [118, 194, 46, '#4B8BFF'],
         ].map(([x, y, w, c]) => (
           <rect
             key={`${x} ${y}`}
@@ -145,8 +145,8 @@ const SCENES: Record<string, ReactNode> = {
       <circle cx="248" cy="104" r="5" fill={INK} />
       <Turbine x={92} y={304} h={186} r={84} />
       <Turbine x={398} y={304} h={164} r={74} />
-      <path d="M182 304l14-44h104l14 44Z" fill="#396CAC" />
-      <path d="M190 282h116M226 260l-8 44M270 260l8 44" stroke="#CEDCEE" strokeWidth="3" />
+      <path d="M182 304l14-44h104l14 44Z" fill="#3572FF" />
+      <path d="M190 282h116M226 260l-8 44M270 260l8 44" stroke="#C1DEFF" strokeWidth="3" />
       <Tree x={146} y={306} k={0.8} />
       <Tree x={344} y={306} k={0.9} />
     </>
@@ -158,7 +158,7 @@ const SCENES: Record<string, ReactNode> = {
       <rect x="118" y="140" width="196" height="164" fill={CREAM} />
       <path d="M94 146L216 50L338 146Z" fill={RED} />
       <circle cx="216" cy="108" r="15" fill={SUN} />
-      <rect x="196" y="222" width="46" height="82" rx="4" fill="#396CAC" />
+      <rect x="196" y="222" width="46" height="82" rx="4" fill="#3572FF" />
       <circle cx="232" cy="266" r="3.5" fill={SUN} />
       {[138, 256].map((x) => (
         <g key={x}>
@@ -179,8 +179,8 @@ const SCENES: Record<string, ReactNode> = {
     <>
       <defs>
         <radialGradient id="beam" gradientUnits="userSpaceOnUse" cx="240" cy="78" r="250">
-          <stop offset=".08" stopColor="#DFECFD" stopOpacity=".75" />
-          <stop offset="1" stopColor="#DFECFD" stopOpacity="0" />
+          <stop offset=".08" stopColor="#DBEBFF" stopOpacity=".75" />
+          <stop offset="1" stopColor="#DBEBFF" stopOpacity="0" />
         </radialGradient>
       </defs>
       <path d="M232 76L-20 44V158ZM248 76L500 40V152Z" fill="url(#beam)" stroke="none" />
@@ -193,10 +193,10 @@ const SCENES: Record<string, ReactNode> = {
       <path d="M210 62Q240 20 270 62Z" fill={RED} />
       <path d="M240 40V22" />
       <path d="M284 304v-54h96v54Z" fill={CREAM} />
-      <path d="M272 254l22-36h76l22 36Z" fill="#396CAC" />
+      <path d="M272 254l22-36h76l22 36Z" fill="#3572FF" />
       <rect x="304" y="268" width="22" height="20" fill={SUN} />
       <path d="M346 304v-34h20v34" fill={WOOD} />
-      <path d="M96 308q6-34 36-34 14-20 36-4 30 0 32 38Z" fill="#99B0CD" />
+      <path d="M96 308q6-34 36-34 14-20 36-4 30 0 32 38Z" fill="#7BB3FF" />
       <Tree x={424} y={308} k={1} />
       <Tree x={74} y={310} k={0.8} />
     </>
@@ -288,7 +288,7 @@ const SCENES: Record<string, ReactNode> = {
         [318, 170],
         [342, 170],
       ].map(([x, y]) => (
-        <path key={`${x} ${y}`} d={`M${x! - 13} ${y}q4-10 13-10t13 10q-4 10-13 10t-13-10Z`} fill="#FFD4C1" />
+        <path key={`${x} ${y}`} d={`M${x! - 13} ${y}q4-10 13-10t13 10q-4 10-13 10t-13-10Z`} fill="#F6FFB6" />
       ))}
       <Tree x={34} y={308} k={1.1} />
       <Tree x={450} y={308} k={0.9} />
@@ -372,8 +372,8 @@ const R = 26,
       ] as const;
     }),
   ROWS = [
-    { cols: row(44, 262, 190, -10), side: '#1B3E6B', top: '#2A5289' },
-    { cols: row(44, 292, 120, 12), side: '#183761', top: '#24497C' },
+    { cols: row(44, 262, 190, -10), side: '#0B32E0', top: '#1953FF' },
+    { cols: row(44, 292, 120, 12), side: '#0B28C1', top: '#0F45FF' },
   ];
 const Far = () => (
   <svg className="scene-far" viewBox="0 0 1600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -403,9 +403,9 @@ export function Scene({ of }: { of: string }) {
         strokeLinejoin="round"
         strokeLinecap="round"
       >
-        <path d="M-22 322V384H502V322L414 350H66Z" fill="#3D679F" />
+        <path d="M-22 322V384H502V322L414 350H66Z" fill="#306CFF" />
         <path d="M66 350V384M414 350V384" />
-        <path d="M-22 322L66 294H414L502 322L414 350H66Z" fill="#B9CCE6" />
+        <path d="M-22 322L66 294H414L502 322L414 350H66Z" fill="#A6D0FF" />
         {SCENES[of === 'Owner' ? 'Privacy' : of]}
       </svg>
     </div>

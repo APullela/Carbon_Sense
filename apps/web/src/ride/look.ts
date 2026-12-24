@@ -17,16 +17,16 @@ import {
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 
 /**
- * A photo studio written as one formula: dark floor, soft blue ceiling, a bright horizon, two long lamps and one ember light.
+ * A photo studio written as one formula: dark floor, soft blue ceiling, a bright horizon, two long lamps and one acid light.
  * Things that shine reflect it, and the diamonds bend it.
  */
 export const STUDIO = `vec3 studio(vec3 d){float y=d.y,a=atan(d.x,d.z);
-vec3 c=mix(vec3(.012,.03,.07),vec3(.2,.32,.52),smoothstep(-.3,.3,y));c=mix(c,vec3(.62,.76,.96),smoothstep(.15,1.,y));
+vec3 c=mix(vec3(.008,.012,.07),vec3(.06,.2,.95),smoothstep(-.3,.3,y));c=mix(c,vec3(.42,.68,1.),smoothstep(.15,1.,y));
 c+=vec3(.8,.9,1.)*.55*exp(-pow((y-.1)*8.,2.));
 float up=smoothstep(.08,.2,y)*(1.-smoothstep(.72,.86,y));
 c+=vec3(1.,.98,.95)*5.*up*(1.-smoothstep(.13,.2,abs(a-.75)));
 c+=vec3(.75,.88,1.)*3.6*up*(1.-smoothstep(.2,.3,abs(a+1.7)));
-c+=vec3(1.,.2,.03)*4.5*smoothstep(-.12,0.,y)*(1.-smoothstep(.22,.34,y))*(1.-smoothstep(.2,.36,abs(abs(a)-2.75)));
+c+=vec3(.79,1.,.02)*3.*smoothstep(-.12,0.,y)*(1.-smoothstep(.22,.34,y))*(1.-smoothstep(.2,.36,abs(abs(a)-2.75)));
 return c;}`;
 export function studioLight(gl: WebGLRenderer): Texture {
   const pm = new PMREMGenerator(gl),
@@ -62,7 +62,7 @@ export class Film {
   private bright = pass(
     // The holes for the cards count as black, or the page's own white would glow.
     `uniform sampler2D t;uniform vec2 px;varying vec2 v;vec3 g(vec2 o){vec4 c=texture2D(t,v+o*px);float m=max(c.r,max(c.g,c.b));
-return min(c.rgb,vec3(6.))*smoothstep(1.25,2.6,m)*step(.5,c.a)/(1.+m*.25);}
+return min(c.rgb,vec3(6.))*smoothstep(1.5,3.4,m)*step(.5,c.a)/(1.+m*.25);}
 void main(){gl_FragColor=vec4((g(vec2(-1,-1))+g(vec2(1,-1))+g(vec2(-1,1))+g(vec2(1,1)))*.25,1.);}`,
     { t: { value: null }, px: { value: new Vector2() } },
   );
@@ -152,7 +152,7 @@ gl_FragColor=vec4(k,c.a);}`,
       b: b[0]!.texture,
       on,
       time,
-      bloom: bloom ? 0.5 : 0,
+      bloom: bloom ? 0.36 : 0,
     });
   }
   dispose() {

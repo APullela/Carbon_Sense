@@ -41,9 +41,18 @@ if (!readdirSync(dir).length) {
   await Promise.all([1, 2, 3, 4, 5].map(work));
 }
 const waits = [];
+// One project in full, so the talk can show real checks with the internet off.
+const SHOW = 'twbs/bootstrap';
 const list = readdirSync(dir).map((f) => {
   const { repo, at, runs } = JSON.parse(readFileSync(join(dir, f), 'utf8')),
     x = repeats(runs);
+  if (repo === SHOW) {
+    const again = new Set(x.repeats.map((r) => r.run.id));
+    writeFileSync(
+      new URL('../data/demo-repeats.json', import.meta.url),
+      `${JSON.stringify({ repo, at, repeats: again.size, other: x.repeats.filter((r) => r.run.end !== 'success').length, cells: x.checks.map((r) => (again.has(r.id) ? 1 : 0)).join('') })}\n`,
+    );
+  }
   const after = x.repeats.filter((r) => r.run.event === 'push' && r.first.event !== 'push'),
     merged = after.length;
   waits.push(...after.map((r) => (Date.parse(r.run.at) - Date.parse(r.first.at)) / 60_000));

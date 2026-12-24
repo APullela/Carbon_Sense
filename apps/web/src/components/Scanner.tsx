@@ -430,7 +430,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
                 : `${open} ${open === 1 ? 'thing wastes' : 'things waste'} work.`}{' '}
             We read {got.files.length} {got.files.length === 1 ? 'file' : 'files'} in{' '}
             {state.ms < 100 ? 'less than a tenth of a second' : `${(state.ms / 1000).toFixed(1)} seconds`}.{' '}
-            {open > 0 && 'The more waste, the hotter the name. Each fix cools it down.'}{' '}
+            {open > 0 && 'The name stays marked until the waste is fixed.'}{' '}
             {got.from === 'sample' && <span className="tag">Sample</span>} {got.note}
           </p>
           {state.skipped.length > 0 && (

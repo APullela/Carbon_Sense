@@ -2,7 +2,7 @@
 export function Lay({ children, at = 'after' }: { children: string; at?: 'after' | 'mid' | 'beside' }) {
   return (
     <p className="lay" data-lay={at}>
-      {children}
+      <span>{children}</span>
     </p>
   );
 }

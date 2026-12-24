@@ -27,6 +27,7 @@ import {
 import type { Ground } from '@/content/stops';
 import type { Chunk } from './coaster';
 import { STUDIO } from './look';
+import { isLit } from '@/lib/lit';
 import { bumps, dice, lit, painted } from './paper';
 import { bend, onRoad, tip, U } from './shape';
 
@@ -79,9 +80,9 @@ function column(u: number) {
   g.setAttribute('normal', new Float32BufferAttribute(nor, 3));
   return g;
 }
-/** The ground answers the pointer, and when the page works hard it starts to pump. `cell` is heat, a number from the dice, and how loose it is. */
+/** The ground answers the pointer, and when the page works hard it starts to pump. `cell` says if it is lit, a number from the dice, and how loose it is. */
 const MOVE =
-    'vec3 org=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float up=landUp(org)*cell.z;p.y+=(up*52.+uLoad*cell.z*(8.+30.*cell.x)*(.5+.5*sin(uTime*11.+cell.y*40.))+sin(uTime*.55+org.x*.0031+org.z*.0043)*5.*cell.z)*uUnit;vCell=vec3(cell.x,cell.y,up);vDeep=(org.y-(modelMatrix*instanceMatrix*vec4(position,1.)).y)/uUnit;vHex=position.xz/uUnit;p.y-=(org.y+16.*uUnit)*(1.-riseAt(org));',
+    'vec3 org=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float up=landUp(org)*cell.z;p.y+=(up*52.+uLoad*cell.z*(8.+30.*cell.x)*(.5+.5*sin(uTime*11.+cell.y*40.))+sin(uTime*.55+org.x*.0031+org.z*.0043)*5.*cell.z)*uUnit;float on=cell.x*(1.-gateAt(org));p.y+=on*34.*uUnit;vCell=vec3(on,cell.y,up);vDeep=(org.y-(modelMatrix*instanceMatrix*vec4(position,1.)).y)/uUnit;vHex=position.xz/uUnit;p.y-=(org.y+16.*uUnit)*(1.-riseAt(org));',
   HEAD = 'attribute vec3 cell;varying vec3 vCell;varying float vDeep;varying vec2 vHex;',
   depth = () =>
     onRoad(new MeshDepthMaterial(), MOVE, 'landDepth', '', '', {
@@ -101,14 +102,14 @@ outgoingLight*=mix(1.,lum>.3?.86:1.5,cut);
 // Clouds drift over, and between the columns it gets dark.
 float cl=nn(vRoad.xz/(620.*uUnit)+vec2(uTime*.018,uTime*.011))*.65+nn(vRoad.xz/(230.*uUnit)-uTime*.016)*.35;outgoingLight*=.74+.42*smoothstep(.32,.62,cl);
 outgoingLight*=mix(1.,.1,smoothstep(6.,210.,vDeep)*(.55+.45*side));
-// Carbon that burns glows from below. How strong depends on how dirty the power is in that hour.
-float fl=.72+.28*sin(uTime*(1.4+vCell.y*3.)+vCell.y*50.)+.35*uLoad*sin(uTime*23.+vCell.y*90.);
-float heat=clamp(vCell.x*(1.+uLoad*1.4)+uLoad*.25,0.,2.2);
-outgoingLight+=vec3(1.,.105,.008)*heat*fl*(smoothstep(12.,150.,vDeep)*2.3+side*.12)*uBend;
-outgoingLight+=vec3(1.,.13,.012)*smoothstep(.72,1.,vCell.x)*(1.-side)*.16*smoothstep(.35,.9,vCell.y)*uBend;
-outgoingLight=mix(outgoingLight,vec3(1.,.115,.008)*1.5*(.55+.75*fl*nn(vRoad.xz/(46.*uUnit)+uTime*.12)+.35*fl),smoothstep(1.05,1.3,vCell.x)*(1.-side)*uBend);
-// The columns under your pointer get a rim of ember light.
-float rim=smoothstep(26.,28.6,ring)*(1.-smoothstep(5.,9.,vDeep));outgoingLight+=vec3(1.,.13,.012)*3.*rim*smoothstep(.12,.7,vCell.z);`,
+// One column in twelve is lit, because one check in twelve is a repeat. The gate puts them out, from the road outward.
+float fl=.86+.14*sin(uTime*(1.4+vCell.y*3.)+vCell.y*50.)+.3*uLoad*sin(uTime*23.+vCell.y*90.);
+float lit=vCell.x*uBend;
+outgoingLight+=vec3(.86,1.,.0)*uLoad*.5*fl*(smoothstep(12.,150.,vDeep)*2.3+side*.12)*uBend;
+outgoingLight=mix(outgoingLight,vec3(.86,1.,.0)*(.92+.5*fl*exp(-vDeep*.012)),lit*(1.-smoothstep(60.,420.,vDeep)*.85));
+outgoingLight*=mix(1.,.25,lit*(1.-smoothstep(.5,1.6,abs(ring-18.5)))*(1.-side));
+// The columns under your pointer get a rim of light.
+float rim=smoothstep(26.,28.6,ring)*(1.-smoothstep(5.,9.,vDeep));outgoingLight+=vec3(.86,1.,.0)*3.*rim*smoothstep(.12,.7,vCell.z);`,
     '',
     {
       v: HEAD,
@@ -119,11 +120,11 @@ float rim=smoothstep(26.,28.6,ring)*(1.-smoothstep(5.,9.,vDeep));outgoingLight+=
   return m;
 };
 
+/** The land is black everywhere, like the carbon it is. That leaves the light to the road, the words and the lit columns. */
 const TONES: Record<Ground, string[]> = {
-  // Beside a dark road the carbon is pale, like ice or diamond dust, and beside a pale road it is graphite. So both colors are always in the picture.
-  blue: ['#FFFFFF', '#F4F8FE', '#E3ECF8', '#D3E0F2', '#FFFFFF'],
-  paper: ['#152F54', '#1B3D6C', '#0F2341', '#1F4477', '#0B1B33'],
-  ember: ['#0B1B33', '#0A1629', '#10233F', '#0B1B33', '#152F54'],
+  blue: ['#070B2B', '#0A1040', '#050823', '#0C1548', '#040720'],
+  paper: ['#070B2B', '#0A1040', '#050823', '#0C1548', '#040720'],
+  ember: ['#070B2B', '#050823', '#0A1040', '#040720', '#0C1548'],
 };
 export function buildLand(o: {
   W: number;
@@ -134,10 +135,6 @@ export function buildLand(o: {
   coaster: number;
   pads: Pad[];
   patches: Patch[];
-  /** How dirty the power is where the road is at `y`, 0 to 1. */
-  heat: (y: number) => number;
-  /** The same, for the rivers of ember. */
-  veins: (y: number) => number;
   seat: (c: Cell) => void;
 }): Chunk[] {
   const { W, H, G } = o,
@@ -184,12 +181,8 @@ export function buildLand(o: {
           tones = TONES[patch.ground],
           k = `${Math.floor(y / size)}${patch.bare ? 'b' : ''}`,
           on = near.p && near.q < 1.04 ? near.p : null;
-        let hot = o.heat(y) * soft(0.35, 0.75, bumps(x / (300 * u), y / (300 * u), 12));
-        if (patch.ground === 'ember') hot = 0.35 + 0.75 * bumps(x / (170 * u), y / (170 * u), 21);
-        // Rivers of burning carbon run between the mountains. The dirtier the hour, the wider they are.
-        const vein = 1 - Math.abs(2 * bumps(x / (520 * u) + 31, y / (420 * u), 17) - 1),
-          dirt = o.veins(y);
-        if (!patch.bare && !on && d > 40 && vein > 0.925 - 0.1 * dirt) hot = 1.35 + 0.5 * n;
+        // Every twelfth column is lit, and together they make bigger hexagons of the same kind.
+        const hot = !patch.bare && !on && isLit(s * i, j) ? 1 : 0;
         const l = by.get(k) ?? { m: [], c: [], k: [] };
         by.set(k, l);
         l.m.push(x, h * u, y);
@@ -284,12 +277,12 @@ for(int i=0;i<3;i++){float w=float(i)*.05;vec3 q=P*(1.+w*.35)+Q*(1.5+w);
 a=abs(fract(dot(q,vec3(.62,.31,.72))+N.x*.7)-.5);b=abs(fract(dot(q,vec3(-.44,.83,.35))+N.y*1.3)-.5);d=abs(fract(dot(q,vec3(.27,-.56,.78))-N.z)-.5);
 float f=step(a,b)*.55+step(b,d)*.3+step(d,a*.7)*.35;c[i]=f;}
 float v=(c.r+c.g+c.b)/2.6*.72+.42*pow(clamp(N.z*.55+N.y*.55,0.,1.),2.);vec3 body=mix(mix(vec3(.01,.028,.08),vec3(.085,.22,.5),smoothstep(0.,.42,v)),vec3(.95,.98,1.),smoothstep(.42,.95,v));
-float fire=step(.52,c.r-c.b)*step(.4,fract(a*7.+b*5.));body=mix(body,vec3(1.,.16,.02)*1.3,fire*.85);
+float fire=step(.52,c.r-c.b)*step(.4,fract(a*7.+b*5.));body=mix(body,vec3(.86,1.,.0)*1.1,fire*.85);
 vec3 rf=studio(iv*reflect(I,N));outgoingLight=body*(.45+.55*clamp(dot(outgoingLight,vec3(.4))*1.6,0.,1.4))+rf*fr*.8;
 outgoingLight+=vec3(1.,.98,.94)*3.*pow(clamp(dot(N,normalize(vec3(-.25,.62,.74))),0.,1.),90.);
 // Thin lines have no surface to bend light, so in the skeleton view they get a plain color. Without this they came out black.
 if(uBones>.5)outgoingLight=diffuseColor.rgb;}`;
-  const m = lit('#E3ECF8', { roughness: 0.05, metalness: 0, flatShading: true });
+  const m = lit('#DCEBFF', { roughness: 0.05, metalness: 0, flatShading: true });
   if (road) return onRoad(m, RIDES_ALONG.move, 'gem', frag, '', { f: STUDIO, haze: 0.8 });
   const old = m.onBeforeCompile;
   m.onBeforeCompile = (s, g) => {
@@ -349,7 +342,7 @@ float body=smoothstep(1.,.12,d+(n-.5)*1.15);float a=body*k.x*.62;
 vec3 N=normalize(vec3(v*1.1+vec2(f(q+vec2(.16,0.))-n,f(q+vec2(0.,.16))-n)*-7.,1.15-d));
 float l=clamp(dot(N,uSun)*.6+.42,0.,1.);
 vec3 lo=mix(vec3(.2,.3,.46),vec3(.018,.036,.07),k.y),hi=mix(vec3(.95,.975,1.),vec3(.2,.27,.38),k.y);
-vec3 c=mix(lo,hi,l)*mix(1.,.62,uGlow);c+=vec3(1.,.14,.015)*(.35+.65*uGlow)*exp(-k.z*15.)*(.6+k.y);
+vec3 c=mix(lo,hi,l)*mix(1.,.62,uGlow);c+=vec3(.86,1.,.0)*.6*(.35+.65*uGlow)*exp(-k.z*15.)*(.6+k.y);
 gl_FragColor=vec4(mix(c,uFog,far)*a,a);}`,
     }),
   );
@@ -394,7 +387,7 @@ void main(){float t=fract(of.x+uTime*(.09+uLoad*.25)*of.y);vec3 p=position;p.y+=
 vec4 m=viewMatrix*vec4(bendPos(p),1.);gl_Position=projectionMatrix*m;gl_PointSize=min(26.,uUnit*7.5*of.y*uSize*2.4/max(1.,-m.z));
 k=(1.-t)*(1.-t)*uBend*(.6+.4*sin(uTime*20.+of.x*90.));}`,
       fragmentShader:
-        'varying float k;void main(){float d=length(gl_PointCoord-.5)*2.;float g=max(0.,1.-d);gl_FragColor=vec4(vec3(1.,.2,.03)*k*(pow(g,5.)*7.+g*g*.5),0.);}',
+        'varying float k;void main(){float d=length(gl_PointCoord-.5)*2.;float g=max(0.,1.-d);gl_FragColor=vec4(vec3(.79,1.,.02)*k*(pow(g,5.)*7.+g*g*.5),0.);}',
     }),
   );
   m.frustumCulled = false;
@@ -417,9 +410,9 @@ export function molecules(W: number, G: number, coaster: number) {
     m = new InstancedMesh(
       painted(
         [
-          [ball(0, 0.62), '#0F2341'],
-          [ball(-0.92, 0.5), '#FF5C1A'],
-          [ball(0.92, 0.5), '#FF5C1A'],
+          [ball(0, 0.62), '#091457'],
+          [ball(-0.92, 0.5), '#EEFF00'],
+          [ball(0.92, 0.5), '#EEFF00'],
         ],
         true,
       ),

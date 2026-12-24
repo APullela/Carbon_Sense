@@ -1,16 +1,16 @@
 /** One picture for each lesson, drawn like the things at the top of the pages. */
 import type { ReactNode } from 'react';
 import { Tree, Turbine } from './Scene';
-const INK = '#0B1B33',
-  CREAM = '#F4F8FE',
-  RED = '#2C62A8',
-  SUN = '#FF5C1A',
-  SKY = '#7CA6DB',
-  CORAL = '#D94300',
-  MINT = '#B5CFEE',
-  WOOD = '#496E9D',
-  STEEL = '#C9D8EA',
-  GRASS = '#5E8FCD';
+const INK = '#070B2B',
+  CREAM = '#F2F8FF',
+  RED = '#2D68FF',
+  SUN = '#EEFF00',
+  SKY = '#6AA8FF',
+  CORAL = '#BFD300',
+  MINT = '#A9D2FF',
+  WOOD = '#3673FF',
+  STEEL = '#BADAFF',
+  GRASS = '#5494FF';
 const Ground = ({ c = GRASS }: { c?: string }) => <path d="M-40 262Q120 246 260 254T540 250V340H-40Z" fill={c} />;
 const Puff = ({ x, y, r }: { x: number; y: number; r: number }) => (
   <path
@@ -95,12 +95,12 @@ const PICTURES: ReactNode[] = [
     <path d="M346 190L412 138L478 190Z" fill={RED} />
     <rect x="380" y="206" width="28" height="28" fill={SUN} />
     <path d="M394 206v28M380 220h28" strokeWidth="3" />
-    <path d="M426 260v-44h22v44" fill="#396CAC" />
+    <path d="M426 260v-44h22v44" fill="#3572FF" />
   </>,
   // A house by the sea. The dotted line is where the water used to be.
   <>
     <path d="M176 270V130H360V270Z" fill={CREAM} />
-    <path d="M152 138L268 46L384 138Z" fill="#396CAC" />
+    <path d="M152 138L268 46L384 138Z" fill="#3572FF" />
     <path d="M320 88V50h26v58" fill={CORAL} />
     <rect x="196" y="156" width="38" height="38" fill={SUN} />
     <path d="M215 156v38M196 175h38" strokeWidth="3" />
@@ -120,7 +120,7 @@ const PICTURES: ReactNode[] = [
   </>,
   // A loop that never stops, and the machine room it keeps awake.
   <>
-    <Ground c="#2A5387" />
+    <Ground c="#1A53FF" />
     <path d="M232 262Q286 284 316 250" strokeWidth="13" />
     <path d="M232 262Q286 284 316 250" stroke={SUN} strokeWidth="5" />
     <Laptop x={136} y={258} screen={CREAM}>
@@ -132,7 +132,7 @@ const PICTURES: ReactNode[] = [
     </Laptop>
     {[316, 392].map((x, k) => (
       <g key={x}>
-        <rect x={x} y="60" width="68" height="196" rx="6" fill="#163253" />
+        <rect x={x} y="60" width="68" height="196" rx="6" fill="#0A1FA5" />
         {[0, 1, 2, 3, 4, 5].map((i) => (
           <g key={i}>
             <rect x={x + 9} y={72 + i * 29} width="50" height="21" rx="3" fill={STEEL} strokeWidth="3" />
@@ -150,7 +150,7 @@ const PICTURES: ReactNode[] = [
     <path d="M124 28a42 42 0 1 0 38 62a34 34 0 0 1 -38 -62Z" fill={CREAM} />
     <Turbine x={350} y={252} h={176} r={82} />
     <Turbine x={436} y={254} h={118} r={52} />
-    <Laptop x={176} y={262} screen="#163253">
+    <Laptop x={176} y={262} screen="#0A1FA5">
       <path d="M-34 -78q13 13 26 0M10 -78q13 13 26 0" stroke={CREAM} strokeWidth="6" />
       <path d="M-8 -54q9 7 18 0" stroke={CREAM} strokeWidth="5" />
     </Laptop>

@@ -9,9 +9,10 @@ import { Rim } from '@/components/Rim';
 import { SiteNav } from '@/components/SiteNav';
 export const metadata: Metadata = {
   title: { default: 'CarbonSense', template: '%s, CarbonSense' },
-  description: 'Find the waste in your code. Fix it. Prove it. Run what’s left when Virginia’s power is cleanest.',
+  description:
+    'Computers check the same files again and again. Find those repeats, stop them, and run what’s left when Virginia’s power is cleaner.',
 };
-export const viewport: Viewport = { themeColor: '#0B1B33' };
+export const viewport: Viewport = { themeColor: '#070B2B' };
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>

@@ -7,14 +7,18 @@ export default function About() {
   return (
     <Page
       word="About"
-      lead="People who write code can’t see what it uses. No bill says which line of code did it. We wanted to change that."
+      lead="Computers do the same work twice, and nobody sees it. We wanted people to see it, and to stop it."
     >
       <section className="two">
         <div>
           <h2>What it’s for</h2>
           <p>
-            CarbonSense is made for Technovation 2027. It finds waste in code, measures whether a fix helped, and says
-            when Virginia’s power is cleanest.
+            CarbonSense is made for Technovation 2027. It finds checks that run again on files that already passed, and
+            puts a gate in front of them. For the work that’s left, it finds waste in code, measures whether a fix
+            helped, and says when Virginia’s power is cleaner.
+          </p>
+          <p>
+            Our own project uses the gate too. <a href={`${REPO}/actions`}>See its runs on GitHub</a>
           </p>
         </div>
         <div>
@@ -22,7 +26,7 @@ export default function About() {
           <p>
             A team thought of it first, at 804 Hacks in October 2026. That version had a ferris wheel, a scanner that
             reads the shape of code, and the best time to run a job. We kept the idea and built this site from the
-            ground up. It measures fixes instead of guessing.
+            ground up. The repeats, the gate and the measured fixes are new.
           </p>
           <p>
             A teammate made the Virginia grid API there.{' '}
@@ -33,7 +37,13 @@ export default function About() {
       </section>
       <section className="two night">
         <div>
-          <h2>How AI was used</h2>
+          <h2>AI inside CarbonSense</h2>
+          <p>
+            One step needs AI: reading a check and saying which of its jobs are safe to skip. Rules can’t do that well,
+            because everybody writes checks in their own way. The model is gpt-oss-120b, running at Groq. Our code
+            checks its answer and writes the lines. <Link href="/how-we-know#ai">How we test it</Link>
+          </p>
+          <h2>AI that helped build it</h2>
           <p>
             Claude Opus 5.6, in Claude Code, wrote most of this version’s code from a plan the owner gave it. Our log
             says what was asked, what it made, and how each piece was checked.

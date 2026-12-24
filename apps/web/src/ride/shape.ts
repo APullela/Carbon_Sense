@@ -35,10 +35,12 @@ export const U = {
   uGlow: { value: 0 },
   /** How hard the page is making the computer work, 0 to 1. */
   uLoad: { value: 0 },
+  /** 1 once the gate has stopped the repeats, and the lit columns are out. */
+  uGate: { value: 0 },
   /** 1 while only the skeleton shows. */
   uBones: { value: 0 },
   /** The haze far away takes this color from the sky. */
-  uFog: { value: new Color('#17345F') },
+  uFog: { value: new Color('#0B24B5') },
   /** Half the width of the road, and the size of one step in the drawing. */
   uEdge: { value: 700 },
   uUnit: { value: 1 },
@@ -49,12 +51,13 @@ export const U = {
   uWide: { value: 1.6 },
 };
 /** Bends any point the way the road bends. For shaders of our own. */
-export const ROAD = `uniform float uBend,uNear,uFlat,uR,uArc,uPop,uTime,uGlow,uLoad,uEdge,uUnit,uLift,uWide;uniform vec2 uMouse;uniform mat4 uCam;
+export const ROAD = `uniform float uBend,uNear,uFlat,uR,uArc,uPop,uTime,uGlow,uLoad,uEdge,uUnit,uLift,uWide,uGate;uniform vec2 uMouse;uniform mat4 uCam;
 float roadTip(float z){float R=mix(uR*40.,uR,uBend);return min(max(0.,uNear-z-uFlat)/R,uArc*uBend+1e-4);}
 vec3 bendPos(vec3 p){float s=uNear-p.z;float R=mix(uR*40.,uR,uBend);float over=max(0.,s-uFlat);float a=min(over/R,uArc*uBend+1e-4);
 float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y;return vec3(p.x,q.y,-q.x);}
 float riseAt(vec3 o){if(uPop>=1.)return 1.;float h=fract(sin(dot(floor(o.xz),vec2(12.9898,78.233)))*43758.5453);
 float d=clamp((abs(o.x)-uEdge)/(1500.*uUnit)+(uNear-o.z)/uFlat*.16+h*.1,0.,1.);float t=clamp(uPop*2.1-d*1.1,0.,1.)-1.;return max(0.,1.+2.1*t*t*t+1.1*t*t);}
+float gateAt(vec3 o){return smoothstep(0.,.3,uGate*1.3-clamp((abs(o.x)-uEdge)/(1500.*uUnit),0.,1.));}
 float landUp(vec3 o){vec4 c=uCam*vec4(bendPos(o),1.);vec2 d=(c.xy/c.w-uMouse)*vec2(uWide,1.);return uLift*exp(-dot(d,d)*30.);}
 #ifdef USE_INSTANCING
 #define ROAD_AT (modelMatrix*instanceMatrix*vec4(position,1.))
@@ -180,5 +183,5 @@ float cell=fract(sin(dot(gi,vec2(12.9898,78.233)))*43758.5453);
 outgoingLight*=mix(1.,.965+.07*cell,uBend*(1.-smoothstep(.1,.4,gw)));
 outgoingLight=mix(outgoingLight,ink,max(bond,atom)*uBend*.8);
 float beat=smoothstep(.93,1.,sin(uTime*(1.2+cell*2.+uLoad*7.)+cell*50.))*step(.985-uLoad*.3,cell);
-outgoingLight=mix(outgoingLight,vec3(1.,.11,.01)*1.9,bond*beat*uBend);
+outgoingLight=mix(outgoingLight,vec3(.79,1.,.0)*1.9,bond*beat*uBend);
 vec3 rv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normalize(vNormal),rv),0.,1.),3.);outgoingLight+=uFog*fr*.5*uBend;}`;

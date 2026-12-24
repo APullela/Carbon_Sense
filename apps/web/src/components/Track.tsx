@@ -162,25 +162,25 @@ export function Track() {
             strokeWidth="4"
           />
         ))}
-        <path d={line} fill="none" stroke="#D4E1F1" strokeWidth="13" strokeDasharray="3 9" />
-        <path d={line} fill="none" stroke="#0B1B33" strokeWidth="9" />
-        <path d={line} fill="none" stroke="#F4F8FE" strokeWidth="5" />
-        <path d={line} fill="none" stroke="#2C62A8" strokeWidth="1.5" />
+        <path d={line} fill="none" stroke="#C9E2FF" strokeWidth="13" strokeDasharray="3 9" />
+        <path d={line} fill="none" stroke="#070B2B" strokeWidth="9" />
+        <path d={line} fill="none" stroke="#F2F8FF" strokeWidth="5" />
+        <path d={line} fill="none" stroke="#2D68FF" strokeWidth="1.5" />
         <g ref={train}>
-          {['#FF5C1A', '#2C62A8', '#2C62A8'].map((c, i) => (
+          {['#EEFF00', '#2D68FF', '#2D68FF'].map((c, i) => (
             <g key={i} transform="translate(-99 0)">
-              <circle cx="-6" cy="-14.5" r="4" fill="#BDD1EC" />
-              <circle cx="5" cy="-14.5" r="4" fill="#3668A7" />
-              <path d="M-9.5 -11h7v6h-7ZM1.5 -11h7v6h-7Z" fill={i % 2 ? '#7CA6DB' : '#FF5C1A'} />
+              <circle cx="-6" cy="-14.5" r="4" fill="#AED4FF" />
+              <circle cx="5" cy="-14.5" r="4" fill="#316EFF" />
+              <path d="M-9.5 -11h7v6h-7ZM1.5 -11h7v6h-7Z" fill={i % 2 ? '#6AA8FF' : '#EEFF00'} />
               <path
                 d={i ? 'M-14 -9h28v7h-28Z' : 'M-14 -9h23q9 1 9 7h-32Z'}
                 fill={c}
-                stroke="#0B1B33"
+                stroke="#070B2B"
                 strokeWidth="2"
                 strokeLinejoin="round"
               />
-              <circle cx="-8" cy="-1" r="2.8" fill="#0B1B33" />
-              <circle cx="8" cy="-1" r="2.8" fill="#0B1B33" />
+              <circle cx="-8" cy="-1" r="2.8" fill="#070B2B" />
+              <circle cx="8" cy="-1" r="2.8" fill="#070B2B" />
             </g>
           ))}
         </g>

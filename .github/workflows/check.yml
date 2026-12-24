@@ -1,0 +1,35 @@
+# Our own check, with our own gate in front. When a push changes no files, everything below the gate is skipped.
+name: Check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 7 * * 1' # Mondays, whatever the gate says, because the world outside our files changes too
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./gate
+        id: gate
+      - if: steps.gate.outputs.needed == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.gate.outputs.needed == 'true'
+        run: npm ci
+      - if: steps.gate.outputs.needed == 'true'
+        run: npm run prepare:site
+      - if: steps.gate.outputs.needed == 'true'
+        run: npm run types
+      - if: steps.gate.outputs.needed == 'true'
+        run: npm run unit

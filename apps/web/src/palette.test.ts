@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
-/** The site has two soft colors, blue and paper, and one jarring one, ember. No other color may slip in. */
+/** The site has electric blue, paper, and one acid yellow that is a little too much. No other color may slip in. */
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((f) =>
     f.isDirectory()
@@ -17,9 +17,9 @@ function family(hex: string) {
     d = hi - lo;
   if (d < 14) return 'neutral';
   const h = 60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4);
-  return h >= 200 && h <= 232 ? 'blue' : h <= 34 || h >= 352 ? 'ember' : `hue ${Math.round(h)}`;
+  return h >= 200 && h <= 236 ? 'blue' : h >= 58 && h <= 74 ? 'acid' : `hue ${Math.round(h)}`;
 }
-test('every color is blue, paper or ember', () => {
+test('every color is blue, paper or acid', () => {
   const odd: string[] = [];
   for (const f of files(import.meta.dirname))
     for (const [hex] of readFileSync(f, 'utf8').matchAll(/#[0-9a-f]{6}\b/gi)) {

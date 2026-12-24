@@ -26,8 +26,8 @@ import { dice, lit, painted, printed } from './paper';
 import { onRoad, U } from './shape';
 
 export const LIT_WINDOWS =
-  'float yel=smoothstep(.55,.8,vColor.r)*smoothstep(.45,.7,vColor.g)*(1.-smoothstep(.12,.3,vColor.b));outgoingLight=mix(outgoingLight,vec3(1.,.33,.07)*2.1,yel*uGlow*(1.-.5*uLoad*step(.5,fract(sin(floor(uTime*13.)+floor(vRoad.x*.02)*7.)*91.))));';
-const WINDOW = '#FF7A2E';
+  'float yel=smoothstep(.55,.8,vColor.r)*smoothstep(.45,.7,vColor.g)*(1.-smoothstep(.12,.3,vColor.b));outgoingLight=mix(outgoingLight,vec3(.79,1.,.02)*2.1,yel*uGlow*(1.-.5*uLoad*step(.5,fract(sin(floor(uTime*13.)+floor(vRoad.x*.02)*7.)*91.))));';
+const WINDOW = '#E9FF3B';
 
 function gable(w: number, h: number, d: number, up: number, out = 0.06) {
   // A roof: a triangle pushed along the house.
@@ -54,11 +54,11 @@ const pane = (x: number, y: number, z: number, w = 0.16, h = 0.2, side = false) 
 export const homeShape = () =>
   painted([
     [new BoxGeometry(1, 0.62, 0.8).translate(0, 0.31, 0), '#FFFFFF'],
-    [gable(1, 0.62, 0.8, 0.42), '#3E72B2'],
-    [new BoxGeometry(0.15, 0.42, 0.15).translate(0.26, 0.92, 0.1), '#4579BA'],
+    [gable(1, 0.62, 0.8, 0.42), '#3A78FF'],
+    [new BoxGeometry(0.15, 0.42, 0.15).translate(0.26, 0.92, 0.1), '#407FFF'],
     [pane(-0.26, 0.36, 0.41), WINDOW],
     [pane(0.26, 0.36, 0.41), WINDOW],
-    [new BoxGeometry(0.16, 0.36, 0.03).translate(0, 0.18, 0.41), '#2E4767'],
+    [new BoxGeometry(0.16, 0.36, 0.03).translate(0, 0.18, 0.41), '#0B3FFF'],
     [pane(-0.51, 0.36, 0.18, 0.18, 0.2, true), WINDOW],
     [pane(-0.51, 0.36, -0.18, 0.18, 0.2, true), WINDOW],
     [pane(0.51, 0.36, 0, 0.18, 0.2, true), WINDOW],
@@ -79,9 +79,9 @@ export function plant(f: Fuel) {
     puff = (x: number, h: number, z: number, r: number, dark: number) => stacks.push({ x, h, z, r, dark }),
     wheel: Object3D[] = [];
   const chimney = (x: number, z: number, h: number, w: number): [BufferGeometry, string][] => [
-    [new CylinderGeometry(w * 0.72, w, h, 12).translate(x, h / 2, z), '#E1E9F5'],
-    [new CylinderGeometry(w * 0.78, w * 0.82, h * 0.13, 12).translate(x, h * 0.9, z), '#2C62A8'],
-    [new CylinderGeometry(w * 0.86, w * 0.89, h * 0.13, 12).translate(x, h * 0.62, z), '#2C62A8'],
+    [new CylinderGeometry(w * 0.72, w, h, 12).translate(x, h / 2, z), '#D8E9FF'],
+    [new CylinderGeometry(w * 0.78, w * 0.82, h * 0.13, 12).translate(x, h * 0.9, z), '#2D68FF'],
+    [new CylinderGeometry(w * 0.86, w * 0.89, h * 0.13, 12).translate(x, h * 0.62, z), '#2D68FF'],
   ];
   if (f === 'nuclear') {
     const tower = (x: number, z: number, k: number): [BufferGeometry, string] => [
@@ -92,14 +92,14 @@ export function plant(f: Fuel) {
         }),
         22,
       ).translate(x, 0, z),
-      '#E2EAF5',
+      '#D9EAFF',
     ];
     add(
       solid([tower(-50, -14, 1), tower(56, 14, 0.94)], true),
       solid([
-        [new CylinderGeometry(22, 22, 40, 14).translate(2, 20, 62), '#DAE5F2'],
-        [new SphereGeometry(22, 14, 7, 0, 6.3, 0, 1.57).translate(2, 40, 62), '#BBC9DC'],
-        [new BoxGeometry(70, 24, 34).translate(-46, 12, 74), '#8EB1DD'],
+        [new CylinderGeometry(22, 22, 40, 14).translate(2, 20, 62), '#D0E5FF'],
+        [new SphereGeometry(22, 14, 7, 0, 6.3, 0, 1.57).translate(2, 40, 62), '#A2CEFF'],
+        [new BoxGeometry(70, 24, 34).translate(-46, 12, 74), '#7BB4FF'],
       ]),
     );
     puff(-50, 128, -14, 30, 0);
@@ -107,13 +107,13 @@ export function plant(f: Fuel) {
   } else if (f === 'gas') {
     add(
       solid([
-        [new BoxGeometry(128, 44, 62).translate(0, 22, 0), '#FE9F74'],
-        [new BoxGeometry(134, 6, 68).translate(0, 46, 0), '#4E6B91'],
-        [new BoxGeometry(44, 66, 48).translate(38, 33, 36), '#D1DEEF'],
+        [new BoxGeometry(128, 44, 62).translate(0, 22, 0), '#EEFF62'],
+        [new BoxGeometry(134, 6, 68).translate(0, 46, 0), '#3370FF'],
+        [new BoxGeometry(44, 66, 48).translate(38, 33, 36), '#C4DFFF'],
         ...chimney(-42, -8, 134, 11),
         ...chimney(-8, -8, 116, 11),
-        [new CylinderGeometry(20, 20, 26, 14).translate(-70, 13, 58), '#EDF2F9'],
-        [new CylinderGeometry(20, 20, 26, 14).translate(-22, 13, 62), '#EDF2F9'],
+        [new CylinderGeometry(20, 20, 26, 14).translate(-70, 13, 58), '#E7F2FF'],
+        [new CylinderGeometry(20, 20, 26, 14).translate(-22, 13, 62), '#E7F2FF'],
       ]),
     );
     puff(-42, 136, -8, 14, 0.35);
@@ -121,13 +121,13 @@ export function plant(f: Fuel) {
   } else if (f === 'coal' || f === 'oil') {
     add(
       solid([
-        [new BoxGeometry(118, 60, 64).translate(-10, 30, 0), '#3D70B0'],
-        [gable(40, 60, 64, 20, 0).translate(-49, 0, 0), '#355174'],
-        [gable(40, 60, 64, 20, 0).translate(-9, 0, 0), '#355174'],
-        [gable(38, 60, 64, 20, 0).translate(30, 0, 0), '#355174'],
+        [new BoxGeometry(118, 60, 64).translate(-10, 30, 0), '#3876FF'],
+        [gable(40, 60, 64, 20, 0).translate(-49, 0, 0), '#164FFF'],
+        [gable(40, 60, 64, 20, 0).translate(-9, 0, 0), '#164FFF'],
+        [gable(38, 60, 64, 20, 0).translate(30, 0, 0), '#164FFF'],
         ...chimney(66, -10, 168, 14),
-        [new ConeGeometry(38, 30, 9).translate(48, 15, 62), '#1F324A'],
-        [new ConeGeometry(28, 22, 9).translate(0, 11, 70), '#1A2A3F'],
+        [new ConeGeometry(38, 30, 9).translate(48, 15, 62), '#0A1FA4'],
+        [new ConeGeometry(28, 22, 9).translate(0, 11, 70), '#0A1879'],
       ]),
     );
     puff(66, 170, -10, 20, 1);
@@ -138,11 +138,11 @@ export function plant(f: Fuel) {
         const x = -72 + i * 48,
           z = -40 + j * 46;
         list.push(
-          [new BoxGeometry(40, 3, 30).rotateX(0.55).translate(x, 20, z), '#274F80'],
-          [new BoxGeometry(43, 2, 33).rotateX(0.55).translate(x, 18, z), '#DAE5F2'],
-          [new BoxGeometry(1.5, 3.6, 30).rotateX(0.55).translate(x, 20.3, z), '#7DA4D8'],
-          [new BoxGeometry(40, 3.6, 1.5).rotateX(0.55).translate(x, 20.3, z), '#7DA4D8'],
-          [new CylinderGeometry(2, 2, 18, 5).translate(x, 8, z), '#99B0CD'],
+          [new BoxGeometry(40, 3, 30).rotateX(0.55).translate(x, 20, z), '#144DFF'],
+          [new BoxGeometry(43, 2, 33).rotateX(0.55).translate(x, 18, z), '#D0E5FF'],
+          [new BoxGeometry(1.5, 3.6, 30).rotateX(0.55).translate(x, 20.3, z), '#68A7FF'],
+          [new BoxGeometry(40, 3.6, 1.5).rotateX(0.55).translate(x, 20.3, z), '#68A7FF'],
+          [new CylinderGeometry(2, 2, 18, 5).translate(x, 8, z), '#7BB3FF'],
         );
       }
     add(solid(list));
@@ -153,12 +153,12 @@ export function plant(f: Fuel) {
     ] as const) {
       add(
         solid([
-          [new CylinderGeometry(3.4, 6.5, h, 10).translate(x, h / 2, z), '#F3F6FB'],
-          [new BoxGeometry(11, 11, 24).translate(x, h, z + 3), '#DFE8F4'],
+          [new CylinderGeometry(3.4, 6.5, h, 10).translate(x, h / 2, z), '#EFF6FF'],
+          [new BoxGeometry(11, 11, 24).translate(x, h, z + 3), '#D6E8FF'],
         ]),
       );
       const s = new Group(),
-        blades: [BufferGeometry, string][] = [[new SphereGeometry(6.5, 10, 8), '#2C62A8']];
+        blades: [BufferGeometry, string][] = [[new SphereGeometry(6.5, 10, 8), '#2D68FF']];
       for (let i = 0; i < 3; i++)
         blades.push([
           new ConeGeometry(6, 74, 4)
@@ -176,20 +176,20 @@ export function plant(f: Fuel) {
   } else if (f === 'hydro') {
     add(
       solid([
-        [new CylinderGeometry(120, 132, 70, 20, 1, false, -0.7, 1.4).translate(0, 35, -112), '#CDD7E5'],
-        [new BoxGeometry(150, 5, 14).translate(0, 72, -2), '#92A9C6'],
-        [new BoxGeometry(170, 6, 60).translate(0, 3, 52), '#709CD4'],
-        [new BoxGeometry(16, 56, 4).translate(-38, 28, 14), '#D4E0F0'],
-        [new BoxGeometry(16, 56, 4).translate(0, 28, 20), '#D4E0F0'],
-        [new BoxGeometry(16, 56, 4).translate(38, 28, 14), '#D4E0F0'],
+        [new CylinderGeometry(120, 132, 70, 20, 1, false, -0.7, 1.4).translate(0, 35, -112), '#BADAFF'],
+        [new BoxGeometry(150, 5, 14).translate(0, 72, -2), '#70ACFF'],
+        [new BoxGeometry(170, 6, 60).translate(0, 3, 52), '#609FFF'],
+        [new BoxGeometry(16, 56, 4).translate(-38, 28, 14), '#C8E1FF'],
+        [new BoxGeometry(16, 56, 4).translate(0, 28, 20), '#C8E1FF'],
+        [new BoxGeometry(16, 56, 4).translate(38, 28, 14), '#C8E1FF'],
       ]),
     );
   } else {
     add(
       solid([
-        [new CylinderGeometry(30, 30, 64, 16).translate(-30, 32, 0), '#77A1D6'],
-        [new SphereGeometry(30, 16, 7, 0, 6.3, 0, 1.57).translate(-30, 64, 0), '#98B8E0'],
-        [new BoxGeometry(70, 38, 50).translate(38, 19, 6), '#D5E1F1'],
+        [new CylinderGeometry(30, 30, 64, 16).translate(-30, 32, 0), '#65A4FF'],
+        [new SphereGeometry(30, 16, 7, 0, 6.3, 0, 1.57).translate(-30, 64, 0), '#86BBFF'],
+        [new BoxGeometry(70, 38, 50).translate(38, 19, 6), '#CAE2FF'],
         ...chimney(52, -8, 92, 9),
       ]),
     );
@@ -208,9 +208,9 @@ export function hall(hot: boolean, seed: number) {
   const g = new Group(),
     r = dice(40 + seed),
     body: [BufferGeometry, string][] = [
-      [new BoxGeometry(214, 54, 88).translate(0, 27, 0), '#EAF2FD'],
-      [new BoxGeometry(220, 7, 94).translate(0, 57, 0), '#3F6EAA'],
-      [new BoxGeometry(220, 6, 94).translate(0, 3, 0), '#95B0D4'],
+      [new BoxGeometry(214, 54, 88).translate(0, 27, 0), '#E7F1FF'],
+      [new BoxGeometry(220, 7, 94).translate(0, 57, 0), '#3674FF'],
+      [new BoxGeometry(220, 6, 94).translate(0, 3, 0), '#7BB3FF'],
     ],
     on: [BufferGeometry, string][] = [],
     fans: Object3D[] = [];
@@ -219,24 +219,24 @@ export function hall(hot: boolean, seed: number) {
       const lit_ = hot || r() < 0.14,
         x = -96 + i * 17.4,
         pane_ = (z: number): BufferGeometry => new BoxGeometry(11, 8.5, 2.4).translate(x, 15 + j * 14, z);
-      (lit_ ? on : body).push([pane_(45), lit_ ? '#FF5C1A' : '#336199'], [pane_(-45), lit_ ? '#FF5C1A' : '#336199']);
+      (lit_ ? on : body).push([pane_(45), lit_ ? '#EEFF00' : '#2A65FF'], [pane_(-45), lit_ ? '#EEFF00' : '#2A65FF']);
     }
   for (let i = 0; i < 4; i++) {
     const x = -78 + i * 52;
     body.push(
       [new BoxGeometry(38, 14, 42).translate(x, 67, 0), '#FFFFFF'],
-      [new CylinderGeometry(15, 15, 3, 16).translate(x, 75, 0), '#1B3D6C'],
+      [new CylinderGeometry(15, 15, 3, 16).translate(x, 75, 0), '#0B31DE'],
     );
     const f = solid([
-      [new BoxGeometry(27, 1.6, 4), '#D4E1F1'],
-      [new BoxGeometry(4, 1.6, 27), '#D4E1F1'],
+      [new BoxGeometry(27, 1.6, 4), '#C9E2FF'],
+      [new BoxGeometry(4, 1.6, 27), '#C9E2FF'],
     ]);
     f.position.set(x, 77.5, 0);
     fans.push(f);
   }
   g.add(solid(body), ...fans);
   if (on.length) {
-    const m = new Mesh(painted(on), lit('#fff', { vertexColors: true, emissive: '#FF5C1A', emissiveIntensity: 0.75 }));
+    const m = new Mesh(painted(on), lit('#fff', { vertexColors: true, emissive: '#EEFF00', emissiveIntensity: 0.75 }));
     g.add(m);
   }
   return {
@@ -256,11 +256,11 @@ export function board(text: string) {
   const w = Math.ceil(q.measureText(text).width) + 56;
   cv.width = w;
   cv.height = 78;
-  q.fillStyle = '#0B1B33';
+  q.fillStyle = '#070B2B';
   q.fillRect(0, 0, w, 78);
   q.fillStyle = '#FFFFFF';
   q.fillRect(4, 4, w - 8, 70);
-  q.fillStyle = '#0B1B33';
+  q.fillStyle = '#070B2B';
   q.font = font;
   q.textAlign = 'center';
   q.textBaseline = 'middle';
@@ -273,8 +273,8 @@ export function board(text: string) {
   face.rotation.x = -0.5;
   g.add(
     solid([
-      [new CylinderGeometry(2.4, 2.4, 44, 6).translate(-w * 0.2, 20, -4), '#496E9D'],
-      [new CylinderGeometry(2.4, 2.4, 44, 6).translate(w * 0.2, 20, -4), '#496E9D'],
+      [new CylinderGeometry(2.4, 2.4, 44, 6).translate(-w * 0.2, 20, -4), '#3673FF'],
+      [new CylinderGeometry(2.4, 2.4, 44, 6).translate(w * 0.2, 20, -4), '#3673FF'],
     ]),
     face,
   );

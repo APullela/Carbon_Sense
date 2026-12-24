@@ -44,7 +44,7 @@ const sheet = (w: number, h: number, k: number, draw: (q: CanvasRenderingContext
 /** The enamel plate behind the glass. */
 const plate = () =>
   sheet(328, 328, 3, (q) => {
-    q.fillStyle = '#F6FAFF';
+    q.fillStyle = '#F5FAFF';
     q.fillRect(0, 0, 328, 328);
     q.translate(164, 164);
     const Y = (v: number) => M.head.y - v;
@@ -87,17 +87,17 @@ const plate = () =>
 /** The rim of the wheel has a scale and one dark mark, so you can see it turn. */
 const rim = () =>
   sheet(900, 12, 2, (q) => {
-    q.fillStyle = '#E7EEF7';
+    q.fillStyle = '#E0EDFF';
     q.fillRect(0, 0, 900, 12);
-    q.fillStyle = '#365275';
+    q.fillStyle = '#1751FF';
     for (let i = 0; i < 100; i++) q.fillRect(i * 9, 0, 2, i % 5 ? 6 : 12);
-    q.fillStyle = '#2C62A8';
+    q.fillStyle = '#2D68FF';
     q.fillRect(0, 0, 54, 12);
   }).t;
 const top = () =>
   sheet(256, 256, 2, (q) => {
     const g = q.createConicGradient(0, 128, 128);
-    for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, i % 2 ? '#F8FAFD' : '#A3B6D0');
+    for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, i % 2 ? '#F8FAFD' : '#85BAFF');
     q.fillStyle = g;
     q.fillRect(0, 0, 256, 256);
     q.strokeStyle = 'rgba(70,86,100,.35)';
@@ -106,7 +106,7 @@ const top = () =>
       q.arc(128, 128, r, 0, 7);
       q.stroke();
     }
-    q.fillStyle = '#2C62A8';
+    q.fillStyle = '#2D68FF';
     q.beginPath();
     q.moveTo(128, 128);
     q.arc(128, 128, 128, -0.2, 0.2);
@@ -146,9 +146,9 @@ export function buildMeter(shiny: Texture | null): Meter3 {
         roughness: 0.42,
         envMapIntensity: 0.4,
       }),
-    brass = metal('#FFA37A', 0.26),
+    brass = metal('#EFFF66', 0.26),
     red = enamel(C.cobalt),
-    dark = lit('#132C4B'),
+    dark = lit('#0A1A86'),
     add = (
       g: ConstructorParameters<typeof Mesh>[0],
       m: ConstructorParameters<typeof Mesh>[1],
@@ -167,7 +167,7 @@ export function buildMeter(shiny: Texture | null): Meter3 {
   add(new RoundedBoxGeometry(B.w, B.h, B.d, 4, 18).translate(0, B.y + B.h / 2, 0), red);
   add(
     new RoundedBoxGeometry(B.w - 44, B.h - 72, 8, 3, 4).translate(0, B.y + B.h / 2 - 28, B.d / 2 + 1),
-    enamel('#F4F8FE'),
+    enamel('#F2F8FF'),
   );
   for (const x of [-1, 1])
     for (const y of [0, 1])
@@ -182,7 +182,7 @@ export function buildMeter(shiny: Texture | null): Meter3 {
   add(new TorusGeometry(H.r - 4, 13, 14, 72).translate(0, H.y, 32), brass);
   add(new CircleGeometry(H.r - 14, 56).translate(0, H.y, 32), printed(plate(), 0.4), group, false);
   // Weather pipe at the top, where the wires come in.
-  add(new CylinderGeometry(15, 15, 40, 18).translate(0, H.y + H.r + 14, -14), metal('#A3B6D0', 0.4));
+  add(new CylinderGeometry(15, 15, 40, 18).translate(0, H.y + H.r + 14, -14), metal('#85BAFF', 0.4));
   // The silver wheel.
   const wheel = add(new CylinderGeometry(D.r, D.r, 7, 72), [
     shine({ map: rim(), metalness: 0.4, roughness: 0.4 }),
@@ -209,18 +209,18 @@ export function buildMeter(shiny: Texture | null): Meter3 {
       const q = digits.q,
         s = String(Math.min(999999, j)).padStart(6, '0'),
         w = N.w / 6;
-      q.fillStyle = '#0A131F';
+      q.fillStyle = '#04061E';
       q.fillRect(0, 0, N.w, N.h);
       q.textAlign = 'center';
       q.font = `38px ${WORD}`;
       [...s].forEach((c, i) => {
         const g = q.createLinearGradient(0, 0, 0, N.h);
-        g.addColorStop(0, i > 4 ? '#1F3F67' : '#08101C');
-        g.addColorStop(0.5, i > 4 ? '#2C62A8' : '#1C3B62');
-        g.addColorStop(1, i > 4 ? '#1F3F67' : '#08101C');
+        g.addColorStop(0, i > 4 ? '#0B33E2' : '#03051A');
+        g.addColorStop(0.5, i > 4 ? '#2D68FF' : '#0B2DD0');
+        g.addColorStop(1, i > 4 ? '#0B33E2' : '#03051A');
         q.fillStyle = g;
         q.fillRect(i * w + 2, 3, w - 4, N.h - 6);
-        q.fillStyle = '#F6FAFF';
+        q.fillStyle = '#F5FAFF';
         q.fillText(c, (i + 0.5) * w, N.h / 2 + 14);
       });
       digits.t.needsUpdate = true;
@@ -265,8 +265,8 @@ export function buildMeter(shiny: Texture | null): Meter3 {
   add(new RoundedBoxGeometry(18, 148, 74, 3, 7).translate(-4, 0, 0), dark, side);
   add(new CylinderGeometry(23, 23, 20, 24).rotateZ(Math.PI / 2).translate(8, 0, 0), brass, side);
   const arm = new Group(),
-    ball = enamel('#FF5C1A');
-  add(new CylinderGeometry(6.5, 8.5, L.long, 14).translate(0, L.long / 2, 0), metal('#C9D8EA', 0.25), arm);
+    ball = enamel('#EEFF00');
+  add(new CylinderGeometry(6.5, 8.5, L.long, 14).translate(0, L.long / 2, 0), metal('#BADAFF', 0.25), arm);
   add(new SphereGeometry(L.ball, 22, 16).translate(0, L.long, 0), ball, arm);
   const grip = new Mesh(
     new BoxGeometry(70, L.long + 60, 90).translate(0, L.long / 2 + 10, 0),
@@ -287,16 +287,16 @@ export function buildMeter(shiny: Texture | null): Meter3 {
       painted(
         Array.from({ length: N2 }, (_, i) => {
           const [x, y] = at(i);
-          return [new SphereGeometry(5.2, 10, 8).translate(x, y, 45), '#DDE7F6'];
+          return [new SphereGeometry(5.2, 10, 8).translate(x, y, 45), '#D4E7FF'];
         }),
         true,
       ),
-      lit('#fff', { vertexColors: true, emissive: '#FEB392', emissiveIntensity: 0.4 }),
+      lit('#fff', { vertexColors: true, emissive: '#F1FF80', emissiveIntensity: 0.4 }),
     );
   group.add(
     bulbs,
     glow(Array.from({ length: N2 }, (_, i) => ({ x: at(i)[0], y: at(i)[1], z: 52, r: 30, p: i * 0.45 }))),
-    glow([{ x: 0, y: H.y - 10, z: 30, r: 460, c: '#2C588E', p: 0 }]),
+    glow([{ x: 0, y: H.y - 10, z: 30, r: 460, c: '#1F5AFF', p: 0 }]),
   );
   // The glass. It is clear in the middle and shines at the edge, with the reflection of a window in it.
   const glass = new Mesh(
@@ -310,7 +310,7 @@ vec2 r=o.xy;float rim=length(r-vec2(.07,-.07));
 // Two soft streaks near the edge, the way a dome catches a window.
 float turn=dot(normalize(r+1e-4),normalize(vec2(-.75,.66)));float pane=(1.-smoothstep(.0,.05,abs(rim-.95)))*smoothstep(.72,.97,turn);
 float arc=(1.-smoothstep(.0,.04,abs(length(r+vec2(.05,-.05))-.86)))*smoothstep(.8,.99,-turn);
-float a=f*.4+pane*.75+arc*.45;vec3 c=mix(vec3(.93,.98,1.),vec3(1.,.86,.62),uGlow*.6);gl_FragColor=vec4(c*a*uShow,a*.55*uShow);
+float a=f*.4+pane*.75+arc*.45;vec3 c=mix(vec3(.93,.98,1.),vec3(.95,1.,.62),uGlow*.6);gl_FragColor=vec4(c*a*uShow,a*.55*uShow);
 #include <colorspace_fragment>
 gl_FragColor.rgb*=1.;}`,
       transparent: true,
@@ -322,8 +322,8 @@ gl_FragColor.rgb*=1.;}`,
   glass.position.set(0, H.y, 34);
   glass.renderOrder = 12;
   group.add(glass);
-  const cool = new Color('#FF5C1A'),
-    hot = new Color('#EE6F2B');
+  const cool = new Color('#EEFF00'),
+    hot = new Color('#EEFF00');
   let is = 0;
   return {
     group,

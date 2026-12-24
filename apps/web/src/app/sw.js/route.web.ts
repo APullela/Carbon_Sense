@@ -14,7 +14,7 @@ const walk = (dir: string, url: string): string[] => {
 
 /** The part that runs in the browser's background. `FILES` and `NAME` are filled in when the site is built. */
 const WORKER = `
-const PAGES = ['/demo', '/', '/scan', '/clean-hours', '/home', '/learn', '/how-we-know'];
+const PAGES = ['/demo', '/', '/repeats', '/scan', '/clean-hours', '/home', '/learn', '/how-we-know'];
 const kept = (path) => path.startsWith('/_next/static/') || path.startsWith('/ts/') || path === '/icon.svg';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {

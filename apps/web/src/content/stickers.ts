@@ -1,10 +1,10 @@
 export const COLORS = {
-  orange: { name: 'Orange', fill: '#FF8A5C' },
-  peach: { name: 'Peach', fill: '#FFD0BA' },
-  blue: { name: 'Blue', fill: '#7CA6DB' },
-  ice: { name: 'Ice', fill: '#CFE0F5' },
+  orange: { name: 'Orange', fill: '#EBFF4F' },
+  peach: { name: 'Peach', fill: '#F6FFAF' },
+  blue: { name: 'Blue', fill: '#6AA8FF' },
+  ice: { name: 'Ice', fill: '#C7E1FF' },
   white: { name: 'White', fill: '#FFFFFF' },
-  steel: { name: 'Steel', fill: '#9FB0C6' },
+  steel: { name: 'Steel', fill: '#7CB4FF' },
 } as const;
 export const ANIMALS = {
   fox: 'fox',

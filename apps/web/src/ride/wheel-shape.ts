@@ -42,7 +42,7 @@ export const WHEELS = {
 export type Cab = { i: number; top: string; sub: string; fill: string; best: boolean; tall: boolean; say: string };
 const WORD = { clean: 'clean', middle: 'in the middle', dirty: 'dirty' },
   /** Every way to help is a paper cabin. The one you picked is ember. */
-  SPOTS = ['#F4F8FE', '#B5CFEE'];
+  SPOTS = ['#F2F8FF', '#A9D2FF'];
 export function cabsOf(kind: WheelKind, grid: Grid): Cab[] {
   if (kind === 'give')
     return GIVE.map((g, i) => ({

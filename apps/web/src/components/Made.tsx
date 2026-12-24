@@ -27,7 +27,7 @@ el.style.transform =
   },
   {
     name: 'The letters',
-    says: 'The big words are real solids. We take the outline of each letter from the font, and push it into a thick block. The faces stay plain so you can read them from far away. The sides glow, and at “Wasted” they flicker like a coal until the fix has run.',
+    says: 'The big words are real solids. We take the outline of each letter from the font, and push it into a thick block. The faces stay plain so you can read them from far away. The sides glow, and at “Repeats” they flicker until you turn the gate on.',
     code: `new TextGeometry(l.ch, {
   font, size, depth: 1,
   bevelEnabled: true, …
@@ -46,11 +46,12 @@ el.style.transform =
   },
   {
     name: 'The land',
-    says: 'Carbon atoms like to sit in six-sided rings. The road is one flat sheet of them, called graphene, and beside the road the same rings become columns. The dirtier the power in an hour, the more the ground there glows. The number of CO₂ molecules follows it too: one for every 4 grams per kilowatt-hour. On a wide screen, seven things made with carbon stand between the stops.',
-    code: `const n = Math.round(grams / GRAMS); // GRAMS = 4
-outgoingLight += ember * heat * flicker
-  * smoothstep(12., 150., deep);`,
-    from: 'ride/land.ts',
+    says: 'Carbon atoms like to sit in six-sided rings. The road is one flat sheet of them, called graphene, and beside the road the same rings become columns. One column in twelve is lit, for the 1 in 12 checks that were repeats. Turn the gate on and they go out. The number of CO₂ molecules follows the power: one for every 4 grams per kilowatt-hour. On a wide screen, seven things made with carbon stand between the stops.',
+    code: `const isLit = (i, j) => {
+  const q = i - (j >> 1);
+  return q % 2 === 0 && (j - q) % 6 === 0;
+};`,
+    from: 'lib/lit.ts',
   },
 ];
 export function Made() {

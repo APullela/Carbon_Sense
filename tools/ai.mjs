@@ -1,6 +1,6 @@
 // npm run ai      How often does the AI judge a check correctly? Sends the made-up checks below to Groq and writes data/ai-score.json.
 // Without a key it only tests our plain rules, and writes nothing about the AI.
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { byRules, jobsOf } from '../packages/repeats/src/place.ts';
 const C = 'uses: actions/checkout@v6',
   N = 'uses: actions/setup-node@v6';
@@ -103,11 +103,18 @@ const show = (who, t) => {
 };
 const plain = ({ bad: _, shy: __, ...t }) => t,
   rules = tally(SET.map((x) => byRules(jobsOf(x.file)[0]).verdict)),
+  save = (ai, model) =>
+    writeFileSync(
+      new URL('../data/ai-score.json', import.meta.url),
+      `${JSON.stringify({ date: new Date().toISOString().slice(0, 10), model, ai, rules: plain(rules) }, null, 2)}\n`,
+    ),
   key = process.env.GROQ_API_KEY?.trim();
 show('Our plain rules', rules);
 if (process.argv.includes('--strict') && rules.dangerous) process.exit(1);
 if (!key) {
   console.log('The AI wasn’t tried, because there is no GROQ_API_KEY in apps/web/.env.local.');
+  // The page needs our rules' score either way. An earlier score of the AI is left alone.
+  if (!existsSync(new URL('../data/ai-score.json', import.meta.url))) save(null, null);
 } else if (!process.argv.includes('--strict')) {
   const { MODEL, readCheck } = await import('../apps/web/src/lib/server/reader.ts'),
     said = [],
@@ -138,9 +145,6 @@ if (!key) {
   }
   const ai = tally(said);
   show('The AI', ai);
-  writeFileSync(
-    new URL('../data/ai-score.json', import.meta.url),
-    `${JSON.stringify({ date: new Date().toISOString().slice(0, 10), model: MODEL, ai: plain(ai), rules: plain(rules) }, null, 2)}\n`,
-  );
+  save(plain(ai), MODEL);
   console.log('Saved in data/ai-score.json. How we know shows it.');
 }

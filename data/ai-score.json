@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-24",
+  "model": null,
+  "ai": null,
+  "rules": {
+    "checks": 24,
+    "right": 22,
+    "dangerous": 0,
+    "careful": 2
+  }
+}

@@ -1,25 +1,44 @@
 # CarbonSense
 
-**Find the waste in your code. Fix it. Prove it. Then run what's left when Virginia's power is cleanest.**
+**Computers check the same files again and again. CarbonSense finds those repeats, stops them, and runs what's left when Virginia's power is cleaner.**
 
-![The first thing you see: the words Your code has a meter next to a big copper electric meter with a lever. Around them a land of six-sided carbon columns and diamonds, a ferris wheel and a roller coaster.](docs/pictures/start.jpg)
+![The first thing you see in 3D: the words Stop doing it twice above a big electric meter. An electric blue road runs between black six-sided columns, and one column in twelve is lit yellow.](docs/pictures/start.jpg)
 
-Computers use electricity for work nobody needed: loops that never rest, pages that ask the web the same question all day, tests that run everything for one typo. CarbonSense finds that work, writes a fix, and measures if the fix really saves energy. For heavy work you can't avoid, it finds the hours when the grid makes the least CO₂.
+## The problem
 
-The first page has an electric meter that counts the work the page itself gives your computer. Pull its lever and a wasteful loop makes it race. The coaster beside the road is a chart: high track is dirtier power. Your scrolling drives its trains. The land is made of carbon: a road of graphene, thousands of six-sided columns, and one CO₂ molecule in the air for every 4 grams per kWh.
+Somebody changes a project. The checks run and pass. Then the change is merged, nothing in it is different, and a computer runs the same checks again.
 
-It is made for Technovation 2027. The idea and the grid API came from a team at 804 Hacks in October 2026.
+We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub. Of 14,306 code checks, 1,162 ran again on files that had already passed. That's **1 in 12**. Only 8 of those ended differently the second time. [How we counted](docs/problem.md)
 
 ## What it does
 
 | | |
 |---|---|
-| **Scan** | Looks for 13 kinds of waste in Python, JavaScript, TypeScript and GitHub Actions files. It runs in your browser, and your code stays on your computer. |
-| **Fix** | Shows the exact lines before and after. You decide. |
-| **Prove** | Runs your code before and after, 12 times each, and tells you if nothing changed. |
-| **Clean hours** | Finds the best time in the next 24 hours for a heavy job. |
+| **Find** | Type a public project and see its repeats, one cell for each run. |
+| **Stop** | A gate for GitHub Actions. If the check already passed on exactly these files, it's skipped. If anything is unclear, it runs. |
+| **AI, for one step** | Is this job safe to skip, or does it also send or publish something? Our plain rules couldn't decide 502 of 598 real jobs, so a language model reads the file. Our code checks its answer and writes the lines. |
+| **Lighten** | For the work that's left: a scanner for 13 kinds of waste, and a measured before and after. It says so when nothing changed. |
+| **Wait** | The best time in the next 24 hours for a heavy job. |
 
-![The scanner's list of findings in the sample project. The project's name glows red, because it still wastes work.](docs/pictures/scan.jpg)
+![Real checks of one project as a field of blue cells. The repeats among them are yellow.](docs/pictures/repeats.jpg)
+
+### Put the gate in front of your own check
+
+```yaml
+- uses: actions/checkout@v6
+- uses: APullela/Carbon_Sense/gate@main
+  id: gate
+- if: steps.gate.outputs.needed == 'true'
+  run: npm test
+```
+
+[This project's own check](.github/workflows/check.yml) uses it too. You can see [every run](https://github.com/APullela/Carbon_Sense/actions).
+
+## The ride
+
+The first page is a road made of graphene, and your scrolling drives. One column in twelve beside it is lit, for the 1 in 12. Press **Try the gate** and they all go out. The coaster is a chart: high track is dirtier power. An electric meter counts the work the page itself gives your computer. There's a flat view too, for people who like it calmer.
+
+It is made for Technovation 2027. The idea and the grid API came from a team at 804 Hacks in October 2026.
 
 ## Try it on your computer
 
@@ -62,8 +81,19 @@ npm run helper -- run --in ~/my-project --by 8am --for 3h -- npm run build
 
 Change `~/my-project` to your project's folder. If now is about as good, it starts right away.
 
+### Skip a repeat on your own computer
+
+Put `once` in front of a slow command. It runs the first time, and after that only when something changed:
+
+```
+npm run helper -- once --in ../my-project -- npm test
+```
+
 ## What we can't promise
 
+- **The AI step hasn't been scored yet.** Without a key the site uses plain rules, which skip less. `npm run ai` scores both.
+- **A gate can hide something.** 8 of the 1,162 repeats ended differently. So a pass only counts for seven days, and checks on a timer always run.
+- **We count runs, not electricity.** GitHub doesn't say how much each run uses, or where.
 - **The grid numbers are estimates.** Our API says itself that they aren't real readings yet. Every number on the site has a label that says what it is.
 - **The differences between hours are small right now**, often under 5%. When now is about as good as any time, the site says so.
 - **The scanner found 30 of 30 wasteful examples and fell for 0 of 30 traps**, but we wrote those examples ourselves. Your project will be harder.
@@ -75,6 +105,8 @@ Change `~/my-project` to your project's folder. If now is about as good, it star
 | Folder | What's in it |
 |---|---|
 | `apps/web` | The website, made with Next.js and Three.js |
+| `gate` | The gate for GitHub Actions, in one file without any packages |
+| `packages/repeats` | The rule for what a repeat is, and where a gate can go |
 | `packages/scan` | The scanner and its rules |
 | `packages/energy` | The math that decides "Proved" or "No real difference" |
 | `packages/grid` | Grid numbers, labels and the best-time finder |

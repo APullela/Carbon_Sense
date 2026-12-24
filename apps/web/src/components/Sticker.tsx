@@ -3,12 +3,12 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { COLORS, stickerName, type Animal, type Color } from '@/content/stickers';
 import { Spring, stillPlease } from '@/lib/env';
 
-const dot = (x: number, y: number, r = 3.4) => <circle cx={x} cy={y} r={r} fill="#0B1B33" stroke="none" />;
+const dot = (x: number, y: number, r = 3.4) => <circle cx={x} cy={y} r={r} fill="#070B2B" stroke="none" />;
 const FACES: Record<Animal, ReactNode> = {
   fox: (
     <>
       <path d="M12 12l16 13h24l16-13v29L40 69 12 41Z" />
-      <path d="M12 41l16-3 12 31ZM68 41l-16-3-12 31Z" fill="#0B1B33" stroke="none" opacity=".16" />
+      <path d="M12 41l16-3 12 31ZM68 41l-16-3-12 31Z" fill="#070B2B" stroke="none" opacity=".16" />
       {dot(30, 39)}
       {dot(50, 39)}
       {dot(40, 63, 4.6)}
@@ -21,7 +21,7 @@ const FACES: Record<Animal, ReactNode> = {
       <circle cx="52" cy="36" r="11" />
       {dot(28, 36, 4.6)}
       {dot(52, 36, 4.6)}
-      <path d="M36 46h8l-4 9Z" fill="#0B1B33" />
+      <path d="M36 46h8l-4 9Z" fill="#070B2B" />
     </>
   ),
   bear: (
@@ -66,7 +66,7 @@ const FACES: Record<Animal, ReactNode> = {
   cardinal: (
     <>
       <path d="M38 6c12 9 24 17 24 34 0 18-11 29-26 29S12 58 12 45c0-15 14-20 26-39Z" />
-      <path d="M42 36c6-7 15-6 19 0l12 8-13 6c-5 4-14 3-18-1Z" fill="#0B1B33" />
+      <path d="M42 36c6-7 15-6 19 0l12 8-13 6c-5 4-14 3-18-1Z" fill="#070B2B" />
       <path d="M57 38l17 6-15 7Z" fill="#fff" />
       {dot(37, 33)}
       <path d="M19 50c4 8 10 11 17 10" fill="none" />
@@ -83,7 +83,7 @@ const FACES: Record<Animal, ReactNode> = {
 };
 export function Face({ animal }: { animal: Animal }) {
   return (
-    <g fill="#fff" stroke="#0B1B33" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
+    <g fill="#fff" stroke="#070B2B" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
       {FACES[animal]}
     </g>
   );
@@ -182,14 +182,14 @@ export function Sticker({
         <rect ref={side} x="-100" y="-100" width={100 + FLAT} height="200" />
       </clipPath>
       <g clipPath={`url(#${id}a)`}>
-        <circle cx="60" cy="60" r={R} fill="#fff" stroke="#0B1B33" strokeWidth="3" />
+        <circle cx="60" cy="60" r={R} fill="#fff" stroke="#070B2B" strokeWidth="3" />
         <circle cx="60" cy="60" r="48" fill={COLORS[color].fill} />
         <g transform="translate(20 20)">
           <Face animal={animal} />
         </g>
       </g>
       <g transform="translate(60 60) rotate(45)" clipPath={`url(#${id}b)`}>
-        <circle ref={back} cx={2 * FLAT} cy="0" r={R} fill="#E8EEF7" stroke="#0B1B33" strokeWidth="3" />
+        <circle ref={back} cx={2 * FLAT} cy="0" r={R} fill="#E0EEFF" stroke="#070B2B" strokeWidth="3" />
       </g>
     </svg>
   );

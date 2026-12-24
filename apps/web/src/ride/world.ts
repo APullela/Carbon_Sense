@@ -202,10 +202,10 @@ export function buildWorld(
       onRoad(lit('#fff', { vertexColors: true, flatShading: true }), RIDES_ALONG.move, `prop${key}`, frag),
     tree = new Many(
       painted([
-        [new CylinderGeometry(0.05, 0.07, 0.3, 6).translate(0, 0.1, 0), '#152F54'],
-        [new ConeGeometry(0.4, 0.5, 9).translate(0, 0.42, 0), '#C4D8F1'],
-        [new ConeGeometry(0.33, 0.46, 9).translate(0, 0.66, 0), '#DCE8F7'],
-        [new ConeGeometry(0.25, 0.42, 9).translate(0, 0.9, 0), '#EDF3FC'],
+        [new CylinderGeometry(0.05, 0.07, 0.3, 6).translate(0, 0.1, 0), '#0A1C9C'],
+        [new ConeGeometry(0.4, 0.5, 9).translate(0, 0.42, 0), '#B9DAFF'],
+        [new ConeGeometry(0.33, 0.46, 9).translate(0, 0.66, 0), '#D5E8FF'],
+        [new ConeGeometry(0.25, 0.42, 9).translate(0, 0.9, 0), '#E9F3FF'],
         [new ConeGeometry(0.16, 0.38, 9).translate(0, 1.14, 0), '#FFFFFF'],
       ]),
       onRoad(
@@ -218,8 +218,8 @@ export function buildWorld(
     house = new Many(homeShape(), paint('house', LIT_WINDOWS)),
     panel = new Many(
       painted([
-        [new CylinderGeometry(0.42, 0.42, 0.035, 6).rotateY(Math.PI / 6), ['#B5CFEE', '#17345F', '#17345F']],
-        [new CylinderGeometry(0.03, 0.03, 0.3, 6).translate(0, -0.15, 0), '#99B0CD'],
+        [new CylinderGeometry(0.42, 0.42, 0.035, 6).rotateY(Math.PI / 6), ['#A9D2FF', '#0B24B5', '#0B24B5']],
+        [new CylinderGeometry(0.03, 0.03, 0.3, 6).translate(0, -0.15, 0), '#7BB3FF'],
       ]),
       onRoad(
         lit('#fff', { vertexColors: true, flatShading: true, roughness: 0.12, metalness: 0.5 }),
@@ -235,7 +235,7 @@ export function buildWorld(
     wild = (y: number) => zones.findLast((z) => y >= z.y0)?.id ?? 'start',
     gi = zone('give'),
     home = [0, 1, 2, 3].map((k) => (k * Math.PI) / 3),
-    TREES = ['#2C62A8', '#1F4477', '#3F74B8', '#1B3D6C'];
+    TREES = ['#2D68FF', '#0A3CFF', '#3C7BFF', '#0B31DE'];
   chunks.push(
     ...buildLand({
       W,
@@ -251,12 +251,6 @@ export function buildWorld(
         ground: STOPS.find((s) => s.id === z.id)!.ground,
         bare: z.id === 'made',
       })),
-      heat: (y) => {
-        const id = wild(y);
-        if (id === 'made' || id === 'give' || id === 'proof') return 0;
-        return 0.15 + 0.6 * haze(grid, ((y - H * 0.15) / (total - H * 0.3)) * 23);
-      },
-      veins: (y) => haze(grid, ((y - H * 0.15) / (total - H * 0.3)) * 23),
       seat: ({ x, y, h, pad, far, n }) => {
         const p = pad as Place | null,
           id = wild(y),
@@ -331,7 +325,7 @@ export function buildWorld(
     for (const [j, dy] of [-84, 76].entries()) {
       put(hall(hot, j), p.x, p.y + dy * k * u, p.h * u + 2 * u, k);
       if (hot) {
-        lamps.push({ x: p.x, y: p.h * u + 40 * u, z: p.y + (dy + 50) * k * u, r: 260 * k * u, c: '#FF5C1A' });
+        lamps.push({ x: p.x, y: p.h * u + 40 * u, z: p.y + (dy + 50) * k * u, r: 260 * k * u, c: '#EEFF00' });
         for (const x of [-78, 26])
           stacks.push({
             x: p.x + x * k * u,

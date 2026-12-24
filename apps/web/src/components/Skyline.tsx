@@ -1,4 +1,4 @@
-/** The carbon columns from the ride, drawn flat, at the bottom of every page. In some of them carbon still burns. */
+/** The carbon columns from the ride, drawn flat, at the bottom of every page. The lit ones are repeats. */
 const W = 34, // half the width of one column
   D = 11; // how far its top leans toward you
 const dice = (n: number) => {
@@ -6,11 +6,11 @@ const dice = (n: number) => {
   return x - Math.floor(x);
 };
 const PAINT = [
-  ['#7CA6DB', '#2C62A8', '#1F4477'],
-  ['#B5CFEE', '#4A7FC0', '#2C62A8'],
-  ['#2C62A8', '#1F4477', '#152F54'],
+  ['#0C1548', '#070B2B', '#040720'],
+  ['#0A1040', '#070B2B', '#03051A'],
+  ['#0A1C9C', '#0C1548', '#0A1040'],
 ] as const;
-const HOT = ['#FF5C1A', '#D94300', '#B83900'] as const;
+const HOT = ['#EEFF00', '#BFD300', '#8E9C00'] as const;
 /** Two rows: the far one is taller and darker, the near one stands in front of it. */
 const COLUMNS = [0, 1].flatMap((row) =>
   Array.from({ length: 38 }, (_, i) => {
@@ -20,7 +20,8 @@ const COLUMNS = [0, 1].flatMap((row) =>
       key: n,
       x: i * W * 2 + (row ? W : 0) - W,
       y: Math.round((row ? 112 : 52) - hill * (row ? 34 : 38) - dice(n) * 22),
-      paint: dice(n + 0.5) > 0.86 ? HOT : row ? PAINT[Math.floor(dice(n + 0.3) * 2)]! : PAINT[2],
+      // One in twelve is lit, the same as beside the road.
+      paint: (i + row * 6) % 12 === 5 ? HOT : row ? PAINT[Math.floor(dice(n + 0.3) * 2)]! : PAINT[2],
     };
   }),
 );

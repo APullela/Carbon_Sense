@@ -1,26 +1,27 @@
 'use client';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { GATE } from '@/content/gate';
 import { bell } from '@/lib/sound';
-import { rideDo } from '@/ride/state';
+import { useCell } from '@/lib/use';
+import { gateCell, rideDo } from '@/ride/state';
 import { Lay } from './Lay';
 import { Magnet } from './Magnet';
 import { RepeatFinder } from './RepeatFinder';
 /** The one stop on burning ground. The word is hot while repeats run, and cools down when the gate stops them. */
 export function Wasted() {
-  const [gate, set] = useState(false),
+  const gate = useCell(gateCell),
     word = useRef<HTMLHeadingElement>(null);
   const flip = () => {
     const on = !gate;
-    set(on);
+    gateCell.set(on);
     word.current?.style.setProperty('--heat', on ? '0' : '1');
     rideDo.heat?.(on ? 0 : 1);
     if (on) bell();
   };
   return (
     <section id="wasted" className="stop" data-stop="" data-ground="ember">
-      <h2 ref={word} className="word" data-stand="word" style={{ '--heat': 1 } as React.CSSProperties}>
+      <h2 ref={word} className="word" data-stand="word" style={{ '--heat': gate ? 0 : 1 } as React.CSSProperties}>
         Repeats
       </h2>
       <div className="card result" data-stand="card" data-row="1">
@@ -31,6 +32,7 @@ export function Wasted() {
         <h3>Stop them with a gate</h3>
         <p>
           The gate stands in front of a check. If every file is the same as when it last passed, the check is skipped.
+          One cell in twelve around you is lit. Those are the repeats. Put them out.
         </p>
         <pre className="diff" aria-label="What you add to a check">
           <ins>{GATE}</ins>

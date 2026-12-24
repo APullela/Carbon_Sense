@@ -67,7 +67,13 @@ export async function fingerprint(folder: string, command: string) {
   }
 }
 const secs = (s: number) =>
-    s < 1 ? 'less than a second' : s < 1.5 ? 'a second' : s < 90 ? `${Math.round(s)} seconds` : `${Math.round(s / 60)} minutes`,
+    s < 1
+      ? 'less than a second'
+      : s < 1.5
+        ? 'a second'
+        : s < 90
+          ? `${Math.round(s)} seconds`
+          : `${Math.round(s / 60)} minutes`,
   when = (t: number) =>
     new Date(t).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 type Tools = { run?: (c: string, folder: string) => Promise<Run>; now?: () => number };

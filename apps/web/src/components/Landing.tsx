@@ -31,6 +31,7 @@ import { HowWeKnow } from './HowWeKnow';
 import { ThingIcon } from './Icons';
 import type { ClubTicket } from '@/lib/server/clubs';
 import { energy, less, pct, ruleName, shown, type Ticket } from '@/lib/ticket';
+import { FlatField } from './FlatField';
 import { ONE_IN } from '@/content/repeats';
 import study from '@data/repeats.json';
 import proofs from '@data/sample-proofs.json';
@@ -44,15 +45,15 @@ import { Wasted } from './Wasted';
 import { Wheel } from './Wheel';
 
 const FUEL: Record<Fuel, [string, string]> = {
-  gas: ['Gas', '#FF5C1A'],
+  gas: ['Gas', '#EEFF00'],
   nuclear: ['Nuclear', '#FFFFFF'],
-  coal: ['Coal', '#B83900'],
-  solar: ['Solar', '#7CA6DB'],
-  wind: ['Wind', '#C4D8F1'],
-  hydro: ['Water', '#B5CFEE'],
-  other: ['Other', '#C9D8EA'],
-  biomass: ['Biomass', '#FF5C1A'],
-  oil: ['Oil', '#B83900'],
+  coal: ['Coal', '#AEC000'],
+  solar: ['Solar', '#6AA8FF'],
+  wind: ['Wind', '#B9DAFF'],
+  hydro: ['Water', '#A9D2FF'],
+  other: ['Other', '#BADAFF'],
+  biomass: ['Biomass', '#EEFF00'],
+  oil: ['Oil', '#AEC000'],
 };
 
 /** The one fix of our sample that really helped. */
@@ -110,11 +111,7 @@ function Now() {
         <h3 style={{ margin: '20px 0 6px' }}>What powers it in Virginia</h3>
         <div className="fuelbar">
           {mix.map(([f, v]) => (
-            <span
-              key={f}
-              title={`${FUEL[f][0]} ${v}%`}
-              style={{ background: FUEL[f][1], color: FUEL[f][1] === '#B83900' ? '#FFFFFF' : undefined, flex: v }}
-            >
+            <span key={f} title={`${FUEL[f][0]} ${v}%`} style={{ background: FUEL[f][1], flex: v }}>
               {v >= 9 && (
                 <>
                   <b>{FUEL[f][0]}</b> {v}%
@@ -577,6 +574,7 @@ export function Landing() {
   return (
     <>
       <canvas ref={canvas} className="ride-gl" aria-hidden="true" />
+      <FlatField />
       <main ref={main} className="ride-main" id="main">
         <Start />
         <Now />

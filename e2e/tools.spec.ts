@@ -78,6 +78,7 @@ test('two people share a club from start to finish', async ({ browser }) => {
   await b.goto('/club');
   await b.getByLabel('The six letters').fill(code.toLowerCase());
   await b.getByRole('button', { name: 'Open it' }).click();
+  await expect(b.locator('.clubcode')).toBeVisible(); // the page before has the same colors to choose from
   await b.getByRole('radio', { name: 'Ice' }).check({ force: true });
   await b.getByRole('button', { name: /^Join as the ice/ }).click();
   await b.getByLabel('Add a ticket').fill(ticketCode(Date.now()));
@@ -101,7 +102,7 @@ test('a shared ticket shows on the front page only after the owner says yes', as
     seen = page.getByText('Shared by a visitor.');
   await page.goto('/club');
   await page.getByLabel('Or show a ticket on the front page').fill(ticketCode(Date.now() + 5));
-  await expect(page.locator('#front')).toHaveCSS('color', 'rgb(11, 27, 51)'); // it was once pale on white
+  await expect(page.locator('#front')).toHaveCSS('color', 'rgb(7, 11, 43)'); // it was once pale on white
   await page.getByRole('button', { name: 'Send it' }).click();
   await expect(page.getByText('The site’s owner looks at it first, and then it can show')).toBeVisible();
   await page.goto('/?flat');
@@ -156,6 +157,12 @@ test('the whole demo works with the internet off', async ({ browser }) => {
   await expect(page.getByText('Saved. This page works with the internet off.')).toBeVisible({ timeout: 25_000 });
   await c.setOffline(true);
   await page.reload();
+  await page.getByRole('button', { name: 'Find the repeats' }).click();
+  await expect(page.getByText('70 of them had already passed on the same files.')).toBeVisible();
+  await page.getByRole('button', { name: 'Put the gate in front' }).click();
+  await expect(page.getByText('70 checks never start.')).toBeVisible();
+  await page.getByRole('button', { name: 'Write its gate' }).click();
+  await expect(page.getByText('Read by our own rules, without AI.')).toBeVisible();
   await expect(page.locator('.finds li')).toHaveCount(6);
   await hold(page, 'Hold to accept');
   await expect(page.getByRole('heading', { name: 'Proved', exact: true })).toBeVisible();

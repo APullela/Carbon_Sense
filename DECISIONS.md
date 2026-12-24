@@ -85,3 +85,11 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - **Shadows no longer switch off and on** and the 3D world is kept while you're in the flat view, because rebuilding it froze the picture for a third of a second.
 - **The menu pill moves with transforms only.** It answers the pointer after 70 ms, so crossing the menu doesn't make it jump.
 
+## The night of December 23, 2026: louder colors
+
+- **Electric blue, carbon black and an acid yellow.** The owner asked for jarring colors that make an impression. The soft blue, paper and copper are gone. White and pale blue are only there to read on.
+- **The bright spots beside the road follow a rule now.** The owner said they felt random. Exactly one column in twelve is lit, in an even pattern, for the 1 in 12 checks that were repeats. The page says so, and turning the gate on puts them out in a wave. The skyline on the other pages follows the same rule.
+- **The flat view has a land of its own.** The same six-sided cells, drawn in 2D. One color grows into the next cell by cell, the lit ones keep away from anything you read, and cells under the mouse lift. The sentences between the stops are one long line that your scrolling pulls through. Nothing moves by itself. Somebody who asked their computer for less motion gets still sentences.
+- **The demo starts with real repeats**: 445 checks of one well-known project, saved in the site, so it works with the internet off. It also says that 2 of its 70 repeats ended differently.
+- **The number that justifies the AI** is measured: our plain rules can't decide 502 of 598 real jobs. It says nothing about how good the AI is. That still needs the key.
+- **Our own project uses our own gate** for types and unit tests on GitHub. The browser tests stay on this computer, because the ride needs a graphics chip.

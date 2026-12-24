@@ -34,7 +34,7 @@ c=mix(c,mix(band,vec3(1.),day*.75),k*(.2+.42*day));
 vec2 s=sun*vec2(size.x/size.y,1.);float d=length(q-s);
 // The sun, with a warm glow round it.
 float lit=smoothstep(-.02,.35,day);
-c+=vec3(1.,.72,.38)*lit*(.34*exp(-d*3.4)+.3*exp(-d*11.));c=mix(c,vec3(1.,.93,.74),lit*(1.-smoothstep(.072,.078,d)));
+c+=vec3(.9,1.,.4)*lit*(.34*exp(-d*3.4)+.3*exp(-d*11.));c=mix(c,vec3(.97,1.,.74),lit*(1.-smoothstep(.072,.078,d)));
 // The moon: a disc with a bite of sky, some gray seas, and a pale ring.
 float dark=1.-smoothstep(.0,.42,day);float bite=smoothstep(.066,.074,length(q-s-vec2(.034,.018)));
 float moon=(1.-smoothstep(.073,.078,d))*bite;c+=vec3(.55,.66,1.)*dark*.2*exp(-d*4.6);

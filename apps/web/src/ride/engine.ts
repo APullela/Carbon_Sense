@@ -70,7 +70,7 @@ import {
   type Pose,
 } from './shape';
 import { buildSky } from './sky';
-import { factsCell, made, rideDo, spin, stopCell, viewCell } from './state';
+import { factsCell, gateCell, made, rideDo, spin, stopCell, viewCell } from './state';
 import { cabAt, WHEELS, type WheelKind } from './wheel-shape';
 import { buildWorld, tint, type World } from './world';
 
@@ -191,7 +191,7 @@ export class Ride {
   /** The most dots for each step of the page that this computer keeps up with. */
   private most = window.innerWidth * window.innerHeight > 1e6 ? 1.5 : 2;
   private bad = 0;
-  private heat = new Spring(1, 1, 26, 8);
+  private heat = new Spring(gateCell.get() ? 0 : 1, gateCell.get() ? 0 : 1, 26, 8);
   private again = 0;
   private dead = false;
   private lastHot = '';
@@ -616,7 +616,9 @@ export class Ride {
       sees = Math.min(this.W * 0.94, (1.22 * G * this.W * 0.93) / this.H) * slim;
     w.S = Math.min(w.S, sees / w.w);
     const lim = Math.max(0, sees / 2 - (w.w * w.S) / 2);
-    w.cx = clamp(w.fcx, -lim, lim);
+    // Cards grow on the ride, so a title that starts where its card starts has to move along with that edge.
+    const mate = row.find((o) => Math.abs(o.fcx - o.w / 2 - (w.fcx - w.w / 2)) < 12);
+    w.cx = clamp(mate ? mate.cx - (mate.w * mate.S) / 2 + (w.w * w.S) / 2 : w.fcx, -lim, lim);
     const under = row.filter(
       (o) => Math.abs(o.cx - w.cx) < (o.w * o.S + w.w * w.S) / 2 - 12 && o.kind !== 'wheel' && o.kind !== 'meter',
     );
@@ -1163,6 +1165,7 @@ export class Ride {
       dt,
     );
     this.heat.step(dt);
+    U.uGate.value = 1 - clamp(this.heat.x);
     for (const i of this.items) this.raise(i, e, dt, near);
     this.backdrop(e, near, dt);
     this.ride(e, pop, dt);
@@ -1360,7 +1363,7 @@ export class Ride {
     this.tell.mesh.position.lerp(this.cam.position, off);
     this.tell.mesh.scale.multiplyScalar(1 - off);
     const m = (T.platform.from + T.platform.to) / 2;
-    this.go3.set(['Get on here', `${hourName(g.grid, T.platform.from)}, the cleanest`, ''], 0, '#9EBCE2');
+    this.go3.set(['Get on here', `${hourName(g.grid, T.platform.from)}, the cleanest`, ''], 0, '#8CBFFF');
     this.go3.step(1e12);
     const py = T.y(Math.min(23, m));
     face(

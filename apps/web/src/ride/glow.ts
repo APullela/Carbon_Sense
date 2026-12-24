@@ -49,7 +49,7 @@ export function glow(list: Lamp[], road = false, floor = 0) {
   g.setAttribute(
     'tint',
     new Float32BufferAttribute(
-      list.flatMap((l) => c.set(l.c ?? '#FEAE8A').toArray()),
+      list.flatMap((l) => c.set(l.c ?? '#F0FF78').toArray()),
       3,
     ),
   );

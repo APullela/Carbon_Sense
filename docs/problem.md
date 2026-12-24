@@ -32,7 +32,7 @@ You can count it yourself: `node tools/repeats.mjs an-empty-folder`. The result 
 
 ## Where the AI is, and why it has to be there
 
-One step: **is this job safe to skip?** A job called "test" can also post to a chat. A job called "release" can be nothing but a test. Names lie, and thousands of projects write their checks in thousands of ways. Rules can't read that. A language model can.
+One step: **is this job safe to skip?** A job called "test" can also post to a chat. A job called "release" can be nothing but a test. Names lie, and thousands of projects write their checks in thousands of ways. We tried: our plain rules read 598 real jobs from 40 of those projects and couldn't decide 502 of them (`node tools/reads.mjs`). A language model can read a file it has never seen. We still have to score ours, which needs the owner's key.
 
 | Step | Who does it |
 |---|---|

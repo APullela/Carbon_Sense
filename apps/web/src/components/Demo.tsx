@@ -1,5 +1,6 @@
 'use client';
 import { bestWindow, clock } from '@cs/grid';
+import saved from '@data/demo-repeats.json';
 import proofs from '@data/sample-proofs.json';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -7,17 +8,35 @@ import { aheadLabel, gridCell, WORTH } from '@/lib/grid';
 import type { Ticket } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Flap } from './Flap';
+import { GateWriter } from './GateWriter';
 import { GridWhy } from './GridWhy';
+import { Magnet } from './Magnet';
 import { ProofTicket } from './ProofTicket';
+import { share } from './RepeatFinder';
+import { RunField } from './RunField';
 import { Scanner } from './Scanner';
 import { Strip, Stretched } from './Strip';
 
+const CELLS = [...saved.cells].map((c) => c === '1'),
+  NONE = CELLS.map(() => false),
+  STEPS = [
+    ['', 'Find the repeats'],
+    [
+      `${saved.repeats} of them had already passed on the same files. Merging a change ran them all again.`,
+      'Put the gate in front',
+    ],
+    [
+      `${saved.repeats} checks never start. That’s ${share(saved.repeats, CELLS.length)} of these checks. ${saved.other} of them did end differently the second time, so a gate isn’t perfect.`,
+      'Take the gate away',
+    ],
+  ] as const;
 const SAVED = proofs as unknown as (Ticket & { id: string; command: string })[];
 
 /** Everything a talk needs on one page: the sample is loaded, the text is big, and it works with the internet off. */
 export function Demo() {
   const [turn, setTurn] = useState(0),
     [fixed, setFixed] = useState<string[]>([]),
+    [step, setStep] = useState<0 | 1 | 2>(0),
     [kept, setKept] = useState<'' | 'saving' | 'yes' | 'no'>('');
   const again = () => {
     try {
@@ -27,6 +46,7 @@ export function Demo() {
       /* private window */
     }
     setFixed([]);
+    setStep(0);
     setTurn((t) => t + 1);
     window.scrollTo(0, 0);
   };
@@ -64,13 +84,50 @@ export function Demo() {
               ? 'Saving this page for when the internet is off.'
               : kept === 'no'
                 ? 'Some parts didn’t save, so keep the internet on.'
-                : 'Everything here is our sample project.'}
+                : 'Five steps, from top to bottom.'}
         </p>
         <button type="button" className="btn" onClick={again}>
           Start over
         </button>
       </div>
+      <section className="stack">
+        <h2>Find the repeats</h2>
+        <p>
+          The newest {CELLS.length} code checks of <a href={`https://github.com/${saved.repo}/actions`}>{saved.repo}</a>
+          . Each cell is one real run. We read them on December 23, 2026.
+        </p>
+        <div className="finderbox demo-field">
+          <RunField
+            cells={step ? CELLS : NONE}
+            gate={step === 2}
+            say={step ? `${CELLS.length} checks, ${saved.repeats} of them repeats` : `${CELLS.length} checks`}
+            wide={60}
+          />
+        </div>
+        <div className="line" style={{ alignItems: 'center', gap: 24 }}>
+          <Magnet onClick={() => setStep(step === 1 ? 2 : 1)} pressed={step === 2}>
+            {STEPS[step][1]}
+          </Magnet>
+          <p aria-live="polite" className="demo-say">
+            {STEPS[step][0]}
+          </p>
+        </div>
+      </section>
+      <section className="two wide night">
+        <div className="stack">
+          <h2>Is it safe to skip?</h2>
+          <p>
+            Some jobs only look at files. Others send a message or publish something, and those must always run. The AI
+            reads the file and tells them apart. Our code checks its answer and writes the lines.
+          </p>
+          <p>If the AI isn’t there, plain rules decide, and they skip less.</p>
+        </div>
+        <div className="box">
+          <GateWriter key={turn} repo="" checks={[]} />
+        </div>
+      </section>
       <section className="stack" aria-label="Find and fix">
+        <h2>Make what’s left lighter</h2>
         <Scanner key={turn} demo onFixes={onFixes} />
       </section>
       <section className="stack night burn">

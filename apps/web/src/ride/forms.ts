@@ -106,7 +106,7 @@ function sticks(atoms: Atom[], ink: string, rod: string): Piece[] {
   }
   return list;
 }
-const EMBER = '#FF5C1A';
+const EMBER = '#EEFF00';
 /** What stands before each stop, from the second one on. */
 export const FORMS = [
   'Carbon dioxide',
@@ -137,7 +137,7 @@ export function spots(zones: Stretch[], W: number, G: number) {
 export function form(n: number, dark: boolean) {
   const g = new Group(),
     turning = new Group(),
-    ink = dark ? '#152F54' : '#E3ECF8',
+    ink = dark ? '#0A1C9C' : '#DCEBFF',
     r = dice(70 + n);
   let shape: BufferGeometry,
     size = 24,
@@ -147,7 +147,7 @@ export function form(n: number, dark: boolean) {
     const ball = (x: number, s: number) => new SphereGeometry(s, 48, 32).translate(x, 0, 0);
     shape = painted(
       [
-        [ball(0, 1.7), dark ? '#152F54' : '#7CA6DB'],
+        [ball(0, 1.7), dark ? '#0A1C9C' : '#6AA8FF'],
         [ball(-2.4, 1.4), EMBER],
         [ball(2.4, 1.4), EMBER],
       ],
@@ -165,7 +165,7 @@ export function form(n: number, dark: boolean) {
             .scale(r(0.8, 1.2), r(0.6, 0.95), r(0.8, 1.2))
             .rotateY(r(0, 6))
             .translate(Math.cos(a) * far, 1.2 - far * 0.62, Math.sin(a) * far),
-          i % 5 === 3 ? EMBER : i % 2 ? '#0B1B33' : '#152F54',
+          i % 5 === 3 ? EMBER : i % 2 ? '#070B2B' : '#0A1C9C',
         ];
       }),
     );

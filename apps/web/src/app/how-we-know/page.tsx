@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { ledHours, MILE_SOURCE } from '@cs/energy';
 import { EPA_LB_PER_MWH, FACTOR_SOURCE, FACTORS, gramsFromMix, lbPerMwhToGrams } from '@cs/grid';
+import judged from '@data/ai-score.json';
+import reads from '@data/reads.json';
+import study from '@data/repeats.json';
 import proofs from '@data/sample-proofs.json';
 import real from '@data/scan-real.json';
 import score from '@data/scan-score.json';
@@ -8,10 +12,16 @@ import { Page } from '@/components/Band';
 import { NextDay } from '@/components/GridWhy';
 import { NowLine } from '@/components/NowLine';
 import { Spread, Watts, Why } from '@/components/Studies';
+import { ONE_IN } from '@/content/repeats';
 import { REPO } from '@/content/helper';
 import { WATTS } from '@/lib/watts';
 import { change, ruleName, type Ticket } from '@/lib/ticket';
 export const metadata: Metadata = { title: 'How we know' };
+type Tally = { right: number; checks: number; dangerous: number; careful: number };
+const n = (x: number) => x.toLocaleString('en-US'),
+  rules: Tally = judged.rules,
+  // Null until the owner's key is there and `npm run ai` has scored it.
+  ai = judged.ai as Tally | null;
 const MIX = { gas: 42, nuclear: 33, coal: 12, solar: 6, wind: 3, hydro: 2, other: 2 },
   FUEL = {
     coal: 'Coal',
@@ -27,6 +37,49 @@ const MIX = { gas: 42, nuclear: 33, coal: 12, solar: 6, wind: 3, hydro: 2, other
 export default function How() {
   return (
     <Page word="How we know" lead="Every number here has a source, a time and a weak spot. These are all of them.">
+      <section className="two">
+        <div className="stack" id="repeats">
+          <h2>The repeats</h2>
+          <p>
+            A repeat is a check that runs after the same check already passed on the same files. Git gives every set of
+            files a number of its own, so two runs with the same number had the same files, letter for letter.
+          </p>
+          <p style={{ fontSize: 24, fontWeight: 700 }}>
+            {n(study.repeats)} of {n(study.checks)} checks were repeats: 1 in {ONE_IN}.
+          </p>
+          <p>
+            <b>What could be wrong:</b> we read {study.projects} famous projects, and yours may differ. We tell checks
+            from other work by their names. And {study.other} of the repeats did end differently the second time.{' '}
+            <Link href="/repeats#study">How we counted</Link>
+          </p>
+        </div>
+        <div className="stack" id="ai">
+          <h2>The AI that reads checks</h2>
+          <p>
+            It gets one question for each job: does it only look at the files, does it do more, or are you not sure?
+            “Not sure” always means the job runs. The words it quotes must be in the file, and it can’t overrule our
+            list of things that send or publish.
+          </p>
+          <p style={{ fontSize: 24, fontWeight: 700 }}>
+            On real checks, plain rules can’t decide {reads.unsure} of {reads.jobs} jobs.
+          </p>
+          <p>
+            That’s why there is an AI step. We took the check files of {reads.projects} of the projects we counted, and
+            let our rules read them. They were sure about {reads.jobs - reads.unsure}.
+          </p>
+          <p>
+            We also wrote 24 checks to test this step. Without AI, our plain rules get {rules.right} of 24 right, skip{' '}
+            {rules.dangerous} that should run, and run {rules.careful} that could be skipped.
+          </p>
+          <p>
+            <b>What could be wrong:</b> we wrote those 24 ourselves, so real ones are harder.{' '}
+            {ai
+              ? `With AI it was ${ai.right} of 24, with ${ai.dangerous} skipped that should run.`
+              : 'We haven’t scored the AI on them yet, so we can’t say it does better.'}{' '}
+            <a href={`${REPO}/blob/main/tools/ai.mjs`}>See the test</a>
+          </p>
+        </div>
+      </section>
       <section className="two">
         <div className="stack">
           <h2>The grid</h2>

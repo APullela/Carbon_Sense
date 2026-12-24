@@ -9,19 +9,19 @@
 }
 @theme {
   /* Two main colors, blue and paper, about 45 parts each. One jarring color, ember, for the last 10. Nothing else (tested by palette.test.ts). */
-  --color-ink: #0b1b33;
-  --color-deep: #152f54;
-  --color-blue: #1f4477;
-  --color-cobalt: #2c62a8;
-  --color-sky: #7ca6db;
-  --color-cool: #b5cfee;
-  --color-mist: #e3ecf8;
-  --color-pale: #f4f8fe;
+  --color-ink: #070b2b;
+  --color-deep: #0a1c9c;
+  --color-blue: #0a3cff;
+  --color-cobalt: #2d68ff;
+  --color-sky: #6aa8ff;
+  --color-cool: #a9d2ff;
+  --color-mist: #dcebff;
+  --color-pale: #f2f8ff;
   --color-paper: #ffffff;
-  --color-sun: #ff5c1a;
-  --color-hot: #d94300;
-  --color-old-line: #ffd9c4;
-  --color-new-line: #dae6f4;
+  --color-sun: #eeff00;
+  --color-hot: #bfd300;
+  --color-old-line: #f7ffbd;
+  --color-new-line: #d1e6ff;
   --font-word: 'Archivo Title', 'Arial Black', sans-serif;
   --font-body: 'Atkinson Hyperlegible Next Variable', Arial, sans-serif;
   --font-code: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Menlo, monospace;
@@ -439,7 +439,7 @@ pre {
 }
 .ride-first {
   z-index: 9;
-  background: var(--world, #3c6ca9);
+  background: var(--world, #3472ff);
   display: none;
 }
 .ride-first svg {
@@ -447,7 +447,7 @@ pre {
 }
 [data-view='ride'],
 [data-view='wait'] {
-  background: var(--world, #3c6ca9);
+  background: var(--world, #3472ff);
 }
 [data-view='ride'] .ride-gl,
 [data-view='wait'] .ride-first {
@@ -825,7 +825,7 @@ pre {
   align-items: stretch;
   border: 3px solid var(--color-ink);
   margin-top: 14px;
-  background: #eaf2fd;
+  background: #e7f1ff;
 }
 .cmd code {
   flex: 1;
@@ -999,6 +999,15 @@ input[type='range']::-moz-range-thumb {
   fill: #fff;
   stroke: var(--color-sky);
 }
+.demo-field .runs-again {
+  transform-box: fill-box;
+}
+.demo-say {
+  flex: 1;
+  min-width: 240px;
+  min-height: 3.2em;
+  font-size: 20px;
+}
 .finderbox .runs {
   max-height: 380px;
 }
@@ -1127,7 +1136,7 @@ input[type='range']::-moz-range-thumb {
     flex-wrap: wrap;
   }
 }
-/* The sentence at the end of a stop. In 3D it lies on the road and is made of atoms. */
+/* The sentence at the end of a stop. In 3D it lies on the road and is made of atoms. Lying flat it is one long line that your scrolling pulls through the window. */
 .lay {
   grid-column: 1 / -1;
   margin: 44px 0 0;
@@ -1136,7 +1145,70 @@ input[type='range']::-moz-range-thumb {
   line-height: 0.98;
   letter-spacing: -0.015em;
   white-space: pre-line;
-  color: color-mix(in srgb, currentColor 88%, transparent);
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .lay {
+      contain: inline-size;
+      margin: 70px 0 96px;
+      font-size: clamp(88px, 17vw, 300px);
+      line-height: 1;
+      white-space: nowrap;
+    }
+    .lay > span {
+      display: inline-block;
+      animation: pull linear both;
+      animation-timeline: view(block);
+    }
+  }
+}
+@keyframes pull {
+  from {
+    transform: translateX(70vw);
+  }
+  to {
+    transform: translateX(calc(-100% + 16vw));
+  }
+}
+.flatfield {
+  position: fixed;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+[data-view='flat'] .stop {
+  overflow-x: clip;
+}
+[data-view='flat'] .stop > * {
+  position: relative;
+  z-index: 2;
+}
+/* Printed twice, a little off, like a cheap poster. The numbers are small steps so the edge has no gaps. */
+[data-view='flat'] .stop {
+  --off: var(--color-sun);
+}
+[data-view='flat'] .stop[data-ground='paper'] {
+  --off: var(--color-blue);
+}
+[data-view='flat'] .stop[data-ground='ember'] {
+  --off: var(--color-paper);
+}
+[data-view='flat'] .stop > .word {
+  text-shadow:
+    1px 1px 0 var(--off),
+    2px 2px 0 var(--off),
+    3px 3px 0 var(--off),
+    4px 4px 0 var(--off),
+    5px 5px 0 var(--off),
+    6px 6px 0 var(--off),
+    7px 7px 0 var(--off);
+}
+[data-view='flat'] .stop > :is(.card, .sign) {
+  box-shadow:
+    0 0 0 4px var(--color-ink),
+    12px 12px 0 4px var(--color-ink);
 }
 .foot a {
   font-weight: 650;
@@ -1341,7 +1413,7 @@ table.plain {
   margin: 0 calc(-1 * var(--right)) 0 calc(-1 * var(--left));
   padding: 68px var(--right) 76px var(--left);
   background: var(--color-blue)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' fill='none' stroke='%232C62A8' stroke-width='1.6'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' fill='none' stroke='%232D68FF' stroke-width='1.6'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34'/%3E%3C/svg%3E")
     0 0 / 84px 150px;
   color: var(--color-pale);
 }
@@ -1352,7 +1424,7 @@ table.plain {
 /* One part of a page may burn: the thing to do there, or the thing to watch out for. */
 .night.burn {
   background: var(--color-sun)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' fill='none' stroke='%23F04A08' stroke-width='1.6'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' fill='none' stroke='%23D3E900' stroke-width='1.6'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34'/%3E%3C/svg%3E")
     0 0 / 84px 150px;
   color: var(--color-ink);
 }
@@ -1363,7 +1435,7 @@ table.plain {
   color: var(--color-pale);
   background: var(--color-ink);
 }
-/* The stub of a ticket is orange too, so here it turns white. */
+/* The stub of a ticket is yellow too, so here it turns white. */
 .night.burn .tk-stub {
   background: #fff;
 }
@@ -1483,10 +1555,10 @@ main:has(> .night:last-child) + .pagefoot .skyline,
 main:has(> :last-child > .night:last-child) + .pagefoot .skyline {
   background: var(--color-blue);
 }
-/* On orange ground a burning column gets a pale lid, or its top would vanish. */
+/* On yellow ground a lit column gets a pale lid, or its top would vanish. */
 main:has(> .burn:last-child) + .pagefoot .lid,
 main:has(> :last-child > .burn:last-child) + .pagefoot .lid {
-  fill: #ffb591;
+  fill: #f1ff84;
 }
 main:has(> .burn:last-child) + .pagefoot .skyline,
 main:has(> :last-child > .burn:last-child) + .pagefoot .skyline {
@@ -1741,7 +1813,7 @@ main:has(> :last-child > .burn:last-child) + .pagefoot .skyline {
   width: 3.6em;
   text-align: right;
   font-style: normal;
-  color: #2c578c;
+  color: #1e59ff;
   user-select: none;
 }
 .code pre > span > b {
@@ -1757,7 +1829,7 @@ main:has(> :last-child > .burn:last-child) + .pagefoot .skyline {
   background: var(--color-new-line);
 }
 .code [data-kind='here'] {
-  background: #feede6;
+  background: #fbffe2;
 }
 /* scan */
 .drop {
@@ -1825,7 +1897,7 @@ main:has(> :last-child > .burn:last-child) + .pagefoot .skyline {
   border-radius: 99px;
 }
 .finds button:hover {
-  background: #feede6;
+  background: #fbffe2;
 }
 .finds button[aria-current] {
   background: var(--color-cool);
@@ -1904,8 +1976,12 @@ main:has(> :last-child > .burn:last-child) + .pagefoot .skyline {
 .sheetpage h2.repo {
   font: 400 clamp(46px, 5.6vw, 84px)/1 var(--font-word);
   letter-spacing: -0.01em;
-  color: color-mix(in oklab, #c24100 calc(var(--heat, 0) * 100%), var(--color-ink));
-  transition: color 0.7s;
+  width: fit-content;
+  padding: 0 0.14em 0.06em;
+  margin-left: -0.14em;
+  /* Marked with a yellow pen for as long as it wastes work. */
+  background: color-mix(in srgb, var(--color-sun) calc(var(--heat, 0) * 100%), transparent);
+  transition: background-color 0.7s;
   overflow-wrap: anywhere;
 }
 /* ticket */
@@ -2406,4 +2482,11 @@ button.sticker[aria-pressed='true'] {
 /* A link to a part of a page stops below the menu, not under it. */
 main [id]:not([data-stop]) {
   scroll-margin-top: 104px;
+}
+/* A heading over plain text, without a stack around them. */
+.sheetpage .two > div:not(.stack) > h2 {
+  margin-bottom: 12px;
+}
+.sheetpage .two > div:not(.stack) > * + h2 {
+  margin-top: 40px;
 }
