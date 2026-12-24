@@ -513,8 +513,31 @@ pre {
   height: 100vh;
   overflow: hidden;
 }
+/* While the ride is on its way, only its road is there. On a slow connection the first words come over it, flat, so nobody looks at an empty
+   page. They wait a moment, because on a fast one the ride is there before them. */
 [data-view='wait'] .ride-main {
+  z-index: 10;
+  transform: translateY(2vh);
+}
+@media (max-width: 899px) {
+  [data-view='wait'] .ride-main {
+    transform: translateY(17vh);
+  }
+}
+[data-view='wait'] .ride-main > :not(#start),
+[data-view='wait'] #start > :not(.word, .sign) {
   opacity: 0;
+}
+[data-view='wait'] #start {
+  background: none;
+}
+[data-view='wait'] #start > :is(.word, .sign) {
+  animation: words 0.3s 0.9s both;
+}
+@keyframes words {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ---------- the stops ---------- */

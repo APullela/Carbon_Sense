@@ -126,3 +126,14 @@ test('a shared link has a picture and a title', async ({ page, request, browserN
   expect(r.status()).toBe(200);
   expect(r.headers()['content-type']).toBe('image/jpeg');
 });
+
+test('on a slow connection the first words are there before the ride is', async ({ page }) => {
+  // The ride's code never arrives, so the page keeps waiting for it.
+  await page.route(/\/_next\/static\/chunks\/.*\.js/, () => {});
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.locator('html')).toHaveAttribute('data-view', 'wait');
+  const seen = (s: string) => page.locator(s).evaluate((e) => getComputedStyle(e).opacity);
+  await expect.poll(() => seen('#start .word')).toBe('1');
+  await expect.poll(() => seen('#start .sign')).toBe('1');
+  expect(await seen('#now')).toBe('0');
+});
