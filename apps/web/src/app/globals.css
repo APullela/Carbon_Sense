@@ -108,6 +108,7 @@
   letter-spacing: -0.035em;
 }
 .lead {
+  text-wrap: balance;
   font-size: clamp(20px, 1.75vw, 25px);
   line-height: 1.4;
   max-width: 34em;
@@ -184,12 +185,15 @@ pre {
   user-select: none;
   -webkit-user-drag: none;
 }
-:is(.obj, .thing, .cab, .lane-gate):hover .obj-top {
-  transform: translate(-2%, -3.4%) scale(1.035);
-}
-:is(.obj, .thing, .cab, .lane-gate):hover .obj-shadow {
-  transform: translate(2.4%, 3.4%) scale(1.02);
-  opacity: 0.72;
+/* On a touch screen it would stay up after a tap. */
+@media (hover: hover) {
+  :is(.obj, .thing, .cab, .lane-gate):hover .obj-top {
+    transform: translate(-2%, -3.4%) scale(1.035);
+  }
+  :is(.obj, .thing, .cab, .lane-gate):hover .obj-shadow {
+    transform: translate(2.4%, 3.4%) scale(1.02);
+    opacity: 0.72;
+  }
 }
 
 /* ---------- buttons: one shape, two colors ---------- */
@@ -862,6 +866,7 @@ pre {
   color: var(--color-paper);
 }
 .wheel-says {
+  text-wrap: balance;
   text-align: center;
   max-width: 30em;
   margin: 18px auto 0;

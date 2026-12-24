@@ -14,8 +14,9 @@ for f in sorted(os.listdir(src)):
         continue
     a = Image.open(os.path.join(src, n + ".png")).convert("RGBA")
     s = Image.open(os.path.join(src, f)).convert("RGBA")
-    # A faint gray reaches the edge of the photo. It would show as a box, so it goes.
-    k = s.getchannel("A").point(lambda v: max(0, min(255, int((v - 14) * 0.92))))
+    # Around each object lies a faint gray from all sides. It looked like a halo, so only the lamp's own shadow stays.
+    soft = [max(0.0, min(1.0, (v - 34) / 76)) for v in range(256)]
+    k = s.getchannel("A").point([int(v * 0.92 * t * t * (3 - 2 * t)) for v, t in enumerate(soft)])
     w, h = k.size
     e = max(4, w // 40)
     edge = Image.new("L", (w, h), 0)

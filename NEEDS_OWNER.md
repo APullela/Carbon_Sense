@@ -46,7 +46,7 @@ The key is in `apps/web/.env.local`, and only there. Nobody has scored the AI ye
 
 Groq's site says it keeps nothing by default, except for up to 30 days when it looks into errors or misuse. You can switch that off under **Data Controls**. Its price list says $0.33 for a million pieces of text in and $0.71 out. One check is roughly 2,000 pieces in, so far less than a cent.
 
-**Not tested on purpose yet.** On December 24 one browser test used your key by accident and most likely sent Groq one made-up check from the tests. The tests can't see your keys any more.
+**Not tested on purpose yet.** On December 24 one browser test used your key by accident and most likely sent Groq one made-up check from the tests. The tests can't see your keys any more. Later that day Claude pressed **Write its gate** once by mistake while taking pictures, and that sent the made-up lemonade check to Groq with your key. It answered the way we'd expect for all three jobs. That's one try, not a score. The copy of the site Claude works on can't see your keys now either.
 
 ## A button to show me
 
