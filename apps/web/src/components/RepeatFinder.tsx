@@ -165,6 +165,7 @@ export function RepeatFinder({
           <RunField
             cells={a!.checks.map((r) => (a!.stopped.has(r.id) ? 'stopped' : hot.has(r.id)))}
             gate={gate}
+            shape={link ? undefined : 4.4}
             say={`${n} checks, ${m} of them repeats`}
           />
         ) : (

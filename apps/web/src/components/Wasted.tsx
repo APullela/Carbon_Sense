@@ -1,7 +1,7 @@
 'use client';
 import study from '@data/repeats.json';
 import Link from 'next/link';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { GATE } from '@/content/gate';
 import { bell } from '@/lib/sound';
 import { useCell, useScrollStop } from '@/lib/use';
@@ -11,7 +11,8 @@ import { Magnet } from './Magnet';
 import { RepeatFinder } from './RepeatFinder';
 /** The one stop on burning ground. The word is hot while repeats run, and cools down when the gate stops them. */
 export function Wasted() {
-  const gate = useCell(gateCell),
+  const [of, setOf] = useState(''),
+    gate = useCell(gateCell),
     word = useRef<HTMLHeadingElement>(null),
     code = useScrollStop<HTMLPreElement>();
   const flip = () => {
@@ -28,7 +29,7 @@ export function Wasted() {
       </h2>
       <div className="card result" data-stand="card" data-row="1">
         <h3>Find them in a real project</h3>
-        <RepeatFinder pages={3} gate={gate} />
+        <RepeatFinder pages={3} gate={gate} onAnswer={(a) => setOf(a?.repo ?? '')} />
       </div>
       <div className="card code" data-stand="card" data-row="1">
         <h3>Stop them with a gate</h3>
@@ -50,7 +51,8 @@ export function Wasted() {
           <Magnet onClick={flip} pressed={gate}>
             {gate ? 'Gate is on' : 'Try the gate'}
           </Magnet>
-          <Link href="/repeats">See every repeat</Link>
+          {/* Whoever just looked at a project goes on with that one. */}
+          <Link href={of ? `/repeats?of=${of}` : '/repeats'}>See every repeat</Link>
         </div>
       </div>
       {/* The flat twin of the two arms in 3D (ride/boom.ts). */}

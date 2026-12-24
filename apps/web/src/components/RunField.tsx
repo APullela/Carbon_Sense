@@ -4,13 +4,16 @@ export function RunField({
   gate = false,
   say,
   wide = 44,
+  shape = 3.4,
 }: {
   cells: (boolean | 'stopped')[];
   gate?: boolean;
   say: string;
   wide?: number;
+  /** How many times wider than tall. */
+  shape?: number;
 }) {
-  const n = Math.max(12, Math.min(wide, Math.ceil(Math.sqrt(cells.length * 3.4)))),
+  const n = Math.max(12, Math.min(wide, Math.ceil(Math.sqrt(cells.length * shape)))),
     S = 20,
     R = 10.3,
     H = S * 0.866,
@@ -28,6 +31,7 @@ export function RunField({
   return (
     <svg
       className="runs"
+      preserveAspectRatio="xMinYMid"
       data-gate={gate ? '' : undefined}
       viewBox={`0 0 ${n * S + S * 0.6} ${rows * H + 8}`}
       role="img"

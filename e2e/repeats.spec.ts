@@ -142,3 +142,15 @@ test('the sample works without asking anybody', async ({ page }) => {
   await know.uncheck();
   await expect(lines).not.toContainText('taste.sh');
 });
+test('the project you looked at on the first page comes with you', async ({ page }) => {
+  await github(page);
+  await page.goto('/?flat');
+  const stop = page.locator('#wasted');
+  await expect(stop.getByRole('link', { name: 'See every repeat' })).toHaveAttribute('href', '/repeats');
+  await stop.getByLabel('A public project on GitHub').fill('a/b');
+  await stop.getByRole('button', { name: 'Look', exact: true }).click();
+  await expect(stop.locator('.finder-say')).toContainText('2 of 4');
+  await stop.getByRole('link', { name: 'See every repeat' }).click();
+  await expect(page).toHaveURL(/\/repeats\?of=a\/b$/);
+  await expect(page.locator('.replist li')).toHaveCount(2);
+});

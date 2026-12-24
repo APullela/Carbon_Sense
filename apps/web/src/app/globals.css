@@ -627,6 +627,13 @@ pre {
   grid-column: 1;
   grid-row: 2;
 }
+/* The answer takes the same room as the question, or the card would have to be built again while you look at it. */
+#wasted .runs {
+  height: 108px;
+}
+#wasted .finder-say {
+  min-height: 4.6em;
+}
 #wasted .code {
   grid-column: 2;
 }
