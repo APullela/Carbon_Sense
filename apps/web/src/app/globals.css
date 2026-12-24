@@ -2330,6 +2330,7 @@ button.sticker[aria-pressed='true'] {
 .lesson > h2 span {
   display: block;
   padding: 24px 28px 30px;
+  overflow-wrap: anywhere;
 }
 .lesson[data-side='right'] {
   grid-template-columns: 7fr 5fr;
@@ -2620,6 +2621,10 @@ button.sticker[aria-pressed='true'] {
 main [id]:not([data-stop]) {
   scroll-margin-top: 104px;
 }
+/* Going through a page with the Tab key, what you're on stays clear of the menu above and the two buttons below. The ride places things itself. */
+html:not([data-view='ride']) :is(main, footer) :is(a, button, input, select, textarea, summary, [tabindex]) {
+  scroll-margin-block: 104px 84px;
+}
 /* A heading over plain text, without a stack around them. */
 .sheetpage .two > div:not(.stack) > h2 {
   margin-bottom: 12px;
@@ -2659,16 +2664,20 @@ main [id]:not([data-stop]) {
   }
 }
 .numbers {
-  display: grid;
-  grid-template-columns: repeat(2, auto);
+  display: flex;
+  flex-wrap: wrap;
   gap: 26px 40px;
   margin: 0;
   align-content: center;
-  justify-content: start;
 }
+/* Two in a row, or one when somebody's own letter spacing makes them wide. */
 .numbers div {
+  flex: 0 0 52%;
   display: flex;
   flex-direction: column-reverse;
+}
+.numbers div:nth-child(even) {
+  flex: 1 0 34%;
 }
 .numbers dd {
   margin: 0;
@@ -2703,7 +2712,6 @@ main [id]:not([data-stop]) {
 }
 @media (max-width: 599px) {
   .numbers {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 22px 16px;
   }
   .numbers dd {

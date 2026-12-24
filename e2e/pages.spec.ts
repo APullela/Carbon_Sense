@@ -83,6 +83,80 @@ test('the words we promised not to use are nowhere, and no bits of code either',
   }
 });
 
+test('with much wider letter, word and line spacing no page gets wider than the window', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the rules are the same');
+  test.slow();
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of PATHS) {
+      await page.goto(path === '/' ? '/?flat' : path);
+      // The spacing that WCAG 1.4.12 names. A page has to stand it.
+      await page.evaluate(() => {
+        const s = new CSSStyleSheet();
+        s.replaceSync(
+          '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}',
+        );
+        document.adoptedStyleSheets = [s];
+      });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+        `${path} at ${width}`,
+      ).toBeLessThan(2);
+    }
+  }
+});
+
+test('going back through a page with the keyboard, what you are on is never under the menu', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName === 'webkit', 'Safari only tabs to links when the person turns that on');
+  test.slow();
+  for (const [path, width, height] of [
+    ['/repeats', 1440, 790],
+    ['/demo', 390, 844],
+    ['/?flat', 390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto(path);
+    await page.waitForTimeout(500);
+    let met = 0;
+    for (let i = 0; i < 45; i++) {
+      await page.keyboard.press('Shift+Tab');
+      const under = await page.evaluate(async () => {
+        await new Promise(requestAnimationFrame);
+        const e = document.activeElement as HTMLElement;
+        if (!e || e === document.body || e.closest('header, dialog, [data-flat]')) return null;
+        const r = e.getBoundingClientRect(),
+          top = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(8, r.height / 2));
+        return top?.closest('header') ? e.textContent!.trim().slice(0, 40) : '';
+      });
+      if (under !== null) met++;
+      expect(under || '', path).toBe('');
+    }
+    expect(met).toBeGreaterThan(20);
+  }
+});
+
+test('pressing something at the edge of the window with the mouse does not move the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 790 });
+  await page.goto('/demo');
+  await page.waitForTimeout(500);
+  const button = page.locator('fieldset label').nth(1);
+  // Its lower edge a hair above the end of the window.
+  await button.evaluate((e) =>
+    scrollBy({ top: e.getBoundingClientRect().bottom - innerHeight + 4, behavior: 'instant' }),
+  );
+  const before = await page.evaluate(() => scrollY),
+    at = (await button.boundingBox())!;
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  await page.waitForTimeout(300);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(2);
+});
+
 test('nothing moves by itself when somebody asked for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
