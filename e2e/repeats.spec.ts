@@ -107,6 +107,19 @@ test('says what went wrong', async ({ page }) => {
   await look.click();
   await expect(say).toContainText('can’t find');
 });
+test('when GitHub is silent, the suggested projects show what we read earlier, with its date', async ({ page }) => {
+  await page.route('https://api.github.com/**', (r) => r.abort());
+  await page.goto('/repeats');
+  await page.getByRole('button', { name: 'bootstrap' }).click();
+  await expect(page.getByText('GitHub didn’t answer just now, so this is what we read on December')).toBeVisible();
+  await expect(page.locator('.finder-say')).toContainText('ran again on files that had already passed');
+  await expect(page.locator('.replist li')).toHaveCount(6);
+  // A project we never read gets no made-up answer.
+  await page.getByLabel('A public project on GitHub').fill('a/b');
+  await page.getByRole('button', { name: 'Look', exact: true }).click();
+  await expect(page.locator('.finder-say')).toContainText('GitHub didn’t answer.');
+  await expect(page.locator('.replist')).toHaveCount(0);
+});
 test('the sample works without asking anybody', async ({ page }) => {
   await page.goto('/repeats');
   await page.getByLabel('Which check?').selectOption('sample');

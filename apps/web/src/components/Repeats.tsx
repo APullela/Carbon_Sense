@@ -47,7 +47,7 @@ export function Repeats() {
           <div className="stack" style={{ marginTop: 22 }}>
             <h3>The newest repeats</h3>
             <ul className="replist">
-              {list.slice(0, all ? 60 : 5).map(({ run, first }) => (
+              {list.slice(0, all ? 60 : 6).map(({ run, first }) => (
                 <li key={run.id}>
                   <a href={run.url}>{run.name}</a> ran on {day.format(new Date(run.at))} because of{' '}
                   {eventName(run.event)}. It had <a href={first.url}>passed on the same files</a> on{' '}
@@ -55,8 +55,8 @@ export function Repeats() {
                 </li>
               ))}
             </ul>
-            {list.length > 5 && (
-              <button type="button" className="how" onClick={() => setAll(!all)}>
+            {list.length > 6 && (
+              <button type="button" className="how" style={{ justifySelf: 'start' }} onClick={() => setAll(!all)}>
                 {all ? 'Show fewer' : `Show ${Math.min(60, list.length)}`}
               </button>
             )}

@@ -1,4 +1,6 @@
 import { toRun, type Found, type Raw, type Run } from '@cs/repeats';
+/** GitHub is out of reach or has had enough of us. It says nothing about the project. */
+export class NoAnswer extends Error {}
 /** Reads the public list of automatic checks straight from GitHub to this browser. Our server never sees which project it was. */
 export async function readRuns(repo: string, pages: number, signal: AbortSignal, say: (n: number) => void) {
   const runs: Run[] = [];
@@ -9,17 +11,17 @@ export async function readRuns(repo: string, pages: number, signal: AbortSignal,
       headers: { accept: 'application/vnd.github+json' },
     }).catch((e: unknown) => {
       if (signal.aborted) throw e;
-      throw new Error('GitHub didn’t answer. Check your internet and try again.');
+      throw new NoAnswer('GitHub didn’t answer. Check your internet and try again.');
     });
     if (r.status === 404) throw new Error('GitHub can’t find a public project with that name.');
     if (r.status === 403 || r.status === 429) {
       // What we already have is still true, so show it.
       if (runs.length) break;
-      throw new Error(
+      throw new NoAnswer(
         'GitHub lets one internet connection ask 60 times an hour, and yours is used up. Try again later.',
       );
     }
-    if (!r.ok) throw new Error(`GitHub answered ${r.status}. Try again.`);
+    if (!r.ok) throw new NoAnswer(`GitHub answered ${r.status}. Try again.`);
     const x = (await r.json()) as { total_count: number; workflow_runs: Raw[] };
     total = x.total_count;
     runs.push(...x.workflow_runs.map(toRun));

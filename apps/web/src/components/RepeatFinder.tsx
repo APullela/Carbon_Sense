@@ -4,7 +4,8 @@ import study from '@data/repeats.json';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ONE_IN } from '@/content/repeats';
 import { pace, roughly } from '@/lib/pace';
-import { readRuns, stoppedByGate } from '@/lib/runs';
+import { NoAnswer, readRuns, stoppedByGate } from '@/lib/runs';
+import { saved } from '@/lib/saved';
 import { RunField } from './RunField';
 export const share = (n: number, of: number) => {
   const p = (n / Math.max(1, of)) * 100;
@@ -25,10 +26,13 @@ const EVENT: Record<string, string> = {
   merge_group: 'a merge',
 };
 export const eventName = (e: string) => EVENT[e] ?? e;
-const TRY = ['twbs/bootstrap', 'freeCodeCamp/freeCodeCamp', 'TheAlgorithms/Python'];
+const TRY = ['twbs/bootstrap', 'freeCodeCamp/freeCodeCamp', 'microsoft/vscode'];
 const FEW = Array.from({ length: ONE_IN }, (_, i) => i === ONE_IN - 4);
-/** `stopped`: repeats that the project's own gate already ended after a few seconds. */
-export type Answer = Found & { repo: string; total: number; read: number; stopped: Set<number> };
+/** `stopped`: repeats that the project's own gate already ended after a few seconds. `from`: the day, if this is an answer we saved. */
+export type Answer = Found & { repo: string; total: number; read: number; stopped: Set<number>; from?: string };
+/** Looking twice at the same project in ten minutes asks GitHub once. It only allows 60 questions an hour. */
+const seen = new Map<string, { at: number; a: Answer }>(),
+  FRESH = 600_000;
 /** Type a project, and see which of its automatic checks ran again on files that had already passed. */
 export function RepeatFinder({
   pages = 5,
@@ -64,17 +68,40 @@ export function RepeatFinder({
     const c = (stop.current = new AbortController());
     set('busy');
     say('Asking GitHub');
+    const show = (out: Answer) => {
+        answer(out);
+        onAnswer?.(out);
+        set('done');
+      },
+      key = `${pages} ${repo.toLowerCase()}`,
+      had = seen.get(key);
+    if (had && Date.now() - had.at < FRESH) {
+      show(had.a);
+      return;
+    }
     try {
       const got = await readRuns(repo, pages, c.signal, (n) => say(`${n} runs read`)),
         found = repeats(got.runs),
         stopped = await stoppedByGate(repo, found.repeats, c.signal),
         out = { ...found, repo, total: got.total, read: got.runs.length, stopped };
       if (c.signal.aborted) return;
-      answer(out);
-      onAnswer?.(out);
-      set('done');
+      seen.set(key, { at: Date.now(), a: out });
+      show(out);
     } catch (e) {
       if (c.signal.aborted) return;
+      const old = e instanceof NoAnswer ? await saved(repo).catch(() => null) : null;
+      if (c.signal.aborted) return;
+      if (old) {
+        show({
+          ...repeats(old.runs),
+          repo,
+          total: old.total,
+          read: old.runs.length,
+          stopped: old.stopped,
+          from: old.on,
+        });
+        return;
+      }
       set('error');
       say(e instanceof Error ? e.message : 'That didn’t work. Try again.');
     }
@@ -166,6 +193,17 @@ export function RepeatFinder({
                     ? `would have been skipped. That’s ${share(m, n)} of this project’s newest checks, and ${long(secs)} of running.`
                     : `ran again on files that had already passed. That’s ${share(m, n)}, and ${long(secs)} of running.`
                   : 'checks were repeats. This project is doing fine.'}
+            </p>
+          )}
+          {a?.from && state === 'done' && (
+            <p>
+              GitHub didn’t answer just now, so this is what we read on{' '}
+              {new Date(`${a.from}T12:00`).toLocaleDateString('en-US', {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+              .
             </p>
           )}
           {month && state === 'done' && (
