@@ -1622,7 +1622,7 @@ html:has(.learn) {
 }
 .lesson-why .pile {
   height: auto;
-  aspect-ratio: 32 / 20;
+  aspect-ratio: 64 / 20;
   max-height: none;
 }
 .choose {
@@ -1824,7 +1824,7 @@ html:has(.learn) {
   .lesson-field .pile {
     height: 280px;
   }
-  .lesson-virginia .pile {
+  :is(.lesson-virginia, .lesson-why) .pile {
     height: auto;
   }
   .learn {

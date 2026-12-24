@@ -1,12 +1,9 @@
-import { bestWindow, cabins, clock, day, type Cabin, type Grid, type Hour } from '@cs/grid';
+import { bestWindow, clock, day, type Grid, type Hour } from '@cs/grid';
 import saved from '@data/last-good.json';
 import { cell } from './env';
 export type GridState = { grid: Grid; fresh: boolean };
 export const LAST_GOOD = saved as unknown as Grid;
 export const gridCell = cell<GridState>({ grid: LAST_GOOD, fresh: false });
-/** The cabin people picked. -1 means nobody has, so the cleanest one speaks. */
-export const pickedCell = cell(-1);
-export const giveCell = cell(0);
 /** The one label that goes beside every grid number (SPEC 10.4). */
 export const labelOf = (s: GridState) =>
   !s.fresh
@@ -31,12 +28,6 @@ export const nowOf = (s: GridState) => {
     /** The number we don't use, if it says something else. */
     other: !real && Math.round(s.grid.now.grams) !== Math.round(grams) ? s.grid.now.grams : null,
   };
-};
-export const speak = (c: Cabin) =>
-  `${clock(c.at)} to ${clock(c.to)}: ${Math.round(c.grams)} g per kWh${c.best ? ', the cleanest cabin on the wheel' : c.tier === 'clean' ? ', one of the cleaner stretches' : c.tier === 'dirty' ? ', one of the dirtier stretches' : ''}.`;
-export const pickedCabin = (g: Grid, i: number) => {
-  const c = cabins(g.next24);
-  return c[i] ?? c.find((x) => x.best)!;
 };
 const HOUR = 3600e3;
 /** How long ago the hour began that the page calls "now". */

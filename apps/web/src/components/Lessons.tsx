@@ -181,7 +181,7 @@ export function Lessons() {
           <span className="tag">Estimate</span>
         </p>
         <p className="quiet">Each row of lights is one inch. The real pace can change.</p>
-        <Pile n={Math.round(inches) * 32} cols={32} group="sea" />
+        <Pile n={Math.round(inches) * 64} cols={64} group="sea" />
       </Card>
       <Card
         l={of('code')}

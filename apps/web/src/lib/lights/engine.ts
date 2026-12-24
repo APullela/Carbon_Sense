@@ -1,5 +1,5 @@
 import { clamp, stillPlease } from '../env';
-import { FEW, LIGHTS, N } from './data';
+import { FEW, N } from './data';
 import { APART, ASIDE, SWAY, view, type Shape, type View } from './shapes';
 import { drawnCell, perCell, stage, type Scene } from './stage';
 /** How many boxes of words the lights know about, and at how many places the stream can bend. */
@@ -922,4 +922,3 @@ export function start(canvas: HTMLCanvasElement) {
   drawnCell.set(still ? 'still' : 'live');
   return { look };
 }
-export const nameOf = (i: number) => LIGHTS[i];
