@@ -2668,3 +2668,13 @@ main [id]:not([data-stop]) {
     align-items: center;
   }
 }
+/* One number to remember for each claim, with its cells under it. */
+.bigfact {
+  font-size: 21px;
+  font-weight: 650;
+}
+.bigfact b {
+  display: block;
+  font: 400 clamp(46px, 5.4vw, 80px) / 1.05 var(--font-word);
+  letter-spacing: -0.02em;
+}

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { RunField } from '@/components/RunField';
 import Link from 'next/link';
 import { ledHours, MILE_SOURCE } from '@cs/energy';
 import { EPA_LB_PER_MWH, FACTOR_SOURCE, FACTORS, gramsFromMix, lbPerMwhToGrams } from '@cs/grid';
@@ -12,7 +13,7 @@ import { Page } from '@/components/Band';
 import { NextDay } from '@/components/GridWhy';
 import { NowLine } from '@/components/NowLine';
 import { Spread, Watts, Why } from '@/components/Studies';
-import { ONE_IN } from '@/content/repeats';
+import { LOUDEST, ONE_IN, ONE_IN_WITHOUT } from '@/content/repeats';
 import { REPO } from '@/content/helper';
 import { WATTS } from '@/lib/watts';
 import { change, ruleName, type Ticket } from '@/lib/ticket';
@@ -44,12 +45,17 @@ export default function How() {
             A repeat is a check that runs after the same check already passed on the same files. Git gives every set of
             files a number of its own, so two runs with the same number had the same files, letter for letter.
           </p>
-          <p style={{ fontSize: 24, fontWeight: 700 }}>
-            {n(study.repeats)} of {n(study.checks)} checks were repeats: 1 in {ONE_IN}.
+          <p className="bigfact">
+            <b>1 in {ONE_IN}</b> {n(study.repeats)} of {n(study.checks)} checks were repeats.
           </p>
+          <RunField
+            cells={Array.from({ length: ONE_IN }, (_, i) => i === 8)}
+            say={`One cell in ${ONE_IN} is lit, for the repeats`}
+          />
           <p>
-            <b>What could be wrong:</b> we read {study.projects} famous projects, and yours may differ. We tell checks
-            from other work by their names. And {study.other} of the repeats did end differently the second time.{' '}
+            <b>What could be wrong:</b> we read {study.projects} famous projects, and yours may differ. One of them made{' '}
+            {LOUDEST.repeats} of the repeats, and without it the count is 1 in {ONE_IN_WITHOUT}. We tell checks from
+            other work by their names. And {study.other} of the repeats did end differently the second time.{' '}
             <Link href="/repeats#study">How we counted</Link>
           </p>
         </div>
@@ -60,9 +66,16 @@ export default function How() {
             “Not sure” always means the job runs. The words it quotes must be in the file, and it can’t overrule our
             list of things that send or publish.
           </p>
-          <p style={{ fontSize: 24, fontWeight: 700 }}>
-            On real checks, plain rules can’t decide {reads.unsure} of {reads.jobs} jobs.
+          <p className="bigfact">
+            <b>
+              {reads.unsure} of {reads.jobs}
+            </b>{' '}
+            real jobs are too much for plain rules. Each cell is one job, and the lit ones need more than a rule.
           </p>
+          <RunField
+            cells={Array.from({ length: reads.jobs }, (_, i) => i >= reads.jobs - reads.unsure)}
+            say={`${reads.jobs} jobs, and ${reads.unsure} of them are lit because our rules can’t decide`}
+          />
           <p>
             That’s why there is an AI step. We took the check files of {reads.projects} of the projects we counted, and
             let our rules read them. They were sure about {reads.jobs - reads.unsure}.
@@ -115,8 +128,11 @@ export default function How() {
             We wrote {score.waste + score.traps} short pieces of code to test it. {score.waste} waste work.{' '}
             {score.traps} only look like they do, such as a loop over three items.
           </p>
-          <p style={{ fontSize: 24, fontWeight: 700 }}>
-            It found {score.found} of {score.waste}, and was fooled by {score.fooled} of {score.traps}.
+          <p className="bigfact">
+            <b>
+              {score.found} of {score.waste}
+            </b>{' '}
+            found, and it was fooled by {score.fooled} of {score.traps}.
           </p>
           <p>
             <b>What could be wrong:</b> we wrote the scanner and the test together, so it does better here than it will
@@ -128,11 +144,15 @@ export default function How() {
             npm. It found {real.found} places. {real.worth} are worth a look, {real.small} are really there but too
             small to matter, and {real.wrong} are wrong.
           </p>
+          <RunField
+            cells={Array.from({ length: real.fresh.found }, (_, i) => i >= real.fresh.found - real.fresh.wrong)}
+            say={`${real.fresh.found} places it found in new projects, with the ${real.fresh.wrong} wrong ones lit`}
+          />
           <p>
             Then we ran it once on {real.fresh.projects} projects it had never seen: axios, Django, FastAPI, Mocha and
-            Vite. It found {real.fresh.found} places. <b>{real.fresh.wrong} of them, one in four, were wrong.</b> We
-            fixed what caused those, but expect about the same on yours. Claude read and sorted them, and no person has
-            checked that yet. Nobody knows how much it missed.{' '}
+            Vite. It found {real.fresh.found} places. <b>{real.fresh.wrong} of them, one in four, were wrong.</b>{' '}
+            They’re the lit cells. We fixed what caused those, but expect about the same on yours. Claude read and
+            sorted them, and no person has checked that yet. Nobody knows how much it missed.{' '}
             <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
           </p>
         </div>

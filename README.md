@@ -8,17 +8,17 @@
 
 Somebody changes a project. The checks run and pass. Then the change is merged, nothing in it is different, and a computer runs the same checks again.
 
-We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub. Of 14,306 code checks, 1,162 ran again on files that had already passed. That's **1 in 12**. Only 8 of those ended differently the second time. [How we counted](docs/problem.md)
+We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub. Of 14,306 code checks, 1,162 ran again on files that had already passed. That's **1 in 12**. Only 8 of those ended differently the second time. One project made 424 of the repeats, and without it the count is 1 in 18. [How we counted](docs/problem.md)
 
 ## What it does
 
-| | |
-|---|---|
-| **Find** | Type a public project and see its repeats, one cell for each run. |
-| **Stop** | A gate for GitHub Actions. If the check already passed on exactly these files, it's skipped. If anything is unclear, it runs. |
+|                      |                                                                                                                                                                                                                 |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Find**             | Type a public project and see its repeats, one cell for each run.                                                                                                                                               |
+| **Stop**             | A gate for GitHub Actions. If the check already passed on exactly these files, it's skipped. If anything is unclear, it runs.                                                                                   |
 | **AI, for one step** | Is this job safe to skip, or does it also send or publish something? Our plain rules couldn't decide 502 of 598 real jobs, so a language model reads the file. Our code checks its answer and writes the lines. |
-| **Lighten** | For the work that's left: a scanner for 13 kinds of waste, and a measured before and after. It says so when nothing changed. |
-| **Wait** | The best time in the next 24 hours for a heavy job. |
+| **Lighten**          | For the work that's left: a scanner for 13 kinds of waste, and a measured before and after. It says so when nothing changed.                                                                                    |
+| **Wait**             | The best time in the next 24 hours for a heavy job.                                                                                                                                                             |
 
 ![Real checks of one project as a field of blue cells. The repeats among them are yellow.](docs/pictures/repeats.jpg)
 
@@ -102,17 +102,17 @@ npm run helper -- once --in ../my-project -- npm test
 
 ## For people who want to look inside
 
-| Folder | What's in it |
-|---|---|
-| `apps/web` | The website, made with Next.js and Three.js |
-| `gate` | The gate for GitHub Actions, in one file without any packages |
-| `packages/repeats` | The rule for what a repeat is, and where a gate can go |
-| `packages/scan` | The scanner and its rules |
-| `packages/energy` | The math that decides "Proved" or "No real difference" |
-| `packages/grid` | Grid numbers, labels and the best-time finder |
-| `packages/helper` | The program that measures on your own computer |
-| `sample/lemonade` | A small project full of waste, to try things on |
-| `docs/explain` | [Every part explained in plain words](docs/explain/README.md) |
+| Folder             | What's in it                                                  |
+| ------------------ | ------------------------------------------------------------- |
+| `apps/web`         | The website, made with Next.js and Three.js                   |
+| `gate`             | The gate for GitHub Actions, in one file without any packages |
+| `packages/repeats` | The rule for what a repeat is, and where a gate can go        |
+| `packages/scan`    | The scanner and its rules                                     |
+| `packages/energy`  | The math that decides "Proved" or "No real difference"        |
+| `packages/grid`    | Grid numbers, labels and the best-time finder                 |
+| `packages/helper`  | The program that measures on your own computer                |
+| `sample/lemonade`  | A small project full of waste, to try things on               |
+| `docs/explain`     | [Every part explained in plain words](docs/explain/README.md) |
 
 Run every test with `npm run check`. It takes about three minutes, and needs Google Chrome and Playwright's browsers (`npx playwright install webkit firefox`).
 

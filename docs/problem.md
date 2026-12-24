@@ -10,7 +10,7 @@ Everybody who keeps code on GitHub with automatic checks: open projects, compani
 
 ## How big is it
 
-- **1 in 12.** We read 40,742 finished runs of 44 of the most-starred projects on GitHub on December 23, 2026. 14,306 of them checked code. 1,162 of those ran again after the same check had passed on the same files, letter for letter.
+- **1 in 12.** We read 40,742 finished runs of 44 of the most-starred projects on GitHub on December 23, 2026. 14,306 of them checked code. 1,162 of those ran again after the same check had passed on the same files, letter for letter. One busy project, ultraworkers/claw-code, made 424 of them. Without it the count is 1 in 18.
 - **1,117 of the 1,162 came with a merge.** The change had just passed. In the middle case, the second run came 5 minutes after the first.
 - **Only 8 of the 1,162 ended differently.** So the other 1,154 told nobody anything new.
 - **One run is small, all of them aren't.** Researchers measured the checks of 396 Java projects on one computer: 10 Wh for an average run, 0.8 Wh for the one in the middle, and 22 kWh for an average project with all its runs. [Perez and others, 2024](https://arxiv.org/html/2410.15816v2)
@@ -34,13 +34,13 @@ You can count it yourself: `node tools/repeats.mjs an-empty-folder`. The result 
 
 One step: **is this job safe to skip?** A job called "test" can also post to a chat. A job called "release" can be nothing but a test. Names lie, and thousands of projects write their checks in thousands of ways. We tried: our plain rules read 598 real jobs from 40 of those projects and couldn't decide 502 of them (`node tools/reads.mjs`). A language model can read a file it has never seen. We still have to score ours, which needs the owner's key.
 
-| Step | Who does it |
-|---|---|
-| Find the repeats | Plain code. It's a comparison of numbers, so AI would only make it worse |
-| Say for each job: only checks, does more, or not sure | **AI**, `gpt-oss-120b` on Groq |
-| Check that answer | Plain code. The job must exist, the words the AI quotes must be in the file, and a list of things that send can't be overruled |
-| Write the lines | Plain code. The AI never writes a line of anybody's file |
-| Put them in the project | A person |
+| Step                                                  | Who does it                                                                                                                    |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Find the repeats                                      | Plain code. It's a comparison of numbers, so AI would only make it worse                                                       |
+| Say for each job: only checks, does more, or not sure | **AI**, `gpt-oss-120b` on Groq                                                                                                 |
+| Check that answer                                     | Plain code. The job must exist, the words the AI quotes must be in the file, and a list of things that send can't be overruled |
+| Write the lines                                       | Plain code. The AI never writes a line of anybody's file                                                                       |
+| Put them in the project                               | A person                                                                                                                       |
 
 If the AI is wrong in one direction, a check runs once too often. If it's wrong in the other direction, a check that does something else gets skipped after a merge. That's the mistake that matters, so "not sure" always means "run".
 

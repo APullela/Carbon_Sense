@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import { Fragment } from 'react';
 import study from '@data/repeats.json';
 import { Page } from '@/components/Band';
-import { ONE_IN } from '@/content/repeats';
+import { LOUDEST, ONE_IN, ONE_IN_WITHOUT } from '@/content/repeats';
 import { Repeats } from '@/components/Repeats';
 import { REPO } from '@/content/helper';
 export const metadata: Metadata = {
@@ -11,7 +12,9 @@ export const metadata: Metadata = {
 const n = (x: number) => x.toLocaleString('en-US'),
   big = study.list.filter((x) => x.checks >= 50),
   pct = (x: { repeats: number; checks: number }) => (x.repeats / x.checks) * 100,
-  top = Math.max(...big.map(pct));
+  top = Math.max(...big.map(pct)),
+  some = big.filter((x) => x.repeats),
+  none = big.filter((x) => !x.repeats);
 export default function RepeatsPage() {
   return (
     <Page word="Repeats" lead="Type a project. See which checks ran again on files that had already passed.">
@@ -28,6 +31,10 @@ export default function RepeatsPage() {
             check had passed on the same files. In {n(study.merged)} cases it was a change that had just passed and then
             went in, usually about {study.wait} minutes later. The repeats ran for {study.hours} hours. Only{' '}
             {study.other} of them ended differently.
+          </p>
+          <p>
+            <b>One project weighs a lot.</b> {LOUDEST.repo} made {n(LOUDEST.repeats)} of the {n(study.repeats)} repeats.
+            Without it, the count is 1 in {ONE_IN_WITHOUT}.
           </p>
           <p>
             Our first count was higher, 1 in 11. We then left out timers, security checks and tests that try random
@@ -57,12 +64,12 @@ export default function RepeatsPage() {
         <h2>Project by project</h2>
         <p>
           Share of checks that were repeats, for the {big.length} projects with 50 checks or more. The one in the middle
-          has {study.middle}%.
+          has {study.middle}%. Press a name to read its newest checks yourself.
         </p>
         <ol className="shares">
-          {big.map((x) => (
+          {some.map((x) => (
             <li key={x.repo}>
-              <a href={`https://github.com/${x.repo}/actions`}>{x.repo}</a>
+              <a href={`/repeats?of=${x.repo}`}>{x.repo}</a>
               <span className="shares-bar" aria-hidden="true">
                 <i style={{ width: `${(pct(x) / top) * 100}%` }} />
               </span>
@@ -73,6 +80,16 @@ export default function RepeatsPage() {
             </li>
           ))}
         </ol>
+        <p>
+          <b>No repeats in what we read:</b>{' '}
+          {none.map((x, i) => (
+            <Fragment key={x.repo}>
+              {i > 0 && (i === none.length - 1 ? ' and ' : ', ')}
+              <a href={`/repeats?of=${x.repo}`}>{x.repo}</a>
+            </Fragment>
+          ))}
+          .
+        </p>
       </section>
       <section className="stack night">
         <h2>What this can’t tell you</h2>
