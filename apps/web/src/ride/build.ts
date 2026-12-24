@@ -632,6 +632,8 @@ export function toss(o: { traverse(f: (x: unknown) => void): void }) {
   o.traverse((x) => {
     const m = x as Mesh;
     m.geometry?.dispose();
+    // Repeated shapes keep their places and colors in buffers of their own.
+    if (x instanceof InstancedMesh) x.dispose();
     for (const t of [m.material].flat() as (Material & { map?: { dispose(): void } })[])
       if (t && t !== (holeMat as Material)) {
         t.map?.dispose();

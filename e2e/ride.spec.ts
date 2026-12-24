@@ -288,3 +288,31 @@ test('a tiny link on a card you passed brings the card closer, and does not leav
   await page.keyboard.press('Escape');
   await expect(page.locator('html')).not.toHaveAttribute('data-card', '');
 });
+
+test('the ride comes back by itself when the graphics chip takes it away', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
+  const root = page.locator('html');
+  await page.goto('/');
+  await expect(root).toHaveAttribute('data-view', 'ride', { timeout: 20_000 });
+  await page.evaluate(() => scrollTo({ top: innerHeight * 4, behavior: 'instant' }));
+  await page.waitForTimeout(300);
+  const at = await page.evaluate(() => scrollY),
+    lose = () =>
+      page.evaluate(() => {
+        const c = document.querySelector<HTMLCanvasElement>('.ride-gl')!;
+        c.dataset.old = '';
+        c.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext();
+      });
+  for (let i = 0; i < 3; i++) {
+    await lose();
+    await expect(page.locator('.ride-gl:not([data-old])')).toHaveCount(1);
+    await expect(root).toHaveAttribute('data-view', 'ride', { timeout: 20_000 });
+    await expect(page.getByRole('button', { name: 'Flat view' })).toBeEnabled();
+    await page.waitForTimeout(1200);
+    expect(Math.abs((await page.evaluate(() => scrollY)) - at)).toBeLessThan(4);
+  }
+  // A chip that keeps failing gets the flat page.
+  await lose();
+  await expect(root).toHaveAttribute('data-view', 'flat');
+  await expect(page.getByRole('button', { name: '3D isn’t available here' })).toBeDisabled();
+});

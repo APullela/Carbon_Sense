@@ -478,6 +478,10 @@ function Give() {
   );
 }
 
+const show = (v: 'wait' | 'flat') => {
+  document.documentElement.dataset.view = v;
+  viewCell.set(v);
+};
 export function Landing() {
   const main = useRef<HTMLElement>(null),
     canvas = useRef<HTMLCanvasElement>(null),
@@ -485,13 +489,17 @@ export function Landing() {
     view = useCell(viewCell),
     stop = useCell(stopCell),
     [can, setCan] = useState(true),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    /** Goes up when the graphics chip took the ride away and it has to be built again. */
+    [round, setRound] = useState(0),
+    lostAt = useRef<number | null>(null);
   useEffect(() => {
     refresh();
     const root = document.documentElement;
     history.scrollRestoration = 'manual';
     let ride: import('@/ride/engine').Ride | null = null,
-      off = false;
+      off = false,
+      waits: (() => void) | null = null;
     if ('no3d' in root.dataset) setCan(false);
     if (!root.dataset.view) {
       const f = store.get('cs-view');
@@ -515,7 +523,9 @@ export function Landing() {
           /* private */
         }
       },
+      again = lostAt.current,
       was = (() => {
+        if (again !== null) return again;
         try {
           const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined,
             y = Number(sessionStorage.getItem('cs-y'));
@@ -541,14 +551,38 @@ export function Landing() {
           document.fonts.ready,
         ]);
         if (off) return;
-        ride = new Ride(main.current!, canvas.current!, spacer.current!, (h) => {
-          const v = gridCell.get().grid.next24.map((x) => x.grams),
-            lo = Math.min(...v);
-          rattle((v[h]! - lo) / Math.max(1, Math.max(...v) - lo));
-        });
+        ride = new Ride(
+          main.current!,
+          canvas.current!,
+          spacer.current!,
+          (h) => {
+            const v = gridCell.get().grid.next24.map((x) => x.grams),
+              lo = Math.min(...v);
+            rattle((v[h]! - lo) / Math.max(1, Math.max(...v) - lo));
+          },
+          () => {
+            if (off || waits) return;
+            lostAt.current = scrollY;
+            if (round >= 3) {
+              show('flat');
+              setCan(false);
+              ride?.destroy();
+              ride = null;
+              return;
+            }
+            // Nobody is looking at a hidden tab, so there it can wait.
+            waits = () => {
+              if (document.hidden || off) return;
+              document.removeEventListener('visibilitychange', waits!);
+              setRound(round + 1);
+            };
+            document.addEventListener('visibilitychange', waits);
+            waits();
+          },
+        );
         if (process.env.NODE_ENV !== 'production' || process.env.NEXT_PUBLIC_TEST)
           (window as unknown as { ride: unknown }).ride = ride;
-        const hash = location.hash.slice(1);
+        const hash = again === null ? location.hash.slice(1) : '';
         if (root.dataset.view === 'wait') {
           if (was && !hash) {
             root.dataset.view = 'ride';
@@ -573,6 +607,7 @@ export function Landing() {
     })();
     return () => {
       off = true;
+      if (waits) document.removeEventListener('visibilitychange', waits);
       clearTimeout(late);
       save();
       ride?.destroy();
@@ -584,11 +619,7 @@ export function Landing() {
       stopCell.set('start');
       history.scrollRestoration = 'auto';
     };
-  }, []);
-  const show = (v: 'wait' | 'flat') => {
-    document.documentElement.dataset.view = v;
-    viewCell.set(v);
-  };
+  }, [round]);
   const press = async () => {
     // Nobody has to sit through the loading to get to the flat page.
     if (view === 'wait') {
@@ -613,7 +644,7 @@ export function Landing() {
   };
   return (
     <>
-      <canvas ref={canvas} className="ride-gl" aria-hidden="true" />
+      <canvas key={round} ref={canvas} className="ride-gl" aria-hidden="true" />
       <FlatField />
       <main ref={main} className="ride-main" id="main">
         <Start />

@@ -211,6 +211,7 @@ export class Ride {
     private canvas: HTMLCanvasElement,
     private spacer: HTMLElement,
     private hour: (h: number) => void,
+    private lost: () => void,
   ) {
     this.gl = new WebGLRenderer({
       canvas,
@@ -824,6 +825,8 @@ export class Ride {
     this.clear();
     this.film.dispose();
     this.gl.dispose();
+    // Hand it back now. A browser keeps about 16 of these, and after that it shuts down the oldest one by itself.
+    this.gl.forceContextLoss();
     rideDo.go = rideDo.toggle = rideDo.heat = rideDo.fold = rideDo.see = null;
   }
   go(id: string) {
@@ -889,6 +892,8 @@ export class Ride {
     });
     this.main.querySelectorAll('[data-stand]').forEach((e) => ro.observe(e));
     this.off.push(() => ro.disconnect());
+    // The graphics chip can take the picture away: a sleeping laptop, a full phone, a new driver.
+    add(this.canvas, 'webglcontextlost', () => this.lost());
     add(document, 'visibilitychange', () => {
       if (document.hidden) {
         cancelAnimationFrame(this.raf);
