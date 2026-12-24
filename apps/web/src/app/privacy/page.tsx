@@ -5,9 +5,17 @@ export const metadata: Metadata = { title: 'Privacy' };
 export default function Privacy() {
   return (
     <Page word="Privacy" lead="Your code stays on your computer, and we don’t want to know who you are.">
-      {[PRIVACY.slice(0, 2), PRIVACY.slice(2, 5), PRIVACY.slice(5)].map((part, i) => (
-        <dl key={part[0]!.q} className={`qa ${i === 1 ? 'night' : ''}`}>
-          {part.map((x) => (
+      {/* The one exception to the first answer is the part to notice, so it burns. */}
+      {(
+        [
+          ['', 0, 1],
+          ['night burn', 1, 2],
+          ['', 2, 5],
+          ['night', 5, 9],
+        ] as const
+      ).map(([look, from, to]) => (
+        <dl key={from} className={`qa ${look}`}>
+          {PRIVACY.slice(from, to).map((x) => (
             <div key={x.q}>
               <dt>
                 <h2 style={{ fontSize: 28 }}>{x.q}</h2>

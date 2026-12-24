@@ -46,7 +46,7 @@ export default function How() {
         </div>
         <NextDay />
       </section>
-      <section className="stack night">
+      <section className="stack night burn">
         <h2>What a cleaner hour really changes</h2>
         <p>
           Moving a job to a cleaner hour lowers its share of the average. What it really changes depends on which power

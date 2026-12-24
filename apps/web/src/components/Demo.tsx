@@ -73,7 +73,7 @@ export function Demo() {
       <section className="stack" aria-label="Find and fix">
         <Scanner key={turn} demo onFixes={onFixes} />
       </section>
-      <section className="stack night">
+      <section className="stack night burn">
         <h2>Prove it</h2>
         {!fixed.length && <p>Accept a fix above, and its measurement shows here.</p>}
         {fixed.length > 0 && !shownProofs.length && (

@@ -1074,6 +1074,35 @@ table.plain {
     0 0 / 84px 150px;
   color: var(--color-pale);
 }
+/* Two colored parts in a row touch. */
+.night + .night {
+  margin-top: -72px;
+}
+/* One part of a page may burn: the thing to do there, or the thing to watch out for. */
+.night.burn {
+  background: var(--color-sun)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' fill='none' stroke='%23F04A08' stroke-width='1.6'%3E%3Cpath d='M28 66L0 50V16L28 0l28 16v34L28 66v34'/%3E%3C/svg%3E")
+    0 0 / 84px 150px;
+  color: var(--color-ink);
+}
+.night.burn :focus-visible {
+  outline-color: var(--color-ink);
+}
+.night.burn :is(.how, a:not(.btn)):not(dialog *):hover {
+  color: var(--color-pale);
+  background: var(--color-ink);
+}
+/* The stub of a ticket is orange too, so here it turns white. */
+.night.burn .tk-stub {
+  background: #fff;
+}
+.night.burn .warn {
+  border-color: var(--color-ink);
+}
+.night.burn .plain :is(th, td),
+.night.burn.qa > div {
+  border-color: var(--color-ink);
+}
 .night:last-child {
   margin-bottom: -96px;
 }
@@ -1182,6 +1211,15 @@ table.plain {
 main:has(> .night:last-child) + .pagefoot .skyline,
 main:has(> :last-child > .night:last-child) + .pagefoot .skyline {
   background: var(--color-blue);
+}
+/* On orange ground a burning column gets a pale lid, or its top would vanish. */
+main:has(> .burn:last-child) + .pagefoot .lid,
+main:has(> :last-child > .burn:last-child) + .pagefoot .lid {
+  fill: #ffb591;
+}
+main:has(> .burn:last-child) + .pagefoot .skyline,
+main:has(> :last-child > .burn:last-child) + .pagefoot .skyline {
+  background: var(--color-sun);
 }
 .pagefoot :focus-visible {
   outline-color: var(--color-sun);
@@ -1452,18 +1490,18 @@ main:has(> :last-child > .night:last-child) + .pagefoot .skyline {
 }
 /* scan */
 .drop {
-  border: 4px dashed var(--color-cool);
-  color: var(--color-pale);
+  border: 4px dashed var(--color-ink);
+  color: var(--color-ink);
   padding: 40px 36px;
   display: grid;
   gap: 18px;
   justify-items: start;
   align-content: center;
   min-height: 300px;
-  background: var(--color-deep);
+  background: var(--color-sun);
 }
 .drop[data-over] {
-  background: var(--color-cobalt);
+  background: var(--color-cool);
   border-style: solid;
 }
 .bench {
@@ -1723,6 +1761,9 @@ button.sticker[aria-pressed='true'] {
     padding-top: 32px;
     padding-bottom: 72px;
     gap: 52px;
+  }
+  .night + .night {
+    margin-top: -52px;
   }
   .night {
     padding-top: 48px;

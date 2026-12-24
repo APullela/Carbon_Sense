@@ -1,4 +1,4 @@
-/** The carbon columns from the ride, drawn flat, at the bottom of every page. Between a few of them carbon still burns. */
+/** The carbon columns from the ride, drawn flat, at the bottom of every page. In some of them carbon still burns. */
 const W = 34, // half the width of one column
   D = 11; // how far its top leans toward you
 const dice = (n: number) => {
@@ -20,7 +20,7 @@ const COLUMNS = [0, 1].flatMap((row) =>
       key: n,
       x: i * W * 2 + (row ? W : 0) - W,
       y: Math.round((row ? 112 : 52) - hill * (row ? 34 : 38) - dice(n) * 22),
-      paint: dice(n + 0.5) > 0.95 ? HOT : row ? PAINT[Math.floor(dice(n + 0.3) * 2)]! : PAINT[2],
+      paint: dice(n + 0.5) > 0.86 ? HOT : row ? PAINT[Math.floor(dice(n + 0.3) * 2)]! : PAINT[2],
     };
   }),
 );
@@ -31,7 +31,11 @@ export function Skyline() {
         <g key={key}>
           <path d={`M${x - W} ${y}V180H${x}V${y + D}Z`} fill={left} />
           <path d={`M${x + W} ${y}V180H${x}V${y + D}Z`} fill={right} />
-          <path d={`M${x - W} ${y}L${x - W / 2} ${y - D}H${x + W / 2}L${x + W} ${y}L${x} ${y + D}Z`} fill={top} />
+          <path
+            d={`M${x - W} ${y}L${x - W / 2} ${y - D}H${x + W / 2}L${x + W} ${y}L${x} ${y + D}Z`}
+            fill={top}
+            className={top === HOT[0] ? 'lid' : undefined}
+          />
         </g>
       ))}
     </svg>

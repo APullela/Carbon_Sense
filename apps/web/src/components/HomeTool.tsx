@@ -117,7 +117,7 @@ export function HomeTool() {
           </a>
         </p>
       </section>
-      <section className="stack" aria-live="polite">
+      <section className="stack night" aria-live="polite">
         {!ok ? (
           <p className="warn">
             Type an energy use between 0.1 and 200 kWh, and a time between half an hour and 24 hours.
@@ -173,15 +173,18 @@ export function HomeTool() {
             {a.note && <p className="warn">{a.note}</p>}
           </>
         )}
-        {ok && best.start >= 0 && (
-          <>
-            <Strip grid={s.grid} from={best.start} length={use.hours} />
-            <Stretched grid={s.grid} />
-          </>
-        )}
       </section>
+      {ok && best.start >= 0 && (
+        <section className="stack" aria-label="The next 24 hours">
+          <Strip grid={s.grid} from={best.start} length={use.hours} />
+          <Stretched grid={s.grid} />
+          <p>
+            <span className="tag">{aheadLabel(s)}</span>
+          </p>
+        </section>
+      )}
       {ok && save > 0.5 && (
-        <section className="stack night">
+        <section className="stack night burn">
           <h2>If everyone did</h2>
           <p>The same change, once each, on the same day.</p>
           <table className="plain" style={{ maxWidth: 760, fontSize: 21 }}>

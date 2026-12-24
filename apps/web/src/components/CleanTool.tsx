@@ -296,7 +296,7 @@ export function CleanTool() {
           </div>
         </div>
       </section>
-      <section className="two">
+      <section className="two night burn">
         <div className="good">
           <h3>When this helps</h3>
           <p>

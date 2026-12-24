@@ -51,7 +51,7 @@ export default function About() {
           <p>Three.js draws the ride. Tree-sitter reads the code. Next.js holds the site together.</p>
         </div>
       </section>
-      <section>
+      <section className="night burn">
         <h2>See for yourself</h2>
         <p>
           All of it is open. <a href={REPO}>Look at the code</a>, or read <Link href="/how-we-know">how we know</Link>{' '}

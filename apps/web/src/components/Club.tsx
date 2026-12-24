@@ -159,7 +159,7 @@ function Front() {
     [said, say] = useState('');
   return (
     <form
-      className="stack night"
+      className="stack night burn"
       style={{ gap: 14 }}
       onSubmit={async (e) => {
         e.preventDefault();
