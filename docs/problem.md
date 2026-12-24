@@ -33,7 +33,7 @@ You can count it yourself: `node tools/repeats.mjs an-empty-folder`. The result 
 A good judge will ask this, so here is what we found on December 24, 2026.
 
 - **[skip-duplicate-actions](https://github.com/fkirc/skip-duplicate-actions)** is a free tool from 2020. It compares files the way our gate does, and can do more than ours. The idea of skipping a repeat isn't new, and we shouldn't say it is.
-- **Hardly anybody uses it.** We looked through all 1,008 workflow files of our 44 projects. One has the tool, langgenius/dify, and there the part that skips a finished repeat is switched off. You can look yourself with `node tools/others.mjs`. It only sees a project's own workflow files, so a tool hidden deeper would be missed.
+- **Hardly anybody uses it.** We looked through all 1,010 workflow files of our 44 projects. One has the tool, langgenius/dify, and there the part that skips a finished repeat is switched off. You can look yourself with `node tools/others.mjs`. It only sees a project's own workflow files, so a tool hidden deeper would be missed.
 - **[Eco CI](https://green-coding.io/products/eco-ci)** estimates the energy of a check. It measures, but it doesn't skip anything.
 - **Researchers** have written about [wasted checks](https://arxiv.org/html/2410.15816v2) and about [moving them to cleaner hours](https://ar5iv.labs.arxiv.org/html/2310.18718).
 

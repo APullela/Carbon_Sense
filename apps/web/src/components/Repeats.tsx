@@ -4,8 +4,9 @@ import { Command } from './Copy';
 import { GateWriter } from './GateWriter';
 import { WhoDoes } from './WhoDoes';
 import { eventName, long, RepeatFinder, share, type Answer } from './RepeatFinder';
+import places from '@data/places.json';
 import { OWN } from '@/content/gate';
-import { SETUP } from '@/content/helper';
+import { REPO, SETUP } from '@/content/helper';
 import { note } from '@/lib/note';
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 /** The whole prototype on one page: find the repeats, let a gate be written, and stop them on your own computer too. */
@@ -85,6 +86,12 @@ export function Repeats() {
             <b>It runs in front of our own check.</b> On December 24, 2026 the check took {OWN.full} seconds. We pushed
             again without changing a file, and it stopped after {OWN.skipped}. <a href={OWN.first}>The first run</a>,{' '}
             <a href={OWN.second}>the second run</a>
+          </p>
+          <p>
+            <b>It writes carefully.</b> On our own computer, we let it put a gate into every job it could:{' '}
+            {places.gates.toLocaleString('en-US')} jobs in {places.files.toLocaleString('en-US')} real workflow files.
+            Take the gates out again, and every file says exactly what it said before. We didn’t run them.{' '}
+            <a href={`${REPO}/blob/main/tools/places.mjs`}>See the test</a>
           </p>
         </div>
         <div className="box">

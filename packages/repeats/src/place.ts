@@ -172,6 +172,10 @@ export function place(
       no('Its steps live in another file.');
       continue;
     }
+    if (j.node.anchor || steps.anchor) {
+      no('Another job in this file borrows its lines.');
+      continue;
+    }
     if (list2.some((s) => /Carbon_Sense\/gate@/i.test(text(s?.uses)))) {
       no('It already has a gate.');
       continue;
@@ -245,11 +249,14 @@ export function place(
     }
     // The gate goes on the line after the step that gets the files.
     const get = steps.items[c] as Node,
-      dash = rows[at(get.range![0]).line - 1]!,
-      own = /^\s*-/.exec(dash)?.[0].length ?? 0;
+      own = /^\s*-/.exec(rows[at(get.range![0]).line - 1]!)?.[0].length;
+    if (!own) {
+      no('One of its steps is written in a way we can’t change safely.');
+      continue;
+    }
     let end = at(Math.max(get.range![0], get.range![1] - 1)).line;
     while (!rows[end - 1]!.trim()) end--;
-    const lead = pad(Math.max(0, own - 1)),
+    const lead = pad(own - 1),
       name = text(j.js.name);
     mine.push({
       line: end + 1,

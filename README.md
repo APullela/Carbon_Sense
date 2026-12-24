@@ -12,7 +12,7 @@ We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub
 
 ## What already exists
 
-Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/fkirc/skip-duplicate-actions) has been free since 2020. We looked through all 1,008 workflow files of the same 44 projects: one has it, with that part switched off. So CarbonSense does the parts before it. It shows you your repeats, reads each job to say if it's safe to skip, and writes the lines. [What else we found](docs/problem.md#who-else-works-on-it)
+Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/fkirc/skip-duplicate-actions) has been free since 2020. We looked through all 1,010 workflow files of the same 44 projects: one has it, with that part switched off. So CarbonSense does the parts before it. It shows you your repeats, reads each job to say if it's safe to skip, and writes the lines. [What else we found](docs/problem.md#who-else-works-on-it)
 
 ## What it does
 
@@ -96,6 +96,7 @@ npm run helper -- once --in ../my-project -- npm test
 ## What we can't promise
 
 - **The AI step hasn't been scored yet.** Without a key the site uses plain rules, which skip less. `npm run ai` scores both.
+- **The gate has only run in this project.** We put it into 959 jobs of 1,010 real workflow files on our own computer, and nothing else in those files changed (`node tools/places.mjs`). We didn't run them.
 - **A gate can hide something.** 8 of the 1,162 repeats ended differently. So a pass only counts for seven days, and checks on a timer always run.
 - **We count runs, not electricity.** GitHub doesn't say how much each run uses, or where.
 - **The grid numbers are estimates.** Our API says itself that they aren't real readings yet. Every number on the site has a label that says what it is.

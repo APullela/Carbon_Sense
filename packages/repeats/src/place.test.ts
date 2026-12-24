@@ -126,6 +126,16 @@ describe('who may be skipped', () => {
     expect(checkAnswer(FILE, j, [ok])[0]!.verdict).toBe('only-checks');
   });
 });
+describe('lines that are borrowed', () => {
+  const steps = (a: string, b: string) =>
+    `jobs:\n  one:\n    runs-on: x\n    steps:${a}\n      - ${b}uses: actions/checkout@v6\n      - run: npm test\n  two:\n    runs-on: x\n    steps: `;
+  it('are left alone', () => {
+    // A change here would also change the job that borrows them.
+    expect(place(`${steps(' &all', '')}*all\n`, ['one']).placed).toEqual([]);
+    // A name for one step moves its first line. A real project writes it this way, and the gate once landed in the wrong column.
+    expect(place(`${steps('', '&get\n        ')}[]\n`, ['one']).placed).toEqual([]);
+  });
+});
 describe('a job that makes something for another job', () => {
   const two = (made: string, after: string) => `jobs:
   build:
