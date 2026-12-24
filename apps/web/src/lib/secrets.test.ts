@@ -10,6 +10,15 @@ it.each([
   'login("bob", "hunter22")',
   'postgres://bob:hunter22@db.example/x',
   'password: str = "hunter22"',
+  'password = "$ecret99x"',
+  'password = "$Secret99"',
+  'https://bob:$ecret99x@example.com/x',
+  'https://bob:hunter22@github.com/a/b.git',
+  'env:\n  NPM_TOKEN: abcd1234efgh',
+  'secrets:\n  NPM_TOKEN: abcd1234efgh',
+  'POSTGRES_PASSWORD: inherited22',
+  'x = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"',
+  'x = "aB3dE-fG7hI_jK1lM-nO5pQ_rS9tU-vW2xY"',
 ])('stops at %s', (s) => expect(secretIn(s)).toBe(true));
 it.each([
   'token = tokens[i]',
@@ -18,4 +27,10 @@ it.each([
   'for word in words:\n    total += word.count',
   'connect(host, port)',
   'const key = "size";',
+  'secrets: inherit',
+  '    secrets:\n      NPM_TOKEN:\n        required: true',
+  'git push "https://x-access-token:${GH_TOKEN}@github.com/a/b.git"',
+  'if [ -z "$TOKEN" ] || [ "$TOKEN" = "null" ]; then',
+  '-e API_KEY="$API_KEY"',
+  "runs-on: ${{ github.event_name == 'push' && 'blacksmith-4vcpu-ubuntu-2404-arm' }}",
 ])('lets %s through', (s) => expect(secretIn(s)).toBe(false));

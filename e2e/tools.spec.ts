@@ -181,3 +181,49 @@ test('the whole demo works with the internet off', async ({ browser }) => {
   await expect(page.locator('html')).toHaveAttribute('data-view', 'ride');
   await c.close();
 });
+
+test('a thing you pick up lands on the hour you drop it on, and a dryer never lands at night', async ({ page }) => {
+  await page.goto('/?flat');
+  const says = page.locator('#home .homesays'),
+    drop = async (name: string, part: number) => {
+      const thing = page.locator('#home .thing', { hasText: name });
+      await thing.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      const a = (await thing.boundingBox())!;
+      await page.mouse.move(a.x + 40, a.y + 40);
+      await page.mouse.down();
+      await page.mouse.move(a.x + 70, a.y + 60, { steps: 3 });
+      const chart = page.locator('.droptray svg.strip');
+      await expect(chart).toBeInViewport({ ratio: 0.99 }); // wherever you are, the chart comes to you
+      await page.waitForTimeout(300);
+      const r = (await chart.boundingBox())!;
+      await page.mouse.move(r.x + r.width * part, r.y + r.height / 2, { steps: 3 });
+      await page.mouse.up();
+      await expect(chart).toHaveCount(0);
+    };
+  const picks = new Set<string>();
+  for (const part of [0.2, 0.5, 0.8]) {
+    await drop('Washing machine', part);
+    picks.add((await says.textContent())!);
+  }
+  expect(picks.size).toBe(3);
+  for (const part of [0.05, 0.3, 0.55, 0.8, 0.97]) {
+    await drop('Dryer', part);
+    const at = /(\d+) (AM|PM) is your pick/.exec((await says.textContent())!);
+    if (!at) continue; // it landed on the best hour, and that one is always by day
+    const hour = (Number(at[1]) % 12) + (at[2] === 'PM' ? 12 : 0);
+    expect(hour).toBeGreaterThanOrEqual(8);
+    expect(hour).toBeLessThanOrEqual(21);
+  }
+  await page.locator('#home .thing', { hasText: 'Dryer' }).click();
+  await expect(says).not.toContainText('is your pick');
+});
+
+test('the first press on the bell does what it says, also when the sound was on last time', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('cs-sound', '1'));
+  await page.goto('/about');
+  const bell = page.getByRole('button', { name: 'Sound' });
+  await expect(bell).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.nav-track')).toHaveAttribute('data-bones', 'fill');
+  await bell.click({ delay: 120 });
+  await expect(bell).toHaveAttribute('aria-pressed', 'true');
+});

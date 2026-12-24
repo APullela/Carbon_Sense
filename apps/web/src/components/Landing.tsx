@@ -220,11 +220,14 @@ function Home() {
     h = g.next24,
     v = h.map((x) => x.grams),
     [id, setId] = useState('dishwasher'),
-    [drag, setDrag] = useState<{ x: number; y: number } | null>(null),
+    [drag, setDrag] = useState<{ x: number; y: number; top: boolean } | null>(null),
     [at, setAt] = useState(-1),
     a = APPLIANCES.find((x) => x.id === id)!,
     strip = useRef<HTMLDivElement>(null),
-    start = useRef<{ x: number; y: number; id: string } | null>(null);
+    tray = useRef<HTMLDivElement>(null),
+    start = useRef<{ x: number; y: number; id: string } | null>(null),
+    /** A browser sends a click after a drag too. That one must not undo the drop. */
+    dropped = useRef(false);
   const ok = (i: number) => {
     if (!a.awake) return true;
     const t = hourOf(h[i]!.at);
@@ -240,8 +243,9 @@ function Home() {
     return b;
   }, [id, g]); // eslint-disable-line react-hooks/exhaustive-deps
   const from = at >= 0 ? Math.min(at, 24 - a.hours) : best.start,
-    avg = v.slice(from, from + a.hours).reduce((x, y) => x + y, 0) / a.hours,
-    nowAvg = v.slice(0, a.hours).reduce((x, y) => x + y, 0) / a.hours,
+    mean = (i: number) => v.slice(i, i + a.hours).reduce((x, y) => x + y, 0) / a.hours,
+    avg = mean(from),
+    nowAvg = mean(0),
     save = a.kwh * (nowAvg - avg),
     old = tooOld(s),
     level = ((nowAvg - avg) / nowAvg) * 100 < WORTH,
@@ -252,22 +256,31 @@ function Home() {
         : level
           ? `now is about as good as any time.${best.start ? ` ${clock(h[from]!.at)} is the cleanest.` : ''}`
           : `start at ${clock(h[from]!.at)}.`;
+  /** The hour under the pointer, on the big chart or on the one that comes along. A thing that may only run by day goes to the nearest hour it may. */
+  const under = (e: { x: number; y: number }) => {
+    for (const el of [tray.current, strip.current]) {
+      const r = el?.querySelector('svg')?.getBoundingClientRect();
+      if (!r || e.x < r.left || e.x > r.right || e.y < r.top - 40 || e.y > r.bottom + 40) continue;
+      const i = clamp(Math.round((((e.x - r.left) / r.width) * STRIP.w - 24) / 38 - a.hours / 2), 0, 24 - a.hours);
+      let near = -1;
+      for (let k = 0; k + a.hours <= 24; k++) if (ok(k) && (near < 0 || Math.abs(k - i) < Math.abs(near - i))) near = k;
+      return near;
+    }
+    return -1;
+  };
   const up = (e: React.PointerEvent) => {
     const o = start.current;
     start.current = null;
     setDrag(null);
     if (!o || Math.hypot(e.clientX - o.x, e.clientY - o.y) < 8) return;
-    const r = strip.current!.getBoundingClientRect();
-    if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top - 40 && e.clientY < r.bottom + 40) {
-      const i = clamp(
-        Math.round((((e.clientX - r.left) / r.width) * STRIP.w - 24) / 38 - a.hours / 2),
-        0,
-        24 - a.hours,
-      );
+    dropped.current = true;
+    const i = under({ x: e.clientX, y: e.clientY });
+    if (i >= 0) {
       setAt(i);
       rattle((v[i]! - Math.min(...v)) / Math.max(1, Math.max(...v) - Math.min(...v)));
     }
   };
+  const over = drag ? under(drag) : -1;
   return (
     <section id="home" className="stop" data-stop="" data-ground="paper">
       <h2 className="word" data-stand="word">
@@ -275,8 +288,7 @@ function Home() {
       </h2>
       <div className="sign" data-stand="sign" data-row="1">
         <p className="lead" style={{ maxWidth: 'none' }}>
-          Clean hours work for more than code.{' '}
-          <span className="mouse">Pick something up and drop it on the chart below.</span>
+          Clean hours work for more than code. <span className="mouse">Pick something up and drop it on an hour.</span>
           <span className="finger">Tap something to see its best time.</span>
         </p>
         <div className="things">
@@ -287,18 +299,25 @@ function Home() {
               className="thing"
               aria-pressed={x.id === id}
               style={drag && x.id === id ? { opacity: 0.35 } : undefined}
-              onClick={() => {
+              onClick={(e) => {
+                // A key press has no pointer, so it's never the end of a drag.
+                if (dropped.current && e.detail) return;
                 setId(x.id);
                 setAt(-1);
               }}
               onPointerDown={(e) => {
+                dropped.current = false;
                 start.current = { x: e.clientX, y: e.clientY, id: x.id };
                 e.currentTarget.setPointerCapture(e.pointerId);
               }}
               onPointerMove={(e) => {
                 if (start.current && Math.hypot(e.clientX - start.current.x, e.clientY - start.current.y) > 8) {
-                  if (id !== x.id) setId(x.id);
-                  setDrag({ x: e.clientX, y: e.clientY });
+                  if (id !== x.id) {
+                    setId(x.id);
+                    setAt(-1);
+                  }
+                  // The chart comes in on the side where the thing isn't.
+                  setDrag({ x: e.clientX, y: e.clientY, top: start.current.y > innerHeight / 2 });
                 }
               }}
               onPointerUp={up}
@@ -331,7 +350,7 @@ function Home() {
             : save < -0.5
               ? `That’s about ${twoDigits(-save)} g more than starting now.`
               : 'That’s the same as starting now.'}{' '}
-          <span className="tag">{aheadLabel(s)}</span> {a.note}
+          <span className="tag">{aheadLabel(s)}</span> The hills are stretched so you can see them. {a.note}
         </p>
         <p style={{ marginTop: 10 }}>
           <Link href="/home">Change the numbers</Link>
@@ -340,20 +359,32 @@ function Home() {
       <Lay>{'Don’t guess,\nmeasure it'}</Lay>
       {drag &&
         createPortal(
-          <div
-            aria-hidden="true"
-            style={{
-              position: 'fixed',
-              zIndex: 70,
-              left: drag.x - 40,
-              top: drag.y - 40,
-              width: 80,
-              height: 80,
-              pointerEvents: 'none',
-            }}
-          >
-            <ThingIcon id={id} />
-          </div>,
+          <>
+            <div ref={tray} className="droptray" data-top={drag.top || undefined} aria-hidden="true">
+              <Strip grid={g} from={over >= 0 ? over : best.start} length={a.hours} />
+              <p className="num">
+                <b>
+                  {over >= 0 ? `Start at ${clock(h[over]!.at)}` : `The cleanest start is ${clock(h[best.start]!.at)}`}
+                </b>
+                , {Math.round(mean(over >= 0 ? over : best.start))} g per kWh. Now it’s {Math.round(nowAvg)}.{' '}
+                <span className="tag">{aheadLabel(s)}</span>
+              </p>
+            </div>
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'fixed',
+                zIndex: 70,
+                left: drag.x - 40,
+                top: drag.y - 40,
+                width: 80,
+                height: 80,
+                pointerEvents: 'none',
+              }}
+            >
+              <ThingIcon id={id} />
+            </div>
+          </>,
           document.body,
         )}
     </section>

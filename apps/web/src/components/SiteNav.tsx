@@ -101,8 +101,9 @@ export function SiteNav() {
     const wider = new ResizeObserver(re);
     el.querySelectorAll(':scope > .nav-face > li').forEach((li) => wider.observe(li));
     if (store.get('cs-sound')) {
-      const f = () => {
-        setSound(true);
+      // The bell answers for itself. Turning the sound on just before its own click would turn it off again.
+      const f = (e: PointerEvent) => {
+        if (!(e.target as Element).closest?.('.bell[aria-pressed]')) setSound(true);
       };
       addEventListener('pointerdown', f, { once: true });
     }
