@@ -82,7 +82,7 @@ function column(u: number) {
 }
 /** The ground answers the pointer, and when the page works hard it starts to pump. `cell` says if it is lit, a number from the dice, and how loose it is. */
 const MOVE =
-    'vec3 org=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float up=landUp(org)*cell.z;p.y+=(up*52.+uLoad*cell.z*(8.+30.*cell.x)*(.5+.5*sin(uTime*11.+cell.y*40.))+sin(uTime*.55+org.x*.0031+org.z*.0043)*5.*cell.z)*uUnit;float on=cell.x*(1.-gateAt(org));p.y+=on*34.*uUnit;vCell=vec3(on,cell.y,up);vDeep=(org.y-(modelMatrix*instanceMatrix*vec4(position,1.)).y)/uUnit;vHex=position.xz/uUnit;p.y-=(org.y+16.*uUnit)*(1.-riseAt(org));',
+    'vec3 org=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float up=(landUp(org)+hopAt(org)*1.7)*cell.z;p.y+=(up*52.+uLoad*cell.z*(8.+30.*cell.x)*(.5+.5*sin(uTime*11.+cell.y*40.))+sin(uTime*.55+org.x*.0031+org.z*.0043)*5.*cell.z)*uUnit;float on=cell.x*(1.-gateAt(org));p.y+=on*34.*uUnit;vCell=vec3(on,cell.y,up);vDeep=(org.y-(modelMatrix*instanceMatrix*vec4(position,1.)).y)/uUnit;vHex=position.xz/uUnit;p.y-=(org.y+16.*uUnit)*(1.-riseAt(org));',
   HEAD = 'attribute vec3 cell;varying vec3 vCell;varying float vDeep;varying vec2 vHex;',
   depth = () =>
     onRoad(new MeshDepthMaterial(), MOVE, 'landDepth', '', '', {
@@ -102,7 +102,7 @@ outgoingLight*=mix(1.,lum>.3?.86:1.5,cut);
 // Clouds drift over, and between the columns it gets dark.
 float cl=nn(vRoad.xz/(620.*uUnit)+vec2(uTime*.018,uTime*.011))*.65+nn(vRoad.xz/(230.*uUnit)-uTime*.016)*.35;outgoingLight*=.74+.42*smoothstep(.32,.62,cl);
 outgoingLight*=mix(1.,.1,smoothstep(6.,210.,vDeep)*(.55+.45*side));
-// One column in twelve is lit, because one check in twelve is a repeat. The gate puts them out, from the road outward.
+// One column in twelve is lit, because one check in twelve is a repeat. The gate puts them out: a wave runs over the land from its arms.
 float fl=.86+.14*sin(uTime*(1.4+vCell.y*3.)+vCell.y*50.)+.3*uLoad*sin(uTime*23.+vCell.y*90.);
 float lit=vCell.x*uBend;
 outgoingLight+=vec3(.86,1.,.0)*uLoad*.5*fl*(smoothstep(12.,150.,vDeep)*2.3+side*.12)*uBend;

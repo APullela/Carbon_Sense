@@ -2717,3 +2717,13 @@ main [id]:not([data-stop]) {
     top: 104px;
   }
 }
+.either {
+  display: grid;
+}
+.either > p {
+  grid-area: 1 / 1;
+  margin-top: 8px;
+}
+.either > [aria-hidden='true'] {
+  visibility: hidden;
+}

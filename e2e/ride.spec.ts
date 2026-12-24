@@ -94,6 +94,8 @@ test('the gate cools the word down', async ({ page }) => {
   await ride(page, 2);
   await page.getByRole('button', { name: 'Try the gate' }).click();
   await expect(page.getByRole('button', { name: 'Gate is on' })).toBeVisible();
+  await expect(page.getByText('They’re out.')).toBeVisible();
+  await expect(page.getByText('Put them out.')).toBeHidden();
   await expect
     .poll(() => page.locator('#wasted .word').evaluate((e) => (e as HTMLElement).style.getPropertyValue('--heat')))
     .toBe('0');

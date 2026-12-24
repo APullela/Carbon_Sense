@@ -438,6 +438,8 @@ export class Ride {
       gateCell.get(),
     );
     this.scene.add(this.boom.group);
+    U.uGateAt.value = Math.max(...cards.map((i) => i.foot)) + 0.075 * G;
+    U.uOut.value = gateCell.get() ? 1 : 0;
     this.far = buildWheel('hours', grid, this.picked());
     this.scene.add(this.far.group);
     if (key !== this.landKey) {
@@ -1213,6 +1215,11 @@ export class Ride {
     );
     this.heat.step(dt);
     U.uGate.value = 1 - clamp(this.heat.x);
+    // The arms land first. Then the dark runs from them over the whole land, and every column hops as it passes.
+    const shut = gateCell.get();
+    this.shut = shut ? this.shut + dt : 0;
+    if (still) U.uOut.value = shut ? 1 : 0;
+    else if (!shut || this.shut > 0.32) U.uOut.value = clamp(U.uOut.value + ((shut ? 1 : -1) * dt) / 2.4);
     for (const i of this.items) this.raise(i, e, dt, near);
     this.backdrop(e, near, dt);
     this.boom!.step(gateCell.get(), dt, clamp((e - 0.5) / 0.5) * this.open);
@@ -1259,6 +1266,8 @@ export class Ride {
     }
     return 1 - ease(clamp(Math.min(this.bow, 1 - this.bow) / 0.36));
   }
+  /** Seconds since the gate was shut. */
+  private shut = 0;
   private signs: Object3D[] = [];
   /** Two signs beside the road can end up on the same spot of the screen. Then the nearer one stays and the other folds away. A sign
    * that would be cut by the side of the window, or lie under the dots there, folds away too. */

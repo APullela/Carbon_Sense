@@ -1,4 +1,5 @@
 'use client';
+import study from '@data/repeats.json';
 import Link from 'next/link';
 import { useRef } from 'react';
 import { GATE } from '@/content/gate';
@@ -33,8 +34,15 @@ export function Wasted() {
         <h3>Stop them with a gate</h3>
         <p>
           The gate stands in front of a check. If every file is the same as when it last passed, the check is skipped.
-          One cell in twelve around you is lit. Those are the repeats. Put them out.
         </p>
+        {/* Both answers lie on the same spot, so the card keeps its size and the road never has to be built again. */}
+        <div className="either" aria-live="polite">
+          <p aria-hidden={gate}>One cell in twelve around you is lit. Those are the repeats. Put them out.</p>
+          <p aria-hidden={!gate}>
+            They’re out. In the projects we read, that’s {study.repeats.toLocaleString('en-US')} checks and{' '}
+            {study.hours} hours of running.
+          </p>
+        </div>
         <pre ref={code} className="diff" aria-label="What you add to a check">
           <ins>{GATE}</ins>
         </pre>
