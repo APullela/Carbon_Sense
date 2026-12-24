@@ -1459,11 +1459,13 @@ export class Ride {
       y = H - G * (slim ? 1.86 : 1.45),
       s = near - y,
       Q = WHEELS.hours,
-      k = (slim ? 0.92 * W : 0.72 * G) / Q.box,
+      // On a squarer window there's less room beside the title, so it stands further out and is smaller.
+      wide = clamp((W / H - 1.15) / 0.45),
+      k = (slim ? 0.92 * W : lerp(0.6, 0.72, wide) * G) / Q.box,
       up = stand(clamp(this.open * 1.6 - 0.5)) * (e < 1 ? clamp((e - 0.3) / 0.7) : 1);
     w.group.visible = e > 0.1 && s < 4.4 * G && up > 0.01;
     if (!w.group.visible) return;
-    bend(slim ? 0 : W * 0.18, 2, y, w.group.position);
+    bend(slim ? 0 : W * lerp(0.31, 0.205, wide), 2, y, w.group.position);
     w.group.rotation.x = tip(y) + (RIDE.wheel - Math.PI / 2);
     w.group.scale.set(k, k * Math.max(0.01, up), k);
     this.turnWheel(w, dt, up);

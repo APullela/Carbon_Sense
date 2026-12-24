@@ -623,10 +623,11 @@ pre {
 }
 .big {
   display: block;
-  font-size: 84px;
+  font-size: clamp(64px, 6.4vw, 84px);
   line-height: 1;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .big small {
   font-size: 26px;
@@ -1343,9 +1344,8 @@ input[type='range']::-moz-range-thumb {
     line-height: 1.4;
   }
   .big {
-    font-size: 68px;
+    font-size: clamp(50px, 16vw, 68px);
     letter-spacing: -0.03em;
-    white-space: nowrap;
   }
   .things {
     grid-template-columns: repeat(auto-fit, minmax(max(120px, 30%), 1fr));
@@ -2611,8 +2611,18 @@ main [id]:not([data-stop]) {
     display: none;
   }
 }
+/* The letters shrink with the window, so the longest of the gate's lines fits. */
 #wasted .code .diff {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
   margin: 14px 0 16px;
+  overflow-x: auto;
+  font-size: clamp(12.5px, 1.25vw, 17px);
+}
+/* A line of YAML that wraps looks like a mistake. On a phone the box scrolls sideways instead. */
+#wasted .code .diff ins {
+  white-space: pre;
 }
 @media (prefers-reduced-motion: no-preference) {
   .scene-arm {
@@ -2722,16 +2732,6 @@ main [id]:not([data-stop]) {
 /* Raised arms stand behind the cards, so they never cover a word or a link. */
 [data-view='flat'] #wasted > :is(.card, .word) {
   z-index: 3;
-}
-/* On a phone the gate's lines are longer than the card, so the box scrolls sideways and keeps its own edge. */
-@media (max-width: 599px) {
-  #wasted .code .diff {
-    max-width: 100%;
-    overflow-x: auto;
-  }
-  #wasted .code .diff ins {
-    white-space: pre;
-  }
 }
 /* The answer on the left, and the two amounts it compares on the right. */
 .verdict {

@@ -137,3 +137,32 @@ test('on a slow connection the first words are there before the ride is', async 
   await expect.poll(() => seen('#start .sign')).toBe('1');
   expect(await seen('#now')).toBe('0');
 });
+
+test('the big number and the gate’s lines stay inside their cards', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
+  for (const width of [360, 390, 820, 1024, 1180, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/?flat');
+    const out = await page.evaluate(() => {
+      const right = (el: Element) => {
+          const r = document.createRange();
+          r.selectNodeContents(el);
+          return r.getBoundingClientRect().right;
+        },
+        edge = (el: Element) => {
+          const c = el.closest('.card')!;
+          return c.getBoundingClientRect().right - parseFloat(getComputedStyle(c).paddingRight);
+        },
+        big = document.querySelector('.big')!,
+        code = document.querySelector('#wasted .diff')!;
+      return {
+        big: Math.round(right(big) - edge(big)),
+        rows: Math.round(big.getBoundingClientRect().height / parseFloat(getComputedStyle(big).fontSize)),
+        box: Math.round(code.getBoundingClientRect().right - edge(code)),
+      };
+    });
+    expect(out.big, `the number at ${width}`).toBeLessThanOrEqual(1);
+    expect(out.rows, `lines of the number at ${width}`).toBe(1);
+    expect(out.box, `the gate’s lines at ${width}`).toBeLessThanOrEqual(1);
+  }
+});
