@@ -99,6 +99,10 @@ export default function RepeatsPage() {
             Runs for pull requests never count here. GitHub mixes them with the newest main branch, and doesn’t say
             which.
           </li>
+          <li>
+            Our rule compares the files, not the clock. In 83 of 1,177 repeats we looked at again, the first check was
+            still running when the second one started. Without those it’s 1 in 13.
+          </li>
           <li>We leave out runs that publish or label something, going by their names. Names can be wrong.</li>
           <li>
             A test that only fails sometimes can still be caught by a second run. That happened {study.other} times.

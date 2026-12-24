@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdtemp, rm, stat, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { git } from './branch.ts';
@@ -54,7 +54,13 @@ export async function fingerprint(folder: string, command: string) {
     };
     mkdirSync(env.GIT_OBJECT_DIRECTORY);
     // A copy of the list saves reading files that haven't changed.
-    if (existsSync(index)) await copyFile(index, env.GIT_INDEX_FILE);
+    if (existsSync(index)) {
+      await copyFile(index, env.GIT_INDEX_FILE);
+      // Git trusts a file's time and size only when the file is older than the list. A copy is newer than the list it came from, so without
+      // the old time a quick edit of the same length would go unseen, and a check would be skipped that has to run.
+      const old = Math.floor((await stat(index)).mtimeMs / 1000);
+      await utimes(env.GIT_INDEX_FILE, old, old);
+    }
     await git(top, ['add', '-A'], { env });
     const h = createHash('sha256').update((await git(top, ['write-tree'], { env })).trim());
     for (const d of new Set([top, folder]))

@@ -31,6 +31,17 @@ describe('once', () => {
     expect(await f()).not.toBe(a);
     expect(await fingerprint(dir, 'npm run lint')).not.toBe(b);
   });
+  it('sees a change of the same length, made in the same second', async () => {
+    const a = await fingerprint(dir, 'npm test'),
+      wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    // Git keeps whole seconds, so start at the beginning of one and look during the next.
+    await wait(1000 - (Date.now() % 1000));
+    writeFileSync(join(dir, 'a.txt'), 'one');
+    git('add', '-A');
+    writeFileSync(join(dir, 'a.txt'), 'two');
+    await wait(1000);
+    expect(await fingerprint(dir, 'npm test')).not.toBe(a);
+  });
   it('leaves the project’s own list of changes alone', async () => {
     writeFileSync(join(dir, 'new.txt'), 'x');
     const before = git('status', '--porcelain');

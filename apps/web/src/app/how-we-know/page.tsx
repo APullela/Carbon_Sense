@@ -54,8 +54,9 @@ export default function How() {
           />
           <p>
             <b>What could be wrong:</b> we read {study.projects} famous projects, and yours may differ. One of them made{' '}
-            {LOUDEST.repeats} of the repeats, and without it the count is 1 in {ONE_IN_WITHOUT}. We tell checks from
-            other work by their names. And {study.other} of the repeats did end differently the second time.{' '}
+            {LOUDEST.repeats} of the repeats, and without it the count is 1 in {ONE_IN_WITHOUT}. In 83 of 1,177 the
+            first check hadn’t ended yet, and leaving those out makes it 1 in 13. We tell checks from other work by
+            their names. And {study.other} of the repeats did end differently the second time.{' '}
             <Link href="/repeats#study">How we counted</Link>
           </p>
         </div>

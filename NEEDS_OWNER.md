@@ -11,6 +11,14 @@ Nothing here is urgent, and the site works on your computer without any of it.
 - [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
 
+## A fix that needs your yes
+
+Our count of repeats has a small mistake. It also counts a check that started before the first one had ended, about 7 of every 100. The right number is about **1 in 13**, not 1 in 12. The change to the counting rule and its tests (`packages/repeats/src`) was stopped by Claude Code's permission check, so it isn't made. The site says so in plain words on `/repeats` and `/how-we-know`.
+
+- [ ] Tell Claude Code: "Fix the counting rule in packages/repeats so the first check has to be over before the second one starts, and count again."
+
+The gate has a similar small gap. When a branch has a pull request and also runs its checks on every push, the gate can take the pull request's pass as proof, although GitHub tested it with main mixed in. Ask for that in the same message.
+
 ## Switch on the AI (you said you'll make the key)
 
 Everything for it is built. Without a key the site says the AI is off and uses plain rules instead.

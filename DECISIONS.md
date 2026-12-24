@@ -102,4 +102,4 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - **Our own project uses our own gate** for types and unit tests on GitHub. The browser tests stay on this computer, because the ride needs a graphics chip.
 - **The gate is a thing you can see.** Pressing "Try the gate" lets two striped arms down across the road, because a word on a button didn't show what the gate does.
 - **Club colors are called Yellow and Lemon now**, not Orange and Peach. Old Orange and Peach stickers show as Yellow.
-- **The Clean hours stop no longer starts with "done by 8 AM"** (section 8 uses that as its example). Late at night it left only a few hours to choose from, and the card named another hour than the wheel. You can still pick 8 AM.
+- **The Clean hours stop no longer starts with "done by 8 AM"** (section 9.4 uses that as its example). Late at night it left only a few hours to choose from, and the card named another hour than the wheel. You can still pick 8 AM.
