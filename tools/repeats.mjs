@@ -44,7 +44,9 @@ const waits = [];
 // One project in full, so the talk can show real checks with the internet off.
 const SHOW = 'twbs/bootstrap';
 const list = readdirSync(dir).map((f) => {
-  const { repo, at, runs } = JSON.parse(readFileSync(join(dir, f), 'utf8')),
+  const { repo, at, runs: all } = JSON.parse(readFileSync(join(dir, f), 'utf8')),
+    // A run that ends while we read pushes the others down, so one can come on two pages.
+    runs = [...new Map(all.map((r) => [r.id, r])).values()],
     x = repeats(runs);
   if (repo === SHOW) {
     const again = new Set(x.repeats.map((r) => r.run.id));

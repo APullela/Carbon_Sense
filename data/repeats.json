@@ -1,8 +1,8 @@
 {
  "date": "2026-12-24",
  "projects": 44,
- "read": 40742,
- "checks": 14306,
+ "read": 40733,
+ "checks": 14303,
  "repeats": 1162,
  "other": 8,
  "merged": 1117,
@@ -122,7 +122,7 @@
   },
   {
    "repo": "Significant-Gravitas/AutoGPT",
-   "checks": 316,
+   "checks": 314,
    "repeats": 8
   },
   {
@@ -162,7 +162,7 @@
   },
   {
    "repo": "NousResearch/hermes-agent",
-   "checks": 160,
+   "checks": 159,
    "repeats": 0
   },
   {

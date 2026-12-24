@@ -365,7 +365,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     // Patterns themselves never change.
     const frozen = n.type === 'new_expression' || /^(re|regex)\.compile$/.test(fn(n));
     if (n.type === 'new_expression' && args(n)[1] && !/^['"][imsu]*['"]$/.test(args(n)[1]!.text)) return null;
-    const careful = 'The work now happens once even if no round of the loop needs it, and so would an error in it.';
+    const careful = 'The work now happens once, even if the loop never needs it. If it can fail, it can fail then too.';
     if (decl && right(decl)?.id === n.id && left(decl)?.type === 'identifier') {
       const v = left(decl)!.text;
       let times = 0;

@@ -2,7 +2,8 @@ import { toRun, type Found, type Raw, type Run } from '@cs/repeats';
 import { askGitHub } from './github';
 /** Reads the public list of automatic checks straight from GitHub to this browser. Our server never sees which project it was. */
 export async function readRuns(repo: string, pages: number, signal: AbortSignal, say: (n: number) => void) {
-  const runs: Run[] = [];
+  const runs: Run[] = [],
+    seen = new Set<number>();
   let total = 0;
   for (let p = 1; p <= pages; p++)
     try {
@@ -13,7 +14,12 @@ export async function readRuns(repo: string, pages: number, signal: AbortSignal,
         'The names after “Or try” still work.',
       );
       total = x.total_count;
-      runs.push(...x.workflow_runs.map(toRun));
+      // A run that ends while we read pushes the others down, so the last one of a page can come again on the next. It isn't its own repeat.
+      for (const r of x.workflow_runs)
+        if (!seen.has(r.id)) {
+          seen.add(r.id);
+          runs.push(toRun(r));
+        }
       say(runs.length);
       if (x.workflow_runs.length < 100) break;
     } catch (e) {
