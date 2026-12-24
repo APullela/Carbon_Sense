@@ -350,6 +350,29 @@ pre {
   display: block;
 }
 [data-card] .stops,
+.flatwhy {
+  position: fixed;
+  z-index: 55;
+  left: 18px;
+  bottom: 80px;
+  max-width: min(340px, calc(100vw - 24px));
+  padding: 12px 16px;
+  background: #ffffff;
+  color: #070b2b;
+  border: 3px solid #070b2b;
+  border-radius: 14px;
+  font-weight: 600;
+}
+.flatwhy:empty {
+  padding: 0;
+  border: 0;
+}
+@media (max-width: 899px) {
+  .flatwhy {
+    top: 80px;
+    bottom: auto;
+  }
+}
 [data-card] .flatbtn {
   visibility: hidden;
 }

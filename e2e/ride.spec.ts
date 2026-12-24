@@ -315,4 +315,5 @@ test('the ride comes back by itself when the graphics chip takes it away', async
   await lose();
   await expect(root).toHaveAttribute('data-view', 'flat');
   await expect(page.getByRole('button', { name: '3D isn’t available here' })).toBeDisabled();
+  await expect(page.getByText('Your graphics chip stopped the ride')).toBeVisible();
 });

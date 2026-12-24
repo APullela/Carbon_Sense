@@ -23,7 +23,7 @@ import {
 } from '@/lib/grid';
 import { rattle } from '@/lib/sound';
 import { useCell } from '@/lib/use';
-import { rideDo, stopCell, viewCell } from '@/ride/state';
+import { rideDo, stopCell, viewCell, whyCell } from '@/ride/state';
 import { Command } from './Copy';
 import { Dial } from './Dial';
 import { GridTable, GridWhy } from './GridWhy';
@@ -488,6 +488,7 @@ export function Landing() {
     spacer = useRef<HTMLDivElement>(null),
     view = useCell(viewCell),
     stop = useCell(stopCell),
+    why = useCell(whyCell),
     [can, setCan] = useState(true),
     [busy, setBusy] = useState(false),
     /** Goes up when the graphics chip took the ride away and it has to be built again. */
@@ -566,6 +567,7 @@ export function Landing() {
             if (round >= 3) {
               show('flat');
               setCan(false);
+              whyCell.set('Your graphics chip stopped the ride, so this is the flat view.');
               ride?.destroy();
               ride = null;
               return;
@@ -620,7 +622,13 @@ export function Landing() {
       history.scrollRestoration = 'auto';
     };
   }, [round]);
+  useEffect(() => {
+    if (!why) return;
+    const t = setTimeout(() => whyCell.set(''), 12_000);
+    return () => clearTimeout(t);
+  }, [why]);
   const press = async () => {
+    whyCell.set('');
     // Nobody has to sit through the loading to get to the flat page.
     if (view === 'wait') {
       store.set('cs-view', 'flat');
@@ -681,6 +689,9 @@ export function Landing() {
       >
         {!can ? '3D isn’t available here' : busy ? 'Building the ride' : view === 'flat' ? 'Go 3D' : 'Flat view'}
       </button>
+      <p className="flatwhy" role="status" data-flat="">
+        {why}
+      </p>
     </>
   );
 }

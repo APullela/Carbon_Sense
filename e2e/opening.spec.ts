@@ -21,3 +21,21 @@ test('opens in 3D with nothing flat or empty before it', async ({ page }) => {
   expect(real).toBeLessThan(3000);
   expect(bad).toEqual([]);
 });
+
+/** Low power mode and energy savers let a page draw 30 times a second. That isn't a slow computer, and the ride has to stay as it is. */
+test('saving the battery doesn’t make the ride ugly or flat', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1280, height: 800 } });
+  await page.addInitScript(() => {
+    window.requestAnimationFrame = (f) => window.setTimeout(() => f(performance.now()), 34 - (performance.now() % 34));
+    window.cancelAnimationFrame = (n) => window.clearTimeout(n);
+  });
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-view', 'ride');
+  const dots = () => page.evaluate(() => document.querySelector<HTMLCanvasElement>('.ride-gl')!.width),
+    before = await dots();
+  await page.waitForTimeout(8000);
+  expect(await dots()).toBe(before);
+  await expect(page.locator('html')).toHaveAttribute('data-view', 'ride');
+  await page.close();
+});

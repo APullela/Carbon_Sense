@@ -2,6 +2,8 @@ import { cell } from '@/lib/env';
 /** flat: the poster. ride: in 3D. wait: 3D is on its way. */
 export const viewCell = cell<'wait' | 'flat' | 'ride'>('wait');
 export const stopCell = cell('start');
+/** Why the page went flat by itself. Without a reason it looks broken. */
+export const whyCell = cell('');
 /** True once the gate stops the repeats, and the lit cells of the land go out. */
 export const gateCell = cell(false);
 export const rideDo: {

@@ -73,7 +73,7 @@ import {
   unit,
 } from './shape';
 import { buildSky } from './sky';
-import { factsCell, gateCell, made, rideDo, spin, stopCell, viewCell } from './state';
+import { factsCell, gateCell, made, rideDo, spin, stopCell, viewCell, whyCell } from './state';
 import { cabAt, WHEELS, type WheelKind } from './wheel-shape';
 import { buildWorld, tint, type World } from './world';
 
@@ -192,6 +192,12 @@ export class Ride {
   private tick = 0;
   /** How long a picture takes lately, in milliseconds. */
   private late = 17;
+  /** How often this browser asks for a picture, in milliseconds. A phone or laptop that saves its battery asks half as often. */
+  private beat = 17;
+  /** While this is a list, nothing is drawn and we only count how often the browser asks. */
+  private rest: number[] | null = null;
+  private rested = -1e9;
+  private was = 17;
   /** The most dots for each step of the page that this computer keeps up with. */
   private most = window.innerWidth * window.innerHeight > 1e6 ? 1.5 : 2;
   private bad = 0;
@@ -1097,6 +1103,18 @@ export class Ride {
     const raw = this.last ? now - this.last : 16,
       dt = Math.min(0.05, raw / 1000);
     this.last = now;
+    if (this.rest) {
+      // The first few still wait for pictures from before.
+      if (this.rest.push(raw) > 6) {
+        this.beat = clamp(this.rest.slice(3).sort((x, y) => x - y)[1]!, 17, 51);
+        this.rest = null;
+        this.rested = now;
+        this.late = this.beat;
+        if (this.was > this.beat * 1.22) this.less();
+      }
+      this.raf = requestAnimationFrame(this.loop);
+      return;
+    }
     this.stats.fps = this.stats.fps ? this.stats.fps * 0.95 + (1000 / raw) * 0.05 : 60;
     this.stats.frames++;
     if (this.t !== this.to) {
@@ -1125,9 +1143,20 @@ export class Ride {
     if (ms > 200 || this.stats.frames < 40) return;
     this.late += (Math.min(ms, 60) - this.late) * 0.05;
     this.tick++;
-    if (this.late < 20.5 || this.tick < 34) return;
+    // It asks more often again, so the battery is charging.
+    if (this.late < this.beat * 0.8) this.beat = Math.max(17, this.late);
+    if (this.late < this.beat * 1.22 || this.tick < 34) return;
     this.tick = 0;
-    this.late = 17;
+    this.was = this.late;
+    this.late = this.beat;
+    // Slow, or only asked less often? Draw nothing for a few frames and see. Saving the battery is no reason to make the ride ugly.
+    if (performance.now() - this.rested > 6000) {
+      this.rest = [];
+      return;
+    }
+    this.less();
+  }
+  private less() {
     if (this.dpr > 1) {
       this.most = this.dpr = Math.max(1, this.dpr - 0.25);
       this.gl.setPixelRatio(this.dpr);
@@ -1139,6 +1168,7 @@ export class Ride {
       this.film.fit(this.W, this.H);
     } else if (++this.bad > 8 && !store.get('cs-view') && !location.search.includes('keep')) {
       this.to = 0;
+      whyCell.set('The ride was slow on this computer, so this is the flat view.');
     }
   }
 
