@@ -11,11 +11,13 @@ export * from './rules.ts';
 export * from './patch.ts';
 export type Tools = { parser: Parser; langs: Record<Exclude<Lang, 'actions'>, Language> };
 export type Progress = (done: number, all: number, path: string) => void;
+/** Files longer than this are nearly always made by a machine. */
+const BIG = 500_000;
 /** Finds waste. Nothing here opens a connection or saves anything. */
 export async function scan(
   files: SourceFile[],
   tools: Tools,
-  o: { size?: number; progress?: Progress; stop?: () => boolean } = {},
+  o: { size?: number; progress?: Progress; stop?: () => boolean; skip?: (path: string, why: string) => void } = {},
 ): Promise<Finding[]> {
   const list = files.flatMap((f) => {
       const lang = langOf(f.path);
@@ -50,8 +52,17 @@ export async function scan(
         fix,
       });
     };
+    if (f.text.length > BIG) {
+      o.skip?.(f.path, 'it’s over half a megabyte');
+      continue;
+    }
+    // One odd file must never stop the others.
     if (f.lang === 'actions') {
-      for (const r of readActions(f.text, f.path, size)) add(r.rule, r.line, r.line + 1, r.sure, r.fix);
+      try {
+        for (const r of readActions(f.text, f.path, size)) add(r.rule, r.line, r.line + 1, r.sure, r.fix);
+      } catch {
+        o.skip?.(f.path, 'it isn’t valid YAML');
+      }
       continue;
     }
     tools.parser.setLanguage(tools.langs[f.lang]);
@@ -60,6 +71,8 @@ export async function scan(
     try {
       for (const r of readCode(tree.rootNode, f.lang, f.text, uses))
         add(r.rule, r.node.startPosition.row + 1, r.node.endPosition.row + 1, r.sure, r.fix ?? null);
+    } catch {
+      o.skip?.(f.path, 'its code is nested too deep for us');
     } finally {
       tree.delete();
     }

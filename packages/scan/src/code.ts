@@ -3,12 +3,14 @@ import type { Node } from 'web-tree-sitter';
 import type { Edit, Fix, Lang, RuleId } from './types.ts';
 export type Raw = { rule: RuleId; node: Node; sure: 'high' | 'medium'; fix?: Fix | null };
 type Loop = { node: Node; vars: Set<string>; kind: 'for' | 'while'; few: number | null; over: Node | null };
+/** Every piece of code under `n`, in reading order. It keeps its own list, because very deep code would run out of room otherwise. */
 const all = (n: Node, f: (x: Node) => void) => {
-  const go = (x: Node) => {
+  const todo: Node[] = [n];
+  for (let x = todo.pop(); x; x = todo.pop()) {
     f(x);
-    for (const c of x.namedChildren) if (c) go(c);
-  };
-  go(n);
+    const c = x.namedChildren;
+    for (let i = c.length - 1; i >= 0; i--) if (c[i]) todo.push(c[i]!);
+  }
 };
 const names = (n: Node | null) => {
   const s = new Set<string>();
@@ -134,8 +136,12 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     };
   };
   /** Names that change while the loop runs: assigned, or changed in place. */
+  const moved = new Map<number, Set<string>>();
   const moving = (l: Loop) => {
+    const known = moved.get(l.node.id);
+    if (known) return known;
     const s = new Set(l.vars);
+    moved.set(l.node.id, s);
     all(l.node, (n) => {
       if (ASSIGN.has(n.type) || n.type === 'named_expression') for (const x of names(left(n))) s.add(x);
       if (n.type === 'update_expression') for (const x of names(n)) s.add(x);
@@ -160,9 +166,87 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
   };
   const row = (n: Node) => n.startPosition.row,
     pad = (r: number) => /^\s*/.exec(lines[r] ?? '')![0];
+  let every: Set<string> | null = null;
+  const everyName = () => (every ??= names(root));
+  /** Functions and methods that only look at what they are given. */
+  const LOOKS =
+      /^(len|sum|min|max|sorted|str|int|float|bool|repr|print|any|all|isinstance|String|Number|Boolean|parseInt|parseFloat|JSON\.stringify|json\.dumps|console\.\w+|Math\.\w+|Array\.isArray)$/,
+    READS =
+      /^(get|keys|values|items|entries|has|includes|indexOf|index|count|startswith|endswith|startsWith|endsWith|lower|upper|strip|split|join|slice|toFixed|toString|toLowerCase|toUpperCase|trim|format|hexdigest|digest|length|test|exec|match|matchAll|search|findall|finditer|fullmatch|sub|subn)$/;
+  /** These give back a number, a yes or no, or a piece of text, which can't be changed in place. */
+  const PLAIN =
+    /^(has|includes|indexOf|index|count|startswith|endswith|startsWith|endsWith|lower|upper|strip|join|toFixed|toString|toLowerCase|toUpperCase|trim|hexdigest|digest|test)$/;
+  /** Sorting right after making the list belongs to making it. */
+  const finished = (n: Node, loop: Loop): Node => {
+    const dot = n.parent,
+      c = dot?.parent;
+    return dot?.type === 'member_expression' &&
+      c?.type === CALL &&
+      c.childForFieldName('function')?.id === dot.id &&
+      /\.(sort|toSorted|reverse)$/.test(fn(c)) &&
+      still(c, loop)
+      ? c
+      : n;
+  };
+  /**
+   * Is this value only looked at? When a value is made once instead of every time round, a change made in one round would still be there in the next.
+   * So if it's changed, handed to other code, stored or given back, there is no fix.
+   */
+  const lookedAt = (from: Node, within: Node, deep = 0): boolean => {
+    let n = from,
+      p = n.parent;
+    // Climb out of data["a"].b.get("c") to the whole of it.
+    for (; p; p = n.parent) {
+      if (
+        /^(attribute|subscript|member_expression|subscript_expression)$/.test(p.type) &&
+        p.namedChildren[0]?.id === n.id
+      )
+        n = p;
+      else if (p.type === CALL && p.childForFieldName('function')?.id === n.id) {
+        const last = /(\w+)$/.exec(n.text)?.[1] ?? '';
+        if (PLAIN.test(last)) return true;
+        if (!READS.test(last)) return false;
+        n = p;
+      } else if (/^(parenthesized_expression|await_expression|non_null_expression|as_expression)$/.test(p.type)) n = p;
+      else break;
+    }
+    if (!p) return false;
+    if (
+      /^(comparison_operator|binary_operator|binary_expression|unary_operator|unary_expression|not_operator|boolean_operator|interpolation|template_substitution|if_statement|elif_clause|while_statement|format_expression|expression_statement|augmented_assignment|augmented_assignment_expression)$/.test(
+        p.type,
+      )
+    )
+      return true;
+    if (p.type === 'subscript' || p.type === 'subscript_expression') return true; // used as the place to look, in other[value]
+    if (/^(arguments|argument_list)$/.test(p.type)) return !!p.parent && LOOKS.test(fn(p.parent));
+    // It gets another name, or is gone through one by one. Then those names must only be looked at too.
+    const given =
+      p.type === 'assignment' || p.type === 'variable_declarator'
+        ? right(p)?.id === n.id
+          ? left(p)
+          : null
+        : FOR.has(p.type) && p.childForFieldName('right')?.id === n.id
+          ? p.childForFieldName('left')
+          : null;
+    if (!given || deep > 3 || /attribute|subscript|member/.test(given.type)) return false;
+    return [...names(given)].every((x) => onlyRead(x, within, given, deep + 1));
+  };
+  const onlyRead = (name: string, within: Node, made: Node, deep = 0) => {
+    let ok = true;
+    all(within, (x) => {
+      if (!ok || x.type !== 'identifier' || x.text !== name) return;
+      if (x.startIndex >= made.startIndex && x.endIndex <= made.endIndex) return;
+      const p = x.parent;
+      if (p?.type === 'attribute' && p.childForFieldName('attribute')?.id === x.id) return;
+      if (p?.type === 'keyword_argument' && p.childForFieldName('name')?.id === x.id) return;
+      if (!lookedAt(x, within, deep)) ok = false;
+    });
+    return ok;
+  };
   /** Moves work that never changes to the line above the loop. */
-  const hoist = (n: Node, loop: Loop, name: string, move: Set<string>): Fix | null => {
-    const s = spot(n, loop.node),
+  const hoist = (made: Node, loop: Loop, name: string, move: Set<string>): Fix | null => {
+    const n = finished(made, loop),
+      s = spot(n, loop.node),
       a = row(s),
       b = s.endPosition.row,
       L = row(loop.node),
@@ -176,6 +260,11 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
             ? kids(whole)[0]
             : null);
     if (a !== b || (loop.node.parent && /else|elif/.test(loop.node.parent.type))) return null;
+    // An open file is used up after one round, and a pattern with g or y remembers where it stopped.
+    if (/\bopen\s*\(/.test(n.text)) return null;
+    // Patterns themselves never change.
+    const frozen = n.type === 'new_expression' || /^(re|regex)\.compile$/.test(fn(n));
+    if (n.type === 'new_expression' && args(n)[1] && !/^['"][imsu]*['"]$/.test(args(n)[1]!.text)) return null;
     const careful = 'The work now happens once even if the loop has nothing to go through.';
     if (decl && right(decl)?.id === n.id && left(decl)?.type === 'identifier') {
       const v = left(decl)!.text;
@@ -183,7 +272,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       all(loop.node, (x) => {
         if (ASSIGN.has(x.type) && left(x)?.text === v) times++;
       });
-      if (times !== 1 || a === L) return null;
+      if (times !== 1 || a === L || (!frozen && !onlyRead(v, loop.node, left(decl)!))) return null;
       return {
         edits: [
           { line: L + 1, remove: 0, add: [p + s.text] },
@@ -193,7 +282,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         careful,
       };
     }
-    if (n.startPosition.row !== n.endPosition.row || some(names(root), new Set([name])) || move.has(name)) return null;
+    if (n.startPosition.row !== n.endPosition.row || everyName().has(name) || move.has(name)) return null;
+    if (!frozen && !lookedAt(n, loop.node)) return null;
     const line = lines[a]!,
       i = n.startPosition.column,
       j = n.endPosition.column,
@@ -310,6 +400,18 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       out.push({ rule: 'busy-polling', node: l.node, sure: 'high' });
       return;
     }
+    // A loop that draws, prints or moves something is doing its job, and the pause sets its speed. Only a loop that just asks is waste.
+    const asks = inside.every((s) => {
+      const e = s.type === 'expression_statement' ? s.namedChildren[0] : s;
+      if (!e) return true;
+      if (e.type === 'update_expression' || ASSIGN.has(e.type) || /^(lexical|variable)_declaration$/.test(e.type))
+        return true;
+      const c = /^(await|await_expression)$/.test(e.type) ? e.namedChildren[0]! : e;
+      if (c.type === CALL) return SLEEP.test(fn(c)) || /\.(refresh|reload|poll)$/.test(fn(c));
+      if (c.type === 'new_expression') return /setTimeout/.test(c.text);
+      return /^(if_statement|break_statement|continue_statement|return_statement|try_statement)$/.test(e.type);
+    });
+    if (!asks) return;
     const move = moving(l);
     let hit: Raw | null = null;
     const seek = (n: Node, first = false) => {
@@ -561,7 +663,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         if (x.type === 'identifier' && x.text === t.text) reads++;
       });
       const v = `${t.text}_parts`;
-      if (reads === 1 && !names(root).has(v)) {
+      if (reads === 1 && !everyName().has(v)) {
         const p = pad(row(s)),
           end = l.node.endPosition.row;
         fix = {

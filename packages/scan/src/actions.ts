@@ -12,9 +12,10 @@ type Flow = {
 };
 /** GitHub Actions files. `size` is how many files the project has: a path filter isn't worth it in a small one. */
 export function readActions(text: string, path: string, size: number): RawLine[] {
-  const doc = parseDocument(text),
-    y = doc.toJS() as Flow | null;
-  if (doc.errors.length || !y?.jobs) return [];
+  const doc = parseDocument(text);
+  if (doc.errors.length) throw new Error('It isn’t valid YAML');
+  const y = doc.toJS() as Flow | null;
+  if (!y || typeof y !== 'object' || !y.jobs || typeof y.jobs !== 'object') return [];
   const lines = text.split('\n'),
     out: RawLine[] = [],
     on = y.on ?? (y as Record<string, unknown>)['true'],
@@ -31,17 +32,17 @@ export function readActions(text: string, path: string, size: number): RawLine[]
     return i < 0 ? 1 : i + 1;
   };
   for (const job of Object.values(y.jobs)) {
-    const steps = job?.steps ?? [],
-      bad = steps.find((s) => s.run && INSTALL.test(s.run));
+    const steps = Array.isArray(job?.steps) ? job.steps.filter((s) => s && typeof s === 'object') : [],
+      bad = steps.find((s) => typeof s.run === 'string' && INSTALL.test(s.run));
     if (!bad) continue;
     if (
       steps.some(
         (s) =>
-          /cache/i.test(s.uses ?? '') ||
+          /cache/i.test(String(s.uses ?? '')) ||
           s.with?.cache ||
           s.with?.['enable-cache'] ||
           s.with?.['bundler-cache'] ||
-          /setup-uv/.test(s.uses ?? ''),
+          /setup-uv/.test(String(s.uses ?? '')),
       )
     )
       continue;
