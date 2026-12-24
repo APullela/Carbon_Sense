@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { byRules, checkAnswer, jobsOf, place, sends, type Edit } from './place.ts';
+import { byRules, checkAnswer, jobsOf, place, scriptOf, sends, type Edit } from './place.ts';
 const FILE = `name: CI
 on: [push, pull_request]
 jobs:
@@ -124,5 +124,52 @@ describe('who may be skipped', () => {
     const ok = { ...v, quote: 'npm test' };
     expect(checkAnswer(FILE, j, [ok, ok])[0]!.verdict).toBe('not-sure');
     expect(checkAnswer(FILE, j, [ok])[0]!.verdict).toBe('only-checks');
+  });
+});
+describe('a job that makes something for another job', () => {
+  const two = (made: string, after: string) => `jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm test
+${made}  after:
+    runs-on: ubuntu-latest
+${after}    steps:
+      - uses: actions/checkout@v6
+      - run: npm test
+`;
+  const up = '      - uses: actions/upload-artifact@v5\n',
+    left = (s: string) => place(s, ['build']).left.map((l) => l.why);
+  it('gets no gate', () => {
+    expect(left(two(up, '    needs: build\n'))[0]).toContain('uses what this one makes');
+    expect(left(two(up, '    needs: [build]\n'))).toHaveLength(1);
+    expect(
+      left(two(up, '').replace(/npm test\n$/, 'npm test\n      - uses: actions/download-artifact@v5\n')),
+    ).toHaveLength(1);
+    expect(left(two('', "    if: needs.build.outputs.go == '1'\n"))).toHaveLength(1);
+  });
+  it('gets one when nobody uses it', () => {
+    expect(place(two(up, ''), ['build']).placed).toEqual(['build']);
+    expect(place(two('', '    needs: build\n'), ['build']).placed).toEqual(['build']);
+  });
+});
+describe('what a short command stands for', () => {
+  const pkg = '{"scripts":{"css":"sass a.scss","test":"vitest","empty":" "}}';
+  it('finds it in package.json', () => {
+    expect(scriptOf('npm run css', pkg)).toEqual({ name: 'css', does: 'sass a.scss' });
+    expect(scriptOf('yarn css --watch', pkg)?.does).toBe('sass a.scss');
+    expect(scriptOf('npm test', pkg)?.does).toBe('vitest');
+  });
+  it('says nothing when it can’t know', () => {
+    for (const [line, text] of [
+      ['npm run nothing', pkg],
+      ['npm run empty', pkg],
+      ['./run.sh css', pkg],
+      ['npm run css', 'not json'],
+      ['npm run css', ''],
+      ['npm run constructor', pkg],
+    ] as const)
+      expect(scriptOf(line, text)).toBeNull();
   });
 });

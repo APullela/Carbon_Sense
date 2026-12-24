@@ -130,4 +130,15 @@ test('the sample works without asking anybody', async ({ page }) => {
   await page.getByRole('button', { name: 'Write its gate' }).click();
   await expect(page.locator('.judged li')).toHaveCount(3);
   await expect(page.locator('.judged li').nth(2)).toContainText('Not sure');
+  // Only the job nobody is sure about can be decided by a person, and the decision can be taken back.
+  const know = page.getByLabel('I know this job.'),
+    lines = page.locator('.writer .code');
+  await expect(know).toHaveCount(1);
+  await expect(lines).not.toContainText('taste.sh');
+  await know.check();
+  await expect(lines).toContainText('taste.sh');
+  await expect(page.locator('.judged li').nth(2)).toContainText('You say it’s safe to skip');
+  await expect(page.locator('.judged li').nth(1)).toContainText('Always runs');
+  await know.uncheck();
+  await expect(lines).not.toContainText('taste.sh');
 });

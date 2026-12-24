@@ -16,6 +16,8 @@ export type Edit = { line: number; remove: number; add: string[] };
 export type Job = { id: string; name: string; steps: { name: string; uses: string; run: string }[] };
 type Shape = {
   name?: unknown;
+  needs?: unknown;
+  uses?: unknown;
   steps?: { name?: unknown; uses?: unknown; run?: unknown; with?: Record<string, unknown> }[];
 };
 export const GATE_AT = 'APullela/Carbon_Sense/gate@main';
@@ -120,6 +122,29 @@ export function checkAnswer(src: string, jobs: Job[], said: Judged[]): Judged[] 
   });
 }
 
+/** `npm run css` says little. What it stands for is in the project's package.json. */
+export function scriptOf(line: string, pkg: string): { name: string; does: string } | null {
+  const name = /^(?:npm|yarn|pnpm|bun)\s+(?:run(?:-script)?\s+)?([\w:.-]+)/.exec(line.trim())?.[1];
+  if (!name) return null;
+  try {
+    const does = (JSON.parse(pkg) as { scripts?: Record<string, unknown> }).scripts?.[name];
+    return typeof does === 'string' && does.trim() ? { name, does: does.trim() } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Does a later job need something this job makes? If the gate skipped it, that job would find nothing there and break. */
+function feeds(id: string, list: { id: string; js: Shape }[], src: string): boolean {
+  const steps = (j: Shape) => (Array.isArray(j.steps) ? j.steps : []).map((s) => text(s?.uses)),
+    others = list.filter((x) => x.id !== id),
+    me = list.find((x) => x.id === id)!.js,
+    waits = (j: Shape) => [j.needs].flat().includes(id);
+  if ([`needs.${id}.outputs`, `needs['${id}']`, `needs["${id}"]`].some((x) => src.includes(x))) return true;
+  if (!steps(me).some((u) => /upload-artifact|cache\/save/i.test(u))) return false;
+  return others.some((o) => waits(o.js) || steps(o.js).some((u) => /download-artifact/i.test(u)));
+}
+
 const pad = (n: number) => ' '.repeat(n);
 /** The lines to change so that these jobs get a gate. `open` projects don't need the extra permission. */
 export function place(
@@ -153,6 +178,10 @@ export function place(
     }
     if (steps.items.some((s) => isMap(s) && s.get('id') === 'gate')) {
       no('One of its steps is already called “gate”.');
+      continue;
+    }
+    if (feeds(id, list, src)) {
+      no('Another job uses what this one makes, so it always has to run.');
       continue;
     }
     const c = list2.findIndex((s) => /^actions\/checkout@/i.test(text(s?.uses)));

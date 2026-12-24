@@ -14,7 +14,12 @@ type Out = {
   file: string;
   /** The file's page on GitHub, when it came from there. */
   at: string;
+  /** What a short command such as `npm run css` stands for, for each job. */
+  scripts: Record<string, { name: string; does: string }>;
+  /** Jobs nobody was sure about, until the person said they know them. */
+  mine: string[];
 };
+const LIMIT = 220;
 const enc = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 const SAYS: Record<Judged['verdict'], string> = {
   'only-checks': 'Safe to skip',
@@ -64,7 +69,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
         file = await r.text();
       }
       if (!file.trim()) throw new Error('Paste a check first.');
-      const { byRules, jobsOf, place } = await import('@cs/repeats/place'),
+      const { byRules, jobsOf, place, scriptOf, sends } = await import('@cs/repeats/place'),
         jobs = jobsOf(file);
       let judged = jobs.map(byRules),
         who: Out['who'] = 'rules',
@@ -84,6 +89,25 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
         } else note = `${v?.error ?? 'The AI didn’t answer.'} This is what our own rules say.`;
       } else if (on)
         note = 'It holds something that looks like a password, so the AI didn’t see it. Our own rules read it.';
+      const scripts: Out['scripts'] = {},
+        short = judged.filter((j) => j.verdict === 'not-sure' && /^(npm|yarn|pnpm|bun)\s/.test(j.quote));
+      if (short.length && pick !== 'sample' && pick !== 'own') {
+        const pkg = await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/package.json`, {
+          signal: AbortSignal.timeout(8000),
+        })
+          .then((r) => (r.ok ? r.text() : ''))
+          .catch(() => '');
+        for (const j of short) {
+          const s = scriptOf(j.quote, pkg);
+          if (!s) continue;
+          scripts[j.job] = s;
+          // The short name may hide a command that sends something. Then nobody can tick it away.
+          if (sends({ id: '', name: '', steps: [{ name: '', uses: '', run: s.does }] }))
+            judged = judged.map((x) =>
+              x === j ? { ...j, verdict: 'does-more', because: 'What it stands for sends something out.' } : x,
+            );
+        }
+      }
       const p = place(
         file,
         judged.filter((j) => j.verdict === 'only-checks').map((j) => j.job),
@@ -94,6 +118,8 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
         jobs: judged,
         ...p,
         file,
+        scripts,
+        mine: [],
         at: pick === 'sample' || pick === 'own' ? '' : `https://github.com/${repo}/blob/HEAD/${enc(pick)}`,
       });
       say(note);
@@ -102,6 +128,20 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
       set('error');
       say(e instanceof Error && !/abort|timeout/i.test(e.name) ? e.message : 'That took too long. Try again.');
     }
+  };
+  /** A person may know what we don't. It only counts for jobs we aren't sure about, never for one that sends something. */
+  const know = async (job: string, yes: boolean) => {
+    const { place } = await import('@cs/repeats/place'),
+      mine = yes ? [...out!.mine, job] : out!.mine.filter((x) => x !== job);
+    setOut({
+      ...out!,
+      ...place(
+        out!.file,
+        out!.jobs.filter((j) => j.verdict === 'only-checks' || mine.includes(j.job)).map((j) => j.job),
+        pick !== 'own',
+      ),
+      mine,
+    });
   };
   const copy = async () => {
     const { apply } = await import('@cs/scan'),
@@ -167,14 +207,30 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
         <>
           <ul className="judged">
             {out.jobs.map((j) => {
-              const l = out.left.find((x) => x.job === j.job);
+              const l = out.left.find((x) => x.job === j.job),
+                mine = out.mine.includes(j.job),
+                s = out.scripts[j.job];
               return (
-                <li key={j.job} data-v={l ? 'not-sure' : j.verdict}>
+                <li key={j.job} data-v={l ? 'not-sure' : mine ? 'only-checks' : j.verdict}>
                   <b>{j.job}</b>
-                  <span className="judged-v">{l ? 'We can’t place a gate here' : SAYS[j.verdict]}</span>
+                  <span className="judged-v">
+                    {l ? 'We can’t place a gate here' : mine ? 'You say it’s safe to skip' : SAYS[j.verdict]}
+                  </span>
                   <p>
                     {l ? l.why : j.because} {!l && j.quote && <code>{j.quote}</code>}
                   </p>
+                  {!l && s && (
+                    <p>
+                      In package.json, “{s.name}” is{' '}
+                      <code>{s.does.length > LIMIT ? `${s.does.slice(0, LIMIT)}…` : s.does}</code>
+                    </p>
+                  )}
+                  {j.verdict === 'not-sure' && !l && (
+                    <label className="know">
+                      <input type="checkbox" checked={mine} onChange={(e) => void know(j.job, e.target.checked)} />I
+                      know this job. All it does is look at the files
+                    </label>
+                  )}
                 </li>
               );
             })}
@@ -185,7 +241,9 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
             </b>{' '}
             {out.placed.length
               ? 'Our code wrote these lines. Nothing changes until you put them in your project.'
-              : 'No job here is surely safe to skip, so we left the file as it is.'}
+              : out.jobs.some((j) => j.verdict === 'not-sure' && !out.left.some((x) => x.job === j.job))
+                ? 'We aren’t sure about any job, so we left the file as it is. If you know better, say so above.'
+                : 'No job here is surely safe to skip, so we left the file as it is.'}
           </p>
           {out.placed.length > 0 && (
             <>

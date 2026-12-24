@@ -27,8 +27,14 @@ Git saves time by looking at a file's length and time before it reads the file. 
 
 `apps/web/src/lib/server/reader.ts` sends one check to a language model at Groq and asks: which of these jobs only look at the files? The answer has to have a fixed shape. Then `checkAnswer` in `packages/repeats/src/place.ts` takes it apart, and `place` writes the new lines. Read those two functions first. They are the reason we can let an AI near somebody's project.
 
+Two more rules came from trying it on real projects:
+
+- **A job that makes something for a later job never gets a gate.** If it were skipped, the later job would find nothing there and break. `feeds` in `place.ts` looks for this.
+- **"Not sure" is a question for a person.** Somebody who knows the job can tick a box, and then our code writes the lines. The page shows what a short command such as `npm run css` stands for, to help them decide. A job that sends something can't be ticked.
+
 ## Questions to check yourself
 
 1. Somebody changes a word and changes it back. Does the gate skip the second check? Why?
 2. The AI says a job with `npm publish` is safe to skip. What happens?
 3. Why does the gate never skip a check that a timer started?
+4. A job called `build` saves a file, and a job called `try it` picks the file up. What would go wrong if the gate skipped `build`?
