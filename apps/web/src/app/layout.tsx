@@ -10,7 +10,7 @@ import { SiteNav } from '@/components/SiteNav';
 export const metadata: Metadata = {
   title: { default: 'CarbonSense', template: '%s, CarbonSense' },
   description:
-    'Computers check the same files again and again. Find those repeats, stop them, and run what’s left when Virginia’s power is cleaner.',
+    'When people change code, computers test it. Then they test the very same files again. Find those repeats, stop them, and run what’s left when Virginia’s power is cleaner.',
   // What a chat shows when somebody shares a link. The picture is opengraph-image.jpg, a photo of the real first page.
   openGraph: { siteName: 'CarbonSense', type: 'website' },
   twitter: { card: 'summary_large_image' },

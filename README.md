@@ -1,6 +1,6 @@
 # CarbonSense
 
-**Computers check the same files again and again. CarbonSense finds those repeats, stops them, and runs what's left when Virginia's power is cleaner.**
+**When people change code, computers test it. Then they test the very same files again. CarbonSense finds those repeats, stops them, and runs what's left when Virginia's power is cleaner.**
 
 ![The first thing you see in 3D: the words Stop doing it twice above a big electric meter. An electric blue road runs between black six-sided columns, and one column in twelve is lit yellow.](docs/pictures/start.jpg)
 

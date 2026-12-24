@@ -21,11 +21,15 @@ The track is a long list of points. Each point also has an "up" direction. On a 
 
 **The meter** counts how long this page's own code keeps your computer busy. `lib/meter.ts` adds up the time and counts 6 joules for each busy second. The lever starts `lib/burn.worker.ts`, a loop that asks "ready yet?" without resting. It always stops after six seconds.
 
-**The land** is about carbon. Carbon atoms join in rings with six sides. The road is one flat sheet of such rings, called graphene. Beside the road the same rings become thousands of columns. They come from dice that always roll the same numbers, so the land is the same on every visit. The dirtier the hour you ride through, the more the cracks between the columns glow, and the wider the rivers of ember are. Move the mouse over them and they rise. See `land.ts`.
+**The land** is about carbon. Carbon atoms join in rings with six sides. The road is one flat sheet of such rings, called graphene. Beside the road the same rings become thousands of columns. They come from dice that always roll the same numbers, so the land is the same on every visit. One column in twelve is lit, because one check in twelve was a repeat. When the page makes your computer work hard, the cracks between the columns glow. Move the mouse over them and they rise. See `land.ts`.
+
+**The gate** stands at Repeats. Press the button and two arms come down (`boom.ts`). When they land, a wave runs from them over the whole land, and every lit column goes out as it passes. The graphics chip does it alone: it knows how far each column is from the gate, and how long ago the gate fell. That's `outAt()` in `shape.ts`.
+
+**What a press hits.** The browser thinks every card lies on top. In the picture, a wheel can stand in front of a card. So `under()` in `engine.ts` asks which of the two is nearer to you.
 
 **The molecules** are a chart too. One CO₂ molecule floats for every 4 grams per kilowatt-hour. 400 grams means 100 molecules.
 
-**The things on the land** follow the page: power plants in the grid's real mix of fuels, a data center that burns at Wasted and rests at Proved, solar panels and wind turbines at Clean hours. They are in `shapes.ts`, and `world.ts` decides where they stand.
+**The things on the land** follow the page: power plants in the grid's real mix of fuels, a data center that works hard at Repeats and rests at Proved, solar panels and wind turbines at Clean hours. They are in `shapes.ts`, and `world.ts` decides where they stand.
 
 **The film.** The graphics chip first draws into a picture nobody sees. Then it lets the brightest spots bleed a little, like light in a camera, and darkens the corners. If a computer is slow, this step gets simpler by itself. See `look.ts`.
 

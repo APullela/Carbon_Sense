@@ -7,10 +7,10 @@
 1. **Find the repeats.** 445 real checks of one well-known project. Press the button and the 70 repeats light up. Press again and the gate stops them.
 2. **Is it safe to skip?** Press **Write its gate**. The AI, or our plain rules when it's off, says which jobs only look at files. Our code writes the lines.
 3. **Make what's left lighter.** Hold the button to accept a fix.
-4. **Prove it.** The measurement for that fix shows up, with the answer.
+4. **Prove it.** The measurement for that fix shows up, with the answer. Before you accept one, the one that helped is already there, and it says so.
 5. **Run the rest when power is cleaner.** The best hours of the next day.
 
-If somebody asks "does it work for real?", open `/repeats`, press **Carbon_Sense** and show the check that our own gate stopped. That part needs the internet.
+If somebody asks "does it work for real?", open `/repeats`, press **Carbon_Sense** and show the check that our own gate stopped. Or ask them for a project they know, look at it together, and press **Copy a note for the project**. The site writes the note, and a person decides whether to send it. These parts need the internet.
 
 **The repeats and the proof in the demo are recordings.** The 445 checks were read from GitHub on December 23, 2026 and are saved in the site. A website can't measure your computer, so the demo shows a real measurement we made earlier, with its date and the chip it ran on. It says so.
 

@@ -66,8 +66,8 @@ function Start() {
       </h1>
       <div className="sign" data-stand="sign" data-row="1" data-grow="1.3">
         <p className="lead">
-          Computers run the same check on the same files, again and again. We find the repeats, stop them, and run
-          what’s left when Virginia’s power is cleaner.
+          When people change code, computers test it. Then they test the very same files again. We find those repeats,
+          stop them, and run what’s left when Virginia’s power is cleaner.
         </p>
         <div className="row" style={{ marginTop: 20 }}>
           <Magnet href="/repeats">Find repeats</Magnet>
