@@ -29,7 +29,7 @@ export default defineConfig({
     // A server from before the build would hand out files that are gone, and nearly everything would fail.
     reuseExistingServer: !process.env.CS_CHECK,
     timeout: 30_000,
-    env: { CS_LOCAL_DB: 'memory://' },
+    env: { CS_LOCAL_DB: 'memory://', OWNER_KEY: 'only-for-tests-on-this-computer' },
   },
   projects: [
     {

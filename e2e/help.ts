@@ -11,6 +11,7 @@ export const PATHS = [
   '/about',
   '/privacy',
   '/demo',
+  '/owner',
 ];
 export const STOPS = ['Start', 'Right now', 'Wasted', 'Clean hours', 'At home', 'Proof', 'How it works', 'Give back'];
 export const IDS = ['start', 'now', 'wasted', 'clean', 'home', 'proof', 'made', 'give'];

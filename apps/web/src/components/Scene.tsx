@@ -406,7 +406,7 @@ export function Scene({ of }: { of: string }) {
         <path d="M-22 322V384H502V322L414 350H66Z" fill="#3D679F" />
         <path d="M66 350V384M414 350V384" />
         <path d="M-22 322L66 294H414L502 322L414 350H66Z" fill="#B9CCE6" />
-        {SCENES[of]}
+        {SCENES[of === 'Owner' ? 'Privacy' : of]}
       </svg>
     </div>
   );

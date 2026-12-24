@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ANIMALS, cleanCode, COLORS, stickerName, type Animal, type Color } from '@/content/stickers';
+import { ask, DOWN } from '@/lib/ask';
 import { store } from '@/lib/env';
 import type { ClubTicket, ClubView } from '@/lib/server/clubs';
 import { gramWords, kwhWords, less, pct, ruleName, shown, yearly } from '@/lib/ticket';
@@ -11,25 +12,6 @@ import { Sticker, StickerPicker } from './Sticker';
 
 type Who = { color: Color; animal: Animal };
 type Mine = { key: string; owner?: string; sticker: Who };
-const DOWN = 'The club server isn’t answering. Check your internet and try again.';
-
-/** Asks our server, and always comes back with an answer or a plain sentence. */
-async function ask<T>(
-  url: string,
-  body?: object,
-): Promise<{ ok: true; value: T } | { ok: false; status: number; words: string }> {
-  try {
-    const r = await fetch(url, {
-      method: body ? 'POST' : 'GET',
-      signal: AbortSignal.timeout(15_000),
-      ...(body && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-    });
-    const v = (await r.json()) as T & { error?: string };
-    return r.ok ? { ok: true, value: v } : { ok: false, status: r.status, words: v.error ?? DOWN };
-  } catch {
-    return { ok: false, status: 0, words: DOWN };
-  }
-}
 const mineOf = (code: string): Mine | null => {
   try {
     return JSON.parse(store.get(`cs-club:${code}`) ?? 'null') as Mine | null;
@@ -164,10 +146,10 @@ function Door({ open }: { open: (code: string) => void }) {
               </button>
             </p>
           </form>
-          <Front />
+          <p aria-live="polite">{said}</p>
         </section>
       </div>
-      <p aria-live="polite">{said}</p>
+      <Front />
     </>
   );
 }
@@ -177,20 +159,23 @@ function Front() {
     [said, say] = useState('');
   return (
     <form
-      className="stack"
-      style={{ gap: 14, marginTop: 24 }}
+      className="stack night"
+      style={{ gap: 14 }}
       onSubmit={async (e) => {
         e.preventDefault();
         if (!t.trim()) return;
         const r = await ask('/api/tickets', { ticket: t.trim() });
-        say(r.ok ? 'It’s on the front page now. It says that a visitor shared it and we didn’t check it.' : r.words);
+        say(r.ok ? 'Thanks. The site’s owner looks at it first, and then it can show on the front page.' : r.words);
         if (r.ok) setT('');
       }}
     >
-      <h3>
+      <h2>
         <label htmlFor="front">Or show a ticket on the front page</label>
-      </h3>
-      <p>Paste a ticket code. Everyone can see its numbers. It has no names and no code in it.</p>
+      </h2>
+      <p>
+        Paste a ticket code. It has no names and no code in it. The site’s owner looks at it first, and then everyone
+        can see its numbers.
+      </p>
       <div className="line">
         <input
           id="front"
@@ -202,7 +187,7 @@ function Front() {
           autoComplete="off"
         />
         <button type="submit" className="btn small">
-          Show it
+          Send it
         </button>
       </div>
       <p aria-live="polite">{said}</p>

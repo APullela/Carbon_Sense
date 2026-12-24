@@ -35,9 +35,15 @@ About Ask Claude: Anthropic keeps what is sent for 30 days with the model we use
 
 None of this has been tested on Vercel or with a Neon database. The same code was tested on this computer, with a small database of the same kind.
 
-## If somebody shares a bad ticket
+## Looking at shared tickets
 
-Visitors can put a proof on the front page, and nobody checks it first. To take one off, open your database at neon.com, choose **Tables**, then **tickets**, find the row where `club` says `front`, and delete that row. If this happens often, ask Claude Code for a page where you approve tickets before they show.
+Visitors can send a proof for the front page. Nobody else sees it until you say yes.
+
+1. In Vercel, add `OWNER_KEY` the same way as the extras above. Make up at least 16 letters, and keep them to yourself.
+2. Open your site's address with `/owner` at the end, and type the same words.
+3. Press **Show it** or **Delete it** for each ticket. The page is also where you take one off the front page later.
+
+Without `OWNER_KEY`, tickets wait and none of them show.
 
 ## Putting the helper in the npm store
 

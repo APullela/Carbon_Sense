@@ -1078,6 +1078,7 @@ table.plain {
   margin-bottom: -96px;
 }
 .night .word,
+.night .text,
 .night .tag,
 .night .code,
 .night .box,
@@ -1098,6 +1099,14 @@ table.plain {
 }
 .night .plain :is(th, td) {
   border-color: var(--color-cool);
+}
+.shared {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 20px;
+  max-width: 900px;
 }
 .looks {
   list-style: none;
@@ -1808,7 +1817,12 @@ button.sticker[aria-pressed='true'] {
 .qa {
   display: grid;
   gap: 34px;
+}
+.qa:not(.night) {
   margin: 0;
+}
+.qa.night > div {
+  border-color: var(--color-cool);
 }
 .qa > div {
   display: grid;

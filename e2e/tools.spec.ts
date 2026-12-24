@@ -95,6 +95,40 @@ test('two people share a club from start to finish', async ({ browser }) => {
   expect(bad).toEqual([]);
 });
 
+test('a shared ticket shows on the front page only after the owner says yes', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'all browsers share one small database here');
+  const bad = listen(page),
+    seen = page.getByText('Shared by a visitor.');
+  await page.goto('/club');
+  await page.getByLabel('Or show a ticket on the front page').fill(ticketCode(Date.now() + 5));
+  await expect(page.locator('#front')).toHaveCSS('color', 'rgb(11, 27, 51)'); // it was once pale on white
+  await page.getByRole('button', { name: 'Send it' }).click();
+  await expect(page.getByText('The site’s owner looks at it first, and then it can show')).toBeVisible();
+  await page.goto('/?flat');
+  await expect(page.getByText('We measured this one on Lemonade')).toBeVisible();
+  await expect(seen).toHaveCount(0);
+  await page.goto('/owner');
+  const words = page.getByLabel('The words you put in OWNER_KEY');
+  await words.fill('some words that are wrong');
+  await page.getByRole('button', { name: 'Open the list' }).click();
+  await expect(page.getByText('Those aren’t the owner’s words')).toBeVisible();
+  await words.fill('only-for-tests-on-this-computer');
+  await page.getByRole('button', { name: 'Open the list' }).click();
+  await page.getByRole('button', { name: 'Show it' }).click();
+  await expect(page.getByText('It’s on the front page now.')).toBeVisible();
+  const owner = page.url();
+  await page.goto('/?flat');
+  await expect(seen).toBeVisible();
+  await page.goto(owner);
+  await words.fill('only-for-tests-on-this-computer');
+  await page.getByRole('button', { name: 'Open the list' }).click();
+  await page.getByRole('button', { name: 'Delete it' }).click();
+  await expect(page.getByText('It’s deleted.')).toBeVisible();
+  await page.goto('/?flat');
+  await expect(page.getByText('We measured this one on Lemonade')).toBeVisible();
+  expect(bad.filter((b) => !b.includes('403'))).toEqual([]); // the browser writes down the one refusal we asked for
+});
+
 test('the server turns away other sites, bad tickets and strangers', async ({ request }) => {
   const send = (url: string, data: object, origin = 'http://localhost:3050') =>
     request.post(url, { data, headers: { origin } }).then((r) => r.status());
@@ -103,6 +137,7 @@ test('the server turns away other sites, bad tickets and strangers', async ({ re
   expect(await send('/api/tickets', { ticket: 'CS1.' + 'a'.repeat(60) })).toBe(400);
   expect(await send('/api/tickets', { ticket: ticketCode(1, { m: 'my name is Sam' }) })).toBe(400);
   expect(await send('/api/club/AAAAAA', { do: 'remove-club', key: 'x'.repeat(32) })).toBe(404);
+  expect(await send('/api/tickets/owner', { do: 'list', key: '' })).toBe(403);
   expect((await request.get('/api/cron')).status()).toBe(404);
   expect(await (await request.get('/api/fix')).json()).toEqual({ on: false });
   const h = (await request.get('/')).headers();

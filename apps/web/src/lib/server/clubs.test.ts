@@ -13,7 +13,11 @@ import {
   removeMember,
   removeOld,
   removeTicket,
+  allShared,
+  isOwner,
   shareFront,
+  showFront,
+  unshare,
 } from './clubs';
 import { prepare, type Db } from './db';
 import { clubs, tickets } from './schema';
@@ -132,10 +136,34 @@ describe('a club', () => {
   });
 });
 
-it('shows shared tickets on the front page, each fix once', async () => {
-  await shareFront(db, code({}, 6));
-  expect(await no(shareFront(db, code({}, 6)))).toBe(409);
-  const f = await front(db);
-  expect(f.all).toBe(1);
-  expect(f.tickets[0]!.rule).toBe('parse-in-loop');
+describe('the front page', () => {
+  it('shows a shared ticket only after the owner says yes, and each fix once', async () => {
+    await shareFront(db, code({}, 6));
+    expect(await no(shareFront(db, code({}, 6)))).toBe(409);
+    expect((await front(db)).all).toBe(0);
+    const id = (await allShared(db)).waiting[0]!.id;
+    await showFront(db, id);
+    await showFront(db, id);
+    const f = await front(db);
+    expect(f.all).toBe(1);
+    expect(f.tickets[0]!.rule).toBe('parse-in-loop');
+    expect(await no(shareFront(db, code({}, 6)))).toBe(409);
+    await unshare(db, id);
+    expect(await allShared(db)).toEqual({ waiting: [], front: [] });
+  });
+  it('can’t touch a ticket that belongs to a club', async () => {
+    const c = await makeClub(db, fox);
+    await addTicket(db, c.code, c.key, code({}, 11));
+    const id = (await look(db, c.code)).tickets[0]!.id;
+    await showFront(db, id);
+    await unshare(db, id);
+    expect((await look(db, c.code)).tickets).toHaveLength(1);
+    expect((await front(db)).all).toBe(0);
+  });
+  it('lets nobody in without the owner’s words', () => {
+    expect(isOwner('', '')).toBe(false);
+    expect(isOwner('short', 'short')).toBe(false);
+    expect(isOwner('these are not the words', 'sixteen letters or more')).toBe(false);
+    expect(isOwner('sixteen letters or more', 'sixteen letters or more')).toBe(true);
+  });
 });

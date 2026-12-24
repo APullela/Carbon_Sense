@@ -22,7 +22,7 @@ export const members = pgTable(
   (t) => [uniqueIndex('one_sticker_each').on(t.club, t.animal, t.color)],
 );
 
-/** A proved fix. `club` is "front" when it was shared on the front page. */
+/** A proved fix. `club` is "waiting" when somebody shared it for the front page, and "front" once the owner has said yes. */
 export const tickets = pgTable(
   'tickets',
   {

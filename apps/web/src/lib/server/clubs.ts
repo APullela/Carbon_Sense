@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
-import { and, desc, eq, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { compare, RUNS, type Runs } from '@cs/energy';
 import type { RuleId } from '@cs/scan';
@@ -11,6 +11,9 @@ import { clubs, members, tickets } from './schema';
 export const MOST_MEMBERS = 48;
 export const MOST_TICKETS = 300;
 export const FRONT = 'front';
+/** Shared tickets wait here until the owner has seen them. Club codes have six letters, so neither name can be a club. */
+const WAITING = 'waiting';
+const MOST_WAITING = 200;
 const YEAR = 365 * 24 * 3600e3;
 
 /** Something went wrong in a way we can explain to the person. */
@@ -232,7 +235,34 @@ export async function removeOld(db: Db) {
   return old.length;
 }
 
-export const shareFront = (db: Db, ticket: string) => add(db, FRONT, null, readTicket(ticket));
+/** Nobody gets in until the owner has set words of at least 16 letters. */
+export const isOwner = (key: string, want = process.env.OWNER_KEY ?? '') => want.length >= 16 && same(key, hash(want));
+const inPlace = (db: Db, place: string) =>
+  db.select().from(tickets).where(eq(tickets.club, place)).orderBy(desc(tickets.addedAt));
+/** Puts a ticket in the owner's list. It shows on the front page only once the owner says so. */
+export async function shareFront(db: Db, ticket: string) {
+  const t = readTicket(ticket),
+    [there] = await db
+      .select({ id: tickets.id })
+      .from(tickets)
+      .where(and(eq(tickets.club, FRONT), eq(tickets.fix, t.fix)));
+  if (there) throw new Refused(409, 'This fix is already here. The same fix can’t count twice.');
+  if ((await db.$count(tickets, eq(tickets.club, WAITING))) >= MOST_WAITING)
+    throw new Refused(409, 'Many tickets are waiting to be looked at. Try again another day.');
+  await add(db, WAITING, null, t);
+}
+export async function allShared(db: Db) {
+  const [waiting, shown] = await Promise.all([inPlace(db, WAITING), inPlace(db, FRONT)]);
+  return { waiting: waiting.map(open), front: shown.map(open) };
+}
+export const showFront = (db: Db, id: string) =>
+  db
+    .update(tickets)
+    .set({ club: FRONT })
+    .where(and(eq(tickets.club, WAITING), eq(tickets.id, id)));
+/** Only shared tickets. A club's own tickets can't be reached from here. */
+export const unshare = (db: Db, id: string) =>
+  db.delete(tickets).where(and(inArray(tickets.club, [WAITING, FRONT]), eq(tickets.id, id)));
 export async function front(db: Db) {
   const [list, [n]] = await Promise.all([
     db.select().from(tickets).where(eq(tickets.club, FRONT)).orderBy(desc(tickets.addedAt)).limit(4),

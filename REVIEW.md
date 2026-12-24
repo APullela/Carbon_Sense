@@ -8,7 +8,7 @@ On December 23, 2026 a fresh Claude, which hadn't built the site, went through i
 | 2 | One odd file stopped the whole scan | Each file is read by itself. Files we can't read are named on the page |
 | 3 | "Let your computer wait" ran in the CarbonSense folder, not in yours | The command has `--in` and the folder now, and prints which folder it uses |
 | 4 | Games and typing effects were called wasteful loops | A loop that draws, prints or moves something is left alone |
-| 5 | Anybody can put made-up numbers on the front page | They say "Shared by a visitor. We didn't check it." Impossible numbers are refused. **There is still no page for approving them.** The owner can delete them in the database |
+| 5 | Anybody can put made-up numbers on the front page | Nothing shows until the owner has looked at it on the page `/owner`. Impossible numbers are refused. The front page says we can't check the measurement ourselves |
 | 6 | With several fixes, the ticket named only one, and quoted an answer nobody gave | It says how many were measured together, can't be shared then, and says when the number of runs is our guess |
 | 7 | The key finder missed common names such as `DB_PASSWORD` | It knows more names, and the page says it can miss one. 15 tests |
 | 8 | Four pages gave four answers to "when?" | One rule everywhere: under 5% cleaner means now is about as good |

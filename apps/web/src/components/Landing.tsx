@@ -381,7 +381,7 @@ function Proof() {
                   <h3>{ruleName(t.rule)}</h3>
                   <p className="num">
                     {energy(t.before, s.proof)} before, {energy(t.after, s.proof)} after. {pct(t.percent)} less, over{' '}
-                    {t.count} runs each. Shared by a visitor. We didn’t check it.
+                    {t.count} runs each. Shared by a visitor. We looked it over, but we can’t check the measurement.
                   </p>
                 </li>
               );
