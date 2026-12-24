@@ -146,6 +146,14 @@
   .nav-track {
     border-color: ButtonText;
   }
+  /* High contrast throws our colors away, so what is chosen gets the color the person picked for that. */
+  [aria-pressed='true']:is(.btn, .bell, .thing, .tabs button),
+  :is(.pills, .choice) input:checked + span,
+  .segment a[aria-current][aria-current] {
+    forced-color-adjust: none;
+    color: SelectedItemText;
+    background: SelectedItem;
+  }
 }
 /* Fingers don't hover, so on a phone the light goes round as you scroll. */
 @media (pointer: coarse) and (prefers-reduced-motion: no-preference) {

@@ -160,8 +160,9 @@ export function Wheel({ kind }: { kind: WheelKind }) {
           aria-label={`${c.say}, button ${c.i + 1} of 8`}
           onClick={() => pick(c.i)}
           onKeyDown={(e) => key(e, c.i)}
-          onFocus={() => {
+          onFocus={(e) => {
             spin.focus[kind] = c.i;
+            spin.ring = e.currentTarget.matches(':focus-visible');
             spin.held = true;
           }}
           onBlur={() => {

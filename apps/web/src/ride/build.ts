@@ -22,6 +22,7 @@ import {
   Path,
   PlaneGeometry,
   ShaderMaterial,
+  ShapeGeometry,
   Shape,
   SphereGeometry,
   SRGBColorSpace,
@@ -448,6 +449,19 @@ export function buildWheel(kind: WheelKind, grid: Grid, picked: number): Wheel3 
     m.castShadow = m.receiveShadow = true;
     m.position.z = 8;
     m.userData.cab = c.i;
+    // For people who use the keyboard: a frame behind the cabin that's chosen right now.
+    const [wide, tall] = [(w + 34) / w, (h + 40) / h];
+    for (const [k, color, z] of [
+      [1, C.ink, 5],
+      [0.62, C.sun, 6],
+    ] as const) {
+      const f = new Mesh(new ShapeGeometry(s, 18), matte(color));
+      f.scale.set(1 + (wide - 1) * k, 1 + (tall - 1) * k, 1);
+      f.position.set(0, ((h - 14) / 2) * (tall - 1) * k, z);
+      f.visible = false;
+      f.userData.halo = true;
+      g.add(f);
+    }
     g.add(m);
     if (c.best) {
       const pole = new Mesh(new BoxGeometry(4, 40, 4).translate(0, 32, 18), lit(ink)),

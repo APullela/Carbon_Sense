@@ -1425,6 +1425,8 @@ export class Ride {
         (this.hot?.kind === w.kind && this.hot.i === n && !!this.hot.far === far) || (!far && spin.focus[w.kind] === n);
       const z = c.scale.x + ((on ? 1.13 : 1) - c.scale.x) * Math.min(1, dt * 14);
       c.scale.setScalar(z || 1);
+      const ring = !far && spin.ring && spin.focus[w.kind] === n;
+      for (const o of c.children) if (o.userData.halo) o.visible = ring;
     });
   }
   /** The cart keeps pace with your reading, and its sign says which hour you are riding through. */
