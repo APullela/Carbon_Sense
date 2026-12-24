@@ -48,7 +48,10 @@ const first = await Promise.all([
   ),
 ]); // The helper's pages go first, because both builds use the same work folder and the browser tests need the site
 if (first.includes(false)) stop();
-if (!(await run('browser tests', 'npx', ['playwright', 'test']))) stop();
+// The ride needs the graphics chip to itself, so its tests run after the others and only three at a time.
+const pages = await run('browser tests, pages', 'npx', ['playwright', 'test', 'pages', 'scan', 'tools', 'helper']),
+  ride = await run('browser tests, the ride', 'npx', ['playwright', 'test', 'ride', '--workers=3']);
+if (!pages || !ride) stop();
 if (!(await run('opening time, by itself', 'npx', ['playwright', 'test', 'opening', '--workers=1'], { CS_ALONE: '1' })))
   stop();
 console.log(`\nEverything passed in ${((Date.now() - t0) / 1000).toFixed(0)} seconds.`);

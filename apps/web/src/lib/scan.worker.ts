@@ -3,7 +3,7 @@ import { Language, Parser } from 'web-tree-sitter';
 import { scan, type Finding, type SourceFile, type Tools } from '@cs/scan';
 export type Say =
   | { kind: 'progress'; done: number; all: number; path: string }
-  | { kind: 'done'; found: Finding[]; ms: number }
+  | { kind: 'done'; found: Finding[]; ms: number; skipped: { path: string; why: string }[] }
   | { kind: 'error'; message: string };
 let tools: Promise<Tools> | null = null;
 async function load(): Promise<Tools> {
@@ -20,13 +20,15 @@ const say = (m: Say) => postMessage(m);
 addEventListener('message', (e: MessageEvent<{ files: SourceFile[]; size: number }>) => {
   void (async () => {
     try {
-      const t = performance.now(),
+      const skipped: { path: string; why: string }[] = [],
+        t = performance.now(),
         ready = await (tools ??= load()),
         found = await scan(e.data.files, ready, {
           size: e.data.size,
+          skip: (path, why) => skipped.push({ path, why }),
           progress: (done, all, path) => say({ kind: 'progress', done, all, path }),
         });
-      say({ kind: 'done', found, ms: performance.now() - t });
+      say({ kind: 'done', found, ms: performance.now() - t, skipped });
     } catch (x) {
       tools = null;
       say({ kind: 'error', message: x instanceof Error ? x.message : 'It stopped.' });

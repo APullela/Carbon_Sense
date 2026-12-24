@@ -2,11 +2,13 @@ import { fromTeam } from '@cs/grid/team';
 import { LAST_GOOD } from '@/lib/grid';
 import { BASE } from '@/lib/server/team';
 export const maxDuration = 150;
-/** One answer shared by everyone, asked for once an hour. Visitors already have the last good copy on screen while this runs. */
+/** One answer shared by everyone, asked for once in each hour. Visitors already have the last good copy on screen while this runs. */
 export async function GET() {
+  // The hour is part of the address, so a new hour is always asked for again and an old answer never passes for this one.
+  const hour = new Date().toISOString().slice(0, 13);
   for (let t = 0; t < 2; t++) {
     try {
-      const r = await fetch(`${BASE}/grid/status`, {
+      const r = await fetch(`${BASE}/grid/status?hour=${hour}`, {
         signal: AbortSignal.timeout(70_000),
         next: { revalidate: 3600, tags: ['grid'] },
       });

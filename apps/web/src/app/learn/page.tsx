@@ -6,11 +6,7 @@ import { CHECKED, LESSONS } from '@/content/learn';
 export const metadata: Metadata = { title: 'Learn' };
 export default function Learn() {
   return (
-    <Page
-      word="Learn"
-      color="blue"
-      lead="Five short lessons. Each one takes less than a minute, and ends with something to try."
-    >
+    <Page word="Learn" lead="Five short lessons. Each one takes less than a minute, and ends with something to try.">
       <nav aria-label="Lessons">
         <ol className="lessonlist">
           {LESSONS.map((l) => (

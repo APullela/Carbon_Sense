@@ -1,6 +1,7 @@
 'use client';
 import { apply, askClaude, rank, RULES, toPatch, type Edit, type Finding } from '@cs/scan';
 import { RUNS, type Runs } from '@cs/energy';
+import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import lemonade from '@/content/lemonade.json';
 import { store } from '@/lib/env';
@@ -15,7 +16,7 @@ type State =
   | { kind: 'empty' }
   | { kind: 'reading'; words: string }
   | { kind: 'scanning'; done: number; all: number; path: string }
-  | { kind: 'done'; ms: number }
+  | { kind: 'done'; ms: number; skipped: { path: string; why: string }[] }
   | { kind: 'error'; words: string };
 const SAMPLE: Got = { name: 'Lemonade', files: lemonade, all: lemonade.length, from: 'sample' },
   WHYS = ['It rarely runs', 'The list is always short', 'It has to work this way'];
@@ -114,7 +115,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
             const l = rank(m.found.map((f) => ({ ...f, runs: often[f.file] ?? null })));
             setFound(l);
             setAt((demo && l.find((f) => f.rule === 'parse-in-loop')?.id) || (l.find((f) => !kept[mark(f)])?.id ?? ''));
-            set({ kind: 'done', ms: m.ms });
+            set({ kind: 'done', ms: m.ms, skipped: m.skipped });
           }
         }
       };
@@ -153,8 +154,10 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
       for (const f of list)
         if (ok[f.id]) {
           const c = by.get(f.file);
-          if (c) c.edits = together([...c.edits, ...ok[f.id]!]);
-          else by.set(f.file, { file: f.file, edits: [...ok[f.id]!], rule: f.rule, runs: f.runs ?? 'daily' });
+          if (c) {
+            c.edits = together([...c.edits, ...ok[f.id]!]);
+            c.fixes++;
+          } else by.set(f.file, { file: f.file, fixes: 1, edits: [...ok[f.id]!], rule: f.rule, runs: f.runs });
         }
       return [...by.values()];
     }, [list, ok]),
@@ -258,7 +261,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
             </>
           ) : (
             <>
-              <h2>Drop a folder here</h2>
+              <h2 id="drop">Drop a folder here</h2>
               <div className="line">
                 <button type="button" className="btn" onClick={() => folder.current?.click()}>
                   Choose a folder
@@ -370,6 +373,16 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
               </button>
             </p>
           </div>
+          <div id="prove">
+            <h3>Want to prove a fix?</h3>
+            <p>
+              Proving takes three steps. Scan your project here. Accept a fix. Then our helper measures it on your
+              computer, which needs Node 22.18 or newer. This page shows you how once you’ve accepted one.
+            </p>
+            <p>
+              Only want to see one? <Link href="/demo">Look at the demo</Link>
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -391,6 +404,20 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
             {open > 0 && 'The more waste, the hotter the name. Each fix cools it down.'}{' '}
             {got.from === 'sample' && <span className="tag">Sample</span>} {got.note}
           </p>
+          {state.skipped.length > 0 && (
+            <details style={{ marginTop: 10 }}>
+              <summary>
+                We couldn’t read {state.skipped.length} {state.skipped.length === 1 ? 'file' : 'files'}
+              </summary>
+              <ul>
+                {state.skipped.map((x) => (
+                  <li key={x.path} style={{ overflowWrap: 'anywhere' }}>
+                    {x.path}, because {x.why}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
         {!demo && (
           <button
@@ -581,7 +608,7 @@ export function Scanner({ demo, onFixes }: { demo?: boolean; onFixes?: (ids: str
       )}
       {count > 0 && (
         <>
-          <section className="box fillc stack" aria-label="Your fixes" style={{ gap: 14 }}>
+          <section className="box stack ready" aria-label="Your fixes" style={{ gap: 14 }}>
             <h2>
               {count} {count === 1 ? 'fix' : 'fixes'} ready
             </h2>

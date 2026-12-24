@@ -8,7 +8,20 @@ import { APPLIANCES } from '@/content/appliances';
 import { RUN } from '@/content/helper';
 import { GIVE, STOPS } from '@/content/stops';
 import { clamp, moved, stillPlease, store } from '@/lib/env';
-import { aboutNow, aheadLabel, giveCell, gridCell, labelOf, pickedCabin, pickedCell, refresh, speak } from '@/lib/grid';
+import {
+  aboutNow,
+  OLD,
+  tooOld,
+  WORTH,
+  aheadLabel,
+  giveCell,
+  gridCell,
+  labelOf,
+  pickedCabin,
+  pickedCell,
+  refresh,
+  speak,
+} from '@/lib/grid';
 import { rattle } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { rideDo, stopCell, viewCell } from '@/ride/state';
@@ -18,7 +31,8 @@ import { GridTable, GridWhy } from './GridWhy';
 import { HowWeKnow } from './HowWeKnow';
 import { ThingIcon } from './Icons';
 import type { ClubTicket } from '@/lib/server/clubs';
-import { energy, pct, ruleName, shown } from '@/lib/ticket';
+import { energy, less, pct, ruleName, shown, type Ticket } from '@/lib/ticket';
+import proofs from '@data/sample-proofs.json';
 import { Gauge, LeverButton, LeverLine, SmallMeter } from './Gauge';
 import { Made } from './Made';
 import { Magnet } from './Magnet';
@@ -27,20 +41,22 @@ import { Wasted } from './Wasted';
 import { Wheel } from './Wheel';
 
 const FUEL: Record<Fuel, [string, string]> = {
-  gas: ['Gas', '#FFC24A'],
+  gas: ['Gas', '#FF5C1A'],
   nuclear: ['Nuclear', '#FFFFFF'],
-  coal: ['Coal', '#F0674A'],
-  solar: ['Solar', '#5FB0E5'],
-  wind: ['Wind', '#A8CF5A'],
-  hydro: ['Water', '#58C79A'],
-  other: ['Other', '#F28FB1'],
-  biomass: ['Biomass', '#F28FB1'],
-  oil: ['Oil', '#F0674A'],
+  coal: ['Coal', '#B83900'],
+  solar: ['Solar', '#7CA6DB'],
+  wind: ['Wind', '#C4D8F1'],
+  hydro: ['Water', '#B5CFEE'],
+  other: ['Other', '#C9D8EA'],
+  biomass: ['Biomass', '#FF5C1A'],
+  oil: ['Oil', '#B83900'],
 };
 
+/** The one fix of our sample that really helped. */
+const SAMPLE = (proofs as unknown as Ticket[]).find((p) => p.proof.answer === 'proved')!;
 function Start() {
   return (
-    <section id="start" className="stop" data-stop="">
+    <section id="start" className="stop" data-stop="" data-ground="blue">
       <h1 className="word" data-stand="word" data-row="0" data-grow="1.18">
         {'Your code\nhas a meter'}
       </h1>
@@ -62,7 +78,7 @@ function Now() {
   const s = useCell(gridCell),
     mix = (Object.entries(s.grid.now.mix) as [Fuel, number][]).sort((a, b) => b[1] - a[1]);
   return (
-    <section id="now" className="stop" data-stop="">
+    <section id="now" className="stop" data-stop="" data-ground="paper">
       <h2 className="word" data-stand="word">
         Right now
       </h2>
@@ -74,16 +90,26 @@ function Now() {
         <p style={{ margin: '10px 0 12px' }}>
           <span className="tag">{labelOf(s)}</span> for {clock(s.grid.next24[0]!.at)}
         </p>
-        <p>{aboutNow(s.grid)} The sky here follows the clock and turns browner in dirty hours.</p>
+        <p>
+          {aboutNow(s.grid)} Beside the road, one CO₂ molecule floats for every 4 of those grams, and the ground glows
+          more in dirtier hours.
+        </p>
         <p style={{ marginTop: 14 }}>
           <GridWhy />
         </p>
       </div>
       <div className="card" data-stand="card" data-row="1">
-        <h3>What’s making it</h3>
+        <h3>What’s making it, on a typical day</h3>
         <div className="fuels">
           {mix.map(([f, v]) => (
-            <div key={f} style={{ background: FUEL[f][1], height: Math.max(27, v * 2.9) }}>
+            <div
+              key={f}
+              style={{
+                background: FUEL[f][1],
+                color: FUEL[f][1] === '#B83900' ? '#FFFFFF' : undefined,
+                height: Math.max(27, v * 2.9),
+              }}
+            >
               <span>{FUEL[f][0]}</span>
               <span className="num">{v}%</span>
             </div>
@@ -106,10 +132,11 @@ function Clean() {
     limit = by < 0 ? 24 : Math.min(24, hoursUntil(h[0]!.at, by, 24)),
     best = bestWindow(v, len, limit),
     chosen = p >= 0 ? pickedCabin(s.grid, p) : null;
-  const small = best && (best.start === 0 || best.cleanerBy < 5),
+  const small = best && (best.start === 0 || best.cleanerBy < WORTH),
+    old = tooOld(s),
     cmd = `${RUN}${by < 0 ? '' : ` --by ${by % 12 || 12}${by < 12 ? 'am' : 'pm'}`} --for ${len}h -- npm run build`;
   return (
-    <section id="clean" className="stop" data-stop="">
+    <section id="clean" className="stop" data-stop="" data-ground="blue">
       <h2 className="word" data-stand="word">
         Clean hours
       </h2>
@@ -130,14 +157,28 @@ function Clean() {
             </select>
           </label>
         </div>
+        <p className="num dialsays">
+          {old ? (
+            OLD
+          ) : !best ? (
+            'That doesn’t fit before your deadline.'
+          ) : (
+            <>
+              <b>{small ? 'Now is about as good as any time.' : `Start at ${clock(h[best.start]!.at)}.`}</b> The
+              cleanest start averages {Math.round(best.average)} g, and now {Math.round(best.now)}.
+            </>
+          )}
+        </p>
       </div>
       <div className="card answer" data-stand="card" data-row="2">
         <h3 aria-live="polite" style={{ fontSize: 34 }}>
-          {!best
-            ? 'That doesn’t fit before your deadline.'
-            : small
-              ? 'Now is about as good as any time. Go ahead.'
-              : `Start at ${clock(h[best.start]!.at)}. That’s about ${Math.round(best.cleanerBy)}% cleaner than starting now.`}
+          {old
+            ? OLD
+            : !best
+              ? 'That doesn’t fit before your deadline.'
+              : small
+                ? 'Now is about as good as any time. Go ahead.'
+                : `Start at ${clock(h[best.start]!.at)}. That’s about ${Math.round(best.cleanerBy)}% cleaner than starting now.`}
         </h3>
         {best ? (
           <p className="num">
@@ -153,7 +194,7 @@ function Clean() {
             ? `You picked ${clock(chosen.at)} to ${clock(chosen.to)} on the wheel, at ${Math.round(chosen.grams)} g.`
             : speak(pickedCabin(s.grid, p))}
         </p>
-        {best && !small && <Command text={cmd} />}
+        {best && !small && !old && <Command text={cmd} />}
         <p style={{ marginTop: 14 }}>
           <Link href="/clean-hours">Calendar file, cron line and more</Link>
         </p>
@@ -189,7 +230,16 @@ function Home() {
   const from = at >= 0 ? Math.min(at, 24 - a.hours) : best.start,
     avg = v.slice(from, from + a.hours).reduce((x, y) => x + y, 0) / a.hours,
     nowAvg = v.slice(0, a.hours).reduce((x, y) => x + y, 0) / a.hours,
-    save = a.kwh * (nowAvg - avg);
+    save = a.kwh * (nowAvg - avg),
+    old = tooOld(s),
+    level = ((nowAvg - avg) / nowAvg) * 100 < WORTH,
+    answer = old
+      ? OLD
+      : at >= 0 && at !== best.start
+        ? `${clock(h[from]!.at)} is your pick. The best is ${clock(h[best.start]!.at)}.`
+        : level
+          ? `now is about as good as any time.${best.start ? ` ${clock(h[from]!.at)} is the cleanest.` : ''}`
+          : `start at ${clock(h[from]!.at)}.`;
   const up = (e: React.PointerEvent) => {
     const o = start.current;
     start.current = null;
@@ -207,14 +257,14 @@ function Home() {
     }
   };
   return (
-    <section id="home" className="stop" data-stop="">
+    <section id="home" className="stop" data-stop="" data-ground="paper">
       <h2 className="word" data-stand="word">
         At home
       </h2>
       <div className="sign" data-stand="sign" data-row="1">
         <p className="lead" style={{ maxWidth: 'none' }}>
           Clean hours work for more than code.{' '}
-          <span className="mouse">Pick something up and drop it on the track.</span>
+          <span className="mouse">Pick something up and drop it on the chart below.</span>
           <span className="finger">Tap something to see its best time.</span>
         </p>
         <div className="things">
@@ -250,22 +300,21 @@ function Home() {
             </button>
           ))}
         </div>
+        <p className="num homesays">
+          <b>{a.name}:</b> {answer}
+          {save > 0.5 && !level && !old && ` That saves about ${twoDigits(save)} g of CO₂.`}
+        </p>
       </div>
       <div className="card" data-stand="card" data-row="2" data-grow="1.05">
         <div ref={strip}>
           <Strip grid={g} from={from} length={a.hours} />
         </div>
         <h3 aria-live="polite" style={{ marginTop: 12 }}>
-          {a.name}:{' '}
-          {at >= 0 && at !== best.start
-            ? `${clock(h[from]!.at)} is your pick. The best is ${clock(h[best.start]!.at)}.`
-            : best.start === 0
-              ? 'now is the best time.'
-              : `start at ${clock(h[from]!.at)}.`}
+          {a.name}: {answer}
         </h3>
         <p>
           {save > 0.5
-            ? `That saves about ${twoDigits(save)} g of CO₂ next to starting now, like driving ${miles(save) < 0.1 ? 'less than a tenth of a mile' : `${twoDigits(miles(save))} miles`}. ${save < 100 ? 'It’s small. It adds up when a whole street does it.' : ''}`
+            ? `${clock(h[from]!.at)} saves about ${twoDigits(save)} g of CO₂ next to starting now, like driving ${miles(save) < 0.1 ? 'less than a tenth of a mile' : `${twoDigits(miles(save))} miles`}. ${save < 100 ? 'It’s small. It adds up when a whole street does it.' : ''}`
             : save < -0.5
               ? `That’s about ${twoDigits(-save)} g more than starting now.`
               : 'That’s the same as starting now.'}{' '}
@@ -309,7 +358,7 @@ function Proof() {
       });
   }, []);
   return (
-    <section id="proof" className="stop" data-stop="">
+    <section id="proof" className="stop" data-stop="" data-ground="blue">
       <h2 className="word" data-stand="word">
         Proved
       </h2>
@@ -319,7 +368,7 @@ function Proof() {
           nothing changed.
         </p>
         <div className="row" style={{ marginTop: 18 }}>
-          <Magnet href="/scan">Prove a fix</Magnet>
+          <Magnet href="/scan#prove">Prove a fix</Magnet>
         </div>
       </div>
       <div className="card ticket" data-stand="card" data-row="1">
@@ -332,7 +381,7 @@ function Proof() {
                   <h3>{ruleName(t.rule)}</h3>
                   <p className="num">
                     {energy(t.before, s.proof)} before, {energy(t.after, s.proof)} after. {pct(t.percent)} less, over{' '}
-                    {t.count} runs each. <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span>
+                    {t.count} runs each. Shared by a visitor. We didn’t check it.
                   </p>
                 </li>
               );
@@ -340,8 +389,17 @@ function Proof() {
           </ul>
         ) : (
           <>
-            <h3 style={{ fontSize: 40 }}>Nobody has proved a fix yet. Be first.</h3>
-            <p>When you prove one, it prints a ticket like this. Sharing it is your choice.</p>
+            <h3>{ruleName(SAMPLE.rule)}</h3>
+            <p className="num" style={{ fontSize: 26, fontWeight: 700 }}>
+              {less(SAMPLE.proof)}
+            </p>
+            <p>
+              <span className="tag">Sample</span> We measured this one on Lemonade, our sample project,{' '}
+              {SAMPLE.proof.runs} times each way.
+            </p>
+            <p style={{ marginTop: 10 }}>
+              Nobody has shared a proof of their own yet. When you prove one, sharing it is your choice.
+            </p>
           </>
         )}
         <div className="stub" aria-hidden="true" />
@@ -353,7 +411,7 @@ function Give() {
   const i = useCell(giveCell),
     g = GIVE[i]!;
   return (
-    <section id="give" className="stop" data-stop="">
+    <section id="give" className="stop" data-stop="" data-ground="blue">
       <Wheel kind="give" />
       <h2 className="word" data-stand="word" data-row="0">
         Give back
@@ -385,6 +443,7 @@ function Give() {
           {[
             ['Learn', '/learn'],
             ['How we know', '/how-we-know'],
+            ['Demo', '/demo'],
             ['Clubs', '/club'],
             ['About', '/about'],
             ['Privacy', '/privacy'],
@@ -394,7 +453,7 @@ function Give() {
             </li>
           ))}
         </ul>
-        <p>Started as a team project at 804 Hacks, October 2026.</p>
+        <p>Made for Technovation 2027.</p>
       </footer>
     </section>
   );
@@ -454,7 +513,7 @@ export function Landing() {
         const [{ Ride }] = await Promise.all([
           import('@/ride/engine'),
           document.fonts.load('800 21px "Atkinson Hyperlegible Next Variable"'),
-          document.fonts.load('40px "Tilt Warp"'),
+          document.fonts.load('40px "Archivo Title"'),
           document.fonts.ready,
         ]);
         if (off) return;

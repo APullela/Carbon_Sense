@@ -5,11 +5,12 @@ import { useCell } from '@/lib/use';
 import { hands, LEVER_FLAT, METER as M } from '@/ride/meter-shape';
 import { rideDo, stopCell, viewCell } from '@/ride/state';
 import { Magnet } from './Magnet';
+import { Cite } from './Studies';
 const Y = (v: number) => M.h - v,
   X = M.w / 2,
-  INK = '#0E1B36',
-  NAVY = '#1B2A4A',
-  BRASS = '#E8B45A';
+  INK = '#0B1B33',
+  NAVY = '#132C4B',
+  BRASS = '#FFA37A';
 /** The flat drawing of the electric meter, for the flat view. In 3D it's still here, unseen, so the lever works with the keyboard. */
 export function Gauge() {
   const box = useRef<HTMLDivElement>(null),
@@ -41,8 +42,8 @@ export function Gauge() {
       <svg viewBox={`0 0 ${M.w} ${M.h}`} aria-hidden="true">
         <defs>
           {[
-            ['#0A0F1C', '#2C3A56'],
-            ['#6E1E12', '#C8402A'],
+            ['#08101C', '#1C3B62'],
+            ['#1F3F67', '#2C62A8'],
           ].map(([a, b], i) => (
             <linearGradient key={a} id={`gauge-${i}`} x2="0" y2="1">
               <stop stopColor={a} />
@@ -51,8 +52,8 @@ export function Gauge() {
             </linearGradient>
           ))}
         </defs>
-        <rect x={X - 15} y={Y(M.head.y + M.head.r + 34)} width="30" height="40" fill="#A9B7C2" />
-        <circle cx={X} cy={Y(M.head.y)} r={M.head.r - 14} fill="#FFF6E4" />
+        <rect x={X - 15} y={Y(M.head.y + M.head.r + 34)} width="30" height="40" fill="#A3B6D0" />
+        <circle cx={X} cy={Y(M.head.y)} r={M.head.r - 14} fill="#F6FAFF" />
         <circle cx={X} cy={Y(M.head.y)} r="158" fill="none" stroke={INK} strokeWidth="2" />
         <circle cx={X} cy={Y(M.head.y)} r={M.head.r - 4} fill="none" stroke={BRASS} strokeWidth="26" />
         <g textAnchor="middle" fill={INK} fontFamily="var(--font-body)">
@@ -89,22 +90,22 @@ export function Gauge() {
               <text y={M.dials.r + 15} fontSize="12.5" fontWeight="750">
                 {name}
               </text>
-              <path data-hand="" d={`M0 3V${11 - M.dials.r}`} stroke="#C8402A" strokeWidth="3.6" />
+              <path data-hand="" d={`M0 3V${11 - M.dials.r}`} stroke="#2C62A8" strokeWidth="3.6" />
               <circle r="5" fill={BRASS} />
             </g>
           ))}
         </g>
         <rect x={X - 134} y={Y(M.disc.y) - 20} width="268" height="40" rx="8" fill={INK} />
-        <rect x={X - M.disc.r} y={Y(M.disc.y) - 3.5} width={M.disc.r * 2} height="7" fill="#DDE4EA" />
+        <rect x={X - M.disc.r} y={Y(M.disc.y) - 3.5} width={M.disc.r * 2} height="7" fill="#D9E4F2" />
         <path
           d={Array.from({ length: 49 }, (_, i) => {
             const x = Math.sin(((i - 24) / 50) * Math.PI) * M.disc.r;
             return `M${(X + x).toFixed(1)} ${Y(M.disc.y) - 3.5}v${(i + 1) % 5 ? 3.5 : 7}`;
           }).join('')}
-          stroke="#44525E"
+          stroke="#365275"
           strokeWidth="1.2"
         />
-        <rect data-mark="" x={X - 9} y={Y(M.disc.y) - 3.5} width="18" height="7" fill="#C8402A" />
+        <rect data-mark="" x={X - 9} y={Y(M.disc.y) - 3.5} width="18" height="7" fill="#2C62A8" />
         <rect x={X - 4} y={Y(M.disc.y) - 29} width="8" height="58" fill={BRASS} />
         {[-131, 131].map((x) => (
           <rect key={x} x={X + x - 13} y={Y(M.disc.y) - 17} width="26" height="34" rx="4" fill={NAVY} />
@@ -115,9 +116,9 @@ export function Gauge() {
           width={M.body.w}
           height={M.body.h}
           rx="18"
-          fill="#C8402A"
+          fill="#2C62A8"
         />
-        <rect x={X - 128} y={Y(164)} width="256" height="122" rx="4" fill="#FFF3DC" />
+        <rect x={X - 128} y={Y(164)} width="256" height="122" rx="4" fill="#F4F8FE" />
         {[-114, 114].map((x) =>
           [58, 158].map((y) => <circle key={`${x} ${y}`} cx={X + x} cy={Y(y)} r="5" fill={BRASS} />),
         )}
@@ -136,9 +137,9 @@ export function Gauge() {
           y={Y(M.count.y) - M.count.h / 2}
           width={M.count.w}
           height={M.count.h}
-          fill="#0B1222"
+          fill="#0A131F"
         />
-        <g textAnchor="middle" fontSize="38" fill="#FFF6E4" fontFamily="var(--font-word)">
+        <g textAnchor="middle" fontSize="38" fill="#F6FAFF" fontFamily="var(--font-word)">
           {[...String(Math.min(999999, j)).padStart(6, '0')].map((c, i) => {
             const w = M.count.w / 6,
               x = X - M.count.w / 2 + i * w;
@@ -175,8 +176,8 @@ export function Gauge() {
           <rect x="5" y="-23" width="13" height="46" fill={BRASS} />
           <g transform="translate(18 0)">
             <g className="gauge-arm" style={{ rotate: `${LEVER_FLAT(on ? 1 : 0)}deg` }}>
-              <path d={`M-8.5 0L-6.5 ${-M.lever.long}H6.5L8.5 0z`} fill="#C6D0D8" />
-              <circle cy={-M.lever.long} r={M.lever.ball} fill={on ? '#FF5A2A' : '#FFC24A'} />
+              <path d={`M-8.5 0L-6.5 ${-M.lever.long}H6.5L8.5 0z`} fill="#C9D8EA" />
+              <circle cy={-M.lever.long} r={M.lever.ball} fill={on ? '#EE6F2B' : '#FF5C1A'} />
             </g>
           </g>
         </g>
@@ -213,7 +214,7 @@ export function LeverLine() {
             ? `That loop asked ${meter.checks.toLocaleString('en-US')} times. The fixed one asks once.`
             : IDLE}
       </span>{' '}
-      <span className="num">{j.toLocaleString('en-US')} J so far</span> <span className="tag">Estimate</span>
+      <span className="num">{j.toLocaleString('en-US')} J so far</span> <span className="tag">Estimate</span> <Cite />
     </p>
   );
 }

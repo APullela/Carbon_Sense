@@ -29,7 +29,7 @@ export const LESSONS: Lesson[] = [
   {
     id: 'virginia',
     title: 'Virginia’s grid',
-    color: 'var(--color-sky)',
+    color: 'var(--color-cool)',
     words: [
       'In 2024, gas made 41% of the electricity Virginians used. Nuclear made 20%, and solar about 5%. Another 31% was bought from other states.',
       'Virginia is part of a big shared grid called PJM. That’s why we say “the grid Virginia is on”.',
@@ -47,7 +47,7 @@ export const LESSONS: Lesson[] = [
   {
     id: 'why',
     title: 'Why it matters',
-    color: 'var(--color-pink)',
+    color: 'var(--color-mist)',
     words: [
       'Heat-trapping gases warm the planet, and warmer water takes up more room. Hampton Roads has the fastest sea level rise on the East Coast, up to 5 inches every ten years. The sea is rising there while the land sinks.',
       'Smoke matters too. Tiny bits of soot get deep into lungs and can make asthma worse. Children and older people feel it most.',
@@ -67,11 +67,11 @@ export const LESSONS: Lesson[] = [
   {
     id: 'code',
     title: 'Code and carbon',
-    color: 'var(--color-coral)',
+    color: 'var(--color-sun)',
     words: [
       'Every line of code runs on a chip, and the chip runs on electricity. A loop that asks “ready yet?” all day keeps it awake for nothing.',
       'A lot of the world’s code runs here. In 2024, Northern Virginia had about 13% of all the data center space that’s in use anywhere.',
-      'One wasteful script is tiny. The habit isn’t, because code gets copied and runs again and again.',
+      'Researchers in Roskilde, Denmark, measured laptops while people browsed: about 10 watts for the whole machine. One wasteful script is tiny. The habit isn’t, because code gets copied and runs again and again.',
     ],
     try: { text: 'Find the waste in our sample, or in your own project.', label: 'Scan some code', href: '/scan' },
     sources: [
@@ -79,12 +79,13 @@ export const LESSONS: Lesson[] = [
         name: 'JLARC, Data Centers in Virginia (2024)',
         url: 'https://jlarc.virginia.gov/landing-2024-data-centers-in-virginia.asp',
       },
+      { name: 'Kirkeby and Lagermann, laptop power (2025)', url: 'https://arxiv.org/abs/2510.12566v2' },
     ],
   },
   {
     id: 'helps',
     title: 'What helps',
-    color: 'var(--color-lime)',
+    color: 'var(--color-cool)',
     words: [
       'Do less work: cache it, batch it, or wait for a signal instead of asking again.',
       'Then check. Some fixes that look clever change nothing. We measured three on our sample project, and only one made a real difference.',

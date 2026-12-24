@@ -71,22 +71,22 @@ test('two people share a club from start to finish', async ({ browser }) => {
     b = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(),
     bad = listen(a);
   await a.goto('/club');
-  await a.getByRole('radio', { name: 'Yellow' }).first().check({ force: true });
+  await a.getByRole('radio', { name: 'Orange' }).first().check({ force: true });
   await a.getByRole('button', { name: 'Make the club' }).dblclick(); // twice by mistake still makes one
   await expect(a.locator('.clubcode')).toBeVisible();
   const code = (await a.locator('.clubcode').textContent())!;
   await b.goto('/club');
   await b.getByLabel('The six letters').fill(code.toLowerCase());
   await b.getByRole('button', { name: 'Open it' }).click();
-  await b.getByRole('radio', { name: 'Mint' }).check({ force: true });
-  await b.getByRole('button', { name: /^Join as the mint/ }).click();
+  await b.getByRole('radio', { name: 'Ice' }).check({ force: true });
+  await b.getByRole('button', { name: /^Join as the ice/ }).click();
   await b.getByLabel('Add a ticket').fill(ticketCode(Date.now()));
   await b.getByRole('button', { name: 'Add it' }).click();
   await expect(b.getByRole('heading', { name: '1 proved fix' })).toBeVisible();
-  await expect(b.getByRole('button', { name: 'Remove' })).toHaveCount(0);
+  await expect(b.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
   await a.reload();
   await expect(a.getByRole('heading', { name: '1 proved fix' })).toBeVisible();
-  await a.getByRole('button', { name: 'Remove' }).click();
+  await a.locator('.tickets').getByRole('button', { name: 'Remove' }).click();
   await expect(a.getByRole('heading', { name: 'No proved fixes yet' })).toBeVisible();
   await hold(a, 'Hold to delete this club');
   await expect(a.getByRole('button', { name: 'Make the club' })).toBeVisible();
@@ -98,7 +98,7 @@ test('two people share a club from start to finish', async ({ browser }) => {
 test('the server turns away other sites, bad tickets and strangers', async ({ request }) => {
   const send = (url: string, data: object, origin = 'http://localhost:3050') =>
     request.post(url, { data, headers: { origin } }).then((r) => r.status());
-  expect(await send('/api/club', { sticker: { color: 'sun', animal: 'fox' } }, 'https://evil.example')).toBe(403);
+  expect(await send('/api/club', { sticker: { color: 'orange', animal: 'fox' } }, 'https://evil.example')).toBe(403);
   expect(await send('/api/club', { sticker: { color: '<script>', animal: 'fox' } })).toBe(400);
   expect(await send('/api/tickets', { ticket: 'CS1.' + 'a'.repeat(60) })).toBe(400);
   expect(await send('/api/tickets', { ticket: ticketCode(1, { m: 'my name is Sam' }) })).toBe(400);

@@ -7,7 +7,6 @@ export default function Home() {
   return (
     <Page
       word="At home"
-      color="rust"
       lead="Clean hours work for more than code. Pick a machine and see when to start it."
       top={
         <Segment

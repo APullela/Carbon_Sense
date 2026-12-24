@@ -94,8 +94,8 @@ export function AskClaude({ finding: f, text, onFix }: { finding: Finding; text:
             <h2>Send these lines to Claude?</h2>
             {secret ? (
               <p className="warn">
-                There’s something here that looks like a key or a password, so we won’t send it. Take it out of the code
-                first.
+                There’s something here that looks like a key or a password, so we won’t send it. We try to spot them,
+                but we can miss one, so look yourself too. Take it out of the code first.
               </p>
             ) : (
               <p>

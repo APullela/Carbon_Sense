@@ -13,7 +13,6 @@ import {
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
-  PMREMGenerator,
   Raycaster,
   Scene,
   Vector2,
@@ -23,9 +22,8 @@ import {
   type Object3D,
   type Texture,
 } from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { bestWindow, cabins } from '@cs/grid';
-import { STOPS } from '@/content/stops';
+import { GROUND, STOPS } from '@/content/stops';
 import { clamp, lerp, Spring, stillPlease, store } from '@/lib/env';
 import { aheadLabel, giveCell, gridCell, pickedCell } from '@/lib/grid';
 import { busy, leverCell, meter, pull, read } from '@/lib/meter';
@@ -41,23 +39,26 @@ import {
   rail,
   readWord,
   toss,
+  keep,
+  letGo,
   type Lettering,
   type Wheel3,
   type Word3,
 } from './build';
 import { buildCoaster, buildTrains, type Chunk, type Track } from './coaster';
 import { Light } from './light';
+import { Film, studioLight } from './look';
 import { buildMeter, type Meter3 } from './meter';
 import { METER } from './meter-shape';
-import { C, lit } from './paper';
+import { C, lit, matte } from './paper';
 import {
   bend,
   ease,
   flatDist,
   hidden,
   look,
+  GRAPHENE,
   onRoad,
-  PLANKS,
   poses,
   RIDE,
   stand,
@@ -69,7 +70,6 @@ import {
 import { buildSky } from './sky';
 import { factsCell, made, rideDo, spin, stopCell, viewCell } from './state';
 import { cabAt, WHEELS, type WheelKind } from './wheel-shape';
-import { buildFair, type Fair, type Gap } from './fair';
 import { buildWorld, tint, type World } from './world';
 
 type Kind = 'word' | 'sign' | 'card' | 'wheel' | 'meter';
@@ -120,10 +120,7 @@ const BUTTONS = 'a,button,input,select,textarea,label,summary,[role="slider"],pr
 const TRAINS = 6;
 type Hot = { kind: WheelKind | 'lever'; i: number; far?: boolean };
 
-const HOTTEST = new Color('#FF4A12'),
-  /** The hot word's color on the flat page, the same as in globals.css. */
-  WARM = new Color('#FF9A4A'),
-  HOT = STOPS.findIndex((x) => x.id === 'wasted');
+const HOT = STOPS.findIndex((x) => x.id === 'wasted');
 
 export class Ride {
   private gl: WebGLRenderer;
@@ -151,8 +148,7 @@ export class Ride {
   private landKey = '';
   /** The track, the curb and the posts, cut into pieces along the road. */
   private pieces: Chunk[] = [];
-  /** Visitors, stalls and painted pictures between the stops. */
-  private fair: Fair | null = null;
+  private film: Film;
   private cable: Mesh | null = null;
   private far: Wheel3 | null = null;
   private shiny: Texture | null = null;
@@ -165,6 +161,9 @@ export class Ride {
   private raf = 0;
   private last = 0;
   private y = 0;
+  /** The columns under the pointer rise. */
+  private mouse = new Vector2(9, 9);
+  private push = new Spring(0, 0, 60, 13);
   private sway = { x: new Spring(0, 0, 60, 14), y: new Spring(0, 0, 60, 14) };
   private poses = poses(900, 900);
   private dpr = 1;
@@ -194,19 +193,20 @@ export class Ride {
   ) {
     this.gl = new WebGLRenderer({
       canvas,
-      antialias: true,
+      // The picture is drawn into the film first (look.ts), and that has its own smooth edges.
+      antialias: false,
       alpha: true,
-      stencil: true,
       powerPreference: 'high-performance',
     });
+    this.gl.info.autoReset = false;
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = PCFShadowMap;
     this.gl.shadowMap.autoUpdate = false;
     // Asking the graphics chip for error messages makes it stop and wait, so only do that while building the site.
     this.gl.debug.checkShaderErrors = process.env.NODE_ENV !== 'production';
-    const pm = new PMREMGenerator(this.gl);
-    this.shiny = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    pm.dispose();
+    this.shiny = this.scene.environment = studioLight(this.gl);
+    this.scene.environmentIntensity = 0.42;
+    this.film = new Film();
     this.scene.add(this.sky.mesh, ...this.trains.meshes, this.tell.mesh, this.go3.mesh);
     this.listen();
   }
@@ -250,6 +250,11 @@ export class Ride {
     this.dpr = Math.min(window.devicePixelRatio, this.slow > 1 ? 1 : 2);
     this.gl.setPixelRatio(this.dpr);
     this.gl.setSize(W, H, false);
+    this.film.cheap = this.slow > 2;
+    this.film.fit(Math.round(W * this.dpr), Math.round(H * this.dpr));
+    U.uEdge.value = W / 2;
+    U.uUnit.value = G / 900;
+    U.uWide.value = W / H;
     this.cam.aspect = W / H;
     this.cam.near = Math.max(6, G * 0.02);
     this.cam.far = H * 14;
@@ -260,10 +265,11 @@ export class Ride {
       grid = gridCell.get().grid;
     this.main.querySelectorAll<HTMLElement>('[data-stop]').forEach((el, n) => {
       const p = this.place(el),
-        color = STOPS[n]!.color,
+        tone = GROUND[STOPS[n]!.ground],
+        color = tone.road,
         mesh = new Mesh(
           new PlaneGeometry(W, 1, 1, n ? 90 : 260).rotateX(-Math.PI / 2),
-          onRoad(lit(color), '', 'planks', PLANKS),
+          onRoad(matte(color), '', 'graphene', GRAPHENE, '', { haze: 0.62 }),
         );
       mesh.frustumCulled = false;
       mesh.receiveShadow = true;
@@ -311,7 +317,7 @@ export class Ride {
           it.w = L.x1 - L.x0;
           it.h = L.base - L.top;
           it.ffoot = L.base;
-          it.word = buildWord(L, cx);
+          it.word = buildWord(L, cx, tone);
           group.add(it.word.group);
         } else if (kind === 'meter') {
           const k2 = q.w / METER.w;
@@ -351,20 +357,20 @@ export class Ride {
     const out: Object3D[] = [
       ...this.pieces.map((c) => c.o),
       ...(this.track ? [this.track.shine] : []),
-      ...(this.edges ? [this.edges.hours, this.edges.shine] : []),
+      ...(this.edges ? [this.edges.hours] : []),
     ];
     this.pieces = [];
     if (this.far) out.push(this.far.group);
     if (this.cable) out.push(this.cable);
-    if (all && this.land) out.push(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o));
-    if (all && this.fair) out.push(...this.fair.chunks.map((c) => c.o), ...this.fair.people, this.fair.shine);
+    if (all && this.land)
+      out.push(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o), this.land.air.mesh);
     for (const m of out) {
       this.scene.remove(m);
       toss(m);
     }
     this.track = this.edges = this.cable = this.far = null;
     if (all) {
-      this.land = this.fair = null;
+      this.land = null;
       this.landKey = '';
     }
   }
@@ -379,9 +385,25 @@ export class Ride {
       key = JSON.stringify([W, H, Math.round(this.total), grid.now.mix]);
     this.unworld(key !== this.landKey);
     this.track = buildCoaster(grid, W, H, G, this.total, best);
-    this.edges = buildEdges(grid, W, H, G, this.total, this.track);
-    this.pieces = [...this.track.parts, ...this.edges.curb, ...this.edges.stand];
-    this.scene.add(...this.pieces.map((c) => c.o), this.track.shine, this.edges.hours, this.edges.shine);
+    this.edges = buildEdges(
+      grid,
+      W,
+      H,
+      G,
+      this.total,
+      this.track,
+      (y) =>
+        GROUND[
+          STOPS[
+            Math.max(
+              0,
+              this.stops.findIndex((s) => y < s.y1),
+            )
+          ]!.ground
+        ].word,
+    );
+    this.pieces = [...this.track.parts, ...this.edges.curb];
+    this.scene.add(...this.pieces.map((c) => c.o), this.track.shine, this.edges.hours);
     const m = this.items.find((i) => i.meter);
     if (m) {
       this.cable = buildCable(W, H, G, this.total, m.cx + m.w * m.S * 0.3, m.foot);
@@ -391,35 +413,17 @@ export class Ride {
     this.scene.add(this.far.group);
     if (key !== this.landKey) {
       this.landKey = key;
-      this.land = buildWorld(grid, W, H, G, this.total, this.track);
-      this.scene.add(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o));
-      this.fair = buildFair(this.gaps(), W, H, G);
-      this.scene.add(...this.fair.chunks.map((c) => c.o), ...this.fair.people, this.fair.shine);
+      this.land = buildWorld(
+        grid,
+        W,
+        H,
+        G,
+        this.total,
+        this.track,
+        this.stops.map((s, n) => ({ id: STOPS[n]!.id, y0: s.y0, y1: s.y1 })),
+      );
+      this.scene.add(...this.land.chunks.map((c) => c.o), ...this.land.turn.map((t) => t.o), this.land.air.mesh);
     }
-  }
-  /** The open parts of the road: round the far wheel, between two rows of things, and at the very end. */
-  private gaps() {
-    const { H, G } = this,
-      k = G / 900,
-      feet = this.stops.flatMap((s, n) => s.items.map((i) => ({ n, foot: i.foot }))).sort((a, b) => a.foot - b.foot),
-      out: Gap[] = [];
-    let from = H - G * 1.36,
-      n = -1;
-    for (const f of [...feet, { n: this.stops.length, foot: this.total }]) {
-      const next = f.n < this.stops.length && f.n > Math.max(n, 0) ? f.n : 0;
-      // Every new stop gets its line across the road. Between two rows of one stop there is only room for a crowd if they're far apart.
-      if (next || f.foot - from > 0.3 * G || n < 0)
-        out.push({
-          from,
-          to: f.foot - 44 * k,
-          edge: next ? this.stops[next - 1]!.y1 : 0,
-          next: next ? STOPS[next]!.id : null,
-          color: this.stops[Math.min(f.n, this.stops.length - 1)]!.color,
-        });
-      from = f.foot + 60 * k;
-      n = f.n;
-    }
-    return out;
   }
   /**
    * Moves things apart for the ride, so nothing standing hides what is behind it. The poster keeps its own, tighter layout.
@@ -437,6 +441,8 @@ export class Ride {
         const f = s.items.findIndex((i) => i.kind !== 'word');
         if (s.items[f]?.kind === 'wheel' && s.items[f + 1]) s.items.splice(f + 1, 0, ...s.items.splice(f, 1));
       }
+      // On a short window the first sign would push the headline up behind the menu, so everything there gets smaller.
+      if (!n && W >= 600) for (const i of s.items) if (i.kind !== 'meter') i.S *= clamp(H / 850, 0.68, 1);
       const rows: Item[][] = [],
         words = s.items.filter((i) => i.kind === 'word');
       for (const i of s.items)
@@ -476,7 +482,8 @@ export class Ride {
             r.S *= f;
           }
         }
-        let foot = Math.max(start + G * 0.2, last + G * 0.2);
+        // Enough of its own road behind the big word, so light words never stand in front of a light road.
+        let foot = Math.max(start + G * (k || !n ? 0.2 : W < 600 ? 0.42 : 0.52), last + G * 0.2);
         if (!k) for (const w of words) this.hang(w, row, G);
         const tall = k ? row : [...row, ...words];
         for (const i of tall) {
@@ -571,7 +578,11 @@ export class Ride {
     this.measure();
     if (!atOnce) {
       // The graphics chip prepares its programs in the background, and the drawn first picture stays until it's done.
-      await this.gl.compileAsync(this.scene, this.cam).catch(() => {});
+      // They depend on where the picture goes, so the film has to be in place first. Otherwise every program gets built twice.
+      this.gl.setRenderTarget(this.film.target);
+      const ready = this.gl.compileAsync(this.scene, this.cam);
+      this.gl.setRenderTarget(null);
+      await ready.catch(() => {});
       if (this.dead || this.on || document.documentElement.dataset.view === 'flat') return;
     }
     this.on = true;
@@ -638,6 +649,7 @@ export class Ride {
     this.dead = true;
     this.off.forEach((f) => f());
     this.clear();
+    this.film.dispose();
     this.gl.dispose();
     rideDo.go = rideDo.toggle = rideDo.heat = rideDo.fold = rideDo.see = null;
   }
@@ -743,7 +755,6 @@ export class Ride {
       }
       const it = this.byEl.get(el.closest?.('[data-stand="card"]') as Element);
       if (it) this.lift(it);
-      else this.greet(e.clientX, e.clientY, 130);
     });
     add(window, 'keydown', (e: KeyboardEvent) => {
       if (e.key === 'Escape' && this.card && !document.querySelector('dialog[open]')) {
@@ -768,9 +779,14 @@ export class Ride {
         const at = this.stops.findIndex((s) => s.el.id === stopCell.get()),
           W = this.W,
           off = at >= 0 ? window.scrollY - this.stops[at]!.at : 0;
+        keep();
         this.measure();
         if (W !== this.W && at > 0) window.scrollTo({ top: this.stops[at]!.at + off, behavior: 'instant' });
         this.draw(0);
+        this.gl.setRenderTarget(this.film.target);
+        this.gl.compile(this.scene, this.cam);
+        this.gl.setRenderTarget(null);
+        letGo();
       }
     }, 140);
   }
@@ -810,17 +826,10 @@ export class Ride {
     const h = this.far?.group.visible ? cab(this.far) : undefined;
     return h == null ? null : { kind: 'hours', i: h, far: true };
   }
-  /** Visitors near the mouse, or near a tap, jump and look at you. */
-  private greet(x: number, y: number, r: number) {
-    if (stillPlease() || !this.fair) return;
-    this.fair.greet(x, y, r, (v) => {
-      v.project(this.cam);
-      v.set(((v.x + 1) / 2) * this.W, ((1 - v.y) / 2) * this.H, 0);
-    });
-  }
   private point(e: PointerEvent) {
     this.hot = this.under(e.clientX, e.clientY, e.target as Element);
-    if (!this.hot) this.greet(e.clientX, e.clientY, 34);
+    this.mouse.set((e.clientX / this.W) * 2 - 1, 1 - (e.clientY / this.H) * 2);
+    this.push.to = (e.target as Element).closest?.('[data-stand="card"],[data-stand="sign"],header') ? 0 : 1;
     spin.held = !!this.hot && this.hot.kind !== 'lever';
     const el = e.target as Element,
       card = !this.card && el.closest?.('[data-stand="card"]') && !el.closest?.(BUTTONS);
@@ -897,9 +906,11 @@ export class Ride {
       this.dpr = 1;
       this.gl.setPixelRatio(1);
       this.gl.setSize(this.W, this.H, false);
+      this.film.fit(this.W, this.H);
     } else if (!this.light.cheap) {
       this.slow = 3;
-      this.light.cheap = true;
+      this.light.cheap = this.film.cheap = true;
+      this.film.fit(this.W, this.H);
     } else if (!store.get('cs-view') && !location.search.includes('keep')) {
       this.to = 0;
     }
@@ -963,7 +974,7 @@ export class Ride {
       show(c, e > 0.02 && pop > 0.005);
       c.o.scale.y = up;
     }
-    for (const m of [this.track!.shine, this.edges!.shine, this.edges!.hours]) {
+    for (const m of [this.track!.shine, this.edges!.hours]) {
       m.scale.y = up;
       m.visible = pop > 0.01 && e > 0.02;
     }
@@ -971,14 +982,16 @@ export class Ride {
     for (const c of this.land!.chunks) {
       show(c, e > 0.02);
       c.o.scale.y = Math.max(0.004, Math.min(1, pop));
+      // The shadow camera can't see further than this, so nothing beyond it needs to be drawn twice.
+      if (c.casts) c.o.castShadow = near - c.y1 < 2.75 * G;
     }
-    for (const c of this.fair!.chunks) {
-      show(c, e > 0.02);
-      c.o.scale.y = up;
-    }
-    this.fair!.shine.visible = pop > 0.01 && e > 0.02;
-    this.fair!.shine.scale.y = up;
-    this.fair!.step(near, far, e > 0.05 ? pop : 0, dt, still);
+    const g24 = gridCell.get().grid.next24,
+      hourly = g24[clamp(Math.round(made.hour >= 0 ? made.hour : this.hourAt), 0, 23)]!.grams;
+    this.land!.air.mesh.visible = e > 0.05;
+    this.land!.air.step(near, hourly, pop * clamp((e - 0.4) / 0.6), still ? 0 : now, dt);
+    (U.uMouse.value as Vector2).lerp(this.mouse, still ? 1 : Math.min(1, dt * 9));
+    U.uLift.value = (this.push.step(dt), still || this.card ? 0 : this.push.x * e);
+    (U.uCam.value as Matrix4).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     for (const t of this.land!.turn) {
       const s = near - t.y;
       t.o.visible = e > 0.05 && s > -0.5 * G && s < far;
@@ -998,7 +1011,8 @@ export class Ride {
     this.gl.shadowMap.needsUpdate =
       !this.light.cheap && (this.y !== this.shadowY || e < 1 || this.open < 1 || !(this.stats.frames & 1));
     this.shadowY = this.y;
-    this.gl.render(this.scene, cam);
+    this.gl.info.reset();
+    this.film.draw(this.gl, this.scene, cam, made.bones ? 0 : e, now);
     if (here === 'made' && !this.boned && this.stats.frames % 30 === 0) {
       const r = this.gl.info.render;
       factsCell.set({ triangles: r.triangles, calls: r.calls, ms: this.stats.ms });
@@ -1062,20 +1076,12 @@ export class Ride {
       const w = i.word,
         hot = i.stop === HOT ? clamp(this.heat.x) : 0,
         glow = U.uGlow.value;
-      // Lamps grow out of the letters as the road stands up, and after dark the letters glow a little from them.
-      w.lamps.visible = w.halo.visible = e > 0.5 && i.pop > 0.5;
-      w.face.color
-        .set(C.cream)
-        .lerp(WARM, hot * (1 - e) * 0.78)
-        .lerp(HOTTEST, hot * e * 0.85);
-      w.face.emissive.set(C.cream).lerp(HOTTEST, hot);
-      w.face.emissiveIntensity = (0.3 * glow + hot * 0.35) * e;
-      const on = (w.halo.material as unknown as { uniforms: { uOn: { value: number }; uFloor: { value: number } } })
-        .uniforms;
-      on.uOn.value =
-        clamp((this.open - 0.75) * 5) *
-        (hot > 0.4 && !stillPlease() ? 0.35 + 0.65 * Math.abs(Math.sin(performance.now() / 70)) : 1);
-      on.uFloor.value = 0.16;
+      // The faces stay plain so they can be read. The sides glow, more after dark, and where waste is shown they flicker like a coal.
+      w.face.emissiveIntensity = 0.5 * glow * e;
+      w.rim.opacity = clamp((e - 0.1) / 0.3);
+      w.rim.visible = e > 0.1;
+      const flicker = hot > 0.4 && !stillPlease() ? 0.7 + 0.5 * Math.sin(performance.now() / 70) : 1;
+      w.side.emissiveIntensity = (0.35 + 0.4 * glow) * flicker * e;
       if (hot > 0.01 && !stillPlease()) w.group.rotation.z = Math.sin(performance.now() / 46) * 0.004 * hot;
     }
     if (i.meter) i.meter.set(meter.j, leverCell.get() === 'on' ? 1 : 0, dt, clamp((0.3 - e) / 0.18));
@@ -1160,7 +1166,7 @@ export class Ride {
       this.tell.mesh.position.copy(seen.unproject(this.cam));
     }
     const m = (T.platform.from + T.platform.to) / 2;
-    this.go3.set(['Get on here', `${hourName(g.grid, T.platform.from)}, the cleanest`, ''], 0, '#3ED6A8');
+    this.go3.set(['Get on here', `${hourName(g.grid, T.platform.from)}, the cleanest`, ''], 0, '#9EBCE2');
     this.go3.step(1e12);
     const py = T.y(Math.min(23, m));
     face(
@@ -1174,7 +1180,7 @@ export class Ride {
   private paintSky(now: number) {
     const s = this.sky;
     s.step(this.light, now, this.y / this.H, stillPlease(), made.bones);
-    tint(this.light);
+    tint(this.light, this.cam.matrixWorldInverse);
     // The page behind the picture shows when a phone scrolls past the end, so it gets the same color, but not on every frame.
     if (now - this.painted > 0.4) {
       this.painted = now;
@@ -1191,7 +1197,8 @@ export class Ride {
       const m = o as Mesh;
       if (!m.isMesh) return;
       // The holes stay whole, so the cards can still be read, and so do the sky and the glass.
-      for (const x of [m.material].flat()) if (!('isShaderMaterial' in x)) (x as MeshBasicMaterial).wireframe = on;
+      for (const x of [m.material].flat())
+        if (!('isShaderMaterial' in x)) (x as MeshBasicMaterial).wireframe = on || !!x.userData.bones;
     });
   }
   private told = '';

@@ -1,4 +1,3 @@
-import '@fontsource/tilt-warp';
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import '@fontsource-variable/atkinson-hyperlegible-mono';
 import './globals.css';
@@ -6,12 +5,13 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { FIRST } from '@/ride/first';
 import { Offline } from '@/components/Offline';
+import { Rim } from '@/components/Rim';
 import { SiteNav } from '@/components/SiteNav';
 export const metadata: Metadata = {
   title: { default: 'CarbonSense', template: '%s, CarbonSense' },
   description: 'Find the waste in your code. Fix it. Prove it. Run what’s left when Virginia’s power is cleanest.',
 };
-export const viewport: Viewport = { themeColor: '#0E1B36' };
+export const viewport: Viewport = { themeColor: '#0B1B33' };
 export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
@@ -30,6 +30,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         />
         <SiteNav />
         <Offline />
+        <Rim />
         {children}
       </body>
     </html>

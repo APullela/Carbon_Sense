@@ -4,7 +4,7 @@ import { miles, MILE_SOURCE, twoDigits } from '@cs/energy';
 import { useEffect, useState } from 'react';
 import { APPLIANCES } from '@/content/appliances';
 import { store } from '@/lib/env';
-import { aheadLabel, gridCell } from '@/lib/grid';
+import { OLD, tooOld, WORTH, aheadLabel, gridCell } from '@/lib/grid';
 import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Flap } from './Flap';
@@ -57,6 +57,7 @@ export function HomeTool() {
         )!.now
       : 0,
     save = best.start < 0 ? 0 : use.kwh * (now - best.average),
+    level = ((now - best.average) / now) * 100 < WORTH,
     at = best.start >= 0 ? h[best.start]!.at : h[0]!.at;
   return (
     <>
@@ -127,11 +128,15 @@ export function HomeTool() {
           </p>
         ) : (
           <>
-            <Flap text={best.start === 0 ? 'NOW' : clock(at)} size={92} />
+            <Flap text={best.start === 0 || level ? 'NOW' : clock(at)} size={92} />
             <h2 style={{ fontSize: 42 }}>
-              {best.start === 0 || save <= 0
-                ? 'Now is the best time.'
-                : `Start it at ${clock(at)}. That saves about ${twoDigits(save)} g of CO₂.`}
+              {tooOld(s)
+                ? OLD
+                : best.start === 0 || save <= 0
+                  ? 'Now is the best time.'
+                  : level
+                    ? `Now is about as good as any time. The cleanest start is ${clock(at)}, and it saves about ${twoDigits(save)} g of CO₂.`
+                    : `Start it at ${clock(at)}. That saves about ${twoDigits(save)} g of CO₂.`}
             </h2>
             <p style={{ fontSize: 21 }}>
               {save > 0.5 && (

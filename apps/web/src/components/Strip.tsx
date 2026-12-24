@@ -1,7 +1,7 @@
 'use client';
-import { clock, hourOf, tierOf, weekday, type Grid, type Hour } from '@cs/grid';
+import { clock, hourOf, weekday, type Grid, type Hour } from '@cs/grid';
 import type { ReactNode } from 'react';
-const FILL = { clean: '#58C79A', middle: '#FFC24A', dirty: '#F0674A' };
+import { toneOf } from '@/lib/tone';
 export const STRIP = { w: 960, h: 270, x: (h: number, n = 24) => 24 + (h / n) * 912 };
 /** The chart starts at the cleanest hour, not at zero, so small hills look big. Every page that shows it says so. */
 export function Stretched({ grid, hours = grid.next24 }: { grid: Grid; hours?: Hour[] }) {
@@ -66,7 +66,7 @@ export function Strip({
       role="img"
       aria-label={`${long ? 'The next three days' : 'The next 24 hours'}. Cleanest at ${say(clean)}, ${Math.round(lo)} grams. Dirtiest at ${say(dirty)}, ${Math.round(hi)} grams.`}
     >
-      {boxed && <rect x={a} y={20} width={b - a} height={206} fill="#C4F2D3" stroke="#0E1B36" strokeWidth="4" />}
+      {boxed && <rect x={a} y={20} width={b - a} height={206} fill="#DAE6F4" stroke="#0B1B33" strokeWidth="4" />}
       {v.map((g, h) => (
         <rect
           key={h}
@@ -74,18 +74,18 @@ export function Strip({
           y={y(g)}
           width={long ? 8 : 16}
           height={226 - y(g)}
-          fill={FILL[tierOf(g, lo, hi)]}
-          stroke="#0E1B36"
+          fill={toneOf(g, lo, hi)}
+          stroke="#0B1B33"
           strokeWidth={long ? 1.5 : 3}
         />
       ))}
-      <path d={d} fill="none" stroke="#0E1B36" strokeWidth={long ? 12 : 16} strokeLinecap="round" />
+      <path d={d} fill="none" stroke="#0B1B33" strokeWidth={long ? 12 : 16} strokeLinecap="round" />
       <path d={d} fill="none" stroke="#fff" strokeWidth={long ? 6 : 8} strokeLinecap="round" />
-      <path d={`M10 226H${STRIP.w - 10}`} stroke="#0E1B36" strokeWidth="5" />
+      <path d={`M10 226H${STRIP.w - 10}`} stroke="#0B1B33" strokeWidth="5" />
       {starts.slice(1).map((s) => (
-        <path key={s} d={`M${x(s)} 226v32`} stroke="#0E1B36" strokeWidth="3" />
+        <path key={s} d={`M${x(s)} 226v32`} stroke="#0B1B33" strokeWidth="3" />
       ))}
-      <g className="hours" fontSize="21" fontWeight="650" fill="#0E1B36" textAnchor="middle">
+      <g className="hours" fontSize="21" fontWeight="650" fill="#0B1B33" textAnchor="middle">
         {days.map((d) =>
           // A day with only a few hours left on the chart has no room for its name.
           d.e - d.s > 6 ? (
@@ -102,7 +102,7 @@ export function Strip({
           ) : null,
         )}
       </g>
-      <g className="ends" fontSize="21" fontWeight="800" fill="#0E1B36" textAnchor="middle">
+      <g className="ends" fontSize="21" fontWeight="800" fill="#0B1B33" textAnchor="middle">
         <text x={Math.min(880, Math.max(80, X(dirty)))} y={y(hi) - 18}>
           {Math.round(hi)} g<tspan>, dirty</tspan>
         </text>

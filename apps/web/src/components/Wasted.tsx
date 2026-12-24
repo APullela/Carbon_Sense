@@ -60,7 +60,7 @@ export function Wasted() {
   const { before: b, after: a } = out,
     top = Math.max(b?.busy ?? 0, a?.busy ?? 0, 1);
   return (
-    <section id="wasted" className="stop" data-stop="">
+    <section id="wasted" className="stop" data-stop="" data-ground="ember">
       <h2 ref={word} className="word" data-stand="word" style={{ '--heat': 1 } as React.CSSProperties}>
         Wasted
       </h2>

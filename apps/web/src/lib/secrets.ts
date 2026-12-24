@@ -1,4 +1,4 @@
-/** Looks for keys and passwords. It would rather stop once too often than let one through (SPEC 13). */
+/** Tries to spot keys and passwords. It would rather stop once too often than let one through, but it can't know them all (SPEC 13). */
 const KNOWN = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\b(sk|rk|pk)[-_](ant|live|test|proj)?[-_]?[A-Za-z0-9_-]{16,}/,
@@ -9,7 +9,13 @@ const KNOWN = [
   /\bxox[abprs]-[\w-]{10,}/,
   /\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{5,}/,
   /\b\w+:\/\/[^\s/:@'"]+:[^\s/@'"]+@/,
-  /\b(pass(word|wd|phrase)?|secret|api[_-]?key|token|auth|credential|private[_-]?key|access[_-]?key|client[_-]?secret)\w*['"]?\s*[:=]\s*['"`][^'"`\s]{6,}['"`]/i,
+  // A name with one of these words anywhere in it, such as DB_PASSWORD, dbPassword or my_api_key, given some text.
+  /(pass(word|wd|phrase|code)|secret|api[_-]?key|token|credential|private[_-]?key|access[_-]?key)\w*['"]?\]?\s*(?::\s*\w+\s*)?[:=]\s*[fbru]?['"`][^'"`\s]{4,}['"`]/i,
+  /\b(pass|pwd|auth)\w*['"]?\s*[:=]\s*['"`][^'"`\s]{4,}['"`]/i,
+  // The same in a settings file, where text has no quotes around it.
+  /^\s*(export\s+|-\s*)?\w*(PASSWORD|PASSWD|SECRET|API_?KEY|TOKEN|PRIVATE_KEY|ACCESS_KEY)\w*\s*[:=]\s*(?!\s|\$|<|process\.|os\.|null\b|None\b|true\b|false\b|\w+[(.[])[^\s'"`;,]{4,}\s*$/im,
+  // login("bob", "hunter22")
+  /\b(login|log_in|signin|sign_in|authenticate|connect|auth|basic_auth|HTTPBasicAuth)\s*\(\s*(['"`])[^'"`]+\2\s*,\s*(['"`])[^'"`]{4,}\3/i,
   /\bBearer\s+[\w.~+/-]{16,}/i,
 ];
 const mixed = (s: string) => {

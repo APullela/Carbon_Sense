@@ -1,5 +1,6 @@
 import { cabins, clock, type Grid } from '@cs/grid';
 import { GIVE } from '@/content/stops';
+import { toneOf } from '@/lib/tone';
 /** One set of measurements for the flat drawing and the 3D wheel (SPEC 6.3). */
 export type WheelKind = 'hours' | 'give';
 export const WHEELS = {
@@ -39,25 +40,28 @@ export const WHEELS = {
   },
 } as const;
 export type Cab = { i: number; top: string; sub: string; fill: string; best: boolean; tall: boolean; say: string };
-const FILL = { clean: '#58C79A', middle: '#FFF3DC', dirty: '#F0674A' },
-  WORD = { clean: 'clean', middle: 'in the middle', dirty: 'dirty' },
-  SPOTS = ['#FFF3DC', '#FFC24A', '#FFF3DC', '#5FB0E5', '#FFF3DC', '#A8CF5A', '#FFF3DC', '#58C79A'];
+const WORD = { clean: 'clean', middle: 'in the middle', dirty: 'dirty' },
+  /** Every way to help is a paper cabin. The one you picked is ember. */
+  SPOTS = ['#F4F8FE', '#B5CFEE'];
 export function cabsOf(kind: WheelKind, grid: Grid): Cab[] {
   if (kind === 'give')
     return GIVE.map((g, i) => ({
       i,
       top: g.short[0]!,
       sub: g.short[1]!,
-      fill: SPOTS[i]!,
+      fill: SPOTS[i % 2]!,
       best: false,
       tall: true,
       say: g.name,
     }));
+  const v = grid.next24.map((h) => h.grams),
+    lo = Math.min(...v),
+    hi = Math.max(...v);
   return cabins(grid.next24).map((c) => ({
     i: c.i,
     top: clock(c.at),
     sub: `${Math.round(c.grams)} g`,
-    fill: FILL[c.tier],
+    fill: toneOf(c.grams, lo, hi),
     best: c.best,
     tall: false,
     say: `${clock(c.at)} to ${clock(c.to)}, ${Math.round(c.grams)} grams, ${c.best ? 'cleanest' : WORD[c.tier]}`,

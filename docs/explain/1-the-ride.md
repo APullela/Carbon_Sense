@@ -21,17 +21,19 @@ The track is a long list of points. Each point also has an "up" direction. On a 
 
 **The meter** counts how long this page's own code keeps your computer busy. `lib/meter.ts` adds up the time and counts 6 joules for each busy second. The lever starts `lib/burn.worker.ts`, a loop that asks "ready yet?" without resting. It always stops after six seconds.
 
-**The sea** is a net of triangles. The graphics chip lifts their corners with a few waves added together. Each triangle works like a small mirror: some show the sky, and a few catch the sun. See `water()` in `world.ts`.
+**The land** is about carbon. Carbon atoms join in rings with six sides. The road is one flat sheet of such rings, called graphene. Beside the road the same rings become thousands of columns. They come from dice that always roll the same numbers, so the land is the same on every visit. The dirtier the hour you ride through, the more the cracks between the columns glow, and the wider the rivers of ember are. Move the mouse over them and they rise. See `land.ts`.
 
-**The islands** are built once, from dice that always roll the same numbers, so they look the same on every visit. A tree is made once and drawn hundreds of times in different places. The power plants follow the grid's real mix of fuels. The houses, boats and plants themselves are in `shapes.ts`.
+**The molecules** are a chart too. One CO₂ molecule floats for every 4 grams per kilowatt-hour. 400 grams means 100 molecules.
 
-**The visitors** on the pier are decoration. Each one picks a spot, walks there, waits a little and picks another. They step aside for each other, and jump when your mouse comes near. See `fair.ts`.
+**The things on the land** follow the page: power plants in the grid's real mix of fuels, a data center that burns at Wasted and rests at Proved, solar panels and wind turbines at Clean hours. They are in `shapes.ts`, and `world.ts` decides where they stand.
+
+**The film.** The graphics chip first draws into a picture nobody sees. Then it lets the brightest spots bleed a little, like light in a camera, and darkens the corners. If a computer is slow, this step gets simpler by itself. See `look.ts`.
 
 **The light** is one sun. The graphics chip first looks from the sun and remembers what it can see. Anything the sun can't see is in shadow. See `light.ts`.
 
 **The sky** follows the train. `lib/sun.ts` works out how high the sun stands over Richmond at that hour, with the same math astronomers use, so it gets dark at the right time in summer and in winter.
 
-**The first moment.** 3D takes a second or two to load. Until then `first.ts` draws the empty road and the water with the same math, so nothing jumps when the real thing arrives.
+**The first moment.** 3D takes a second or two to load. Until then `first.ts` draws the empty road and the land with the same math, so nothing jumps when the real thing arrives.
 
 **Flat view** lays everything down again. Someone who asked their computer for less motion gets the flat page straight away.
 

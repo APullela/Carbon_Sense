@@ -9,7 +9,7 @@ import { Magnet } from './Magnet';
 const PIECES = [
   {
     name: 'The bend',
-    says: 'The road is one long flat page. Near you it stays flat, and further away it rolls up like the end of a scroll. Your graphics chip runs this for every corner of every tree, rail and house, 60 times a second.',
+    says: 'The road is one long flat page. Near you it stays flat, and further away it rolls up like the end of a scroll. Your graphics chip runs this for every corner of every column, rail and house, 60 times a second.',
     code: `float over = max(0., s - uFlat);
 float a = min(over / R, uArc);
 vec2 q = vec2(min(s, uFlat) + R * sin(a) + …,
@@ -26,7 +26,7 @@ el.style.transform =
   },
   {
     name: 'The letters',
-    says: 'The big words are real solids. We take the outline of each letter from the font, push it into a thick block, and set a lamp every few steps along the middle of each stroke.',
+    says: 'The big words are real solids. We take the outline of each letter from the font, and push it into a thick block. The faces stay plain so you can read them from far away. The sides glow, and at “Wasted” they flicker like a coal until the fix has run.',
     code: `new TextGeometry(l.ch, {
   font, size, depth: 1,
   bevelEnabled: true, …
@@ -44,13 +44,12 @@ el.style.transform =
     from: 'ride/coaster.ts',
   },
   {
-    name: 'The water',
-    says: 'The sea is about a thousand small triangles for each screen. Waves lift their corners, and every triangle is a tiny mirror. When one faces halfway between you and the sun, it flashes.',
-    code: `p.y += … (6. * sin(p.x * .011 + uTime * .8)
-       + 5. * sin(p.z * .016 - uTime * .95) + …);
-float sp = pow(max(dot(N,
-  normalize(sun + V)), 0.), 70.);`,
-    from: 'ride/world.ts',
+    name: 'The land',
+    says: 'Carbon atoms like to sit in six-sided rings. The road is one flat sheet of them, called graphene, and beside the road the same rings become columns. The dirtier the power in an hour, the more the ground there glows. The number of CO₂ molecules follows it too: one for every 4 grams per kilowatt-hour.',
+    code: `const n = Math.round(grams / GRAMS); // GRAMS = 4
+outgoingLight += ember * heat * flicker
+  * smoothstep(12., 150., deep);`,
+    from: 'ride/land.ts',
   },
 ];
 export function Made() {
@@ -59,8 +58,7 @@ export function Made() {
     [hour, setHour] = useState(-1),
     { grid } = useCell(gridCell),
     f = useCell(factsCell),
-    ride = useCell(viewCell) === 'ride',
-    p = PIECES[at]!;
+    ride = useCell(viewCell) === 'ride';
   useEffect(
     () => () => {
       made.bones = false;
@@ -69,7 +67,7 @@ export function Made() {
     [],
   );
   return (
-    <section id="made" className="stop" data-stop="">
+    <section id="made" className="stop" data-stop="" data-ground="paper">
       <h2 className="word" data-stand="word">
         How it works
       </h2>
@@ -111,10 +109,16 @@ export function Made() {
             }}
           />
         </label>
-        <p className="num" style={{ marginTop: 10 }}>
-          {f
-            ? `Counted just now: ${f.triangles.toLocaleString('en-US')} triangles in ${f.calls} drawings, and ${f.ms.toFixed(1)} ms of our code for each picture.`
-            : 'The counts show up here once you are riding.'}
+        <p className="num" style={{ marginTop: 10, display: 'grid' }}>
+          {/* Keeps the room for the longest answer. If the card grew when the counts arrive, the whole road would have to be built again. */}
+          <span aria-hidden="true" style={{ gridArea: '1/1', visibility: 'hidden' }}>
+            Counting by now 8,888,888 triangles in 888 drawings, and 88.8 ms of our code for each picture.
+          </span>
+          <span style={{ gridArea: '1/1' }}>
+            {f
+              ? `Counted just now: ${f.triangles.toLocaleString('en-US')} triangles in ${f.calls} drawings, and ${f.ms.toFixed(1)} ms of our code for each picture.`
+              : 'The counts show up here once you are riding.'}
+          </span>
         </p>
       </div>
       <div className="card" data-stand="card" data-row="1">
@@ -125,19 +129,30 @@ export function Made() {
             </button>
           ))}
         </div>
-        <p style={{ marginTop: 14 }}>{p.says}</p>
-        <pre className="diff piece">
-          <code>{p.code}</code>
-        </pre>
-        <p>
-          <a
-            href={`https://github.com/APullela/Carbon_Sense/blob/main/apps/web/src/${p.from}`}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Read the whole file, {p.from.split('/')[1]}
-          </a>
-        </p>
+        {/* All five lie on top of each other, so the card has one size and the road never has to be built again for a tab. */}
+        <div style={{ display: 'grid' }}>
+          {PIECES.map((p, i) => (
+            <div
+              key={p.name}
+              aria-hidden={i !== at}
+              style={{ gridArea: '1/1', minWidth: 0, visibility: i === at ? undefined : 'hidden' }}
+            >
+              <p style={{ marginTop: 14 }}>{p.says}</p>
+              <pre className="diff piece">
+                <code>{p.code}</code>
+              </pre>
+              <p>
+                <a
+                  href={`https://github.com/APullela/Carbon_Sense/blob/main/apps/web/src/${p.from}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Read the whole file, {p.from.split('/')[1]}
+                </a>
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

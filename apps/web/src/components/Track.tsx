@@ -1,11 +1,10 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { tierOf } from '@cs/grid';
 import { clamp, stillPlease } from '@/lib/env';
 import { gridCell } from '@/lib/grid';
+import { toneOf } from '@/lib/tone';
 import { useCell } from '@/lib/use';
-const GAP = 31,
-  TONE = { clean: '#58C79A', middle: '#FFC24A', dirty: '#F0674A' };
+const GAP = 31;
 /**
  * The bottom edge of every page is a small coaster. Its hills are the next 24 hours of the grid, and the loops are only for fun.
  * Your scrolling drives the train: scroll down and it goes, scroll back and it backs up. A click sends it round once by itself.
@@ -81,7 +80,7 @@ export function Track() {
       hill: `${hill}L${W + 6} ${H + 2}Z`,
       posts: v.map((g, i) => {
         const X = clamp((i / 23) * W, 5, W - 5);
-        return { x: X, y: y(X), c: TONE[tierOf(g, lo, hi)] };
+        return { x: X, y: y(X), c: toneOf(g, lo, hi) };
       }),
       at,
       length,
@@ -163,25 +162,25 @@ export function Track() {
             strokeWidth="4"
           />
         ))}
-        <path d={line} fill="none" stroke="#E9D3A8" strokeWidth="13" strokeDasharray="3 9" />
-        <path d={line} fill="none" stroke="#0E1B36" strokeWidth="9" />
-        <path d={line} fill="none" stroke="#FFF3DC" strokeWidth="5" />
-        <path d={line} fill="none" stroke="#C8402A" strokeWidth="1.5" />
+        <path d={line} fill="none" stroke="#D4E1F1" strokeWidth="13" strokeDasharray="3 9" />
+        <path d={line} fill="none" stroke="#0B1B33" strokeWidth="9" />
+        <path d={line} fill="none" stroke="#F4F8FE" strokeWidth="5" />
+        <path d={line} fill="none" stroke="#2C62A8" strokeWidth="1.5" />
         <g ref={train}>
-          {['#FFC24A', '#C8402A', '#C8402A'].map((c, i) => (
+          {['#FF5C1A', '#2C62A8', '#2C62A8'].map((c, i) => (
             <g key={i} transform="translate(-99 0)">
-              <circle cx="-6" cy="-14.5" r="4" fill="#F0C6A0" />
-              <circle cx="5" cy="-14.5" r="4" fill="#8A5A3C" />
-              <path d="M-9.5 -11h7v6h-7ZM1.5 -11h7v6h-7Z" fill={i % 2 ? '#5FB0E5' : '#F28FB1'} />
+              <circle cx="-6" cy="-14.5" r="4" fill="#BDD1EC" />
+              <circle cx="5" cy="-14.5" r="4" fill="#3668A7" />
+              <path d="M-9.5 -11h7v6h-7ZM1.5 -11h7v6h-7Z" fill={i % 2 ? '#7CA6DB' : '#FF5C1A'} />
               <path
                 d={i ? 'M-14 -9h28v7h-28Z' : 'M-14 -9h23q9 1 9 7h-32Z'}
                 fill={c}
-                stroke="#0E1B36"
+                stroke="#0B1B33"
                 strokeWidth="2"
                 strokeLinejoin="round"
               />
-              <circle cx="-8" cy="-1" r="2.8" fill="#0E1B36" />
-              <circle cx="8" cy="-1" r="2.8" fill="#0E1B36" />
+              <circle cx="-8" cy="-1" r="2.8" fill="#0B1B33" />
+              <circle cx="8" cy="-1" r="2.8" fill="#0B1B33" />
             </g>
           ))}
         </g>

@@ -55,11 +55,24 @@ export function refresh() {
     .then((r) => (r.ok ? r.json() : null))
     .then((r: { grid: Grid; fresh: boolean } | null) => {
       if (r?.grid?.next24?.length === 24 && r.fresh) gridCell.set({ grid: r.grid, fresh: true });
+      else again();
     })
-    .catch(() => {
-      /* the last good copy stays, with its date */
-    });
+    .catch(again);
 }
+/** The API sleeps when nobody asks. Until it answers, the last good copy stays, with its date. */
+let tries = 0;
+function again() {
+  if (++tries > 3) return;
+  setTimeout(() => {
+    asked = false;
+    refresh();
+  }, 9000 * tries);
+}
+/** Numbers more than a day old say nothing about today, so then we give no advice. */
+export const tooOld = (s: GridState) => !s.fresh && Date.now() - new Date(s.grid.madeAt).getTime() > 24 * 3600e3;
+export const OLD = 'We only have old grid numbers right now, so we can’t say when to start today.';
+/** One rule for the whole site: under 5% cleaner isn't worth waiting for, because the forecast itself is less sure than that. */
+export const WORTH = 5;
 /** Three days ahead. Only asked for when somebody wants it. */
 export type LaterState = { is: 'off' | 'asking' | 'gone' } | { is: 'here'; hours: Hour[]; label: string };
 export const laterCell = cell<LaterState>({ is: 'off' });

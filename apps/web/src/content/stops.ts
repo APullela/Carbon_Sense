@@ -1,13 +1,23 @@
 export type StopId = 'start' | 'now' | 'wasted' | 'clean' | 'home' | 'proof' | 'made' | 'give';
-export const STOPS: { id: StopId; name: string; word: string; color: string }[] = [
-  { id: 'start', name: 'Start', word: 'Your code has a meter', color: '#0F5257' },
-  { id: 'now', name: 'Right now', word: 'Right now', color: '#23539B' },
-  { id: 'wasted', name: 'Wasted', word: 'Wasted', color: '#B5341F' },
-  { id: 'clean', name: 'Clean hours', word: 'Clean hours', color: '#24693F' },
-  { id: 'home', name: 'At home', word: 'At home', color: '#A44C12' },
-  { id: 'proof', name: 'Proof', word: 'Proved', color: '#0D6070' },
-  { id: 'made', name: 'How it works', word: 'How it works', color: '#16233F' },
-  { id: 'give', name: 'Give back', word: 'Give back', color: '#A23260' },
+/**
+ * The road has only three colors: blue, paper, and ember, the color of burning carbon, for the one stop where electricity is wasted.
+ * Blue and paper take turns, so each gets about 45 parts of the picture and ember the last 10. See DECISIONS.md.
+ */
+export type Ground = 'blue' | 'paper' | 'ember';
+export const GROUND: Record<Ground, { road: string; word: string; side: string }> = {
+  blue: { road: '#1F4477', word: '#FFFFFF', side: '#FF5C1A' },
+  paper: { road: '#E3ECF8', word: '#0B1B33', side: '#FF5C1A' },
+  ember: { road: '#FF5C1A', word: '#0B1B33', side: '#FFFFFF' },
+};
+export const STOPS: { id: StopId; name: string; word: string; ground: Ground }[] = [
+  { id: 'start', name: 'Start', word: 'Your code has a meter', ground: 'blue' },
+  { id: 'now', name: 'Right now', word: 'Right now', ground: 'paper' },
+  { id: 'wasted', name: 'Wasted', word: 'Wasted', ground: 'ember' },
+  { id: 'clean', name: 'Clean hours', word: 'Clean hours', ground: 'blue' },
+  { id: 'home', name: 'At home', word: 'At home', ground: 'paper' },
+  { id: 'proof', name: 'Proved', word: 'Proved', ground: 'blue' },
+  { id: 'made', name: 'How it works', word: 'How it works', ground: 'paper' },
+  { id: 'give', name: 'Give back', word: 'Give back', ground: 'blue' },
 ];
 export const GIVE = [
   {

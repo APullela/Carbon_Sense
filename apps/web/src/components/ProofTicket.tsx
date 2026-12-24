@@ -24,14 +24,20 @@ export function ProofTicket({
   t,
   file,
   onUndo,
-  share = true,
+  share: may = true,
   date,
+  many = 1,
+  said: told = true,
 }: {
   t: Ticket;
   file?: string;
   onUndo?: () => void;
   share?: boolean;
   date?: string;
+  /** How many fixes were measured together. */
+  many?: number;
+  /** Did somebody say how often it runs? */
+  said?: boolean;
 }) {
   const p = t.proof,
     y = yearly(t),
@@ -40,7 +46,9 @@ export function ProofTicket({
     [torn, tear] = useState(false),
     [name, setName] = useState(false),
     [said, say] = useState(''),
-    good = p.answer === 'proved';
+    good = p.answer === 'proved',
+    // A shared ticket names one fix, so it has to be about one fix.
+    share = may && many === 1;
   useEffect(() => {
     if (good) bell();
   }, [good, p.at]);
@@ -89,7 +97,7 @@ export function ProofTicket({
                 : 'We couldn’t measure a difference.'}
           </p>
           <p>
-            {ruleName(t.rule)}
+            {many > 1 ? `${many} fixes, measured together` : ruleName(t.rule)}
             {file && (
               <>
                 {' '}
@@ -157,7 +165,8 @@ export function ProofTicket({
       </div>
       {good && (
         <p className="num">
-          If it runs {RUNS[t.runs].words.toLowerCase()}, that’s {kwhWords(y.kwh.low, y.kwh.high)} a year.{' '}
+          {told ? 'If it runs' : 'You didn’t say how often it runs. If it’s'} {RUNS[t.runs].words.toLowerCase()}, that’s{' '}
+          {kwhWords(y.kwh.low, y.kwh.high)} a year.{' '}
           {y.grams.high < 50 ? 'It’s tiny. The habit matters more than this one. ' : ''}
           <HowWeKnow title="The formula on the back">
             <dl>
@@ -169,7 +178,10 @@ export function ProofTicket({
               </dd>
               <dt>Runs in a year</dt>
               <dd>
-                {y.year.toLocaleString('en-US')}, from your answer “{RUNS[t.runs].words}”
+                {y.year.toLocaleString('en-US')},{' '}
+                {told
+                  ? `from your answer “${RUNS[t.runs].words}”`
+                  : 'our guess of once a day, because you didn’t say how often it runs'}
               </dd>
               <dt>Grams for each kWh</dt>
               <dd>
@@ -185,11 +197,14 @@ export function ProofTicket({
               <dt>What could be wrong</dt>
               <dd>
                 It counts the processor’s energy, not the screen or the disk. Another computer would give another
-                number. How often it runs is your answer, not a measurement.
+                number. How often it runs isn’t measured.
               </dd>
             </dl>
           </HowWeKnow>
         </p>
+      )}
+      {good && may && many > 1 && (
+        <p>To get a ticket you can share, prove one fix at a time. Then it says which fix did it.</p>
       )}
       {p.answer === 'worse' && onUndo && (
         <p>

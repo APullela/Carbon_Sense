@@ -86,7 +86,7 @@ export function Wheel({ kind }: { kind: WheelKind }) {
       className="wheel"
       data-stand="wheel"
       data-wheel={kind}
-      data-row={kind === 'hours' ? 1 : 1}
+      data-row={1}
       data-grow="1.03"
       role="group"
       aria-label={kind === 'hours' ? 'The next 24 hours, eight cabins of three hours' : 'Eight ways to help'}
@@ -98,31 +98,31 @@ export function Wheel({ kind }: { kind: WheelKind }) {
       }}
     >
       <svg viewBox={`0 0 ${Q.box} ${Q.h}`} aria-hidden="true">
-        <g stroke="#FFF3DC" strokeWidth="14" strokeLinecap="round">
+        <g stroke="#F4F8FE" strokeWidth="14" strokeLinecap="round">
           <path
             d={`M${Q.cx} ${Q.cy}L${Q.cx - Q.foot} ${Q.base}M${Q.cx} ${Q.cy}L${Q.cx + Q.foot} ${Q.base}M${Q.cx - Q.foot - 50} ${Q.base}H${Q.cx + Q.foot + 50}`}
           />
         </g>
-        <circle cx={Q.cx} cy={Q.cy} r={Q.ring} fill="none" stroke="#FFF3DC" strokeWidth="10" />
-        <circle cx={Q.cx} cy={Q.cy} r={Q.inner} fill="none" stroke="#FFF3DC" strokeWidth="10" />
+        <circle cx={Q.cx} cy={Q.cy} r={Q.ring} fill="none" stroke="#F4F8FE" strokeWidth="10" />
+        <circle cx={Q.cx} cy={Q.cy} r={Q.inner} fill="none" stroke="#F4F8FE" strokeWidth="10" />
         <g data-bulbs="" transform={`translate(${Q.cx} ${Q.cy})`}>
           {BULBS.map(([x, y], i) => (
-            <circle key={i} cx={x * Q.ring} cy={y * Q.ring} r="4.6" fill={i % 2 ? '#F0932E' : '#FFC24A'} />
+            <circle key={i} cx={x * Q.ring} cy={y * Q.ring} r="4.6" fill={i % 2 ? '#FE864C' : '#FF5C1A'} />
           ))}
         </g>
         {cabs.map((c) => (
-          <line key={c.i} data-spoke="" x1={Q.cx} y1={Q.cy} x2={Q.cx} y2={Q.cy} stroke="#FFF3DC" strokeWidth="7" />
+          <line key={c.i} data-spoke="" x1={Q.cx} y1={Q.cy} x2={Q.cx} y2={Q.cy} stroke="#F4F8FE" strokeWidth="7" />
         ))}
         {cabs.map((c) => (
           <g key={c.i} data-cab={c.i}>
             <path
               d={cabPath(Q.cabW, Q.cabH)}
-              fill={c.i === on && kind === 'give' ? '#FFC24A' : c.fill}
-              stroke="#0E1B36"
+              fill={c.i === on && kind === 'give' ? '#FF5C1A' : c.fill}
+              stroke="#0B1B33"
               strokeWidth={c.i === on ? 9 : c.best ? 7 : 4}
               strokeLinejoin="round"
             />
-            <text textAnchor="middle" y={Q.cabH * 0.46} fontSize={Q.top} fontWeight="800" fill="#0E1B36">
+            <text textAnchor="middle" y={Q.cabH * 0.46} fontSize={Q.top} fontWeight="800" fill="#0B1B33">
               {c.top}
             </text>
             <text
@@ -130,30 +130,23 @@ export function Wheel({ kind }: { kind: WheelKind }) {
               y={Q.cabH * 0.46 + Q.sub + 6}
               fontSize={Q.sub}
               fontWeight={c.tall ? 800 : 650}
-              fill="#0E1B36"
+              fill="#0B1B33"
             >
               {c.sub}
             </text>
             {c.best && (
               <>
-                <path d="M0 -8V-52" stroke="#FFF3DC" strokeWidth="4" />
-                <path d="M2 -52L36 -42L2 -32Z" fill="#F0674A" />
+                <path d="M0 -8V-52" stroke="#F4F8FE" strokeWidth="4" />
+                <path d="M2 -52L36 -42L2 -32Z" fill="#D94300" />
               </>
             )}
           </g>
         ))}
-        <circle
-          cx={Q.cx}
-          cy={Q.cy}
-          r={Q.hub}
-          fill={kind === 'hours' ? '#F28FB1' : '#FFC24A'}
-          stroke="#FFF3DC"
-          strokeWidth="10"
-        />
-        <text x={Q.cx} y={Q.cy - 3} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0E1B36">
+        <circle cx={Q.cx} cy={Q.cy} r={Q.hub} fill="#FF5C1A" stroke="#F4F8FE" strokeWidth="10" />
+        <text x={Q.cx} y={Q.cy - 3} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0B1B33">
           {Q.hubText[0]}
         </text>
-        <text x={Q.cx} y={Q.cy + 22} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0E1B36">
+        <text x={Q.cx} y={Q.cy + 22} textAnchor="middle" fontSize="23" fontWeight="800" fill="#0B1B33">
           {Q.hubText[1]}
         </text>
       </svg>

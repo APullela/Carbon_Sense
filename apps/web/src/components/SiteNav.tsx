@@ -14,7 +14,7 @@ const ITEMS = [
   { label: 'At home', stop: 'home', href: '/home' },
   { label: 'Give back', stop: 'give', href: '/#give' },
 ];
-const WHERE: Record<string, number> = { start: 0, now: 1, wasted: 2, clean: 3, home: 4, proof: 4, made: -1, give: 5 };
+const WHERE: Record<string, number> = { start: 0, now: 1, wasted: 2, clean: 3, home: 4, proof: -1, made: -1, give: 5 };
 export function Bell() {
   const on = useCell(soundCell);
   return (
@@ -284,6 +284,15 @@ export function SiteNav() {
               >
                 {i.label}
               </Link>
+            </li>
+          ))}
+          {[
+            ['Learn', '/learn'],
+            ['How we know', '/how-we-know'],
+            ['Demo', '/demo'],
+          ].map(([a, b]) => (
+            <li key={b} className="menu-small">
+              <Link href={b!}>{a}</Link>
             </li>
           ))}
         </ul>

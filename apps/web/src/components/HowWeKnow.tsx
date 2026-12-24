@@ -12,9 +12,16 @@ export function HowWeKnow({
   label?: string;
 }) {
   const d = useRef<HTMLDialogElement>(null),
+    top = useRef<HTMLHeadingElement>(null),
     [on, set] = useState(false);
+  /** Start at the heading. Left alone, the browser jumps to the first link, which can be at the very bottom. */
+  const show = () => {
+    d.current?.showModal();
+    top.current?.focus({ preventScroll: true });
+    d.current?.scrollTo(0, 0);
+  };
   useEffect(() => {
-    if (on) d.current?.showModal();
+    if (on) show();
   }, [on]);
   return (
     <>
@@ -23,7 +30,7 @@ export function HowWeKnow({
         className="how"
         onClick={(e) => {
           e.currentTarget.focus();
-          if (on) d.current?.showModal();
+          if (on) show();
           else set(true);
         }}
       >
@@ -41,7 +48,9 @@ export function HowWeKnow({
               if (e.target === d.current) d.current.close();
             }}
           >
-            <h2>{title}</h2>
+            <h2 ref={top} tabIndex={-1}>
+              {title}
+            </h2>
             {children}
             <p style={{ marginTop: 22 }}>
               <button type="button" className="btn small" onClick={() => d.current?.close()}>

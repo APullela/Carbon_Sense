@@ -16,6 +16,7 @@ import {
   InstancedMesh,
   Mesh,
   MeshLambertMaterial,
+  MeshStandardMaterial,
   NoBlending,
   Object3D,
   Path,
@@ -37,16 +38,15 @@ import { clamp } from '@/lib/env';
 import type { Chunk, Track } from './coaster';
 import glyphs from './glyphs.json';
 import { glow, type Lamp } from './glow';
-import { C, flat, lit, painted, printed, shade, slices, type Piece } from './paper';
+import { C, flat, lit, matte, painted, printed, shade, slices, type Piece } from './paper';
 import { onRoad, roadDepth, U } from './shape';
 import { cabAt, cabPath, cabsOf, WHEELS, type WheelKind } from './wheel-shape';
 
 export { C, flat };
-const font = new Font(glyphs as unknown as FontData),
-  bulbsOf = glyphs.glyphs as Record<string, { b: number[] }>;
+const font = new Font(glyphs as unknown as FontData);
 /** Where the letters stand inside their line, from the font's own numbers. */
-export const ASCENT = 0.99,
-  LINE = 1.262;
+export const ASCENT = 0.878,
+  LINE = 1.088;
 
 export type Letter = { ch: string; x: number; y: number; w: number };
 export type Lettering = { size: number; letters: Letter[]; x0: number; x1: number; base: number; top: number };
@@ -77,21 +77,30 @@ export function readWord(el: HTMLElement, main: DOMRect): Lettering {
     top: Math.min(...letters.map((l) => l.y)) - size * 0.8,
   };
 }
-export type Word3 = { group: Group; face: MeshLambertMaterial; lamps: InstancedMesh; halo: ReturnType<typeof glow> };
+export type Word3 = {
+  group: Group;
+  face: MeshLambertMaterial;
+  side: MeshStandardMaterial;
+  /** Fades away when the page folds flat, because flat letters have no rim. */
+  rim: MeshLambertMaterial;
+};
 const bulb = new SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2);
-/** Thick cream letters with brass sides and a row of lamps down the middle of every stroke. Its origin is the middle of the lowest line. */
-export function buildWord(w: Lettering, cx: number): Word3 {
+/**
+ * Thick letters with a plain, quiet face, so they are easy to read, and glowing sides that show how thick they are.
+ * Their color depends on the road they stand on. The origin is the middle of the lowest line.
+ */
+export function buildWord(w: Lettering, cx: number, tone: { word: string; side: string }): Word3 {
   const g = mergeGeometries(
       w.letters.map((l) =>
         new TextGeometry(l.ch, {
           font,
           size: w.size,
           depth: 1,
-          curveSegments: 8,
+          curveSegments: 10,
           bevelEnabled: true,
-          bevelSize: w.size * 0.012,
-          bevelOffset: -w.size * 0.012,
-          bevelThickness: 0.07,
+          bevelSize: w.size * 0.009,
+          bevelOffset: -w.size * 0.009,
+          bevelThickness: 0.05,
           bevelSegments: 2,
         }).translate(l.x - cx, w.base - l.y, -1),
       ),
@@ -104,30 +113,36 @@ export function buildWord(w: Lettering, cx: number): Word3 {
   g.clearGroups();
   g.addGroup(0, idx[0]!.length, 0);
   g.addGroup(idx[0]!.length, idx[1]!.length, 1);
-  const face = lit(C.cream, { emissive: C.cream, emissiveIntensity: 0 }),
-    m = new Mesh(g, [face, lit(C.brass, { emissive: '#7A3F12', emissiveIntensity: 0.12 })]);
-  m.scale.z = w.size * 0.2;
+  const face = matte(tone.word, { emissive: tone.word, emissiveIntensity: 0 }),
+    side = lit(tone.side, { emissive: tone.side, emissiveIntensity: 0.5, roughness: 0.3 }),
+    m = new Mesh(g, [face, side]);
+  m.scale.z = w.size * 0.24;
   m.castShadow = m.receiveShadow = true;
-  const spots: { x: number; y: number }[] = [];
-  for (const l of w.letters) {
-    const b = bulbsOf[l.ch]?.b ?? [];
-    for (let i = 0; i < b.length; i += 2)
-      spots.push({ x: l.x - cx + (b[i]! * w.size) / 1000, y: w.base - l.y + (b[i + 1]! * w.size) / 1000 });
-  }
-  const lamps = new InstancedMesh(bulb, lit('#FFC765', { emissive: '#FFAA33', emissiveIntensity: 0.35 }), spots.length),
-    o = new Object3D(),
-    r = w.size * 0.031;
-  spots.forEach((s, i) => {
-    o.position.set(s.x, s.y, w.size * 0.012);
-    o.scale.set(r, r, r * 0.9);
-    o.updateMatrix();
-    lamps.setMatrixAt(i, o.matrix);
-  });
-  lamps.frustumCulled = false;
-  const halo = glow(spots.map((s, i): Lamp => ({ x: s.x, y: s.y, z: w.size * 0.06, r: w.size * 0.16, p: i * 0.35 }))),
-    group = new Group();
-  group.add(m, lamps, halo);
-  return { group, face, lamps, halo };
+  // A rim in the opposite shade, so a word can be read in front of anything that happens to stand behind it.
+  const rim = matte(tone.word === C.paper ? C.ink : C.paper, { transparent: true }),
+    edge = new Mesh(
+      mergeGeometries(
+        w.letters.map((l) =>
+          new TextGeometry(l.ch, {
+            font,
+            size: w.size,
+            depth: 0.02,
+            curveSegments: 10,
+            bevelEnabled: true,
+            bevelSize: w.size * 0.034,
+            bevelThickness: 0.01,
+            bevelSegments: 2,
+          }).translate(l.x - cx, w.base - l.y, -0.16),
+        ),
+        false,
+      )!,
+      rim,
+    );
+  edge.scale.z = m.scale.z;
+  edge.castShadow = true;
+  const group = new Group();
+  group.add(m, edge);
+  return { group, face, side, rim };
 }
 
 const holeMat = new ShaderMaterial({
@@ -158,7 +173,7 @@ export function easel(w: number, h: number) {
   g.add(
     solid([
       [new BoxGeometry(w + 12, h + 12, 20).translate(0, h / 2, -10.6), C.ink],
-      [new BoxGeometry(w + 20, 7, 26).translate(0, h + 8, -10.5), C.brass],
+      [new BoxGeometry(w + 20, 7, 26).translate(0, h + 8, -10.5), C.sky],
       ...[-w * 0.32, w * 0.32].map((x): [BufferGeometry, string] => [
         new ExtrudeGeometry(leg, { depth: 10, bevelEnabled: false }).rotateY(Math.PI / 2).translate(x, 0, -20),
         C.wood,
@@ -176,8 +191,8 @@ export function rail(w: number, h: number) {
       g.add(m);
     },
     p = 13;
-  solid(new BoxGeometry(w + p * 2, h + p * 2, 18).translate(0, h / 2, -10), '#22335C');
-  solid(new BoxGeometry(w + p * 2 + 8, h + p * 2 + 8, 8).translate(0, h / 2, -21), C.brass);
+  solid(new BoxGeometry(w + p * 2, h + p * 2, 18).translate(0, h / 2, -10), '#1B3D6C');
+  solid(new BoxGeometry(w + p * 2 + 8, h + p * 2 + 8, 8).translate(0, h / 2, -21), C.sky);
   for (const x of [-w * 0.36, w * 0.36]) solid(new BoxGeometry(14, h * 0.8, 12).translate(x, h * 0.3, -32), C.wood);
   const spots: [number, number][] = [],
     nx = Math.max(2, Math.round((w + p) / 34)),
@@ -185,7 +200,7 @@ export function rail(w: number, h: number) {
   // None along the bottom, where the board touches the road.
   for (let i = 0; i <= nx; i++) spots.push([(i / nx - 0.5) * (w + p), h + p / 2]);
   for (let i = 1; i < ny; i++) for (const x of [-1, 1]) spots.push([(x * (w + p)) / 2, -p / 2 + (i / ny) * (h + p)]);
-  const lamps = new InstancedMesh(bulb, lit('#FFC765', { emissive: '#FFAA33', emissiveIntensity: 0.4 }), spots.length),
+  const lamps = new InstancedMesh(bulb, lit('#FFC2A7', { emissive: '#FEA67E', emissiveIntensity: 0.4 }), spots.length),
     o = new Object3D();
   spots.forEach(([x, y], i) => {
     o.position.set(x, y, -1);
@@ -289,7 +304,7 @@ const face = (w: number, h: number, draw: (q: CanvasRenderingContext2D) => void,
   t.anisotropy = 8;
   return t;
 };
-const WORD = '"Tilt Warp","Arial Black",sans-serif';
+const WORD = '"Archivo Title","Arial Black",sans-serif';
 const FONT = '"Atkinson Hyperlegible Next Variable",Arial,sans-serif';
 export type Wheel3 = { group: Group; turn: Group; cabs: Group[]; kind: WheelKind; ring: Mesh };
 /** The ferris wheel. Its origin is the middle of its feet, and it is built standing up. */
@@ -300,9 +315,9 @@ export function buildWheel(kind: WheelKind, grid: Grid, picked: number): Wheel3 
     turn = new Group(),
     cy = Q.base - Q.cy,
     cabs: Group[] = [],
-    ink = C.cream,
-    side = C.brass,
-    edgeMat = lit('#2A3C66');
+    ink = C.pale,
+    side = C.sky,
+    edgeMat = lit('#1D3E67');
   // All beams that move together are one shape, so a whole wheel is drawn in a few strokes.
   const still: Piece[] = [],
     turning: Piece[] = [],
@@ -354,19 +369,19 @@ export function buildWheel(kind: WheelKind, grid: Grid, picked: number): Wheel3 
     };
   for (let i = 0; i < 32; i++) {
     const a = ((i + 0.5) / 32) * Math.PI * 2;
-    lamp(Math.sin(a) * Q.ring, Math.cos(a) * Q.ring, 4.6, i % 2 ? '#FFB84D' : '#FFE9C0', i);
+    lamp(Math.sin(a) * Q.ring, Math.cos(a) * Q.ring, 4.6, i % 2 ? '#FEB392' : '#E1EDFD', i);
   }
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;
-    lamp(Math.sin(a) * Q.inner, Math.cos(a) * Q.inner, 3.8, i % 2 ? '#FF8A5C' : '#FFE9C0', i);
+    lamp(Math.sin(a) * Q.inner, Math.cos(a) * Q.inner, 3.8, i % 2 ? '#FF8B54' : '#E1EDFD', i);
   }
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    for (const r of [0.74, 0.86]) lamp(Math.sin(a) * Q.arm * r, Math.cos(a) * Q.arm * r, 3.6, '#FFD08A', i);
+    for (const r of [0.74, 0.86]) lamp(Math.sin(a) * Q.arm * r, Math.cos(a) * Q.arm * r, 3.6, '#FECCB6', i);
   }
   const ring = new Mesh(
     painted(bulbs, true),
-    lit('#fff', { vertexColors: true, emissive: '#FFB84D', emissiveIntensity: 0.4 }),
+    lit('#fff', { vertexColors: true, emissive: '#FEB392', emissiveIntensity: 0.4 }),
   );
   turn.add(ring, glow(shine));
   const w = Q.cabW,
@@ -419,7 +434,7 @@ export function buildWheel(kind: WheelKind, grid: Grid, picked: number): Wheel3 
     if (c.best) {
       const pole = new Mesh(new BoxGeometry(4, 40, 4).translate(0, 32, 18), lit(ink)),
         f = new Shape().moveTo(0, 0).lineTo(34, 10).lineTo(0, 20),
-        flag = new Mesh(new ExtrudeGeometry(f, { depth: 3, bevelEnabled: false }).translate(2, 32, 17), lit(C.red));
+        flag = new Mesh(new ExtrudeGeometry(f, { depth: 3, bevelEnabled: false }).translate(2, 32, 17), lit(C.cobalt));
       g.add(pole, flag);
     }
     group.add(g);
@@ -432,7 +447,7 @@ export function buildWheel(kind: WheelKind, grid: Grid, picked: number): Wheel3 
         100,
         100,
         (q) => {
-          q.fillStyle = kind === 'hours' ? C.pink : C.sun;
+          q.fillStyle = C.sun;
           q.fillRect(0, 0, 100, 100);
           q.fillStyle = C.ink;
           q.textAlign = 'center';
@@ -449,91 +464,53 @@ export function buildWheel(kind: WheelKind, grid: Grid, picked: number): Wheel3 
   return { group, turn, cabs, kind, ring };
 }
 
-/** The curb, the posts with strings of lamps and flags between them, and the hours painted on the road. */
-export function buildEdges(grid: Grid, W: number, H: number, G: number, total: number, t: Track) {
+/** The two bright lines along the road, and the hours painted on it. */
+export function buildEdges(
+  grid: Grid,
+  W: number,
+  H: number,
+  G: number,
+  total: number,
+  t: Track,
+  ink: (y: number) => string,
+) {
   const u = G / 900,
     from = -6 * H,
     end = total + H * 0.2,
-    curb: [BufferGeometry, string | Color][] = [],
-    posts: [BufferGeometry, string | Color][] = [],
-    lamps: Lamp[] = [],
-    balls: [number, number, number][] = [],
-    cols = [C.coral, C.sun, C.mint, C.pink, C.cream, C.sky],
-    piece = 48;
+    piece = 0.06 * G,
+    curb: Piece[] = [],
+    line: Piece[] = [];
   for (let y = Math.floor(from / piece) * piece; y < end; y += piece)
-    for (const s of [-1, 1])
-      curb.push(
-        [
-          new BoxGeometry(17, 9 * u, piece, 1, 1, 2).translate(s * (W / 2 + 8.5), 0, y + piece / 2),
-          (((y / piece) % 2) + 2) % 2 ? C.cream : C.red,
-        ],
-        // The road is a thick plank, so its side shows where the land is lower.
-        [new BoxGeometry(5, 34 * u, piece, 1, 1, 2).translate(s * (W / 2 + 13), -20 * u, y + piece / 2), '#6B4530'],
-      );
-  const gap = 190 * u,
-    tall = 74 * u,
-    x = W / 2 + 13;
-  for (let y = Math.floor((-3 * H) / gap) * gap, k = 0; y < end; y += gap, k++)
     for (const s of [-1, 1]) {
-      posts.push(
-        [new CylinderGeometry(2.6 * u, 3.4 * u, tall, 6).translate(s * x, tall / 2, y), C.cream],
-        [new SphereGeometry(6 * u, 10, 8).translate(s * x, tall + 4 * u, y), C.sun],
+      curb.push(
+        [new BoxGeometry(15 * u, 12 * u, piece).translate(s * (W / 2 + 7.5 * u), 0, y + piece / 2), C.pale],
+        // The road is a thick plate, so its side shows where the land is lower.
+        [new BoxGeometry(6 * u, 60 * u, piece).translate(s * (W / 2 + 12 * u), -34 * u, y + piece / 2), C.ink],
       );
-      lamps.push({ x: s * x, y: tall + 4 * u, z: y, r: 58 * u, c: '#FFC06A' });
-      // A wire hangs between two posts. Lamps sit on it, and small flags hang from it.
-      for (let i = 1; i < 8; i++) {
-        const f = i / 8,
-          yy = y + f * gap,
-          h = tall - Math.sin(Math.PI * f) * 26 * u;
-        balls.push([s * x, h - 3 * u, yy]);
-        lamps.push({ x: s * x, y: h - 3 * u, z: yy, r: 24 * u, c: i % 2 ? '#FFB347' : '#FFE0A6' });
-        const g = new BufferGeometry(),
-          a = 10 * u;
-        g.setAttribute(
-          'position',
-          new Float32BufferAttribute([s * x, h, yy - a, s * x, h, yy + a, s * x, h - 19 * u, yy], 3),
-        );
-        g.setAttribute('normal', new Float32BufferAttribute([s, 0, 0, s, 0, 0, s, 0, 0], 3));
-        posts.push([g, cols[(k * 7 + i + (s > 0 ? 2 : 0)) % 6]!]);
-      }
+      line.push([new BoxGeometry(8 * u, 6 * u, piece).translate(s * (W / 2 + 7.5 * u), 6 * u, y + piece / 2), C.sun]);
     }
-  const mesh = (list: typeof curb, two = false): Chunk[] => {
-      const mat = onRoad(lit('#fff', { vertexColors: true, side: two ? DoubleSide : FrontSide }), '', 'lit');
-      return slices(painted(list, true), H * 0.6).map(({ g, y0, y1 }) => {
+  const mesh = (list: Piece[], mat: Material): Chunk[] =>
+      slices(painted(list, true), H * 0.6).map(({ g, y0, y1 }) => {
         const o = new Mesh(g, mat);
         o.frustumCulled = false;
         o.castShadow = o.receiveShadow = true;
         o.customDepthMaterial = roadDepth;
         return { o, y0, y1 };
-      });
-    },
-    small = new IcosahedronGeometry(3.6 * u, 0),
-    glass = onRoad(lit('#FFE3A6', { emissive: '#FFB347', emissiveIntensity: 0.5 }), '', 'lit'),
-    o = new Object3D(),
-    rows = new Map<number, typeof balls>(),
-    bulbs: Chunk[] = [];
-  for (const b of balls) {
-    const k = Math.floor(b[2] / (H * 0.6)),
-      l = rows.get(k);
-    if (l) l.push(b);
-    else rows.set(k, [b]);
-  }
-  for (const [k, l] of rows) {
-    const m = new InstancedMesh(small, glass, l.length);
-    l.forEach((b, i) => {
-      o.position.set(...b);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
-    m.frustumCulled = false;
-    bulbs.push({ o: m, y0: k * H * 0.6, y1: (k + 1) * H * 0.6 });
-  }
+      }),
+    // Light runs along the edge, faster when the page works harder.
+    bright = onRoad(
+      lit('#fff', { vertexColors: true }),
+      '',
+      'edge',
+      'float er=fract(vRoad.z*.0011-uTime*(.05+uLoad*.6));outgoingLight=vec3(1.,.107,.01)*(.95+.8*uGlow+(1.6+uLoad*3.)*smoothstep(.78,1.,er));',
+      '',
+      { haze: 0.5 },
+    );
   // The road runs through 24 hours, and each one is painted where it starts.
   const cv = document.createElement('canvas');
   cv.width = 1024;
   cv.height = 6 * 96;
   const q = cv.getContext('2d')!;
-  q.fillStyle = '#FFF3DC';
   q.textBaseline = 'middle';
   q.font = `58px ${WORD}`;
   const marks: BufferGeometry[] = [];
@@ -542,6 +519,7 @@ export function buildEdges(grid: Grid, W: number, H: number, G: number, total: n
       cy = Math.floor(i / 4),
       w = 150 * u,
       ph = (w * 96) / 256;
+    q.fillStyle = ink(t.y(i));
     q.fillText(clock(h.at), cx * 256 + 8, cy * 96 + 50);
     const g = new PlaneGeometry(w, ph, 1, 2)
         .rotateX(-Math.PI / 2)
@@ -571,7 +549,10 @@ export function buildEdges(grid: Grid, W: number, H: number, G: number, total: n
   );
   hours.frustumCulled = false;
   hours.renderOrder = 1;
-  return { hours, curb: mesh(curb), stand: [...mesh(posts, true), ...bulbs], shine: glow(lamps, true) };
+  return {
+    hours,
+    curb: [...mesh(curb, onRoad(lit('#fff', { vertexColors: true }), '', 'lit')), ...mesh(line, bright)],
+  };
 }
 /** The cable that runs from the meter along the whole road. Light runs through it, faster when the page works harder. */
 export function buildCable(W: number, H: number, G: number, total: number, fromX: number, fromY: number) {
@@ -588,7 +569,7 @@ export function buildCable(W: number, H: number, G: number, total: number, fromX
     m = new Mesh(
       g,
       onRoad(
-        lit('#1A2747'),
+        lit('#122947'),
         '',
         'cable',
         'float run=fract(vRoad.z*.0032-uTime*(.16+uLoad*1.4));float hot=smoothstep(.8,1.,run);outgoingLight+=mix(vec3(1.,.62,.2),vec3(1.,.28,.1),uLoad)*hot*(.7+uLoad)*uBend;',
@@ -601,6 +582,19 @@ export function buildCable(W: number, H: number, G: number, total: number, fromX
 }
 
 export const hourName = (grid: Grid, h: number) => clock(grid.next24[clamp(Math.round(h), 0, 23)]!.at);
+/**
+ * Old paints wait here while the road is built again. The graphics chip throws a program away with its last paint, and making
+ * all of them anew froze the page for almost half a second.
+ */
+let kept: Material[] | null = null;
+export const keep = () => {
+  kept ??= [];
+};
+export const letGo = () => {
+  const old = kept;
+  kept = null;
+  old?.forEach((m) => m.dispose());
+};
 export function toss(o: { traverse(f: (x: unknown) => void): void }) {
   o.traverse((x) => {
     const m = x as Mesh;
@@ -608,7 +602,8 @@ export function toss(o: { traverse(f: (x: unknown) => void): void }) {
     for (const t of [m.material].flat() as (Material & { map?: { dispose(): void } })[])
       if (t && t !== (holeMat as Material)) {
         t.map?.dispose();
-        t.dispose();
+        if (kept) kept.push(t);
+        else t.dispose();
       }
   });
 }

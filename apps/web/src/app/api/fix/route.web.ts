@@ -8,7 +8,7 @@ export const maxDuration = 120;
 export const dynamic = 'force-dynamic';
 const on = () => !!process.env.ANTHROPIC_API_KEY,
   Ask = z.object({
-    rule: z.string().refine((r) => r in RULES),
+    rule: z.string().refine((r) => Object.hasOwn(RULES, r)),
     path: z.string().max(200),
     language: z.enum(['python', 'javascript', 'typescript', 'tsx', 'actions']),
     snippet: z.string().min(1).max(8000),

@@ -105,7 +105,9 @@ test('the Tab key reaches every button and link in 3D, and the cart goes there',
       ...document.querySelectorAll<HTMLElement>(
         'main button:not(.cab), main a, main select, main input, main [role=slider]',
       ),
-    ].map((e) => e.innerText.slice(0, 40)),
+    ]
+      .filter((e) => getComputedStyle(e).visibility === 'visible') // links in tabs that aren't open can't be reached, and shouldn't be
+      .map((e) => e.innerText.slice(0, 40)),
   );
   const seen: string[] = [];
   for (let i = 0; i < 130 && seen.length < all.length; i++) {

@@ -55,6 +55,32 @@ export function Magnet({ children, href, onClick, kind = 'ink', className = '', 
       cancelAnimationFrame(raf);
     };
   }, []);
+  // The road can still be gliding when somebody presses. If the button slides out from under a finger that kept still, the press counts anyway.
+  useEffect(() => {
+    const el = box.current!;
+    let from: PointerEvent | null = null;
+    const down = (e: PointerEvent) => {
+        from = e.isPrimary && e.button === 0 ? e : null;
+      },
+      up = (e: PointerEvent) => {
+        const a = from;
+        from = null;
+        if (!a || a.pointerId !== e.pointerId || Math.hypot(e.clientX - a.clientX, e.clientY - a.clientY) > 6) return;
+        const b = el.firstElementChild as HTMLElement;
+        if (!b.contains(document.elementFromPoint(e.clientX, e.clientY))) b.click();
+      },
+      drop = () => {
+        from = null;
+      };
+    el.addEventListener('pointerdown', down);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', drop);
+    return () => {
+      el.removeEventListener('pointerdown', down);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', drop);
+    };
+  }, []);
   const p = { className: `btn ${small ? 'small' : ''}`, 'data-kind': kind, onClick },
     label = <span>{children}</span>;
   return (

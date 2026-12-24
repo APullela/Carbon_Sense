@@ -3,7 +3,8 @@ import { bestWindow, clock, day, tierOf, weekday } from '@cs/grid';
 import { useEffect, useMemo, useState } from 'react';
 import { PUBLISHED, RUN } from '@/content/helper';
 import { store } from '@/lib/env';
-import { aheadLabel, askLater, gridCell, laterCell, threeDays } from '@/lib/grid';
+import { toneOf } from '@/lib/tone';
+import { OLD, tooOld, WORTH, aheadLabel, askLater, gridCell, laterCell, threeDays } from '@/lib/grid';
 import { useCell } from '@/lib/use';
 import { Command } from './Copy';
 import { Dial } from './Dial';
@@ -111,7 +112,7 @@ export function CleanTool() {
   const start = from + (best?.start ?? 0),
     nowAvg = bestWindow(v, len, len)?.now ?? 0,
     cleaner = best ? ((nowAvg - best.average) / nowAvg) * 100 : 0,
-    easy = !best || cleaner < 5,
+    easy = !best || cleaner < WORTH,
     rest = start === 0 || (easy && from === 0),
     at = ready && start > 0 ? next(new Date(h[start]!.at)) : new Date(h[start]!.at),
     end = new Date(at.getTime() + len * 3600e3),
@@ -186,13 +187,15 @@ export function CleanTool() {
           <Flap text={`${Math.round(rest ? nowAvg : (best?.average ?? 0))} G`} size={58} />
         </div>
         <h2 style={{ fontSize: 46 }}>
-          {start > 0 && !easy
-            ? `Start at ${when}. That’s about ${Math.round(cleaner)}% cleaner than starting now.`
-            : from > 0
-              ? cleaner < -5
-                ? `Start at ${when}. It’s the cleanest time you allowed, but now is cleaner.`
-                : `Start at ${when}. It’s about as good as now.`
-              : 'Now is about as good as any time. Go ahead.'}
+          {tooOld(s) && !long
+            ? OLD
+            : start > 0 && !easy
+              ? `Start at ${when}. That’s about ${Math.round(cleaner)}% cleaner than starting now.`
+              : from > 0
+                ? cleaner < -5
+                  ? `Start at ${when}. It’s the cleanest time you allowed, but now is cleaner.`
+                  : `Start at ${when}. It’s about as good as now.`
+                : 'Now is about as good as any time. Go ahead.'}
         </h2>
         <p className="num">
           Starting now averages {Math.round(nowAvg)} g per kWh.{' '}
@@ -208,9 +211,9 @@ export function CleanTool() {
         <p className="line" aria-hidden="true" style={{ gap: 22 }}>
           {(
             [
-              ['clean', '#58C79A', 'low and clean'],
-              ['middle', '#FFC24A', 'middle'],
-              ['dirty', '#F0674A', 'high and dirty'],
+              ['clean', toneOf(lo, lo, hi), 'low and clean'],
+              ['middle', toneOf((lo + hi) / 2, lo, hi), 'middle'],
+              ['dirty', toneOf(hi, lo, hi), 'high and dirty'],
             ] as const
           ).map(([k, c, w]) => (
             <span key={k}>
@@ -220,7 +223,7 @@ export function CleanTool() {
                   width: 18,
                   height: 18,
                   background: c,
-                  border: '3px solid #0E1B36',
+                  border: '3px solid #0B1B33',
                   verticalAlign: -3,
                   marginRight: 8,
                 }}
@@ -244,7 +247,10 @@ export function CleanTool() {
         <div className="two">
           <div>
             <h3>Let your computer wait</h3>
-            <p>It waits for the cleanest hours, keeps your Mac awake, runs the job, and tells you what it used.</p>
+            <p>
+              It waits for the cleanest hours, keeps your Mac awake, runs the job, and tells you what it used. If now is
+              about as good, it starts right away.
+            </p>
             <Command text={`${RUN}${by} --for ${len}h -- npm run build`} />
             {far && (
               <p style={{ marginTop: 10 }}>
@@ -252,7 +258,8 @@ export function CleanTool() {
               </p>
             )}
             <p className="hint" style={{ marginTop: 10 }}>
-              Change what comes after the two dashes to your own command.{' '}
+              {!PUBLISHED && 'Change ~/my-project to your project’s folder. '}Change what comes after the last two
+              dashes to your own command.{' '}
               {!PUBLISHED && 'The helper isn’t in the npm store yet, so for now type this inside our repo’s folder.'}
             </p>
           </div>

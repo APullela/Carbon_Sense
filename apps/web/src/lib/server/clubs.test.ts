@@ -10,6 +10,7 @@ import {
   makeClub,
   readTicket,
   removeClub,
+  removeMember,
   removeOld,
   removeTicket,
   shareFront,
@@ -22,8 +23,8 @@ beforeAll(async () => {
   db = await prepare(drizzle(new PGlite()) as unknown as Db);
 });
 
-const fox = { color: 'sun', animal: 'fox' } as const,
-  owl = { color: 'pink', animal: 'owl' } as const;
+const fox = { color: 'orange', animal: 'fox' } as const,
+  owl = { color: 'peach', animal: 'owl' } as const;
 const good = Array.from({ length: 12 }, (_, i) => [10 + i * 0.01, 5 + i * 0.01]);
 /** A ticket like the site makes. `o` changes any part of it. */
 const code = (o: object = {}, n = 1) =>
@@ -95,6 +96,18 @@ describe('a club', () => {
     expect(await no(addTicket(db, a.code, b.key, code({}, 3)))).toBe(403);
     expect(await no(removeClub(db, a.code, b.owner))).toBe(403);
     expect(await no(join(db, 'AAAAAA', owl))).toBe(404);
+  });
+  it('lets the maker take somebody out, and nobody else', async () => {
+    const a = await makeClub(db, fox),
+      me = await join(db, a.code, owl);
+    await addTicket(db, a.code, me.key, code({}, 9));
+    const id = (await look(db, a.code)).members.find((m) => m.animal === 'owl')!.id;
+    expect(await no(removeMember(db, a.code, me.key, id))).toBe(403);
+    await removeMember(db, a.code, a.owner, id);
+    const seen = await look(db, a.code);
+    expect(seen.members).toHaveLength(1);
+    expect(seen.tickets).toHaveLength(0);
+    await join(db, a.code, owl); // the sticker is free again
   });
   it('is gone after a year without a visit', async () => {
     const a = await makeClub(db, fox),

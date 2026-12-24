@@ -2,6 +2,7 @@ import Link from 'next/link';
 export const LINKS = [
   ['Learn', '/learn'],
   ['How we know', '/how-we-know'],
+  ['Demo', '/demo'],
   ['Clubs', '/club'],
   ['About', '/about'],
   ['Privacy', '/privacy'],
@@ -20,7 +21,7 @@ export function Foot() {
           ))}
         </ul>
       </nav>
-      <p>Started as a team project at 804 Hacks, October 2026.</p>
+      <p>Made for Technovation 2027.</p>
     </footer>
   );
 }

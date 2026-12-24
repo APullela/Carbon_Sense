@@ -7,7 +7,6 @@ export default function CleanHours() {
   return (
     <Page
       word="Clean hours"
-      color="forest"
       lead="Some hours make cleaner power than others. Heavy jobs can wait for them."
       top={
         <Segment

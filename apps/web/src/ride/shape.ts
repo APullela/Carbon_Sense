@@ -4,6 +4,9 @@ import {
   MeshDepthMaterial,
   Quaternion,
   Vector3,
+  Color,
+  Vector2,
+  type IUniform,
   type Material,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
@@ -34,11 +37,22 @@ export const U = {
   uLoad: { value: 0 },
   /** 1 while only the skeleton shows. */
   uBones: { value: 0 },
+  /** The haze far away takes this color from the sky. */
+  uFog: { value: new Color('#17345F') },
+  /** Half the width of the road, and the size of one step in the drawing. */
+  uEdge: { value: 700 },
+  uUnit: { value: 1 },
+  /** Where the pointer is, from -1 to 1, how strongly the ground answers it, and the camera it is measured with. */
+  uMouse: { value: new Vector2(9, 9) },
+  uLift: { value: 0 },
+  uCam: { value: new Matrix4() },
+  uWide: { value: 1.6 },
 };
-const GLSL = `uniform float uBend,uNear,uFlat,uR,uArc,uPop,uTime,uGlow,uLoad;
+const GLSL = `uniform float uBend,uNear,uFlat,uR,uArc,uPop,uTime,uGlow,uLoad,uEdge,uUnit,uLift,uWide;uniform vec2 uMouse;uniform mat4 uCam;
 float roadTip(float z){float R=mix(uR*40.,uR,uBend);return min(max(0.,uNear-z-uFlat)/R,uArc*uBend+1e-4);}
 vec3 bendPos(vec3 p){float s=uNear-p.z;float R=mix(uR*40.,uR,uBend);float over=max(0.,s-uFlat);float a=min(over/R,uArc*uBend+1e-4);
 float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-cos(a))+rest*sin(a));q+=vec2(-sin(a),cos(a))*p.y;return vec3(p.x,q.y,-q.x);}
+float landUp(vec3 o){vec4 c=uCam*vec4(bendPos(o),1.);vec2 d=(c.xy/c.w-uMouse)*vec2(uWide,1.);return uLift*exp(-dot(d,d)*30.);}
 #ifdef USE_INSTANCING
 #define ROAD_AT (modelMatrix*instanceMatrix*vec4(position,1.))
 #else
@@ -46,16 +60,24 @@ float rest=max(0.,over-a*R);vec2 q=vec2(min(s,uFlat)+R*sin(a)+rest*cos(a),R*(1.-
 #endif`;
 /**
  * Makes a built-in material follow the road: every corner of every tree, house and rail is bent in the graphics chip, and so is its shadow.
- * `vert` may move the point `p` first. `frag` may change the finished color.
+ * `vert` may move the point `p` first. `frag` may change the finished color. `more` declares what those two need.
  */
-export function onRoad<M extends Material>(m: M, vert = '', key = '', frag = '', tint = ''): M {
+export function onRoad<M extends Material>(
+  m: M,
+  vert = '',
+  key = '',
+  frag = '',
+  tint = '',
+  more: { v?: string; f?: string; u?: Record<string, IUniform>; haze?: number } = {},
+): M {
+  const haze = (more.haze ?? 1).toFixed(2);
   m.toneMapped = false;
   const old = m.onBeforeCompile;
   m.onBeforeCompile = (s: WebGLProgramParametersWithUniforms, g) => {
     old.call(m, s, g);
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U, more.u);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', `#include <common>\n${GLSL}\nvarying vec3 vRoad;`)
+      .replace('#include <common>', `#include <common>\n${GLSL}\nvarying vec3 vRoad;\n${more.v ?? ''}`)
       .replace(
         '#include <defaultnormal_vertex>',
         `vec3 wn=objectNormal;
@@ -72,15 +94,20 @@ vec3 transformedNormal=mat3(viewMatrix)*wn;`,
         'vec4 mvPosition=viewMatrix*vec4(transformed,1.);gl_Position=projectionMatrix*mvPosition;',
       )
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition=vec4(transformed,1.);');
-    if (frag || tint)
-      s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uBend,uTime,uGlow,uLoad;varying vec3 vRoad;')
-        .replace('#include <color_fragment>', `#include <color_fragment>\n${tint}`)
-        .replace('#include <opaque_fragment>', `${frag}\n#include <opaque_fragment>`);
+    s.fragmentShader = s.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>\nuniform float uBend,uTime,uGlow,uLoad,uNear,uFlat,uEdge,uUnit;uniform vec3 uFog;varying vec3 vRoad;\n${more.f ?? ''}`,
+      )
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${tint}`)
+      .replace('#include <opaque_fragment>', `${frag}\n${HAZE(haze)}\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `road${key}`;
+  m.customProgramCacheKey = () => `road${key}${haze}`;
   return m;
 }
+/** The air. Far things fade into the color of the sky, and mist lies in the low places beside the road. */
+const HAZE = (k: string) =>
+  `{float hs=(uNear-vRoad.z)/(uFlat*.5);float hf=smoothstep(1.1,3.5,hs)*.66;float hm=(1.-smoothstep(-60.*uUnit,170.*uUnit,vRoad.y))*smoothstep(.35,2.2,hs)*step(uEdge+20.*uUnit,abs(vRoad.x))*.6;outgoingLight=mix(outgoingLight,uFog,uBend*${k}*(1.-(1.-hf)*(1.-hm)));}`;
 /** Shadows are drawn by a second, simpler material, and it has to bend the same way. */
 export const roadDepth = onRoad(new MeshDepthMaterial(), '', 'depth');
 export function tip(y: number) {
@@ -129,6 +156,19 @@ export function hidden(h: number, lean: number, G: number, s = 0.22 * G) {
     c = h * Math.cos(lean);
   return c + (top * (RIDE.back * G + s + c)) / Math.max(0.2 * G, RIDE.up * G - top);
 }
-/** The road is made of planks. The lines fade far away, where they would only flicker, and are gone when the page lies flat. */
-export const PLANKS =
-  'float pz=vRoad.z/46.;float fw=clamp(fwidth(pz)*3.5,0.,1.);float pl=fract(pz);float ln=mix(smoothstep(0.,.03,pl)*(1.-smoothstep(.97,1.,pl)),1.,fw);float tone=fract(sin(floor(pz)*12.9898)*43758.5453);outgoingLight*=mix(1.,(.62+.38*ln)*(.93+.14*mix(tone,.5,fw)),uBend);';
+/**
+ * The road is a sheet of graphene: carbon atoms joined in six-sided rings, one atom thick. When the page works hard, light runs along the
+ * bonds. Everything here is gone when the page lies flat, because then the road has to be exactly the color of the page.
+ */
+export const GRAPHENE = `if(uBend>.01){vec2 gp=vRoad.xz/(58.*uUnit),gs=vec2(1.,1.7320508),gh=gs*.5;
+vec2 g1=mod(gp,gs)-gh,g2=mod(gp-gh,gs)-gh,gv=dot(g1,g1)<dot(g2,g2)?g1:g2,gi=floor((gp-gv)*4.+.5),ga=abs(gv);
+float gd=.5-max(dot(ga,vec2(.5,.8660254)),ga.x);float gw=fwidth(gd);float bond=(1.-smoothstep(.012,.03+gw,gd))*(1.-smoothstep(.04,.16,gw));
+float atom=(1.-smoothstep(.055,.075+gw,length(ga-vec2(.5,.2886751))))+(1.-smoothstep(.055,.075+gw,length(vec2(ga.x,ga.y-.5773503))));
+atom=clamp(atom,0.,1.)*(1.-smoothstep(.03,.12,gw));
+float lum=dot(diffuseColor.rgb,vec3(.3,.6,.1));vec3 ink=lum>.3?outgoingLight*.74:outgoingLight*1.32+vec3(.012,.02,.036);
+float cell=fract(sin(dot(gi,vec2(12.9898,78.233)))*43758.5453);
+outgoingLight*=mix(1.,.965+.07*cell,uBend*(1.-smoothstep(.1,.4,gw)));
+outgoingLight=mix(outgoingLight,ink,max(bond,atom)*uBend*.8);
+float beat=smoothstep(.93,1.,sin(uTime*(1.2+cell*2.+uLoad*7.)+cell*50.))*step(.985-uLoad*.3,cell);
+outgoingLight=mix(outgoingLight,vec3(1.,.11,.01)*1.9,bond*beat*uBend);
+vec3 rv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normalize(vNormal),rv),0.,1.),3.);outgoingLight+=uFog*fr*.5*uBend;}`;

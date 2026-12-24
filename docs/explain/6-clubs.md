@@ -2,7 +2,7 @@
 
 **Where:** `apps/web/src/lib/server/clubs.ts`, `apps/web/src/components/Club.tsx` and `Sticker.tsx`
 
-A club is a page for a group. You open it with six letters. There are no names, no emails and no passwords. You pick a sticker, like a mint owl, and that's who you are.
+A club is a page for a group. You open it with six letters. There are no names, no emails and no passwords. You pick a sticker, like a blue owl, and that's who you are.
 
 **The database** has three kinds of rows: clubs, members and tickets. A member is a color and an animal and nothing else. When you join, your browser gets a secret key and keeps it. The database only stores a scrambled version of that key (a hash), so even somebody who reads the database can't pretend to be you.
 

@@ -16,14 +16,15 @@ import {
   TubeGeometry,
   Vector3,
 } from 'three';
-import { tierOf, type Grid } from '@cs/grid';
+import type { Grid } from '@cs/grid';
 import { clamp } from '@/lib/env';
+import { toneOf } from '@/lib/tone';
 import { C, lit, painted, shade, slices } from './paper';
 import { glow } from './glow';
 import { bend, onRoad, roadDepth, tip } from './shape';
 
 /** Something that stands on one part of the road, and only needs drawing when that part is near. */
-export type Chunk = { o: Object3D; y0: number; y1: number };
+export type Chunk = { o: Object3D; y0: number; y1: number; casts?: boolean };
 export type Track = {
   /** Pieces of the track, each with the part of the road it covers. */
   parts: Chunk[];
@@ -41,7 +42,6 @@ export type Track = {
   platform: { from: number; to: number };
 };
 export type Spot = { p: Vector3; t: Vector3; u: Vector3 };
-const TONE = { clean: C.mint, middle: C.sun, dirty: C.coral };
 
 export function buildCoaster(
   grid: Grid,
@@ -186,21 +186,21 @@ export function buildCoaster(
       rails.push([new TubeGeometry(new CatmullRomCurve3(line), N, r, 5), c]);
     },
     wide = 15 * k;
-  rail(-wide, 0, 3.8 * k, '#FFF3DC');
-  rail(wide, 0, 3.8 * k, '#FFF3DC');
-  rail(0, -13 * k, 6 * k, C.red);
+  rail(-wide, 0, 3.8 * k, '#F4F8FE');
+  rail(wide, 0, 3.8 * k, '#F4F8FE');
+  rail(0, -13 * k, 6 * k, C.cobalt);
   const m = new Matrix4();
   for (let d = 0; d < length; d += 30 * k) {
     spot(d, s);
     right.crossVectors(s.t, s.u);
     m.makeBasis(right, s.u, s.t.clone().negate()).setPosition(s.p.clone().addScaledVector(s.u, -4 * k));
-    rails.push([new BoxGeometry(38 * k, 4 * k, 7 * k).applyMatrix4(m), '#E9D3A8']);
+    rails.push([new BoxGeometry(38 * k, 4 * k, 7 * k).applyMatrix4(m), '#D4E1F1']);
   }
   // A leg every so often. Its color says how clean that hour is.
   for (let d = 40 * k; d < length; d += 88 * k) {
     spot(d, s);
     const h = clamp(((s.p.z - from) / (to - from)) * 23, 0, 23),
-      tone = TONE[tierOf(v[Math.round(h)]!, lo, hi)],
+      tone = toneOf(v[Math.round(h)]!, lo, hi),
       top = s.p.y - 12 * k;
     if (s.u.y < 0.55 || top < 12) continue;
     for (const dx of [-1, 1])
@@ -223,11 +223,11 @@ export function buildCoaster(
     const z = a + ((b - a) * (q + 0.5)) / n,
       hh = high(((z - from) / (to - from)) * 23) - 9 * k,
       px = weave(z) - 48 * k;
-    legs.push([new BoxGeometry(44 * k, 7 * k, (b - a) / n - 3).translate(px, hh, z), C.mint]);
+    legs.push([new BoxGeometry(44 * k, 7 * k, (b - a) / n - 3).translate(px, hh, z), C.cool]);
     if (q % 2 === 0)
       legs.push([
         new CylinderGeometry(3 * k, 3 * k, hh + 72 * k, 6, 4).translate(px - 14 * k, (hh - 72 * k) / 2, z),
-        shade(C.mint, 0.7),
+        shade(C.cool, 0.7),
       ]);
   }
   const mat = onRoad(lit('#fff', { vertexColors: true }), '', 'lit'),
@@ -248,7 +248,7 @@ export function buildCoaster(
       y: s.p.y - 14 * k,
       z: s.p.z,
       r: 24 * k,
-      c: d % (124 * k) < 62 * k ? '#FFC36B' : '#FF8A5C',
+      c: d % (124 * k) < 62 * k ? '#FEBFA2' : '#FF8B54',
       p: d,
     });
   }
@@ -269,9 +269,9 @@ export function buildCoaster(
 /** One small car with two riders in it. Forward is away from you. */
 function car(front: boolean) {
   const g: [BufferGeometry, string | Color][] = [
-    [new BoxGeometry(34, 15, 44).translate(0, 12, 0), C.red],
+    [new BoxGeometry(34, 15, 44).translate(0, 12, 0), C.cobalt],
     [new BoxGeometry(37, 5, 47).translate(0, 4, 0), C.ink],
-    [new BoxGeometry(34, 13, 5).translate(0, 25, 19), C.red],
+    [new BoxGeometry(34, 13, 5).translate(0, 25, 19), C.cobalt],
     [new BoxGeometry(35, 3.5, 45).translate(0, 16, 0), C.sun],
   ];
   if (front)
@@ -284,11 +284,11 @@ function car(front: boolean) {
     ]);
   for (const [dx, c] of [
     [-8.5, C.sky],
-    [8.5, C.pink],
+    [8.5, C.sun],
   ] as const)
     g.push(
       [new CylinderGeometry(5.5, 6.5, 13, 8).translate(dx, 23, 3), c],
-      [new SphereGeometry(5.6, 10, 8).translate(dx, 34, 3), dx < 0 ? '#8A5A3C' : '#F0C6A0'],
+      [new SphereGeometry(5.6, 10, 8).translate(dx, 34, 3), dx < 0 ? '#3668A7' : '#BDD1EC'],
       [new CylinderGeometry(1.5, 1.5, 13, 5).rotateX(-0.35).translate(dx - 4, 37, 0), c],
       [new CylinderGeometry(1.5, 1.5, 13, 5).rotateX(-0.35).translate(dx + 4, 37, 0), c],
     );

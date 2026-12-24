@@ -7,26 +7,25 @@ export default function About() {
   return (
     <Page
       word="About"
-      color="berry"
-      lead="People who write code can’t see what it uses. Nobody gets a bill for it, so nobody fixes it. We wanted to change that."
+      lead="People who write code can’t see what it uses. No bill says which line of code did it. We wanted to change that."
     >
       <section className="two">
         <div>
-          <h2>Where it started</h2>
+          <h2>What it’s for</h2>
           <p>
-            CarbonSense began as a team project at 804 Hacks in October 2026. That first version had the ferris wheel,
-            the scanner that reads the shape of code, and the best time to run a job. This one is rebuilt from the
-            ground up, and it measures fixes instead of guessing.
+            CarbonSense is made for Technovation 2027. It finds waste in code, measures whether a fix helped, and says
+            when Virginia’s power is cleanest.
           </p>
         </div>
         <div>
-          <h2>Who made it</h2>
+          <h2>Where the idea came from</h2>
           <p>
-            The first version belongs to the whole 804 Hacks team. The owner is asking everyone how they’d like to be
-            named here.
+            A team thought of it first, at 804 Hacks in October 2026. That version had a ferris wheel, a scanner that
+            reads the shape of code, and the best time to run a job. We kept the idea and built this site from the
+            ground up. It measures fixes instead of guessing.
           </p>
           <p>
-            The Virginia grid API was made by a teammate for 804 Hacks 2026.{' '}
+            A teammate made the Virginia grid API there.{' '}
             <a href="https://techbyarnav.github.io/804hacks-api/docs.html">Read its docs</a>. It’s shared under the MIT
             license.
           </p>
@@ -46,9 +45,8 @@ export default function About() {
         <div>
           <h2>What we use</h2>
           <p>
-            The big letters are Tilt Warp, a font drawn after the tubes and boards of shop signs. Everything else is
-            Atkinson Hyperlegible, made by the Braille Institute so letters are hard to mix up. Both are free under the
-            SIL Open Font License.
+            The big letters are Archivo, by Omnibus-Type. Everything else is Atkinson Hyperlegible, made by the Braille
+            Institute so letters are hard to mix up. Both are free under the SIL Open Font License.
           </p>
           <p>Three.js draws the ride. Tree-sitter reads the code. Next.js holds the site together.</p>
         </div>

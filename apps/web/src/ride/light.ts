@@ -12,62 +12,62 @@ import { U } from './shape';
 const ROWS = [
   {
     at: -14,
-    top: '#070F2B',
-    low: '#22376F',
-    band: '#2C4684',
-    sun: '#A9BEFF',
-    power: 0.95,
-    up: '#7088D6',
-    down: '#343A66',
-    fill: 1.35,
+    top: '#071426',
+    low: '#1D3F68',
+    band: '#336199',
+    sun: '#BDD3F0',
+    power: 1.0,
+    up: '#88A8D1',
+    down: '#2B4260',
+    fill: 1.5,
     lamp: 1,
   },
   {
     at: -5,
-    top: '#142253',
-    low: '#7E5470',
-    band: '#D9735A',
-    sun: '#FFA477',
-    power: 0.9,
-    up: '#8E98DA',
-    down: '#6B4A56',
-    fill: 1.55,
+    top: '#152F54',
+    low: '#5579A6',
+    band: '#FEBFA4',
+    sun: '#FFD5C3',
+    power: 0.95,
+    up: '#AFC4E0',
+    down: '#3E5778',
+    fill: 1.65,
     lamp: 1,
   },
   {
     at: 2,
-    top: '#33579B',
-    low: '#F0A272',
-    band: '#FFB070',
-    sun: '#FFB063',
-    power: 1.9,
-    up: '#B4C2EA',
-    down: '#8E6A54',
-    fill: 1.6,
+    top: '#336199',
+    low: '#ACC2DE',
+    band: '#FFD3BF',
+    sun: '#FEE0D3',
+    power: 1.85,
+    up: '#CBDAEE',
+    down: '#8294AC',
+    fill: 1.7,
     lamp: 0.75,
   },
   {
     at: 13,
-    top: '#2B78BF',
-    low: '#B5DDED',
-    band: '#F3E9D2',
-    sun: '#FFE2B0',
-    power: 2.3,
-    up: '#D3E6F6',
-    down: '#8F8B66',
-    fill: 1.62,
+    top: '#4877B2',
+    low: '#C4D8F1',
+    band: '#EFF5FE',
+    sun: '#FEF2EC',
+    power: 2.25,
+    up: '#DCE9FC',
+    down: '#A7B7CB',
+    fill: 1.75,
     lamp: 0.08,
   },
   {
     at: 32,
-    top: '#1C6DB8',
-    low: '#9FD6EE',
-    band: '#D3EEF1',
-    sun: '#FFF2DA',
-    power: 2.45,
-    up: '#DEF0FA',
-    down: '#93926E',
-    fill: 1.68,
+    top: '#3C6CA9',
+    low: '#B5CFEE',
+    band: '#E3ECF8',
+    sun: '#FFFBF2',
+    power: 2.4,
+    up: '#E7F0FD',
+    down: '#ADBBCE',
+    fill: 1.8,
     lamp: 0,
   },
 ].map((r) => ({
@@ -79,7 +79,7 @@ const ROWS = [
   up: new Color(r.up),
   down: new Color(r.down),
 }));
-const SMOG = new Color('#A98768'),
+const SMOG = new Color('#FEBFA4'),
   WHITE = new Color('#FFFFFF');
 /** How dirty an hour is next to the other 23, from 0 to 1. On a day when all hours are alike it stays small. */
 export function haze(grid: Grid, hour: number) {
@@ -94,11 +94,13 @@ export class Light {
   sun = new DirectionalLight('#fff', 0);
   private sky = new HemisphereLight('#fff', '#fff', Math.PI);
   /** Light from the fair itself, from the front, so nothing you read ever goes dark. */
-  private fair = new DirectionalLight('#FFD9A0', 0);
+  private fair = new DirectionalLight('#FEEDE6', 0);
   private plain = new AmbientLight('#fff', 0);
   top = new Color();
   low = new Color();
   band = new Color();
+  /** The color of the haze far away. */
+  fog = new Color();
   /** Degrees above the ground. */
   high = 0;
   lamp = 0;
@@ -183,6 +185,7 @@ export class Light {
     this.fair.intensity = this.lamp * 0.95 * q;
     this.fair.position.set(0.25, 0.75, 1);
     this.plain.intensity = 0;
+    this.fog.copy(this.low).lerp(this.top, 0.25);
     U.uGlow.value = this.lamp * q;
   }
 }

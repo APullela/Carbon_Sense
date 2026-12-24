@@ -65,15 +65,20 @@ export function GridWhy() {
       <dl>
         <dt>Where it comes from</dt>
         <dd>
-          The API our 804 Hacks team built for Virginia. It says itself that this number is an estimate from a model,
-          not a reading from the grid.
+          An API for Virginia that a teammate built at 804 Hacks. It says itself that this number is an estimate from a
+          model, not a reading from the grid.
         </dd>
         <dt>When</dt>
         <dd>
-          {day(s.grid.madeAt)}, {clock(s.grid.madeAt)}, Virginia time. We ask once an hour.
+          {day(s.grid.madeAt)}, {clock(s.grid.madeAt)}, Virginia time. We ask once in each hour.
         </dd>
         <dt>What it means</dt>
         <dd>Making one kilowatt-hour right now puts about {Math.round(s.grid.now.grams)} grams of CO₂ in the air.</dd>
+        <dt>Why the fuels don’t add up to it</dt>
+        <dd>
+          Our API gives the same mix of fuels every time we ask, so read “What’s making it” as a typical day. It doesn’t
+          explain this hour’s number.
+        </dd>
         <dt>Why the hills look so big</dt>
         <dd>
           The coaster and the charts start at the cleanest hour, not at zero. The real differences are smaller than they

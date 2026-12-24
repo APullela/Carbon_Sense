@@ -1,26 +1,32 @@
 /** The colors and the materials everything in the ride is made of. */
-import { BufferAttribute, BufferGeometry, Color, MeshBasicMaterial, MeshLambertMaterial, type Texture } from 'three';
+import {
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  MeshStandardMaterial,
+  type Texture,
+} from 'three';
 import { U } from './shape';
 export const C = {
-  ink: '#0E1B36',
-  cream: '#FFF3DC',
+  ink: '#0B1B33',
+  pale: '#F4F8FE',
   paper: '#FFFFFF',
-  sun: '#FFC24A',
-  sky: '#5FB0E5',
-  coral: '#F0674A',
-  pink: '#F28FB1',
-  lime: '#A8CF5A',
-  mint: '#58C79A',
-  red: '#C8402A',
-  brass: '#D79A3C',
-  wood: '#8A5B3A',
-  steel: '#8FA0AE',
+  cool: '#B5CFEE',
+  sky: '#7CA6DB',
+  cobalt: '#2C62A8',
+  wood: '#496E9D',
+  steel: '#99B0CD',
+  /** Ember, the jarring one. It always means burning carbon, electricity, or a thing you can press. */
+  sun: '#FF5C1A',
+  hot: '#D94300',
 };
 /** Not touched by light: labels, holes and lamps. */
 export const flat = (c: string | Color, o = {}) => new MeshBasicMaterial({ color: c, toneMapped: false, ...o });
 /** A printed face: lit like everything else by day, and from inside after dark, so it can always be read. */
 export function printed(map: Texture, night = 0.34, o = {}) {
-  const m = lit('#fff', { map, emissive: '#fff', emissiveMap: map, ...o });
+  const m = matte('#fff', { map, emissive: '#fff', emissiveMap: map, ...o });
   const old = m.onBeforeCompile;
   m.onBeforeCompile = (s, g) => {
     old.call(m, s, g);
@@ -35,9 +41,7 @@ export function printed(map: Texture, night = 0.34, o = {}) {
   m.customProgramCacheKey = () => `printed${night}`;
   return m;
 }
-/** Touched by the sun, the sky and the shadows. When the skeleton is showing, the thin lines keep their plain color. */
-export const lit = (c: string | Color, o = {}) => {
-  const m = new MeshLambertMaterial({ color: c, toneMapped: false, ...o });
+const bare = (m: MeshLambertMaterial | MeshStandardMaterial, key: string) => {
   m.onBeforeCompile = (s) => {
     s.uniforms.uBones = U.uBones;
     s.fragmentShader = s.fragmentShader
@@ -47,7 +51,18 @@ export const lit = (c: string | Color, o = {}) => {
         'if(uBones>.5)outgoingLight=diffuseColor.rgb*.8+.2;\n#include <opaque_fragment>',
       );
   };
-  m.customProgramCacheKey = () => 'lit';
+  m.customProgramCacheKey = () => key;
+};
+/** Paper: touched by the sun, the sky and the shadows, but without any shine. The road and the letters need it to match the flat page. */
+export const matte = (c: string | Color, o = {}) => {
+  const m = new MeshLambertMaterial({ color: c, toneMapped: false, ...o });
+  bare(m, 'matte');
+  return m;
+};
+/** Everything else also reflects the studio (look.ts). When the skeleton is showing, the thin lines keep their plain color. */
+export const lit = (c: string | Color, o = {}) => {
+  const m = new MeshStandardMaterial({ color: c, toneMapped: false, roughness: 0.46, metalness: 0.06, ...o });
+  bare(m, 'lit');
   return m;
 };
 export const shade = (c: string | Color, k: number) => new Color(c).multiplyScalar(k);

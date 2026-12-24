@@ -6,6 +6,7 @@ import score from '@data/scan-score.json';
 import { Page } from '@/components/Band';
 import { NextDay } from '@/components/GridWhy';
 import { NowLine } from '@/components/NowLine';
+import { Spread, Watts, Why } from '@/components/Studies';
 import { WATTS } from '@/lib/watts';
 import { change, ruleName, type Ticket } from '@/lib/ticket';
 export const metadata: Metadata = { title: 'How we know' };
@@ -23,23 +24,23 @@ const MIX = { gas: 42, nuclear: 33, coal: 12, solar: 6, wind: 3, hydro: 2, other
   WORD = { proved: 'Proved', 'no-difference': 'No real difference', worse: 'Worse' } as const;
 export default function How() {
   return (
-    <Page
-      word="How we know"
-      color="teal"
-      lead="Every number here has a source, a time and a weak spot. These are all of them."
-    >
+    <Page word="How we know" lead="Every number here has a source, a time and a weak spot. These are all of them.">
       <section className="two">
         <div className="stack">
           <h2>The grid</h2>
           <NowLine />
           <p>
-            It comes from an API our 804 Hacks team built. The API says itself that this isn’t a real reading. It’s a
-            model’s guess, so we write Estimate beside it. We ask once an hour, and refuse any answer under 150 or over
-            700 grams.
+            It comes from an API a teammate built at 804 Hacks. The API says itself that this isn’t a real reading. It’s
+            a model’s guess, so we write Estimate beside it. We ask once in each hour, and refuse any answer under 150
+            or over 700 grams.
           </p>
           <p>
             <b>What could be wrong:</b> nobody has compared its forecast with what really happened, so we can’t tell you
             its usual error. Its number for now and its forecast don’t always agree with each other.
+          </p>
+          <p>
+            The mix of fuels is the same every time we ask, so it’s a typical day and not this hour. That’s why it
+            doesn’t explain the number for now.
           </p>
           <p>When the API gets real readings, the labels here change by themselves.</p>
         </div>
@@ -126,17 +127,20 @@ export default function How() {
           </p>
         </div>
       </section>
-      <section className="stack">
+      <section className="stack" id="meter">
         <h2>The meter on the first page</h2>
         <p>
           It times how long this page’s own code keeps a processor core busy, and counts {WATTS} joules for each busy
-          second. A busy core takes roughly 2 to 10 watts, and {WATTS} is the middle of that. So it’s an Estimate.
+          second. {WATTS} watts is our pick, and here is what other people measured. So it’s an Estimate.
         </p>
         <p>
           <b>What could be wrong:</b> it can’t see the graphics chip, the screen, or the browser’s own work, and drawing
           in 3D uses all of those. The real number is higher. It’s good for comparing: pull the lever and see how much
           faster one bad loop makes it go.
         </p>
+        <Spread />
+        <Watts />
+        <Why />
       </section>
       <section className="two">
         <div className="stack">
@@ -147,14 +151,11 @@ export default function How() {
             megawatt-hour, in its 2023 data. It counts only what leaves the smokestack.{' '}
             <a href="https://www.epa.gov/egrid/summary-data">EPA eGRID</a>
           </p>
-          <h3>Miles and bulbs</h3>
+          <h3>Miles and light bulbs</h3>
           <p>
             A typical car puts out about 400 grams a mile. <a href={MILE_SOURCE}>EPA</a>
           </p>
-          <p>
-            A 9-watt bulb runs {Math.round(ledHours(219)).toLocaleString('en-US')} hours on 219 kWh, because 219 ÷ 0.009
-            is that.
-          </p>
+          <p>A 9-watt LED bulb runs about {Math.round(ledHours(1))} hours on one kWh, because 1,000 ÷ 9 is that.</p>
         </div>
         <div className="stack">
           <h2>From fuel to grams</h2>

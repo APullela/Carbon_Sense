@@ -4,10 +4,14 @@ Nothing here is urgent, and the site works on your computer without any of it.
 
 ## Before anybody else sees it
 
-- [ ] **Ask your 804 Hacks teammates** if it's okay to enter this anywhere, and how they want to be named on the About page. No names are on the site now.
+- [ ] **Ask your 804 Hacks teammates** if it's okay to use the idea and the grid API for Technovation 2027, and how they want to be named on the About page. No names are on the site now.
 - [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
 - [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
+
+## A button to show me
+
+- [ ] You asked for the "chromatic button" from "dev creates". That site couldn't be found (devcreates.com is an empty page). The buttons now have a rim of colored light that follows the mouse. If you meant another one, paste its link or a screenshot.
 
 ## Putting it online
 
@@ -31,6 +35,10 @@ About Ask Claude: Anthropic keeps what is sent for 30 days with the model we use
 
 None of this has been tested on Vercel or with a Neon database. The same code was tested on this computer, with a small database of the same kind.
 
+## If somebody shares a bad ticket
+
+Visitors can put a proof on the front page, and nobody checks it first. To take one off, open your database at neon.com, choose **Tables**, then **tickets**, find the row where `club` says `front`, and delete that row. If this happens often, ask Claude Code for a page where you approve tickets before they show.
+
 ## Putting the helper in the npm store
 
 This makes the short command `npx carbonsense` work for everybody.
@@ -44,9 +52,11 @@ This makes the short command `npx carbonsense` work for everybody.
 
 They are in section 18.5 of `SPEC.md`. The most important one: real readings, so the numbers can stop being estimates.
 
-## If this is for Technovation
+## For Technovation 2027
 
-Claude read these dates on December 23, 2026. Check them again on their site.
+Claude found these dates on December 23, 2026, but Technovation's own pages wouldn't open for it. Check every one on their site.
+
+- [ ] **Read the rules about older projects and about using AI.** This idea began at another event, and AI wrote most of the code. Make sure both are allowed and how to say so.
 
 - [ ] Sign up by **March 11, 2027**.
 - [ ] Send it in by **May 5, 2027, 5 PM Pacific**.

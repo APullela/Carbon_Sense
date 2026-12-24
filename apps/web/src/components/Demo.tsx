@@ -3,7 +3,7 @@ import { bestWindow, clock } from '@cs/grid';
 import proofs from '@data/sample-proofs.json';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { aheadLabel, gridCell } from '@/lib/grid';
+import { aheadLabel, gridCell, WORTH } from '@/lib/grid';
 import type { Ticket } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Flap } from './Flap';
@@ -93,8 +93,11 @@ export function Demo() {
       <section className="stack">
         <h2>Run the rest when power is cleaner</h2>
         <div className="line" style={{ alignItems: 'center', gap: 24 }}>
-          <Flap text={best.start === 0 ? 'NOW' : clock(at)} size={92} />
+          <Flap text={best.start === 0 || best.cleanerBy < WORTH ? 'NOW' : clock(at)} size={92} />
           <p>
+            {best.start > 0 &&
+              best.cleanerBy < WORTH &&
+              `Now is about as good as any time. ${clock(at)} is the cleanest. `}
             The cleanest three hours of the next day average {Math.round(best.average)} g per kWh. Starting now averages{' '}
             {Math.round(best.now)}. <span className="tag">{aheadLabel(s)}</span> <GridWhy />
           </p>

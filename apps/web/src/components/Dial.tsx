@@ -78,7 +78,7 @@ export function Dial({
       }}
     >
       <svg viewBox="0 0 200 200" aria-hidden="true">
-        <circle cx="100" cy="100" r="96" fill="#fff" stroke="#0E1B36" strokeWidth="6" />
+        <circle cx="100" cy="100" r="96" fill="#fff" stroke="#0B1B33" strokeWidth="6" />
         {Array.from({ length: 24 }, (_, i) => {
           const d = -135 + (i / 23) * 270,
             [ax, ay] = pt(d, 62),
@@ -87,7 +87,7 @@ export function Dial({
             <path
               key={i}
               d={`M${ax!.toFixed(1)} ${ay!.toFixed(1)}L${bx!.toFixed(1)} ${by!.toFixed(1)}`}
-              stroke="#0E1B36"
+              stroke="#0B1B33"
               strokeWidth="3"
             />
           );
@@ -95,15 +95,15 @@ export function Dial({
         <path
           d={`M${x0} ${y0}A78 78 0 ${a + 135 > 180 ? 1 : 0} 1 ${x1} ${y1}`}
           fill="none"
-          stroke="#F28FB1"
+          stroke="#FF5C1A"
           strokeWidth="18"
           strokeLinecap="round"
         />
-        <circle cx={hx} cy={hy} r="15" fill="#FFC24A" stroke="#0E1B36" strokeWidth="5" />
-        <text x="100" y="108" textAnchor="middle" fontSize="40" fontWeight="800" fill="#0E1B36">
+        <circle cx={hx} cy={hy} r="15" fill="#FF5C1A" stroke="#0B1B33" strokeWidth="5" />
+        <text x="100" y="108" textAnchor="middle" fontSize="40" fontWeight="800" fill="#0B1B33">
           {value}
         </text>
-        <text x="100" y="132" textAnchor="middle" fontSize="19" fontWeight="650" fill="#0E1B36">
+        <text x="100" y="132" textAnchor="middle" fontSize="19" fontWeight="650" fill="#0B1B33">
           {value === 1 ? 'hour' : 'hours'}
         </text>
       </svg>

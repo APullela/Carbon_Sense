@@ -21,7 +21,7 @@ p.on('console', (m) => {
 });
 mkdirSync('shots', { recursive: true });
 await p.goto(`http://localhost:${process.env.PORT ?? 3040}/${flat ? '?flat' : ''}`);
-await p.waitForTimeout(4200);
+await p.waitForTimeout(6500);
 console.log('view', await p.evaluate(() => document.documentElement.dataset.view));
 for (const id of ids.length ? ids : ['start', 'now', 'wasted', 'clean', 'home', 'proof', 'made', 'give']) {
   await p.evaluate(

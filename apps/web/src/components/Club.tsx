@@ -83,7 +83,7 @@ export function Club() {
 }
 
 function Door({ open }: { open: (code: string) => void }) {
-  const [who, setWho] = useState<Who>({ color: 'sun', animal: 'fox' }),
+  const [who, setWho] = useState<Who>({ color: 'orange', animal: 'fox' }),
     [typed, setTyped] = useState(''),
     [said, say] = useState(''),
     [busy, setBusy] = useState(false),
@@ -183,7 +183,7 @@ function Front() {
         e.preventDefault();
         if (!t.trim()) return;
         const r = await ask('/api/tickets', { ticket: t.trim() });
-        say(r.ok ? 'It’s on the front page now. Thank you.' : r.words);
+        say(r.ok ? 'It’s on the front page now. It says that a visitor shared it and we didn’t check it.' : r.words);
         if (r.ok) setT('');
       }}
     >
@@ -216,7 +216,7 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
     [mine, setMine] = useState<Mine | null>(null),
     [said, say] = useState(''),
     [ticket, setTicket] = useState(''),
-    [who, setWho] = useState<Who>({ color: 'sun', animal: 'fox' }),
+    [who, setWho] = useState<Who>({ color: 'orange', animal: 'fox' }),
     busy = useRef(false);
   const load = useCallback(async () => {
     const r = await ask<ClubView>(`/api/club/${code}`);
@@ -317,7 +317,16 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
           <ul className="stickers" aria-label="Members">
             {club.members.map((m) => (
               <li key={stickerName(m)}>
-                <Sticker {...m} />
+                <Sticker color={m.color} animal={m.animal} />
+                {mine?.owner && stickerName(m) !== stickerName(mine.sticker) && (
+                  <button
+                    type="button"
+                    className="how"
+                    onClick={() => void change({ do: 'remove-member', key: mine.owner, id: m.id }, 'Removed.')}
+                  >
+                    Remove<span className="vh"> the {stickerName(m).toLowerCase()}</span>
+                  </button>
+                )}
               </li>
             ))}
           </ul>

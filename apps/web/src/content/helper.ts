@@ -12,4 +12,4 @@ export const OPEN_DOES = PUBLISHED
   : 'Opens this page for one of your folders. Change ../my-project to where yours is.';
 
 /** Waits for clean hours, then runs a command. Two dashes come first when npm passes the words on. */
-export const RUN = PUBLISHED ? 'npx carbonsense run' : 'npm run helper -- run';
+export const RUN = PUBLISHED ? 'npx carbonsense run' : 'npm run helper -- run --in ~/my-project';

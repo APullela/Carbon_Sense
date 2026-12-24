@@ -2,13 +2,13 @@
 
 **Find the waste in your code. Fix it. Prove it. Then run what's left when Virginia's power is cleanest.**
 
-![The first thing you see: the words Your code has a meter in lit letters, next to a big red electric meter with a lever. Behind them a ferris wheel, a roller coaster, and islands in the sea.](docs/pictures/start.jpg)
+![The first thing you see: the words Your code has a meter next to a big copper electric meter with a lever. Around them a land of six-sided carbon columns and diamonds, a ferris wheel and a roller coaster.](docs/pictures/start.jpg)
 
 Computers use electricity for work nobody needed: loops that never rest, pages that ask the web the same question all day, tests that run everything for one typo. CarbonSense finds that work, writes a fix, and measures if the fix really saves energy. For heavy work you can't avoid, it finds the hours when the grid makes the least CO₂.
 
-The first page has an electric meter that counts the work the page itself gives your computer. Pull its lever and a wasteful loop makes it race. The coaster beside the road is a chart: high track is dirtier power. Your scrolling drives its trains.
+The first page has an electric meter that counts the work the page itself gives your computer. Pull its lever and a wasteful loop makes it race. The coaster beside the road is a chart: high track is dirtier power. Your scrolling drives its trains. The land is made of carbon: a road of graphene, thousands of six-sided columns, and one CO₂ molecule in the air for every 4 grams per kWh.
 
-It started as a team project at 804 Hacks in October 2026.
+It is made for Technovation 2027. The idea and the grid API came from a team at 804 Hacks in October 2026.
 
 ## What it does
 
@@ -57,8 +57,10 @@ npm run helper -- ../my-project
 This waits for the cleanest three hours before 8 AM, then runs the command after the last two dashes:
 
 ```
-npm run helper -- run --by 8am --for 3h -- npm run build
+npm run helper -- run --in ~/my-project --by 8am --for 3h -- npm run build
 ```
+
+Change `~/my-project` to your project's folder. If now is about as good, it starts right away.
 
 ## What we can't promise
 
@@ -80,10 +82,10 @@ npm run helper -- run --by 8am --for 3h -- npm run build
 | `sample/lemonade` | A small project full of waste, to try things on |
 | `docs/explain` | [Every part explained in plain words](docs/explain/README.md) |
 
-Run every test with `npm run check`. It takes about a minute and a half, and needs Google Chrome and Playwright's browsers (`npx playwright install webkit firefox`).
+Run every test with `npm run check`. It takes about three minutes, and needs Google Chrome and Playwright's browsers (`npx playwright install webkit firefox`).
 
 [DECISIONS.md](DECISIONS.md) says why things are the way they are. [AI_LOG.md](AI_LOG.md) says what AI made and how it was checked. [SPEC.md](SPEC.md) is the plan it was built from.
 
 ## Safety
 
-The helper only listens on your own computer, shows every command before it runs, and never uses `sudo`. Clubs have no names, emails or passwords. There are no ads and no tracking. If you find a safety problem, please open an issue, and leave private details out of it.
+The helper only listens on your own computer, shows every command before it runs, and refuses commands that say `sudo`. Clubs have no names, emails or passwords. There are no ads and no tracking. If you find a safety problem, please open an issue, and leave private details out of it.

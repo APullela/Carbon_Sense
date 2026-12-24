@@ -7,13 +7,20 @@ import { OPEN, OPEN_DOES, PUBLISHED, SETUP } from '@/content/helper';
 import { prove, type Hello, type Step } from '@/lib/local';
 import { Command } from './Copy';
 import { ProofTicket } from './ProofTicket';
-export type Chosen = { file: string; edits: Edit[]; rule: RuleId; runs: Runs };
+export type Chosen = {
+  file: string;
+  edits: Edit[];
+  /** How many accepted fixes are in this file. */ fixes: number;
+  rule: RuleId;
+  /** null when nobody has said how often it runs. */ runs: Runs | null;
+};
 export function HowToHelper() {
   return (
     <div className="stack">
       <p>
         Measuring has to happen on your own computer, so there’s a small helper. It opens this same page from your
-        computer and can run your code there. Only your computer can reach it.
+        computer and can run your code there. Only your computer can reach it. It needs Node 22.18 or newer. You scan
+        the folder again there and accept the fix once more, because it can’t see what you did here.
       </p>
       {!PUBLISHED && (
         <p className="hint">
@@ -83,13 +90,14 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
     }
     stop.current = null;
   };
-  const worst = chosen[0]!;
+  const worst = chosen[0]!,
+    all = chosen.reduce((n, c) => n + c.fixes, 0);
   return (
     <section className="stack" aria-labelledby="prove">
       <h2 id="prove">Prove it</h2>
       <p>
         Which command shows this code working? We run it 12 times as it is and 12 times with your{' '}
-        {chosen.length === 1 ? 'fix' : `${chosen.length} fixes`}, on copies. Your project isn’t changed.
+        {all === 1 ? 'fix' : `${all} fixes together`}, on copies. Your project isn’t changed.
       </p>
       <label className="field">
         The command
@@ -225,8 +233,10 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
       )}
       {step?.kind === 'done' && (
         <ProofTicket
-          t={{ rule: worst.rule, runs: worst.runs, proof: step.proof }}
-          file={chosen.length === 1 ? worst.file : undefined}
+          t={{ rule: worst.rule, runs: worst.runs ?? 'daily', proof: step.proof }}
+          many={all}
+          said={worst.runs !== null}
+          file={all === 1 ? worst.file : undefined}
           onUndo={onUndo}
         />
       )}

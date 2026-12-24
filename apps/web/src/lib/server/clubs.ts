@@ -86,6 +86,9 @@ export function readTicket(code: string, now = Date.now()): Proved {
   if (c.answer !== 'proved')
     throw new Refused(400, 'Only proved fixes count, and these runs don’t show a clear saving.');
   const { low, middle, high } = c.percent;
+  // We can't see the computer, but we can refuse what no script does.
+  if (middle > 99.9 || (t.h === 'measured' && c.before > 1e6))
+    throw new Refused(400, 'Those numbers are too big to be one run of a script.');
   return {
     rule: t.r as RuleId,
     runs: t.u as Runs,
@@ -149,11 +152,12 @@ export async function look(db: Db, code: string) {
       .where(eq(members.club, code)),
     db.select().from(tickets).where(eq(tickets.club, code)).orderBy(desc(tickets.addedAt)).limit(MOST_TICKETS),
   ]);
-  const by = new Map(people.map((p) => [p.id, { color: p.color as Color, animal: p.animal as Animal }]));
+  const by = new Map(people.map((p) => [p.id, { id: p.id, color: p.color as Color, animal: p.animal as Animal }]));
+  const sticker = (m?: { color: Color; animal: Animal }) => (m ? { color: m.color, animal: m.animal } : null);
   return {
     code,
     members: [...by.values()],
-    tickets: list.map((t) => ({ ...open(t), by: by.get(t.member ?? '') ?? null })),
+    tickets: list.map((t) => ({ ...open(t), by: sticker(by.get(t.member ?? '')) })),
   };
 }
 
@@ -203,6 +207,13 @@ async function owned(db: Db, code: string, key: string) {
 export async function removeTicket(db: Db, code: string, key: string, id: string) {
   await owned(db, code, key);
   await db.delete(tickets).where(and(eq(tickets.club, code), eq(tickets.id, id)));
+}
+
+/** Takes somebody out, with their tickets, so one person can't fill a club for good. The owner's own sticker stays. */
+export async function removeMember(db: Db, code: string, key: string, id: string) {
+  await owned(db, code, key);
+  await db.delete(tickets).where(and(eq(tickets.club, code), eq(tickets.member, id)));
+  await db.delete(members).where(and(eq(members.club, code), eq(members.id, id)));
 }
 
 export async function removeClub(db: Db, code: string, key: string) {
