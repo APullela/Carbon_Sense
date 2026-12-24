@@ -4,7 +4,6 @@
  * So text is always sharp, and links, selecting, typing and focus are the browser's own, in every browser. See DECISIONS.md.
  */
 import {
-  BoxGeometry,
   Color,
   Group,
   Matrix4,
@@ -37,6 +36,7 @@ import {
   hole,
   hourName,
   rail,
+  oneLine,
   readWord,
   toss,
   keep,
@@ -49,21 +49,24 @@ import { buildBoom, type Boom } from './boom';
 import { Atoms, inkFor, type Lay } from './atoms';
 import { buildCoaster, buildTrains, type Chunk, type Track } from './coaster';
 import { Light } from './light';
-import { Film, studioLight } from './look';
+import { Film, Mirror, mirrored, STUDIO, studioLight } from './look';
 import { buildMeter, type Meter3 } from './meter';
 import { METER } from './meter-shape';
-import { C, lit, matte } from './paper';
+import { C, matte } from './paper';
 import {
   bend,
   ease,
   flatDist,
+  GLASS,
   GRAPHENE,
   hidden,
   look,
   onRoad,
   poses,
+  reaches,
   RIDE,
   riseAt,
+  sightY,
   stand,
   standing,
   tip,
@@ -95,7 +98,8 @@ type Item = {
   S: number;
   lean: number;
   lift: number;
-  posts: Mesh[];
+  /** How far behind the near edge it may go, in windows, before its top would slide under the menu. There it lies down. */
+  out: number;
   pop: number;
   /** The size it had when it was measured. */
   box: { w: number; h: number };
@@ -162,6 +166,7 @@ export class Ride {
   /** The track, the curb and the posts, cut into pieces along the road. */
   private pieces: Chunk[] = [];
   private film: Film;
+  private mirror = new Mirror();
   private cable: Mesh | null = null;
   private far: Wheel3 | null = null;
   private shiny: Texture | null = null;
@@ -204,7 +209,10 @@ export class Ride {
   private calm = 1;
   private clock = 0;
   /** The most dots for each step of the page that this computer keeps up with. */
-  private most = window.innerWidth * window.innerHeight > 1e6 ? 1.5 : 2;
+  private most = 2;
+  /** Seconds of smooth pictures before it tries more dots again. Each time that was too much, it waits twice as long. */
+  private patience = 3;
+  private smooth = 0;
   private bad = 0;
   private boom: Boom | null = null;
   private heat = new Spring(gateCell.get() ? 0 : 1, gateCell.get() ? 0 : 1, 26, 8);
@@ -283,11 +291,12 @@ export class Ride {
     this.poses = poses(H, G);
     this.sky.fit(W, H);
     this.light.fit(G, W, this.slow > 0 || W < 600);
-    this.dpr = Math.min(window.devicePixelRatio, this.most);
+    this.dpr = Math.min(this.best(), this.most);
     this.gl.setPixelRatio(this.dpr);
     this.gl.setSize(W, H, false);
     this.film.cheap = this.slow > 2;
     this.film.fit(Math.round(W * this.dpr), Math.round(H * this.dpr));
+    this.mirror.fit(W, H);
     U.uEdge.value = W / 2;
     U.uUnit.value = G / 900;
     U.uWide.value = W / H;
@@ -305,7 +314,7 @@ export class Ride {
         color = tone.road,
         mesh = new Mesh(
           new PlaneGeometry(W, 1, 1, n ? 90 : 260).rotateX(-Math.PI / 2),
-          onRoad(matte(color), '', 'graphene', GRAPHENE, '', { haze: 0.62 }),
+          onRoad(matte(color), '', 'graphene', GRAPHENE, '', { haze: 0.9, f: STUDIO + GLASS }),
         );
       mesh.frustumCulled = false;
       mesh.receiveShadow = true;
@@ -330,7 +339,7 @@ export class Ride {
           foot: 0,
           front: 0,
           lift: 0,
-          posts: [],
+          out: 9,
           S: grow,
           lean: kind === 'word' ? RIDE.word : kind === 'wheel' || kind === 'meter' ? RIDE.wheel : RIDE.board,
           box: { w: e.offsetWidth, h: e.offsetHeight },
@@ -350,10 +359,12 @@ export class Ride {
             cx = (L.x0 + L.x1) / 2;
           it.lettering = L;
           it.fcx = cx - W / 2;
-          it.w = L.x1 - L.x0;
-          it.h = L.base - L.top;
+          // Standing up, a title is one line, so it stays low. On a phone the window is too narrow for that.
+          const one = W < 600 || L.base - L.top < L.size ? null : oneLine(L);
+          it.w = one ? one.w : L.x1 - L.x0;
+          it.h = one ? L.size * 0.8 : L.base - L.top;
           it.ffoot = L.base;
-          it.word = buildWord(L, cx, tone);
+          it.word = buildWord(L, cx, tone, one?.at);
           group.add(it.word.group);
         } else if (kind === 'meter') {
           const k2 = q.w / METER.w;
@@ -374,6 +385,10 @@ export class Ride {
           it.body = kind === 'card' ? easel(q.w, q.h) : rail(q.w, q.h);
           group.add(it.body);
         }
+        // The sheet for the mirror is only for the mirror. Titles stand so high that in the road they'd only be a smudge.
+        group.traverse((o) => {
+          if (kind !== 'word' && o.layers.mask !== 2 && !o.userData.hole) o.layers.enable(1);
+        });
         stop.items.push(it);
         this.items.push(it);
         this.byEl.set(e, it);
@@ -452,11 +467,11 @@ export class Ride {
       G,
       gateCell.get(),
     );
-    this.scene.add(this.boom.group);
+    this.scene.add(mirrored(this.boom.group));
     U.uGateAt.value = Math.max(...cards.map((i) => i.foot)) + 0.075 * G;
     U.uOut.value = gateCell.get() ? 1 : 0;
     this.far = buildWheel('hours', grid, this.picked());
-    this.scene.add(this.far.group);
+    this.scene.add(mirrored(this.far.group));
     if (key !== this.landKey) {
       yield;
       this.landKey = key;
@@ -538,7 +553,7 @@ export class Ride {
   }
   /**
    * Moves things apart for the ride, so nothing standing hides what is behind it. The poster keeps its own, tighter layout.
-   * A big word stands on posts right behind its cards and looks over them, like a sign on a hillside.
+   * A title stands right on the top edge of its card.
    */
   private room() {
     const { W, G, H } = this,
@@ -597,6 +612,27 @@ export class Ride {
         // Enough of its own road behind the big word, so light words never stand in front of a light road.
         let foot = Math.max(start + G * (k || !n ? 0.2 : W < 600 ? 0.42 : 0.52), last + G * 0.2);
         if (!k) for (const w of words) this.hang(w, row, G);
+        // Where the ride stops for it, all of it has to stand well below the menu. If it doesn't fit there, the whole row gets smaller.
+        for (let t = 0; t < 24; t++) {
+          const all = k ? row : [...row, ...words],
+            peak = Math.min(
+              ...all.map((i) => {
+                const q = this.reach(i);
+                return sightY(0.15 * G + q.back - (i.kind === 'word' ? i.foot : 0), q.h, G, H);
+              }),
+            );
+          if (peak >= this.line + (W < 600 ? 0 : 0.075 * H)) break;
+          for (const i of row) i.S *= 0.975;
+          if (row.length > 1) {
+            const mid = row.reduce((a, i) => a + i.cx, 0) / row.length;
+            for (const i of row) i.cx = mid + (i.cx - mid) * 0.985;
+          }
+          if (!k)
+            for (const w of words) {
+              w.S *= 0.975;
+              this.hang(w, row, G);
+            }
+        }
         const tall = k ? row : [...row, ...words];
         for (const i of tall) {
           const back = hidden((i.lift + i.h * i.S * Math.sin(i.lean)) / Math.sin(i.lean), i.lean, G);
@@ -641,17 +677,29 @@ export class Ride {
         i.kind === 'word'
           ? Math.min(...this.stops[i.stop]!.items.filter((o) => o.kind !== 'word').map((o) => o.foot))
           : i.foot;
+    for (const i of this.items) {
+      const q = this.reach(i);
+      i.out = (reaches(this.line, q.back, q.h, G, H) + i.foot - i.front) / G;
+    }
     this.stops.at(-1)!.y1 += G * 0.1;
     this.total = this.stops.at(-1)!.y1;
   }
-  /** Puts a word on posts, just high enough to be seen over what stands in front of it. Phones get a margin beside the letters. */
+  /** Puts a title right on the top edge of the card in front of it. Phones get a margin beside the letters. */
   private hang(w: Item, row: Item[], G: number) {
     const slim = this.W < 600 ? 0.89 : 1,
-      sees = Math.min(this.W * 0.94, (1.22 * G * this.W * 0.93) / this.H) * slim;
-    w.S = Math.min(w.S, sees / w.w);
+      sees = Math.min(this.W * 0.94, (1.22 * G * this.W * 0.93) / this.H) * slim,
+      left = w.lettering!.x0 - this.W / 2,
+      // Cards grow on the ride, so a title that starts where its card starts has to move along with that edge.
+      mate = row.find((o) => Math.abs(o.fcx - o.w / 2 - left) < 12),
+      size = w.lettering!.size;
+    // A title that is much wider than its card looks like it belongs to the card beside it.
+    w.S = Math.min(
+      w.S,
+      sees / w.w,
+      (0.115 * G) / size,
+      mate && row.length > 1 ? (mate.w * mate.S * (row.some((o) => o.meter) ? 1.05 : 1.22)) / w.w : 9,
+    );
     const lim = Math.max(0, sees / 2 - (w.w * w.S) / 2);
-    // Cards grow on the ride, so a title that starts where its card starts has to move along with that edge.
-    const mate = row.find((o) => Math.abs(o.fcx - o.w / 2 - (w.fcx - w.w / 2)) < 12);
     w.cx = clamp(mate ? mate.cx - (mate.w * mate.S) / 2 + (w.w * w.S) / 2 : w.fcx, -lim, lim);
     const under = row.filter(
       (o) => Math.abs(o.cx - w.cx) < (o.w * o.S + w.w * w.S) / 2 - 12 && o.kind !== 'wheel' && o.kind !== 'meter',
@@ -660,27 +708,21 @@ export class Ride {
       back = 0;
     for (const o of under) {
       // The frame round a board is a little taller than the board.
-      top = Math.max(top, (o.h + (o.kind === 'sign' ? 26 : 14)) * o.S * Math.sin(o.lean));
+      top = Math.max(top, (o.h + (o.kind === 'sign' ? 24 : 12)) * o.S * Math.sin(o.lean));
       back = Math.max(back, o.h * o.S * Math.cos(o.lean));
     }
-    const size = w.lettering!.size * w.S,
-      low = /[gpy]/.test(w.el.textContent ?? '') ? 0.2 : 0;
-    w.lift = top + size * low + G * 0.012;
-    w.foot = -(back + G * 0.05);
-    const L = w.lettering!,
-      line = L.letters.filter((l) => Math.abs(l.y - L.base) < 2),
-      a = Math.min(...line.map((l) => l.x)),
-      b = Math.max(...line.map((l) => l.x + l.w)),
-      mid = (L.x0 + L.x1) / 2;
-    for (const k of [0.16, 0.84]) {
-      const m = new Mesh(
-        new BoxGeometry(13, 1, 13).translate(a + (b - a) * k - mid, -0.5, -w.lettering!.size * 0.12),
-        lit(C.wood),
-      );
-      m.castShadow = true;
-      w.posts.push(m);
-      w.group.add(m);
-    }
+    const low = /[gpy]/.test(w.el.textContent ?? '') ? 0.2 : 0;
+    w.lift = top + size * w.S * low + G * 0.004;
+    w.foot = -(back + size * w.S * 0.2 + G * 0.01);
+  }
+  /** How high something reaches above the road and how far behind its own foot, standing up. */
+  private reach(i: Item) {
+    const tall = i.h * i.S + (i.kind === 'word' ? 0 : 10);
+    return { h: i.lift + tall * Math.sin(i.lean), back: tall * Math.cos(i.lean) };
+  }
+  /** Nothing that stands may come closer to the top of the window than this, in dots. The menu is there. */
+  private get line() {
+    return this.W < 600 ? 84 : 104;
   }
   private flatFrom(y: number) {
     const p = y + this.H * 0.5;
@@ -1022,7 +1064,7 @@ export class Ride {
     this.scene.remove(this.far.group);
     toss(this.far.group);
     this.far = buildWheel('hours', gridCell.get().grid, this.picked());
-    this.scene.add(this.far.group);
+    this.scene.add(mirrored(this.far.group));
   }
   private pick(kind: WheelKind, i: number) {
     (kind === 'hours' ? pickedCell : giveCell).set(i);
@@ -1154,6 +1196,11 @@ export class Ride {
     this.tick++;
     // It asks more often again, so the battery is charging.
     if (this.late < this.beat * 0.8) this.beat = Math.max(17, this.late);
+    this.smooth = this.late < this.beat * 1.1 ? this.smooth + ms / 1000 : 0;
+    if (this.smooth > this.patience && (this.light.cheap || this.dpr < this.best())) {
+      this.more();
+      return;
+    }
     if (this.late < this.beat * 1.22 || this.tick < 34) return;
     this.tick = 0;
     this.was = this.late;
@@ -1165,7 +1212,27 @@ export class Ride {
     }
     this.less();
   }
+  /** As sharp as this screen can show. Only a very big window gets a little less, because the dots go up with its size. */
+  private best() {
+    return Math.min(window.devicePixelRatio, Math.max(1, Math.min(2, Math.sqrt(7.5e6 / (this.W * this.H)))));
+  }
+  /** After a slow spell, such as a nearly empty battery, everything comes back step by step. */
+  private more() {
+    this.smooth = 0;
+    if (this.light.cheap) {
+      this.slow = 0;
+      this.light.cheap = this.film.cheap = false;
+      this.film.fit(Math.round(this.W * this.dpr), Math.round(this.H * this.dpr));
+    } else {
+      this.most = this.dpr = Math.min(this.best(), this.dpr + 0.25);
+      this.gl.setPixelRatio(this.dpr);
+      this.gl.setSize(this.W, this.H, false);
+      this.film.fit(Math.round(this.W * this.dpr), Math.round(this.H * this.dpr));
+    }
+  }
   private less() {
+    this.smooth = 0;
+    this.patience = Math.min(120, this.patience * 2);
     if (this.dpr > 1) {
       this.most = this.dpr = Math.max(1, this.dpr - 0.25);
       this.gl.setPixelRatio(this.dpr);
@@ -1302,7 +1369,8 @@ export class Ride {
       !this.light.cheap && (this.y !== this.shadowY || e < 1 || this.open < 1 || !(this.stats.frames & 1));
     this.shadowY = this.y;
     this.gl.info.reset();
-    this.film.draw(this.gl, this.scene, cam, made.bones ? 0 : e, now);
+    this.mirror.draw(this.gl, this.scene, cam, this.film.cheap || made.bones ? 0 : e);
+    this.film.draw(this.gl, this.scene, cam, made.bones ? 0 : e, now, G);
     if (here === 'made' && !this.boned && this.stats.frames % 30 === 0) {
       const r = this.gl.info.render;
       factsCell.set({ triangles: r.triangles, calls: r.calls, ms: this.stats.ms });
@@ -1371,7 +1439,9 @@ export class Ride {
   }
   /** How far up something should be, for where you are on the road. Far behind you it lies back down, and stays there to be seen. */
   private goal(i: Item, near: number) {
-    return standing((near - i.front) / this.G, i.kind === 'word', !!i.meter, this.W < 600);
+    // A card you picked stands up in full, even if it was just leaving.
+    if (i === this.card) return 1;
+    return standing((near - i.front) / this.G, i.kind === 'word', !!i.meter, this.W < 600, i.out);
   }
   private raise(i: Item, e: number, dt: number, near: number) {
     const G = this.G,
@@ -1379,7 +1449,7 @@ export class Ride {
       s = near - foot,
       tall = i.h * i.S;
     // Everything at a stop gets up as its first row comes into the picture, driven by the scrolling. So it goes down the same way too, and
-    // nothing ever jumps. A big word lies painted on the road until then, and rises a little after its cards, so its posts never cross them.
+    // nothing ever jumps. A big word lies painted on the road until then, and rises a little after its cards.
     if (i.wait > 0) i.wait -= dt;
     else if (this.on && e === 1) {
       const goal = this.goal(i, near),
@@ -1389,16 +1459,11 @@ export class Ride {
       if (Math.abs(goal - i.pop) < 0.002) i.pop = goal;
     }
     i.hover.step(dt);
-    // Up on the curve everything leans together, and a word's posts would cross the card in front of it.
-    if (i.posts.length) {
-      const long = clamp((i.pop - 0.6) / 0.4) * clamp((0.2 - tip(foot)) / 0.08) * clamp((e - 0.8) / 0.2);
-      for (const p of i.posts) {
-        p.visible = long > 0.01;
-        p.scale.y = Math.max(0.01, (i.lift / i.S) * ease(long));
-      }
-    }
     // While the page lies down, a card that starts above the bottom edge must already be there.
+    // What you have passed leaves the road, so the next title never stands in front of old cards.
+    const past = near - i.front > 0.6 * G && i !== this.card;
     i.seen =
+      !(past && e === 1 && i.pop < 0.02) &&
       (i.pop > 0 || e < 1 || s > 0.5 * G || (i.kind === 'word' && this.open > 0.9)) &&
       s > -0.6 * G - (e < 1 ? tall : 0) &&
       s - tall < (e < 1 ? 4.4 : 3.3) * G;
@@ -1406,8 +1471,7 @@ export class Ride {
     const a = tip(foot),
       up = (e < 1 ? clamp((e - 0.12) / 0.88) : 1) * stand(i.pop),
       lean = i.lean * up + i.hover.x * 0.1 * e,
-      // Lying behind you it draws back a little, so it doesn't cover the sentence before it.
-      S = lerp(1, i.S * (i.kind === 'word' || near - i.front < G ? 1 : lerp(0.62, 1, clamp(i.pop))), e);
+      S = lerp(1, i.S * (past ? lerp(0.05, 1, Math.sqrt(clamp(i.pop * 1.6))) : 1), e);
     if (!i.seen) return;
     bend(lerp(i.fcx, i.cx, e), lerp(0.4, 1.5, e) + i.lift * e * clamp(i.pop * 1.4), foot, i.group.position);
     i.group.rotation.x = a + lean - Math.PI / 2;
@@ -1429,10 +1493,14 @@ export class Ride {
       w.face.color.set(GROUND[STOPS[i.stop]!.ground].word).lerp(PASSED.set(st.color), gone);
       w.face.emissive.copy(w.face.color);
       w.face.emissiveIntensity = 0.5 * glow * e * (1 - gone);
-      // Lying down it has no rim: pressed that thin, the two would fight for the same place.
-      const rim = clamp((e - 0.1) / 0.3) * clamp((up - 0.12) / 0.3);
-      w.rim.opacity = rim;
-      w.rim.visible = rim > 0.01;
+      w.line?.(e);
+      w.side.color
+        .set(GROUND[STOPS[i.stop]!.ground].word)
+        .lerp(PASSED.set(GROUND[STOPS[i.stop]!.ground].side), clamp(e * 2.5));
+      // The plate comes once the letters are on their line.
+      const plate = clamp((e - 0.62) / 0.3) * clamp((up - 0.12) / 0.3);
+      w.plate.visible = plate > 0.01;
+      w.plate.scale.set(lerp(0.8, 1, plate), Math.max(0.02, plate), 1);
       const flicker = hot > 0.4 && !stillPlease() ? 0.7 + 0.5 * Math.sin(performance.now() / 70) : 1;
       w.side.emissiveIntensity = (0.35 + 0.4 * glow) * flicker * e * (1 - gone);
       if (hot > 0.01 && !stillPlease()) w.group.rotation.z = Math.sin(performance.now() / 46) * 0.004 * hot;
@@ -1445,16 +1513,24 @@ export class Ride {
     const w = this.far!,
       { G, W, H } = this,
       slim = W < 600,
-      y = H - G * (slim ? 1.86 : 1.45),
+      y = H - G * (slim ? 1.86 : 1.16),
       s = near - y,
       Q = WHEELS.hours,
       // On a squarer window there's less room beside the title, so it stands further out and is smaller.
       wide = clamp((W / H - 1.15) / 0.45),
-      k = (slim ? 0.92 * W : lerp(0.6, 0.72, wide) * G) / Q.box,
-      up = stand(clamp(this.open * 1.6 - 0.5)) * (e < 1 ? clamp((e - 0.3) / 0.7) : 1);
+      tall = Q.base - Q.top,
+      s0 = G * (slim ? 1.86 : 1.16),
+      k = (() => {
+        let v = (slim ? 0.92 * W : lerp(0.6, 0.72, wide) * G) / Q.box;
+        while (v > 0.2 && sightY(s0, tall * v, G, H) < this.line + 10) v *= 0.97;
+        return v;
+      })(),
+      out = reaches(this.line - 6, 0, tall * k, G, H) / G,
+      up =
+        stand(clamp(this.open * 1.6 - 0.5)) * (e < 1 ? clamp((e - 0.3) / 0.7) : 1) * clamp((out + 0.24 - s / G) / 0.24);
     w.group.visible = e > 0.1 && s < 4.4 * G && up > 0.01;
     if (!w.group.visible) return;
-    bend(slim ? 0 : W * lerp(0.31, 0.205, wide), 2, y, w.group.position);
+    bend(slim ? 0 : W * lerp(0.31, 0.3, wide), 2, y, w.group.position);
     w.group.rotation.x = tip(y) + (RIDE.wheel - Math.PI / 2);
     w.group.scale.set(k, k * Math.max(0.01, up), k);
     this.turnWheel(w, dt, up);
@@ -1511,7 +1587,7 @@ export class Ride {
       m.quaternion.copy(this.cam.quaternion);
       m.scale.setScalar(clamp(this.G / 900, 0.72, 1.15));
     };
-    face(this.tell.mesh, T.x, T.high(hour) * pop + 84, foot, e > 0.9 && this.open > 0.8 && this.W >= 600);
+    face(this.tell.mesh, T.x, T.high(hour) * pop + 84, foot, e > 0.9 && this.open > 0.8 && this.W >= 600 && !this.card);
     // The sign floats over the front car, wherever a loop has taken it.
     this.tell.mesh.position.copy(this.nose);
     this.tell.mesh.position.y += 52 * k;
@@ -1621,9 +1697,17 @@ export class Ride {
         stop: i.stop,
         foot: i.foot,
         S: +i.S.toFixed(2),
+        kind: i.kind,
+        top: this.topOf(i),
         pop: i.pop,
       })),
     };
+  }
+  /** Where its highest point is on the screen, in dots from the top, or null when it isn't standing. */
+  private topOf(i: Item) {
+    if (!i.seen || i.pop < 0.5) return null;
+    this.v.set(0, i.h, 0).applyMatrix4(i.group.matrixWorld).project(this.cam);
+    return Math.round(((1 - this.v.y) / 2) * this.H);
   }
   cabin(kind: WheelKind, i: number) {
     const w = this.items.find((x) => x.wheel?.kind === kind)!.wheel!,

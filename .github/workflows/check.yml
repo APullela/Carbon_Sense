@@ -33,6 +33,26 @@ jobs:
         run: npm run types
       - if: steps.gate.outputs.needed == 'true'
         run: npm run unit
+  # The site by itself, installed and built from its own folder. That's how Vercel does it, and there a missing package shows.
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: ./gate
+        id: gate
+      - if: steps.gate.outputs.needed == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - if: steps.gate.outputs.needed == 'true'
+        run: npm install
+        working-directory: apps/web
+      - if: steps.gate.outputs.needed == 'true'
+        run: npm run build
+        working-directory: apps/web
   # The same gate with only what GitHub allows by default, because that's what other people have.
   defaults:
     runs-on: ubuntu-latest

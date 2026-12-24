@@ -6,7 +6,7 @@ export type StopId = 'start' | 'now' | 'wasted' | 'clean' | 'home' | 'proof' | '
 export type Ground = 'blue' | 'paper' | 'ember';
 export const GROUND: Record<Ground, { road: string; word: string; side: string }> = {
   blue: { road: '#0A3CFF', word: '#EEFF00', side: '#070B2B' },
-  paper: { road: '#DCEBFF', word: '#070B2B', side: '#EEFF00' },
+  paper: { road: '#DCEBFF', word: '#070B2B', side: '#2D68FF' },
   ember: { road: '#FFF800', word: '#070B2B', side: '#FFFFFF' },
 };
 export const STOPS: { id: StopId; name: string; word: string; ground: Ground }[] = [

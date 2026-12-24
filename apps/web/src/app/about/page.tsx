@@ -28,12 +28,12 @@ export default function About() {
         <div>
           <h2>Where the idea came from</h2>
           <p>
-            A team thought of it first, at 804 Hacks in October 2026. That version had a ferris wheel, a scanner that
-            reads the shape of code, and the best time to run a job. We kept the idea and built this site from the
-            ground up. The repeats, the gate and the measured fixes are new.
+            The idea comes from the 804 Hacks CarbonSense team, in October 2026. Their version had a ferris wheel, a
+            scanner that reads the shape of code, and the best time to run a job. With their yes, we kept the idea and
+            built this site from the ground up. The repeats, the gate and the measured fixes are new.
           </p>
           <p>
-            A teammate made the Virginia grid API there.{' '}
+            The Virginia grid API is theirs too.{' '}
             <a href="https://techbyarnav.github.io/804hacks-api/docs.html">Read its docs</a>. It’s shared under the MIT
             license.
           </p>
@@ -63,8 +63,8 @@ export default function About() {
         <div>
           <h2>See for yourself</h2>
           <p>
-            All of it is open. <a href={REPO}>Look at the code</a>, or read <Link href="/how-we-know">how we know</Link>{' '}
-            our numbers.
+            All of it is open, under the <a href={`${REPO}/blob/main/LICENSE`}>MIT license</a>.{' '}
+            <a href={REPO}>Look at the code</a>, or read <Link href="/how-we-know">how we know</Link> our numbers.
           </p>
         </div>
         <div>

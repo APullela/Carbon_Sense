@@ -22,6 +22,8 @@ const config: NextConfig = {
   ...(helper ? { output: 'export' as const, distDir: '.next-helper' } : {}),
   env: { NEXT_PUBLIC_HELPER: helper ? '1' : '' },
   transpilePackages: ['@cs/grid', '@cs/energy', '@cs/scan', '@cs/repeats'],
+  // The tests need tools that only this computer and GitHub have. `npm run types` checks them, and the build checks the site.
+  typescript: { tsconfigPath: 'tsconfig.build.json' },
   turbopack: { root: path.resolve(import.meta.dirname, '../..') },
   poweredByHeader: false,
   serverExternalPackages: ['@electric-sql/pglite'],

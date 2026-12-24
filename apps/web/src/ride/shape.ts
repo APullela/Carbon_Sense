@@ -8,6 +8,7 @@ import {
   Vector2,
   type IUniform,
   type Material,
+  type Texture,
   type WebGLProgramParametersWithUniforms,
 } from 'three';
 import { clamp, lerp } from '@/lib/env';
@@ -52,6 +53,10 @@ export const U = {
   uLift: { value: 0 },
   uCam: { value: new Matrix4() },
   uWide: { value: 1.6 },
+  /** What stands on the road, seen from under it, and the camera that saw it. The road shows it back to you. */
+  uMirror: { value: null as Texture | null },
+  uUnder: { value: new Matrix4() },
+  uWet: { value: 0 },
 };
 /** Bends any point the way the road bends. For shaders of our own. */
 export const ROAD = `uniform float uBend,uNear,uFlat,uR,uArc,uPop,uTime,uGlow,uLoad,uEdge,uUnit,uLift,uWide,uGate,uOut,uGateAt;uniform vec2 uMouse;uniform mat4 uCam;
@@ -118,7 +123,7 @@ vec3 transformedNormal=mat3(viewMatrix)*wn;`,
 }
 /** The air. Far things fade into the color of the sky, and mist lies in the low places beside the road. */
 const HAZE = (k: string) =>
-  `{float hs=(uNear-vRoad.z)/(uFlat*.5);float hf=smoothstep(1.1,3.5,hs)*.66;float hm=(1.-smoothstep(-60.*uUnit,170.*uUnit,vRoad.y))*smoothstep(.35,2.2,hs)*step(uEdge+20.*uUnit,abs(vRoad.x))*.6;outgoingLight=mix(outgoingLight,uFog,uBend*${k}*(1.-(1.-hf)*(1.-hm)));}`;
+  `{float hs=(uNear-vRoad.z)/(uFlat*.5);float hf=smoothstep(1.,2.9,hs)*.9;float hm=(1.-smoothstep(-60.*uUnit,170.*uUnit,vRoad.y))*smoothstep(.35,2.2,hs)*step(uEdge+20.*uUnit,abs(vRoad.x))*.6;outgoingLight=mix(outgoingLight,uFog,uBend*${k}*(1.-(1.-hf)*(1.-hm)));}`;
 /** Shadows are drawn by a second, simpler material, and it has to bend the same way. */
 export const roadDepth = onRoad(new MeshDepthMaterial(), '', 'depth');
 export function tip(y: number) {
@@ -178,6 +183,8 @@ export function hidden(h: number, lean: number, G: number, s = 0.22 * G) {
  * The road is a sheet of graphene: carbon atoms joined in six-sided rings, one atom thick. When the page works hard, light runs along the
  * bonds. Everything here is gone when the page lies flat, because then the road has to be exactly the color of the page.
  */
+/** What the road's material has to declare for GRAPHENE. */
+export const GLASS = 'uniform sampler2D uMirror;uniform mat4 uUnder;uniform float uWet;';
 export const GRAPHENE = `if(uBend>.01){vec2 gp=vRoad.xz/(58.*uUnit),gs=vec2(1.,1.7320508),gh=gs*.5;
 vec2 g1=mod(gp,gs)-gh,g2=mod(gp-gh,gs)-gh,gv=dot(g1,g1)<dot(g2,g2)?g1:g2,gi=floor((gp-gv)*4.+.5),ga=abs(gv);
 float gd=.5-max(dot(ga,vec2(.5,.8660254)),ga.x);float gw=fwidth(gd);float bond=(1.-smoothstep(.012,.03+gw,gd))*(1.-smoothstep(.04,.16,gw));
@@ -189,13 +196,43 @@ outgoingLight*=mix(1.,.965+.07*cell,uBend*(1.-smoothstep(.1,.4,gw)));
 outgoingLight=mix(outgoingLight,ink,max(bond,atom)*uBend*.8);
 float beat=smoothstep(.93,1.,sin(uTime*(1.2+cell*2.+uLoad*7.)+cell*50.))*step(.985-uLoad*.3,cell);
 outgoingLight=mix(outgoingLight,vec3(.79,1.,.0)*1.9,bond*beat*uBend);
-vec3 rv=normalize(vViewPosition);float fr=pow(1.-clamp(dot(normalize(vNormal),rv),0.,1.),3.);outgoingLight+=uFog*fr*.5*uBend;}`;
+// Every ring is a tile of glass, set a hair differently from the next, so the lights of the studio break up over the road.
+vec3 rv=normalize(vViewPosition),rn=normalize(vNormal+(vec3(cell,fract(cell*7.3),fract(cell*13.7))-.5)*.045*(1.-smoothstep(.1,.5,gw)));
+float fr=.035+.6*pow(1.-clamp(dot(rn,rv),0.,1.),4.);vec3 mir=studio(transpose(mat3(viewMatrix))*reflect(-rv,rn));
+outgoingLight+=min(mir,vec3(2.2))*fr*(1.-bond*.7)*uBend;
+// The road is polished, so what stands on it stands in it too: sharp at its foot, soft further away.
+float back=uNear-vRoad.z;if(uWet>.01&&back<uFlat){vec4 un=uUnder*vec4(vRoad.x,0.,-back,1.);vec2 uv=un.xy/un.w*.5+.5+(vec2(cell,fract(cell*7.3))-.5)*.006;
+vec4 m=textureLod(uMirror,uv,1.2)*.5+textureLod(uMirror,uv+vec2(.002,-.004),2.6)*.5;
+outgoingLight=mix(outgoingLight,m.rgb/max(m.a,.01),m.a*uWet*uBend*(.3+.3*fr)*(1.-bond*.55)*(1.-smoothstep(uFlat*.75,uFlat,back)));}}`;
 /**
  * How far up something stands, from 0 to 1, when it is `f` windows behind the near edge of the picture.
  * A title and its cards lie down again when the next title stands up in front of them, or you'd read both at once. The meter is a landmark,
  * so it stays up longer.
  */
-export function standing(f: number, word: boolean, meter: boolean, slim: boolean) {
-  const early = slim ? (meter ? 0.42 : 0.2) : 0;
-  return clamp((f + 0.12 + early - (word ? 0.05 : 0)) / 0.2) * clamp(((word ? 1.16 : meter ? 1.5 : 1.22) - f) / 0.24);
+export function standing(f: number, word: boolean, meter: boolean, slim: boolean, out = 9) {
+  const early = slim ? (meter ? 0.42 : 0.2) : 0,
+    end = Math.min(word ? 1.16 : meter ? 1.5 : 1.22, out + 0.24);
+  return clamp((f + 0.12 + early - (word ? 0.05 : 0)) / 0.2) * clamp((end - f) / 0.24);
+}
+/**
+ * How far from the top of the window, in dots, you see a point that is `s` behind the near edge of the picture and `h` above the road.
+ * Only for the flat part of the road, which is where things stand.
+ */
+export function sightY(s: number, h: number, G: number, H: number) {
+  const far = Math.hypot(RIDE.up, RIDE.back + RIDE.look),
+    [down, on] = [RIDE.up / far, (RIDE.back + RIDE.look) / far],
+    y = h - RIDE.up * G,
+    z = s + RIDE.back * G;
+  return (H / 2) * (1 - (y * on + z * down) / (z * on - y * down) / Math.tan((RIDE.fov * Math.PI) / 360));
+}
+/** How far behind the near edge something can go before its top, `back` behind its foot and `h` high, reaches `line` dots from the top. */
+export function reaches(line: number, back: number, h: number, G: number, H: number) {
+  let a = 0,
+    b = RIDE.flat * G;
+  for (let k = 0; k < 24; k++) {
+    const m = (a + b) / 2;
+    if (sightY(m + back, h, G, H) > line) a = m;
+    else b = m;
+  }
+  return a;
 }

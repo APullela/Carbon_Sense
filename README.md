@@ -42,7 +42,7 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 
 The first page is a road made of graphene, and your scrolling drives. One column in twelve beside it is lit, for the 1 in 12. Press **Try the gate** and they all go out. The coaster is a chart: high track is dirtier power. An electric meter counts the work the page itself gives your computer. Leave the ride alone for 45 seconds and it stops drawing until you move. There's a flat view too, for people who like it calmer.
 
-It is made for Technovation 2027. The idea and the grid API came from a team at 804 Hacks in October 2026.
+It is made for Technovation 2027. The idea and the grid API come from the 804 Hacks CarbonSense team, October 2026, and are used with their yes.
 
 ## Try it on your computer
 
@@ -105,7 +105,6 @@ It can't see a variable you set in the terminal, most files git ignores, or what
 - **The differences between hours are small right now**, often under 5%. When now is about as good as any time, the site says so.
 - **The scanner found 30 of 30 wasteful examples and fell for 0 of 30 traps**, but we wrote those examples ourselves. Your project will be harder.
 - **Many fixes make no real difference.** We measured three fixes in our sample project. One saved about 75% of the energy. Two made no real difference, and we show those too.
-- **There is no license yet.** Until the team picks one, ask before you use the code or the gate in your own project.
 - **Energy is measured on Macs.** On other computers we count processor time and call the energy an estimate.
 
 ## For people who want to look inside
@@ -129,3 +128,7 @@ Run every test with `npm run check`. It takes about three minutes, and needs Goo
 ## Safety
 
 The helper only listens on your own computer, shows every command before it runs, and refuses commands that say `sudo`. Code leaves your computer only when you press a button for the AI step. It sends one file, and not if something in it looks like a password. Clubs have no names, emails or passwords. There are no ads and no tracking. If you find a safety problem, please open an issue, and leave private details out of it.
+
+## License
+
+[MIT](LICENSE). Use the code or the gate in your own project, and keep the license text with it.

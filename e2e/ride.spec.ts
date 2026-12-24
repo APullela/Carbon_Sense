@@ -31,6 +31,35 @@ for (const width of [2560, 1440, 1024, 390]) {
   });
 }
 
+for (const [width, height] of [
+  [1440, 790],
+  [1280, 640],
+  [390, 844],
+] as const)
+  test(`nothing that stands slides under the menu while you scroll, at ${width} by ${height}`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName === 'webkit', 'the test Safari measures tilted things without their depth');
+    test.slow();
+    await page.setViewportSize({ width, height });
+    await openRide(page);
+    const high = await page.evaluate(async () => {
+      const total = document.documentElement.scrollHeight - innerHeight,
+        out: string[] = [];
+      for (let k = 0; k <= 70; k++) {
+        scrollTo({ top: (total * k) / 70, behavior: 'instant' });
+        for (let i = 0; i < 9; i++) await new Promise(requestAnimationFrame);
+        for (const e of document.querySelectorAll<HTMLElement>('[data-stand="card"], [data-stand="sign"]')) {
+          const r = e.getBoundingClientRect();
+          if (!e.dataset.away && r.height > 40 && r.top < 74) out.push(`${e.className} at ${k}: ${Math.round(r.top)}`);
+        }
+      }
+      return out;
+    });
+    expect(high).toEqual([]);
+  });
+
 test('flat view, then 3D again, ten times, leaves the page as it was', async ({ page }) => {
   test.slow();
   const bad = listen(page);
@@ -106,11 +135,36 @@ test('every cabin can be picked, flat and in 3D, with a mouse and with keys', as
   }
   await page.getByRole('button', { name: 'Flat view' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-view', 'flat');
-  await page.locator('#clean').scrollIntoViewIfNeeded();
+  // The whole wheel in the window, as a person would have it. Otherwise a cabin can be under the menu, and the click lands on a link.
+  await page.locator('#clean .wheel').evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
   for (let i = 0; i < 8; i++) {
     await cabs.nth(i).click({ force: true });
     await expect(cabs.nth(i)).toHaveAttribute('aria-pressed', 'true');
   }
+});
+
+test('coming back to the flat page, the wheel is where it was in 3D, and does not jump', async ({ page }) => {
+  await openRide(page);
+  await ride(page, 3);
+  // Long enough for the wheel to turn a good bit in 3D.
+  await page.waitForTimeout(4000);
+  await page.getByRole('button', { name: 'Flat view' }).click();
+  const jump = await page.evaluate(async () => {
+    const root = document.documentElement,
+      cab = document.querySelector<HTMLElement>('#clean .cab')!;
+    while (root.dataset.view !== 'flat') await new Promise(requestAnimationFrame);
+    // In percent of the wheel's width. In one picture it turns by far less than one.
+    let last = parseFloat(cab.style.left),
+      most = 0;
+    for (let i = 0; i < 40; i++) {
+      await new Promise(requestAnimationFrame);
+      const now = parseFloat(cab.style.left);
+      most = Math.max(most, Math.abs(now - last));
+      last = now;
+    }
+    return most;
+  });
+  expect(jump).toBeLessThan(1);
 });
 
 test('the gate cools the word down', async ({ page }) => {
@@ -262,26 +316,28 @@ test('only scrolling moves the small train, and scrolling back brings it back', 
   expect(await to(0)).toBe(a);
 });
 
-test('a tiny link on a card you passed brings the card closer, and does not leave the page', async ({ page }) => {
+test('a tiny link on a card that is leaving brings the card closer, and does not leave the page', async ({ page }) => {
+  test.slow();
   await openRide(page);
-  // What the browser finds at a spot is what a finger would hit. At 1440 some card you passed shows a link at one of these stops.
-  let at: { x: number; y: number } | null = null;
-  for (const stop of [4, 5, 7]) {
-    await ride(page, stop);
-    await page.waitForTimeout(500);
-    at = await page.evaluate(() => {
+  // A card gets small only for a moment, while it lies down and leaves the road. So scroll on in small steps until a link is that small.
+  // What the browser finds at a spot is what a finger would hit.
+  const at = await page.evaluate(async () => {
+    const total = document.documentElement.scrollHeight - innerHeight;
+    for (let top = total * 0.18; top < total; top += 30) {
+      scrollTo({ top, behavior: 'instant' });
+      // It has to be there when the picture has come to rest too.
+      for (let i = 0; i < 14; i++) await new Promise(requestAnimationFrame);
       for (const a of document.querySelectorAll('[data-stand="card"] a')) {
         const card = a.closest<HTMLElement>('[data-stand="card"]')!,
           r = a.getBoundingClientRect(),
           x = r.x + r.width / 2,
           y = r.y + r.height / 2;
-        if (card.getBoundingClientRect().width < card.offsetWidth * 0.33 && y > 90)
+        if (!card.dataset.away && card.getBoundingClientRect().width < card.offsetWidth * 0.3 && y > 90)
           if (document.elementFromPoint(x, y) === a) return { x, y };
       }
-      return null;
-    });
-    if (at) break;
-  }
+    }
+    return null;
+  });
   expect(at).not.toBeNull();
   await page.mouse.click(at!.x, at!.y);
   await expect(page.locator('html')).toHaveAttribute('data-card', '');

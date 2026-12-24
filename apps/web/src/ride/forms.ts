@@ -148,8 +148,8 @@ export function form(n: number, dark: boolean) {
     shape = painted(
       [
         [ball(0, 1.7), dark ? '#0A1C9C' : '#6AA8FF'],
-        [ball(-2.4, 1.4), EMBER],
-        [ball(2.4, 1.4), EMBER],
+        [ball(-2.4, 1.4), '#DCEBFF'],
+        [ball(2.4, 1.4), '#DCEBFF'],
       ],
       true,
     );

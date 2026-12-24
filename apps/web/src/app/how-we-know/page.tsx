@@ -111,9 +111,9 @@ export default function How() {
           <h2>The grid</h2>
           <NowLine />
           <p>
-            It comes from an API a teammate built at 804 Hacks. The API says itself that this isn’t a real reading. It’s
-            a model’s guess, so we write Estimate beside it. We ask once in each hour, and refuse any answer under 150
-            or over 700 grams.
+            It comes from an API by the 804 Hacks CarbonSense team. The API says itself that this isn’t a real reading.
+            It’s a model’s guess, so we write Estimate beside it. We ask once in each hour, and refuse any answer under
+            150 or over 700 grams.
           </p>
           <p>
             <b>What could be wrong:</b> nobody has compared its forecast with what really happened, so we can’t tell you

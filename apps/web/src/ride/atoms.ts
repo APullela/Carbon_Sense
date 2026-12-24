@@ -107,7 +107,7 @@ float a=(1.-smoothstep(1.-w,1.,r))*uShow;if(a<.02)discard;
 vec3 n=vec3(c.x,-c.y,sqrt(max(0.,1.-r)));float d=max(0.,dot(n,uSunV));
 vec3 ink=mix(uInk,vec3(.86,1.,0.),vTwo),col=ink*(.52+.75*d);col+=vec3(.5,.62,.8)*pow(max(0.,dot(n,normalize(uSunV+vec3(0.,0.,1.)))),40.)*.55;
 col+=ink*pow(1.-n.z,3.)*.5;col=mix(col,uHotC*(.7+.6*d+1.1*n.z),vHot);
-float s=(uNear-vWorld.z)/(uFlat*.5);col=mix(col,uFog,uBend*.62*smoothstep(1.1,3.5,s)*.66);
+float s=(uNear-vWorld.z)/(uFlat*.5);col=mix(col,uFog,uBend*smoothstep(1.,2.9,s)*.9);
 gl_FragColor=vec4(col,a);
 #endif
 }`;
@@ -197,7 +197,7 @@ export class Atoms {
       a.go.value = still ? 2 : Math.min(2, Math.max(0, (s + 0.12 * G) / (0.62 * G)) * 1.25);
       // A sentence that has been read hands over to the title that stands up in front of it, or you'd see half of both.
       const gone = a.next === undefined ? (s - 0.95 * G) / (0.3 * G) : (near - a.next + 0.08 * G) / (0.2 * G);
-      a.show.value = show * (1 - 0.9 * Math.min(1, Math.max(0, gone)));
+      a.show.value = show * (1 - Math.min(1, Math.max(0, gone)));
       for (const p of a.parts) p.visible = show > 0.01 && s > -a.reach - 0.3 * G && s < 3.3 * G;
     }
   }

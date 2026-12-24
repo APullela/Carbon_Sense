@@ -35,7 +35,7 @@ import type { Chunk, Track } from './coaster';
 import glyphs from './glyphs.json';
 import { glow, type Lamp } from './glow';
 import { C, flat, lit, matte, painted, printed, slices, type Piece } from './paper';
-import { onRoad, roadDepth, U } from './shape';
+import { ease, onRoad, roadDepth, U } from './shape';
 import { cabAt, cabPath, cabsOf, WHEELS, type WheelKind } from './wheel-shape';
 
 export { C, flat };
@@ -46,6 +46,22 @@ export const ASCENT = 0.878,
 
 export type Letter = { ch: string; x: number; y: number; w: number };
 export type Lettering = { size: number; letters: Letter[]; x0: number; x1: number; base: number; top: number };
+/** The same letters on one line: where each one goes, measured from the middle of that line, and how long the line is. */
+export function oneLine(w: Lettering) {
+  const at: number[] = [];
+  let end = 0,
+    row = NaN,
+    from = 0;
+  for (const l of w.letters) {
+    if (Math.abs(l.y - row) > 2 || Number.isNaN(row)) {
+      from = l.x - (Number.isNaN(row) ? 0 : end + w.size * 0.27);
+      row = l.y;
+    }
+    at.push(l.x - from);
+    end = l.x + l.w - from;
+  }
+  return { at: at.map((x) => x - end / 2), w: end };
+}
 /** Where the browser really put each letter, so wrapping and spacing come along. */
 export function readWord(el: HTMLElement, main: DOMRect): Lettering {
   const node = el.firstChild as Text,
@@ -77,8 +93,10 @@ export type Word3 = {
   group: Group;
   face: MeshLambertMaterial;
   side: MeshStandardMaterial;
-  /** Fades away when the page folds flat, because flat letters have no rim. */
-  rim: MeshLambertMaterial;
+  /** The plate the title is written on. It has the color of its own road, so the letters can be read in front of anything. */
+  plate: Mesh;
+  /** 0: where the page has the letters, maybe on two lines. 1: all on one line. */
+  line: ((e: number) => void) | null;
 };
 const bulb = new SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2);
 /**
@@ -87,39 +105,42 @@ const bulb = new SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotate
  */
 /** Cutting a letter out of the font takes a few thousandths of a second, so each one is cut once, at size 1, and copied after that. */
 const cut = new Map<string, BufferGeometry>();
-function letter(ch: string, rim: boolean) {
-  const key = ch + (rim ? '.' : ''),
-    had = cut.get(key);
+function letter(ch: string) {
+  const had = cut.get(ch);
   if (had) return had;
   const g = new TextGeometry(ch, {
     font,
     size: 1,
-    depth: rim ? 0.02 : 1,
+    depth: 1,
     curveSegments: 10,
     bevelEnabled: true,
-    bevelSize: rim ? 0.034 : 0.009,
-    bevelOffset: rim ? 0 : -0.009,
-    bevelThickness: rim ? 0.01 : 0.05,
-    bevelSegments: 2,
+    bevelSize: 0.024,
+    bevelOffset: -0.024,
+    bevelThickness: 0.1,
+    bevelSegments: 3,
   });
-  cut.set(key, g);
+  cut.set(ch, g);
   return g;
 }
 /** Cuts the letters of all titles ahead of time, a few at a time, so the page can still answer in between. */
 export async function cutLetters(words: string[]) {
   let t = performance.now();
-  for (const ch of new Set(words.join('').replace(/\s/g, '')))
-    for (const rim of [false, true]) {
-      letter(ch, rim);
-      if (performance.now() - t < 8) continue;
-      await new Promise((r) => setTimeout(r));
-      t = performance.now();
-    }
+  for (const ch of new Set(words.join('').replace(/\s/g, ''))) {
+    letter(ch);
+    if (performance.now() - t < 8) continue;
+    await new Promise((r) => setTimeout(r));
+    t = performance.now();
+  }
 }
-export function buildWord(w: Lettering, cx: number, tone: { word: string; side: string }): Word3 {
+export function buildWord(
+  w: Lettering,
+  cx: number,
+  tone: { road: string; word: string; side: string },
+  one: number[] | null = null,
+): Word3 {
   const g = mergeGeometries(
       w.letters.map((l) =>
-        letter(l.ch, false)
+        letter(l.ch)
           .clone()
           .scale(w.size, w.size, 1)
           .translate(l.x - cx, w.base - l.y, -1),
@@ -134,29 +155,70 @@ export function buildWord(w: Lettering, cx: number, tone: { word: string; side: 
   g.addGroup(0, idx[0]!.length, 0);
   g.addGroup(idx[0]!.length, idx[1]!.length, 1);
   const face = matte(tone.word, { emissive: tone.word, emissiveIntensity: 0 }),
-    side = lit(tone.side, { emissive: tone.side, emissiveIntensity: 0.5, roughness: 0.3 }),
+    side = lit(tone.side, { emissive: tone.side, emissiveIntensity: 0.5, roughness: 0.18, metalness: 0.25 }),
     m = new Mesh(g, [face, side]);
   m.scale.z = w.size * 0.24;
   m.castShadow = m.receiveShadow = true;
-  // A rim in the opposite shade, so a word can be read in front of anything that happens to stand behind it.
-  const rim = matte(tone.word === C.ink ? C.paper : C.ink, { transparent: true }),
-    edge = new Mesh(
-      mergeGeometries(
-        w.letters.map((l) =>
-          letter(l.ch, true)
-            .clone()
-            .scale(w.size, w.size, 1)
-            .translate(l.x - cx, w.base - l.y, -0.16),
-        ),
-        false,
-      )!,
-      rim,
-    );
-  edge.scale.z = m.scale.z;
-  edge.castShadow = true;
   const group = new Group();
-  group.add(m, edge);
-  return { group, face, side, rim };
+  const long = (one ? Math.max(...one.map((x, i) => x + w.letters[i]!.w)) * 2 : w.x1 - w.x0) + w.size * 0.5,
+    low = w.letters.some((l) => /[gpy]/.test(l.ch) && w.base - l.y < 2) ? 0.27 : 0.13,
+    high = (one ? 0 : w.base - w.top - w.size * 0.8) + w.size * (0.89 + low),
+    r = w.size * 0.12,
+    s = new Shape()
+      .moveTo(-long / 2 + r, 0)
+      .lineTo(long / 2 - r, 0)
+      .quadraticCurveTo(long / 2, 0, long / 2, r)
+      .lineTo(long / 2, high - r)
+      .quadraticCurveTo(long / 2, high, long / 2 - r, high)
+      .lineTo(-long / 2 + r, high)
+      .quadraticCurveTo(-long / 2, high, -long / 2, high - r)
+      .lineTo(-long / 2, r)
+      .quadraticCurveTo(-long / 2, 0, -long / 2 + r, 0),
+    plate = new Mesh(
+      new ExtrudeGeometry(s, {
+        depth: w.size * 0.1,
+        bevelSize: w.size * 0.03,
+        bevelThickness: w.size * 0.03,
+        bevelSegments: 4,
+        curveSegments: 8,
+      }).translate(0, -low * w.size, -w.size * 0.39),
+      [
+        lit(tone.road, { roughness: 0.32, metalness: 0.1 }),
+        lit(tone.road === '#0A3CFF' ? C.sky : C.cobalt, { roughness: 0.2, metalness: 0.4 }),
+      ],
+    );
+  plate.castShadow = plate.receiveShadow = true;
+  group.add(m, plate);
+  return { group, face, side, plate, line: one && slide(m, w, cx, one) };
+}
+
+/** Lets every letter of a merged word slide between its two places. It only works while the page folds. */
+function slide(o: Mesh, w: Lettering, cx: number, one: number[]) {
+  const p = o.geometry.attributes.position!,
+    was = (p.array as Float32Array).slice(),
+    ends: number[] = [];
+  let n = 0,
+    old = -1;
+  for (const l of w.letters) ends.push((n += letter(l.ch).attributes.position!.count));
+  return (e: number) => {
+    if (e === old) return;
+    old = e;
+    const a = p.array as Float32Array;
+    let v = 0;
+    // First to the side and then up, or the two lines would run through each other.
+    const side = ease(clamp(e / 0.5)),
+      up = ease(clamp((e - 0.42) / 0.5));
+    w.letters.forEach((l, i) => {
+      const x = (one[i]! - (l.x - cx)) * side,
+        y = (l.y - w.base) * up;
+      for (; v < ends[i]!; v++) {
+        a[v * 3] = was[v * 3]! + x;
+        a[v * 3 + 1] = was[v * 3 + 1]! + y;
+      }
+    });
+    p.needsUpdate = true;
+    o.geometry.computeBoundingSphere();
+  };
 }
 
 const holeMat = new ShaderMaterial({
@@ -171,7 +233,17 @@ const holeMat = new ShaderMaterial({
   polygonOffsetUnits: -12,
 });
 /** A window in the drawing. The real piece of the page shows through it, so its text and buttons are the browser's own. */
-export const hole = (w: number, h: number) => new Mesh(new PlaneGeometry(w, h).translate(0, h / 2, 0), holeMat);
+export const hole = (w: number, h: number) => {
+  const m = new Mesh(new PlaneGeometry(w, h).translate(0, h / 2, 0), holeMat);
+  m.userData.hole = true;
+  return m;
+};
+/** The real card is a hole in the drawing, so the mirror gets a plain sheet of its color instead. */
+const inMirror = (w: number, h: number, c: string) => {
+  const m = new Mesh(new PlaneGeometry(w, h).translate(0, h / 2, 1), flat(c));
+  m.layers.set(1);
+  return m;
+};
 /** The board behind a card: a wooden slab with a brass strip on top, and two legs. */
 export function easel(w: number, h: number) {
   const g = new Group(),
@@ -184,6 +256,7 @@ export function easel(w: number, h: number) {
       .moveTo(0, 0)
       .lineTo(h * 0.5, 0)
       .lineTo(0, h * 0.7);
+  g.add(inMirror(w, h, '#EDF3FF'));
   g.add(
     solid([
       [new BoxGeometry(w + 12, h + 12, 20).translate(0, h / 2, -10.6), C.ink],
@@ -207,6 +280,7 @@ export function rail(w: number, h: number) {
     p = 13;
   solid(new BoxGeometry(w + p * 2, h + p * 2, 18).translate(0, h / 2, -10), '#0B31DE');
   solid(new BoxGeometry(w + p * 2 + 8, h + p * 2 + 8, 8).translate(0, h / 2, -21), C.sky);
+  g.add(inMirror(w, h, '#0A1C9C'));
   for (const x of [-w * 0.36, w * 0.36]) solid(new BoxGeometry(14, h * 0.8, 12).translate(x, h * 0.3, -32), C.wood);
   const spots: [number, number][] = [],
     nx = Math.max(2, Math.round((w + p) / 34)),
@@ -223,7 +297,10 @@ export function rail(w: number, h: number) {
     lamps.setMatrixAt(i, o.matrix);
   });
   lamps.frustumCulled = false;
-  g.add(lamps, glow(spots.map(([x, y], i) => ({ x, y, z: 4, r: 24, p: i * 0.5 }))));
+  const shine = glow(spots.map(([x, y], i) => ({ x, y, z: 4, r: 24, p: i * 0.5 })));
+  // So many small lights only make a smear in the road.
+  lamps.userData.hole = shine.userData.hole = true;
+  g.add(lamps, shine);
   return g;
 }
 /** A sign that turns its letters over like a station board. */

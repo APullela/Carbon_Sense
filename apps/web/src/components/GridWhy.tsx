@@ -65,7 +65,7 @@ export function GridWhy() {
       <dl>
         <dt>Where it comes from</dt>
         <dd>
-          An API for Virginia that a teammate built at 804 Hacks. It says itself that this number is an estimate from a
+          An API for Virginia by the 804 Hacks CarbonSense team. It says itself that this number is an estimate from a
           model, not a reading from the grid.
         </dd>
         <dt>When</dt>

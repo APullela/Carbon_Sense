@@ -29,7 +29,14 @@ export default defineConfig({
     // A server from before the build would hand out files that are gone, and nearly everything would fail.
     reuseExistingServer: !process.env.CS_CHECK,
     timeout: 30_000,
-    env: { CS_LOCAL_DB: 'memory://', OWNER_KEY: 'only-for-tests-on-this-computer' },
+    // Empty, so a test never uses the owner's own keys from .env.local. That would cost money and send things to other companies.
+    env: {
+      CS_LOCAL_DB: 'memory://',
+      OWNER_KEY: 'only-for-tests-on-this-computer',
+      GROQ_API_KEY: '',
+      ANTHROPIC_API_KEY: '',
+      DATABASE_URL: '',
+    },
   },
   projects: [
     {

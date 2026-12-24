@@ -8,5 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./team": "./src/team.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
   }
 }

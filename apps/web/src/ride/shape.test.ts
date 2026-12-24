@@ -1,5 +1,6 @@
+import { PerspectiveCamera, Vector3 } from 'three';
 import { expect, test } from 'vitest';
-import { standing } from './shape';
+import { poses, reaches, RIDE, sightY, standing } from './shape';
 
 const along = Array.from({ length: 220 }, (_, i) => i / 100 - 0.4);
 for (const slim of [false, true])
@@ -26,4 +27,28 @@ test('a title is down before a card is, so two titles never stand together', () 
   expect(standing(1.17, true, false, false)).toBe(0);
   expect(standing(1.22, false, false, false)).toBe(0);
   expect(standing(1.22, false, true, false)).toBe(1);
+});
+test('sightY says the same as the real camera', () => {
+  const H = 790,
+    G = 790,
+    cam = new PerspectiveCamera(RIDE.fov, 1440 / H, 8, 9000),
+    { ride } = poses(H, G);
+  cam.position.copy(ride.p);
+  cam.quaternion.copy(ride.q);
+  cam.updateMatrixWorld();
+  for (const [s, h] of [
+    [0, 0],
+    [120, 300],
+    [900, 40],
+    [1500, 500],
+  ] as const)
+    expect(sightY(s, h, G, H)).toBeCloseTo(((1 - new Vector3(0, h, -s).project(cam).y) / 2) * H, 3);
+});
+test('something lies down before its top gets under the menu, and small things may stay longer', () => {
+  const [G, H] = [790, 790],
+    out = (h: number) => reaches(104, h * 0.6, h, G, H) / G;
+  expect(sightY(out(480) * G + 288, 480, G, H)).toBeCloseTo(104, 0);
+  expect(out(300)).toBeGreaterThan(out(480));
+  expect(standing(out(480), false, false, false, out(480))).toBe(1);
+  expect(standing(out(480) + 0.24, false, false, false, out(480))).toBe(0);
 });

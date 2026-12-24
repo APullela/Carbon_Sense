@@ -93,7 +93,7 @@ const NOISE = `float hh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758
 float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}`;
 const stone = (key: string, wire = false) => {
   const m = onRoad(
-    lit('#fff', { roughness: 0.4, metalness: 0.12, wireframe: wire }),
+    lit('#fff', { roughness: 0.3, metalness: 0.3, wireframe: wire }),
     MOVE,
     `land${key}`,
     `float lum=dot(diffuseColor.rgb,vec3(.3,.6,.1));float side=smoothstep(3.,16.,vDeep);
@@ -106,8 +106,10 @@ outgoingLight*=mix(1.,.1,smoothstep(6.,210.,vDeep)*(.55+.45*side));
 float fl=.86+.14*sin(uTime*(1.4+vCell.y*3.)+vCell.y*50.)+.3*uLoad*sin(uTime*23.+vCell.y*90.);
 float lit=vCell.x*uBend;
 outgoingLight+=vec3(.86,1.,.0)*uLoad*.5*fl*(smoothstep(12.,150.,vDeep)*2.3+side*.12)*uBend;
-outgoingLight=mix(outgoingLight,vec3(.86,1.,.0)*(.92+.5*fl*exp(-vDeep*.012)),lit*(1.-smoothstep(60.,420.,vDeep)*.85));
-outgoingLight*=mix(1.,.25,lit*(1.-smoothstep(.5,1.6,abs(ring-18.5)))*(1.-side));
+// It is still black carbon. The light is let into its top, and runs a little way down the sides.
+float pane=(1.-smoothstep(17.6,19.,ring))*(1.-side);
+outgoingLight=mix(outgoingLight,vec3(.86,1.,.0)*(1.25+.55*fl*(1.-ring/26.)),lit*pane);
+outgoingLight+=vec3(.86,1.,.0)*lit*(side*(.62*exp(-vDeep*.05)+.1*exp(-vDeep*.012))+(1.-side)*(1.-pane)*.22)*fl;
 // The columns under your pointer get a rim of light.
 float rim=smoothstep(26.,28.6,ring)*(1.-smoothstep(5.,9.,vDeep));outgoingLight+=vec3(.86,1.,.0)*3.*rim*smoothstep(.12,.7,vCell.z);`,
     '',
@@ -411,8 +413,8 @@ export function molecules(W: number, G: number, coaster: number) {
       painted(
         [
           [ball(0, 0.62), '#091457'],
-          [ball(-0.92, 0.5), '#EEFF00'],
-          [ball(0.92, 0.5), '#EEFF00'],
+          [ball(-0.92, 0.5), '#DCEBFF'],
+          [ball(0.92, 0.5), '#DCEBFF'],
         ],
         true,
       ),

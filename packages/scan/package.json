@@ -12,5 +12,10 @@
     "./node": "./src/node.ts",
     "./testset": "./src/testset.ts",
     "./files": "./src/files.ts"
+  },
+  "dependencies": {
+    "@cs/energy": "*",
+    "web-tree-sitter": "^0.27.3",
+    "yaml": "^2.9.1"
   }
 }

@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
   "description": "Measures a fix on your own computer, and runs heavy jobs when Virginia's power is cleanest.",
   "bin": {
     "carbonsense": "bin/carbonsense.mjs"

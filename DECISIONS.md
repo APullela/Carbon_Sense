@@ -16,7 +16,8 @@ The owner asked for readable big words, a stronger and scenic background about c
 - **"The chromatic button on dev creates" couldn't be found.** devcreates.com is an empty parked page. React Bits has no button with that name, and its paid part wasn't bought. The nearest free one is the "Specular Button", where light runs along the rim. Ours is our own code: a rim of blue, white and ember light that turns toward the pointer. Every button on the site uses it.
 - Club stickers used pink, mint and lime. They are orange, peach, blue, ice, white and steel now.
 - **6 watts stays**, but the page now shows who measured what: 1.3 to 3 watts for one busy core, about 10 for a whole laptop. Two calculators assume 15 and 22. We only cite pages we opened and read, and each one says what it leaves out.
-- **The site is presented for Technovation 2027.** The idea and the grid API came from a team at 804 Hacks, and About still says so, because the plan says sources must be credited.
+- **The site is presented for Technovation 2027.** The idea and the grid API come from the 804 Hacks CarbonSense team. The owner says they agreed to both and to the MIT license. About names the team and no person. The link to the API's docs stays, and its address has a first name in it, because that's where the docs are.
+- **The site's folder lists everything it needs.** Vercel starts in `apps/web`. A clean copy built from there failed four times, because packages were only listed for the whole project. GitHub now does that build on every push.
 
 ## The look before that, December 23
 
@@ -39,7 +40,12 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 
 - **Signs and cards are the page's own elements, not textures.** The spec suggested drawing live HTML into the 3D scene in Chrome and taking pictures of the page for Safari and Firefox. Instead, the canvas has a transparent hole exactly where each sign stands, and the real element is carried there with the same camera as a CSS matrix. The result is one path for every browser, text the browser draws itself, and links, selecting, typing and focus that simply work. Nothing is moved in the document, so going flat and back can't lose anything.
 - **The poster and the ride have different spacing.** A standing thing hides the road behind it, so the ride needs more room than a poster does. Each thing slides between its two places during the fold.
-- **Big words stand on posts behind their cards and look over them**, like a sign on a hillside. On the ground they were hidden by the cards in front.
+- **Titles stand on the top edge of their card, on one line and on a plate of their own.** They used to stand on posts and look over the cards. The owner said twice that things stand too high, and a picture at the owner's own window size showed it: two-line titles ran into the menu. Now each stop is measured with the real camera and made smaller until it rests well below the menu, and everything lies down before its top would slide under it.
+- **What you have passed leaves the road.** Old cards used to lie there, right behind the next title.
+- **The road is polished.** It shows what stands on it, drawn once more from below at half the size. Titles aren't in it, because up there they'd only be a smudge.
+- **Where things touch it's dark, and far things are soft.** Both are worked out from how far away each dot is. The far road goes deep blue, so the lit columns glow in it.
+- **Lit columns are black with light in their tops.** Solid yellow blocks everywhere looked like toys, and they made the land noisy.
+- **The ride draws as many dots as the screen has.** It used to stop at three quarters. On a slow or nearly empty computer it still draws fewer and leaves out the shadows, but now it tries again after a few smooth seconds. Before, it stayed blurry until the page was opened again.
 - **The first picture is drawn, not photographed.** A small script draws the empty road for the exact window size with the same camera, so nothing jumps when the ride takes over.
 - On tall phones the camera is closer, so 18px text stays readable.
 - React Bits pieces: none of its code is used. Each piece in section 7 is written here from its described behavior, so there is no licence question in a public repo.

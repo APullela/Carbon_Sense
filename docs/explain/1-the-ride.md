@@ -35,6 +35,8 @@ The track is a long list of points. Each point also has an "up" direction. On a 
 
 **The light** is one sun. The graphics chip first looks from the sun and remembers what it can see. Anything the sun can't see is in shadow. See `light.ts`.
 
+**The polish** comes at the end, in `look.ts`. The road shows what stands on it, because the scene is drawn a second time from below. Corners get darker, because less light gets in there. Things far away go soft, like in a photo.
+
 **The sky** follows the train. `lib/sun.ts` works out how high the sun stands over Richmond at that hour, with the same math astronomers use, so it gets dark at the right time in summer and in winter.
 
 **Between the stops** stand carbon dioxide, coal, graphite, a nanotube, a diamond's atoms, a buckyball and a cut diamond. `forms.ts` works out where each atom goes and puts a rod between every two that touch. They turn with your scrolling.

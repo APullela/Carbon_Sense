@@ -16,10 +16,10 @@ const ROWS = [
     low: '#0A1C9C',
     band: '#0A3CFF',
     sun: '#EAF2FF',
-    power: 1.0,
+    power: 1.62,
     up: '#C4DAFF',
     down: '#141C4A',
-    fill: 1.5,
+    fill: 0.93,
     lamp: 1,
   },
   {
@@ -28,10 +28,10 @@ const ROWS = [
     low: '#0A3CFF',
     band: '#F3FF93',
     sun: '#FFFFFF',
-    power: 1.1,
+    power: 1.78,
     up: '#DCEBFF',
     down: '#20285A',
-    fill: 1.65,
+    fill: 1.02,
     lamp: 1,
   },
   {
@@ -40,10 +40,10 @@ const ROWS = [
     low: '#0A3CFF',
     band: '#FCFFEB',
     sun: '#FFFFFF',
-    power: 1.7,
+    power: 2.75,
     up: '#F2F8FF',
     down: '#4B5580',
-    fill: 1.7,
+    fill: 1.05,
     lamp: 0.75,
   },
   {
@@ -52,10 +52,10 @@ const ROWS = [
     low: '#0A3CFF',
     band: '#A9D2FF',
     sun: '#FFFFFF',
-    power: 1.5,
+    power: 2.43,
     up: '#FFFFFF',
     down: '#7D86A8',
-    fill: 1.75,
+    fill: 1.08,
     lamp: 0.08,
   },
   {
@@ -64,10 +64,10 @@ const ROWS = [
     low: '#2D68FF',
     band: '#A9D2FF',
     sun: '#FFFFFF',
-    power: 1.5,
+    power: 2.43,
     up: '#FFFFFF',
     down: '#7D86A8',
-    fill: 1.8,
+    fill: 1.12,
     lamp: 0,
   },
 ].map((r) => ({
@@ -80,7 +80,8 @@ const ROWS = [
   down: new Color(r.down),
 }));
 const SMOG = new Color('#F3FF93'),
-  WHITE = new Color('#FFFFFF');
+  WHITE = new Color('#FFFFFF'),
+  DEEP = new Color('#070B2B');
 /** How dirty an hour is next to the other 23, from 0 to 1. On a day when all hours are alike it stays small. */
 export function haze(grid: Grid, hour: number) {
   const v = grid.next24.map((h) => h.grams),
@@ -116,12 +117,14 @@ export class Light {
     low: new Color(),
     band: new Color(),
   };
-  private is = { sun: new Color(), up: new Color(), down: new Color(), power: 0, fill: 1.6 };
+  private is = { sun: new Color(), up: new Color(), down: new Color(), power: 0.0, fill: 1.6 };
   constructor(scene: Scene) {
     const s = this.sun;
     s.castShadow = true;
     s.shadow.mapSize.set(2048, 2048);
     s.shadow.radius = 5;
+    // The mirror picture (look.ts) only sees layer 1, and it needs the same light.
+    for (const l of [s, this.sky, this.fair, this.plain]) l.layers.enable(1);
     scene.add(s, s.target, this.sky, this.fair, this.plain);
   }
   /** The shadow camera covers the near part of the road, where you can see shadows. */
@@ -186,7 +189,8 @@ export class Light {
     this.fair.intensity = this.lamp * 0.95 * q;
     this.fair.position.set(0.25, 0.75, 1);
     this.plain.intensity = 0;
-    this.fog.copy(this.low).lerp(this.top, 0.25);
+    // Far away it gets deep blue, so the lit columns glow there and what is near stands out.
+    this.fog.copy(this.top).lerp(DEEP, 0.55);
     U.uGlow.value = this.lamp * q;
   }
 }

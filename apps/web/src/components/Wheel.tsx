@@ -86,13 +86,20 @@ export function Wheel({ kind }: { kind: WheelKind }) {
     steps.set(el, step);
     const eye = new IntersectionObserver((all) => {
       for (const x of all)
-        if (x.isIntersecting) shown.add(el);
-        else shown.delete(el);
+        if (x.isIntersecting) {
+          shown.add(el);
+          step();
+        } else shown.delete(el);
     });
     eye.observe(el);
+    // In 3D nobody moves this flat wheel. Coming back, it takes its place at once, or you'd see it jump a moment later.
+    const back = viewCell.on(() => {
+      if (viewCell.get() !== 'ride') step();
+    });
     if (users++ === 0) turn();
     return () => {
       eye.disconnect();
+      back();
       steps.delete(el);
       shown.delete(el);
       if (--users === 0) {
