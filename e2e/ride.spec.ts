@@ -319,34 +319,38 @@ test('only scrolling moves the small train, and scrolling back brings it back', 
 test('a tiny link on a card that is leaving brings the card closer, and does not leave the page', async ({ page }) => {
   test.slow();
   await openRide(page);
-  // A card gets small only for a moment, while it lies down and leaves the road. So scroll on in small steps until a link is that small.
-  // What the browser finds at a spot is what a finger would hit.
-  const at = await page.evaluate(async () => {
+  // A card is that small for a third of a second, while it leaves the road. A test's mouse is too slow for that, so the page itself clicks
+  // in the very picture where it finds one. What the browser finds at a spot is what a finger would hit.
+  const hit = await page.evaluate(async () => {
     const total = document.documentElement.scrollHeight - innerHeight;
-    for (let top = total * 0.18; top < total; top += 30) {
+    for (let top = total * 0.12; top < total; top += 60) {
       scrollTo({ top, behavior: 'instant' });
-      // It has to be there when the picture has come to rest too.
-      for (let i = 0; i < 14; i++) await new Promise(requestAnimationFrame);
-      for (const a of document.querySelectorAll('[data-stand="card"] a')) {
-        const card = a.closest<HTMLElement>('[data-stand="card"]')!,
-          r = a.getBoundingClientRect(),
-          x = r.x + r.width / 2,
-          y = r.y + r.height / 2;
-        if (!card.dataset.away && card.getBoundingClientRect().width < card.offsetWidth * 0.3 && y > 90)
-          if (document.elementFromPoint(x, y) === a) return { x, y };
+      for (let i = 0; i < 9; i++) {
+        await new Promise(requestAnimationFrame);
+        for (const a of document.querySelectorAll('[data-stand="card"] a')) {
+          const card = a.closest<HTMLElement>('[data-stand="card"]')!,
+            r = a.getBoundingClientRect(),
+            clientX = r.x + r.width / 2,
+            clientY = r.y + r.height / 2;
+          if (card.dataset.away || card.getBoundingClientRect().width > card.offsetWidth * 0.3 || clientY < 90)
+            continue;
+          if (document.elementFromPoint(clientX, clientY) !== a) continue;
+          a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1, clientX, clientY }));
+          return true;
+        }
       }
     }
-    return null;
+    return false;
   });
-  expect(at).not.toBeNull();
-  await page.mouse.click(at!.x, at!.y);
+  expect(hit).toBe(true);
   await expect(page.locator('html')).toHaveAttribute('data-card', '');
   expect(new URL(page.url()).pathname).toBe('/');
   await page.keyboard.press('Escape');
   await expect(page.locator('html')).not.toHaveAttribute('data-card', '');
-  // Going on to something outside the card puts it back too.
+  // Any card comes closer when you press it, and going on to something outside puts it back.
+  await ride(page, 1);
   await page.waitForTimeout(900);
-  await page.mouse.click(at!.x, at!.y);
+  await page.getByRole('heading', { name: 'Passed. Merged. Checked again.' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-card', '');
   await page.locator('#clean .cab').first().focus();
   await expect(page.locator('html')).not.toHaveAttribute('data-card', '');

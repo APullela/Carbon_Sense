@@ -1502,7 +1502,10 @@ export class Ride {
   private goal(i: Item, near: number) {
     // A card you picked stands up in full, even if it was just leaving.
     if (i === this.card) return 1;
-    return standing((near - i.front) / this.G, i.kind === 'word', !!i.meter, this.W < 600, i.out);
+    const f = (near - i.front) / this.G,
+      up = standing(f, i.kind === 'word', !!i.meter, this.W < 600, i.out);
+    // Getting up follows your scrolling. What starts to leave goes all the way, or it would lie there half flat when you stop.
+    return f > 0.6 && up < 0.8 ? 0 : up;
   }
   private raise(i: Item, e: number, dt: number, near: number) {
     const G = this.G,
