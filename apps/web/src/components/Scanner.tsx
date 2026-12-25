@@ -610,7 +610,7 @@ export function Scanner() {
               : 'Nothing here wastes work, as far as we can tell.'
             : open === 0
               ? 'Every fix is in, and nothing is orange any more.'
-              : `${open} ${open === 1 ? 'thing wastes' : 'things waste'} work.`}{' '}
+              : `${open} ${open === 1 ? 'place looks' : 'places look'} wasteful.`}{' '}
           We read {seen.toLocaleString('en-US')} {seen === 1 ? 'file' : 'files'} in{' '}
           {state.ms < 100 ? 'less than a tenth of a second' : `${(state.ms / 1000).toFixed(1)} seconds`}.{' '}
           {got.from === 'sample' && <span className="tag">Sample</span>} {got.note}
@@ -619,7 +619,7 @@ export function Scanner() {
         </p>
         {pile && (
           <p className="quiet">
-            Each light is one {byLine ? 'line of code' : 'file'}. Orange wastes work, and green is fixed.
+            Each light is one {byLine ? 'line of code' : 'file'}. Orange looks wasteful, and green is fixed.
           </p>
         )}
         {state.skipped.length > 0 && (

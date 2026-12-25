@@ -768,6 +768,18 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     if (!asks || givesUp(l, body)) return;
     // `while Date.now() < deadline`, with a pause in it, stops by itself after a few seconds.
     if (c && CLOCK.test(c.text)) return;
+    // The same, said inside: `if now() > deadline: raise`.
+    let ends = false;
+    all(body, (x) => {
+      if (x.type !== 'if_statement' || ends) return;
+      const q = x.childForFieldName('condition')?.text ?? '',
+        then = x.childForFieldName('consequence');
+      if (!then || !/[<>]/.test(q) || !(CLOCK.test(q) || /\b(\w*_)?(deadline|time_?out|until|mono(tonic)?)\b/i.test(q)))
+        return;
+      all(then, (y) => {
+        if (/^(break|return|raise|throw)_statement$/.test(y.type)) ends = true;
+      });
+    });
     const move = moving(l);
     let hit: Raw | null = null;
     const seek = (n: Node, first = false) => {
@@ -779,6 +791,10 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
           const arg = /setTimeout$/.test(f) ? a[1] : a[0],
             v = value(arg),
             s = num(v) / (py ? 1 : 1000);
+          // Looking some twenty times a second for a few seconds costs next to nothing.
+          if (ends && s >= 0.04) return;
+          // `sleep(0)` lets others go first and waits for nothing.
+          if (s === 0 && /\bawait\b/.test(body.text.replace(n.parent?.text ?? n.text, ''))) return;
           if (arg && s < 1 && !(arg.type === 'identifier' && (move.has(arg.text) || assigned.get(arg.text)! > 1)))
             hit = {
               rule: 'busy-polling',

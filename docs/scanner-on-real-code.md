@@ -237,7 +237,7 @@ We froze the rules once more, at commit `668d691`, and picked 60 projects by cha
 
 **The honest guess for your code: about one in seven is wrong**, and more than half are too small to matter. In 32 of the 60 projects it found nothing. No person has checked how Claude sorted them.
 
-The 13 had 12 causes: a program that tries again after a mistake, the best partner for each thing, a queue that is taken one at a time, a different website on every trip, a file stream in Java, an answer that was handed over already, the last row of a table, a list that is called `objects`, a search for a free name, a dictionary that is called `session`, several services that say the same, and a set that differs each time. We fixed all of them, and each is a test now. The same projects give 466 finds today, and 79 of the 80 good ones are still there. The other one deletes pastes by their addresses, one by one, and nothing better is possible there.
+The 13 had 12 causes: a program that tries again after a mistake, the best partner for each thing, a queue that is taken one at a time, a different website on every trip, a file stream in Java, an answer that was handed over already, the last row of a table, a list that is called `objects`, a search for a free name, a dictionary that is called `session`, several services that say the same, and a set that differs each time. We fixed all of them, and each is a test now. We also stopped it from showing loops that look up to 25 times a second and give up after some seconds, because that costs next to nothing. The same projects give 447 finds today, and none of the 23 that are worth a look was lost.
 
 ## What this doesn't tell
 

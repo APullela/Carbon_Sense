@@ -776,6 +776,16 @@ describe('things that looked like waste in 60 projects, the second time', () => 
       'def run(days):\n    book = []\n    def close(p):\n        book.remove(p)\n    for d in days:\n        close(d)\n        eq = cash + sum(P["v"] for P in book)\n',
     ],
     [
+      'a wait that gives up after some seconds',
+      'a.py',
+      'import time\nend = time.monotonic() + 3\nwhile not ready():\n    if time.monotonic() >= end:\n        raise RuntimeError("late")\n    time.sleep(0.1)\n',
+    ],
+    [
+      'a pause that lets others go first',
+      'a.py',
+      'import asyncio\nasync def read():\n    while True:\n        n = n + 1\n        await asyncio.sleep(0)\n        m = await line()\n        if not m:\n            break\n',
+    ],
+    [
       'a set that differs for each',
       'a.py',
       'for t, rows in tables.items():\n    if any(set(r) != cols for r in rows):\n        fail(t)\n',
