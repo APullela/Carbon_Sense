@@ -1,19 +1,17 @@
 // How far do plain rules get on real checks? This is why the gate has an AI step.
-// node tools/reads.mjs the-folder-of-tools/repeats.mjs   Gets the check files of the same projects from GitHub and writes data/reads.json.
+// node tools/reads.mjs   Takes the projects in data/saved, gets their check files from GitHub and writes data/reads.json.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { byRules, jobsOf } from '../packages/repeats/src/place.ts';
 import { repeats } from '../packages/repeats/src/index.ts';
-const dir = process.argv[2];
-if (!dir) {
-  console.log('Give the folder that tools/repeats.mjs filled.');
-  process.exit(2);
-}
-const want = readdirSync(dir).flatMap((f) => {
-    const { repo, runs } = JSON.parse(readFileSync(join(dir, f), 'utf8'));
-    return [...new Set(repeats(runs).checks.map((r) => r.path.split('@')[0]))]
-      .filter((p) => p.startsWith('.github/workflows/'))
-      .map((path) => ({ repo, path }));
+import { unpack } from '../apps/web/src/lib/saved.ts';
+const dir = new URL('../data/saved/', import.meta.url),
+  want = readdirSync(dir).flatMap((f) => {
+    const p = JSON.parse(readFileSync(new URL(f, dir), 'utf8'));
+    // Our own project isn't one of those we counted.
+    if (p.repo === 'APullela/Carbon_Sense') return [];
+    return [...new Set(repeats(unpack(p.repo, p)).checks.map((r) => r.path.split('@')[0]))]
+      .filter((path) => path.startsWith('.github/workflows/'))
+      .map((path) => ({ repo: p.repo, path }));
   }),
   sum = { 'only-checks': 0, 'does-more': 0, 'not-sure': 0 },
   projects = new Set();

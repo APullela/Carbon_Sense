@@ -27,14 +27,34 @@ const OPEN = "steps.gate.outputs.needed == 'true'",
   text = (x: unknown) => (typeof x === 'string' ? x : ''),
   /** Things that leave the computer the check runs on. No answer from an AI can overrule this list. */
   SENDS =
-    /\bgit\s+push\b|\b(npm|yarn|pnpm|cargo|poetry|uv|gem|dotnet nuget)\s+(publish|push)\b|\bgh\s+(release|pr|issue|workflow|api)\b|\bdocker\s+(push|login)\b|--push\b|\btwine\s+upload\b|\bcurl\b[^\n]*(-X|--request)\s*(POST|PUT|PATCH|DELETE)|\b(aws|gcloud|az|kubectl|helm|terraform|vercel|netlify|wrangler|flyctl|heroku|firebase)\s+\w/i,
+    /\bgit\s+push\b|\b(npm|yarn|pnpm|cargo|poetry|uv|gem|dotnet nuget)\s+(publish|push)\b|\bgh\s+(release|pr|issue|workflow|api)\b|\bdocker\s+(push|login)\b|--push\b|\btwine\s+upload\b|\bcurl\b[^\n]*(-X|--request)\s*(POST|PUT|PATCH|DELETE)|\b(aws|gcloud|az|kubectl|helm|terraform|vercel|netlify|wrangler|flyctl|heroku|firebase)\s+\w|\b(ssh|scp|sftp|rsync)\s+\S|\b(mvnw?|gradlew?)\b[^\n]*[\s:](deploy|publish|release|jib)|\bsemantic-release\b|\bgh-pages\b/i,
   SENDS_ACTION =
-    /deploy|release|publish|push|pages|slack|discord|notify|comment|label|stale|codecov|coveralls|sonar|create-pull-request|login|chromatic|percy|upload-sarif|attest|github-script/i,
+    /deploy|release|publish|push|pages|slack|discord|notify|comment|label|stale|codecov|coveralls|sonar|create-pull-request|login|chromatic|percy|upload-sarif|attest|github-script|\/(ssh|scp|ftp|rsync)|telegram|send-?mail/i,
   KNOWN =
     /^(actions\/(checkout|setup-[\w-]+|cache|upload-artifact|download-artifact)|astral-sh\/(setup-uv|ruff-action)|pnpm\/action-setup|oven-sh\/setup-bun|dtolnay\/rust-toolchain|swatinem\/rust-cache|golangci\/golangci-lint-action|ruby\/setup-ruby|denoland\/setup-deno|gradle\/actions\/[\w-]+)@/i,
   /** Commands that only read the files, or bring in packages. Without an AI, every command of a job has to be one of these. */
   READS =
-    /^(cd|npm (ci|install|i|test|t|(run|run-script) (test|lint|build|check|typecheck|types?|unit|format:check|style:check|tsc)[\w:-]*)|(yarn|pnpm)( install| i| test| lint| build)?|(yarn|pnpm) (run )?(test|lint|build|check|typecheck)[\w:-]*|npx (tsc|eslint|vitest|jest|next lint|prettier (--check|-c))|pip3? install|python3? -m (pip install|pytest|unittest|py_compile|compileall)|pytest|tox|nox|ruff|mypy|flake8|uv (sync|run (pytest|ruff|mypy|flake8))|poetry (install|run (pytest|ruff|mypy|flake8))|cargo (test|clippy|build|check|fmt|nextest)|go (vet|test|build)|make (test|check|lint|build)|\.?\/?gradlew (test|check|build)|mvn [\w\s-]*(test|verify)|bundle (install|exec (rspec|rubocop|rake test)))\b/;
+    /^(cd|npm (ci|install|i|test|t|(run|run-script) (test|lint|build|check|typecheck|types?|unit|format:check|style:check|tsc)[\w:-]*)|(yarn|pnpm)( -\S+)*$|(yarn|pnpm) ((workspace|--filter|-C|--cwd) \S+ |-r )?(install|i|(run )?(test|lint|build|check|typecheck|jest|vitest|eslint|tsc)[\w:-]*)|npx (tsc|eslint|vitest|jest|next lint|prettier (--check|-c))|pip3? install|python3? -m (pip install|pytest|unittest|py_compile|compileall)|pytest|tox|nox|ruff|mypy|flake8|uv (sync|run (pytest|ruff|mypy|flake8))|poetry (install|run (pytest|ruff|mypy|flake8))|cargo (test|clippy|build|check|fmt|nextest)|go (vet|test|build|mod (download|verify))|javac|npx playwright (install|test)|sudo apt-get (update|install)|rustup (show|component|target|toolchain)|set [-+][a-z]+( pipefail)?$|mkdir -p|chmod \+x (\.\/)?(gradlew|mvnw)$|echo|(node|npm|java|mvn|python3?|go|rustc|cargo) (-v|--?version)$|bundle (install|exec (rspec|rubocop|rake test)))\b/;
+
+/** What these three may be told to do. One line can name several things, as in `mvn verify deploy`, so every word has to be one of these. */
+const TASKS: Record<string, RegExp> = {
+  mvn: /^(clean|validate|compile|test-compile|test|package|verify|install)$/,
+  gradle: /^(:?[\w-]+:)*(clean|assemble|build|test|check|classes|testClasses|compileJava|compileTestJava|lint)$/,
+  make: /^(all|build|check|clean|lint|test|tests|typecheck)$/,
+};
+/** Does this line only read the files, or bring in packages? */
+function reads(line: string): boolean {
+  if (/[|>`]|\$\(/.test(line)) return false;
+  const m = /^(?:\.[\\/])?(mvn|gradle|make)w?(?:\.cmd|\.bat)?\s+(.+)$/.exec(line);
+  // The script of a project can be called `build-and-deploy`.
+  if (!m) return READS.test(line) && !/^(npm|yarn|pnpm)\b.*(deploy|publish|release|upload|push)/i.test(line);
+  const words = m[2]!
+    // These options take the next word with them.
+    .replace(/(^|\s)(-f|--file|-pl|--projects|-T|-C|-p|--project-dir|-x|--tests)\s+\S+/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w && !/^-|^\w+=/.test(w));
+  return words.length > 0 && words.every((w) => TASKS[m[1]!]!.test(w)) && !/release|deploy|publish/i.test(line);
+}
 
 function open(src: string) {
   const count = new LineCounter(),
@@ -75,12 +95,25 @@ export function sends(job: Job): string {
 export function byRules(job: Job): Judged {
   const out = sends(job);
   if (out) return { job: job.id, verdict: 'does-more', because: 'It sends something out.', quote: out };
+  if (!job.steps.length)
+    return { job: job.id, verdict: 'not-sure', because: 'Its steps live in another file.', quote: '' };
   const odd = job.steps.find((s) => s.uses && !KNOWN.test(s.uses));
   if (odd)
-    return { job: job.id, verdict: 'not-sure', because: 'Our rules don’t know what this part does.', quote: odd.uses };
-  const all = job.steps.flatMap((s) => s.run.replace(/\\\n/g, ' ').split(/\n|&&|;/)).flatMap((l) => l.trim() || []),
-    strange = all.find((l) => !READS.test(l) || /[|>`]|\$\(/.test(l)),
-    test = all.findLast((l) => !/^cd\b|\b(ci|i|install|sync)\b/.test(l));
+    return {
+      job: job.id,
+      verdict: 'not-sure',
+      because: /^[.$]\//.test(odd.uses)
+        ? 'This part lives in another file.'
+        : 'Our rules don’t know what this part does.',
+      quote: odd.uses,
+    };
+  const all = job.steps
+      .flatMap((s) => s.run.replace(/\\\n/g, ' ').split(/\n|&&|;/))
+      .flatMap((l) => (/^\s*(#|$)/.test(l) ? [] : l.trim())),
+    strange = all.find((l) => !reads(l)),
+    test = all.findLast(
+      (l) => !/^(cd|set|mkdir|chmod|echo|rustup|sudo)\b|\b(ci|i|install|sync|mod)\b|^\w+ --?v(ersion)?$/i.test(l),
+    );
   if (strange)
     return {
       job: job.id,

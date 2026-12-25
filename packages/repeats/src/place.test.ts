@@ -92,21 +92,56 @@ describe('who may be skipped', () => {
       'pip install -r a.txt && pytest -q',
       'cargo test',
       './gradlew check',
+      './gradlew clean build --no-daemon',
+      'gradlew.bat :app:test -x lint',
+      'mvn -B clean verify',
+      './mvnw -B -ntp -pl app -am -DargLine=-Dx=1 test',
+      'make lint test',
+      '# First the tests\nyarn --frozen-lockfile\nyarn workspace web lint',
+      'pnpm --filter web test:unit',
+      'cargo build --release',
+      'set -euo pipefail\nmkdir -p out\njavac -d out src/*.java',
+      'java -version\nuv run pytest -x -v',
       'cd ./backend/\nnpm ci\nnpm run lint',
       'python -m py_compile main.py',
     ])
       expect(only(r), r).toBe('only-checks');
     for (const r of [
-      'npm test && npx semantic-release',
       './run.sh',
       'npm ci',
       'npm test | mail x',
       'npx something',
       'cd backend',
       'cd x && ./go',
+      // Known at the start, and then something else.
+      'pnpm release',
+      'yarn ship',
+      'npm run build-and-deploy',
+      'npm run build:release',
+      'make test upload',
+      'mvn -B verify site',
+      './gradlew build uploadArchives',
+      './gradlew --stop',
+      'mvn',
+      'java -version',
+      'javac A.java > log.txt',
     ])
       expect(only(r), r).toBe('not-sure');
     expect(byRules(ship)).toMatchObject({ verdict: 'does-more', quote: 'npm publish' });
+    // Lines with Maven and Gradle were once called safe, because the line begins like a test.
+    for (const r of [
+      'mvn test deploy',
+      'npm test && npx semantic-release',
+      './gradlew build publish',
+      './gradlew :lib:publishToMavenLocal',
+      'ssh me@host ./run',
+      'scp a.jar me@host:/srv',
+    ])
+      expect(only(r), r).toBe('does-more');
+    expect(byRules({ id: 'a', name: 'a', steps: [] }).because).toBe('Its steps live in another file.');
+    expect(sends({ id: 'a', name: 'a', steps: [{ name: '', uses: 'appleboy/scp-action@v1', run: '' }] })).toBe(
+      'appleboy/scp-action@v1',
+    );
     expect(byRules({ id: 'a', name: 'a', steps: [{ name: '', uses: 'some/thing@v1', run: '' }] }).verdict).toBe(
       'not-sure',
     );

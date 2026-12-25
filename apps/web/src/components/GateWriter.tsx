@@ -305,7 +305,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
             {out.placed.length
               ? 'Our code wrote these lines. Nothing changes until you put them in your project.'
               : out.jobs.some((j) => j.verdict === 'not-sure' && !out.left.some((x) => x.job === j.job))
-                ? 'We aren’t sure about any job, so we left the file as it is. If you know better, say so above.'
+                ? 'No job here is surely safe to skip, so we left the file as it is. If you know better about one we aren’t sure of, say so above.'
                 : 'No job here is surely safe to skip, so we left the file as it is.'}
           </p>
           {out.placed.length > 0 && (
