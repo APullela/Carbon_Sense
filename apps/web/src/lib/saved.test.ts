@@ -26,4 +26,6 @@ test('the projects we suggest have an answer without the internet, and others ha
   const own = (await saved('APullela/Carbon_Sense'))!;
   expect(own.stopped.size).toBeGreaterThan(0);
   expect(await saved('a/b')).toBeNull();
+  // The old name of a project that moved finds the same answer.
+  expect((await saved('Facebook/React'))!.runs).toEqual((await saved('react/react'))!.runs);
 });

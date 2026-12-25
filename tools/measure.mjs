@@ -88,7 +88,7 @@ async function contrast(width, height, path = '/') {
       for (let n; (n = walk.nextNode());) {
         const e = n.parentElement,
           s = getComputedStyle(e);
-        if (!n.data.trim() || e.closest('.vh, .btn, .file, details:not([open]) :not(summary)')) continue;
+        if (!n.data.trim() || e.closest('.vh, .btn, .file, details:not([open]) > :not(summary)')) continue;
         let see = s.visibility === 'hidden' ? 0 : 1;
         for (let x = e; x; x = x.parentElement) see *= +getComputedStyle(x).opacity;
         if (see < 0.95) continue;
@@ -141,6 +141,10 @@ async function contrast(width, height, path = '/') {
   };
   if (path !== '/') {
     // Every other page from top to bottom, one window at a time.
+    await p.evaluate(() =>
+      document.querySelectorAll('main details').forEach((d) => (d.removeAttribute('name'), (d.open = true))),
+    );
+    await wait(600);
     for (let y = 0; ; y += height * 0.8) {
       const end = await p.evaluate((y) => {
         scrollTo({ top: y, behavior: 'instant' });

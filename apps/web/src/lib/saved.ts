@@ -49,10 +49,22 @@ export const unpack = (repo: string, p: Packed): Run[] =>
   }));
 /** The name of a project's file in data/saved. */
 export const fileOf = (repo: string) => repo.toLowerCase().replace('/', '__');
+/** Names that many people still type. GitHub sends each of them on to the new one, checked on December 25, 2026. */
+const MOVED: Record<string, string> = {
+  'facebook/react': 'react/react',
+  'sst/opencode': 'anomalyco/opencode',
+  'mendableai/firecrawl': 'firecrawl/firecrawl',
+  'robbyrussell/oh-my-zsh': 'ohmyzsh/ohmyzsh',
+  'ohmyzsh/oh-my-zsh': 'ohmyzsh/ohmyzsh',
+  'significant-gravitas/auto-gpt': 'significant-gravitas/autogpt',
+  'torantulino/auto-gpt': 'significant-gravitas/autogpt',
+  'logspace-ai/langflow': 'langflow-ai/langflow',
+  'jmorganca/ollama': 'ollama/ollama',
+};
 /** What we read earlier, for the projects this site itself shows. One small file each, fetched only when GitHub doesn't answer. */
 export async function saved(repo: string) {
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
-  const x = (await import(`@data/saved/${fileOf(repo)}.json`).catch(() => null)) as {
+  const x = (await import(`@data/saved/${fileOf(MOVED[repo.toLowerCase()] ?? repo)}.json`).catch(() => null)) as {
     default: { on: string; repo: string } & Packed;
   } | null;
   if (!x) return null;
