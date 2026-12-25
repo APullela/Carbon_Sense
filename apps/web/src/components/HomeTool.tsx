@@ -109,7 +109,7 @@ export function HomeTool() {
           </div>
         </div>
         <div className="home-pile" style={{ '--full': here / most } as React.CSSProperties}>
-          <Pile n={Math.round(here / each)} hot={Math.round(Math.max(0, here - low) / each)} />
+          <Pile n={Math.round(here / each)} hot={s.asking ? 0 : Math.round(Math.max(0, here - low) / each)} />
         </div>
         <div className="home-say">
           <p className="home-big">

@@ -2848,6 +2848,8 @@ html:has(.learn) {
 }
 /* Until the forecast answers, nothing stands there that would change a moment later. */
 [data-asking] :is(.clock-say, .home-say) > p,
+.hourring[data-asking] > span,
+.hourring[data-asking] .ring-in,
 [data-asking] .columns > div > span {
   visibility: hidden;
 }
@@ -2856,4 +2858,16 @@ h1.repo > span {
   display: block;
   line-height: 1;
   font-size: calc(1em * var(--fit, 1));
+}
+/* Without our code no answer will ever come, so nothing says that one is on its way. */
+@media (scripting: none) {
+  .hourring,
+  .hours-answer,
+  .lightkey,
+  [data-asking] :is(.clock-say, .home-say) {
+    display: none;
+  }
+  .hours .btn {
+    margin-top: 20px;
+  }
 }

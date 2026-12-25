@@ -25,7 +25,8 @@ export const HOURS: Scene = {
       // The same scale every day, from 15% dirtier than the day's middle to 15% cleaner. So a flat day looks flat.
       g.map((x) => clamp(0.5 + (middle - x) / middle / 0.3)),
       b.start,
-      JOB,
+      // Until the answer is here, the best hours of an old day would only mislead.
+      gridCell.get().asking ? 0 : JOB,
     );
   },
   fly: 5,
@@ -77,7 +78,7 @@ export function Ring() {
   useEffect(() => {
     stage.forget?.(HOURS);
     spin(b.start);
-  }, [b.start, h]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [b.start, h, s.asking]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(
     () => () => {
       cancelAnimationFrame(raf.current);
@@ -153,13 +154,18 @@ export function Ring() {
       </div>
       <div
         className="hourring"
+        data-asking={s.asking ? '' : undefined}
         role="slider"
         tabIndex={0}
         aria-label="The next 24 hours"
         aria-valuemin={0}
         aria-valuemax={23}
         aria-valuenow={i}
-        aria-valuetext={`${clock(here.at)}, ${Math.round(here.grams)} grams per kilowatt-hour${!none && i === b.start ? `, the cleanest start for a ${JOB}-hour job` : ''}`}
+        aria-valuetext={
+          s.asking
+            ? 'Reading the forecast'
+            : `${clock(here.at)}, ${Math.round(here.grams)} grams per kilowatt-hour${!none && i === b.start ? `, the cleanest start for a ${JOB}-hour job` : ''}`
+        }
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { a: angle(e), from: goal.current };

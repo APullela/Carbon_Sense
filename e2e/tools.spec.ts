@@ -319,6 +319,10 @@ test('until the forecast answers the page says it is reading, and after no answe
     await wait;
     await r.fulfill({ status: 503, body: '' });
   });
+  // The ring on the first page shows no number of an old day either.
+  await page.goto('/#clean');
+  await expect(page.locator('.hours-answer')).toContainText('Reading the forecast.');
+  await expect(page.locator('.ring-in b')).toBeHidden();
   await page.goto('/clean-hours');
   const say = page.locator('.clock-say h2');
   await expect(say).toContainText('Reading the forecast.');
