@@ -89,6 +89,11 @@ export function Explore() {
           // Names keep calm while you turn: one in sight holds its side and gives way late, and one that left waits before it comes back.
           const w = wide[s.i]! / 2,
             old = was.get(s.i);
+          // Its middle is behind larger repeats, so its name would seem to belong to those.
+          if (spots.some((h) => h && h.heart > s.heart && Math.hypot(h.x - s.x, h.y - s.y) < h.heart)) {
+            if (old !== undefined) gone[s.i] = now;
+            continue;
+          }
           if (old === undefined && (quick > 0.006 || now - gone[s.i]! < 600)) continue;
           for (const above of old === undefined ? [false, true] : [old]) {
             const y = top(s, above),

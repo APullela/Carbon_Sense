@@ -184,12 +184,11 @@ const NTH = (() => {
   for (let i = 0; i < N; i++) at[i] = LIGHTS[i]!.hot ? hot++ : cold++;
   return at;
 })();
-/** Even places on a ball with radius 1. */
-const onBall = (k: number): [number, number, number] => {
-  const [a, b] = even(k),
-    up = b * 2 - 1,
-    q = Math.sqrt(1 - up * up);
-  return [Math.cos(a * TAU) * q, up, Math.sin(a * TAU) * q];
+/** Place `k` of `n` on a ball with radius 1, wound evenly from one end to the other. */
+const onBall = (k: number, n: number): [number, number, number] => {
+  const up = 1 - (2 * (k + 0.5)) / n,
+    q = Math.sqrt(Math.max(0, 1 - up * up));
+  return [Math.cos(k * GOLD) * q, up, Math.sin(k * GOLD) * q];
 };
 /** How far apart the balls of the molecule stand. The shader knows this number too. */
 export const APART = 1.3;
@@ -232,20 +231,24 @@ export function molecule(v: View, id = ''): Shape {
   const s: Shape = build(
     [0, 0, 0.14, 0.2],
     (i) => {
-      const k = NTH[i]!;
-      if (LIGHTS[i]!.hot) {
-        const [x, y, z] = onBall(k);
+      // A phone draws the first quarter, and spreads just those.
+      const hot = LIGHTS[i]!.hot,
+        all = Math.ceil((hot ? HOT.length : N - HOT.length) / (v.few ? 4 : 1)),
+        k = NTH[i]! % all;
+      if (hot) {
+        const [x, y, z] = onBall(k, all);
         return [r.x + x * C, r.y + y * C, z * C, 1.3 * dot, 1, 1, 0, 0.35 + x * 0.15];
       }
-      const side = k & 1 ? 1 : -1;
       if (k % 9 === 8) {
-        // Two bonds on each side.
-        const [a, b] = even(k),
-          rod = Math.floor(k / 9) % 4 < 2 ? 1 : -1;
+        // Two bonds on each side, from the skin of one ball to the skin of the next.
+        const m = Math.floor(k / 9),
+          side = m & 1 ? 1 : -1,
+          rod = m & 2 ? 1 : -1,
+          a = (m >> 2) * GOLD;
         return [
-          r.x + side * (0.45 + b * 0.32) * u,
-          r.y + (rod * 0.17 + Math.cos(a * TAU) * 0.05) * u,
-          Math.sin(a * TAU) * 0.05 * u,
+          r.x + side * (0.47 + ((m >> 2) / (all / 36)) * 0.21) * u,
+          r.y + (rod * 0.17 + Math.cos(a) * 0.05) * u,
+          Math.sin(a) * 0.05 * u,
           0.42 * dot,
           0,
           0.55,
@@ -253,7 +256,9 @@ export function molecule(v: View, id = ''): Shape {
           0.5 + side * 0.2,
         ];
       }
-      const [x, y, z] = onBall(k);
+      const m = k - Math.floor(k / 9),
+        side = m & 1 ? 1 : -1,
+        [x, y, z] = onBall(m >> 1, Math.ceil((all * 8) / 18));
       return [
         r.x + (side * APART + x * 0.64) * u,
         r.y + y * O,
@@ -564,21 +569,14 @@ export function galaxy(v: View): Shape {
   return build(STILL, (i) => {
     const l = LIGHTS[i]!,
       g = at[l.project]!,
+      p = PROJECTS[l.project]!,
+      some = v.few ? 4 : 1,
       // Repeats are a ball inside, and the other checks a thin shell around it.
-      [a, b] = even(l.nth),
-      up = b * 2 - 1,
-      s = Math.sqrt(1 - up * up),
+      n = Math.ceil((l.hot ? p.repeats : p.checks - p.repeats) / some),
+      k = Math.floor((l.hot ? l.nth : l.nth - p.repeats) / some),
+      [x, y, z] = onBall(k, n),
       d = l.hot ? g.heart : g.r;
-    return [
-      g.x + Math.cos(a * TAU) * s * d,
-      g.y + up * d,
-      g.z + Math.sin(a * TAU) * s * d,
-      l.hot ? 0.8 : 0.5,
-      l.hot ? 1 : 0,
-      l.hot ? 1 : 0.6,
-      0,
-      b * 0.8,
-    ];
+    return [g.x + x * d, g.y + y * d, g.z + z * d, l.hot ? 0.8 : 0.5, l.hot ? 1 : 0, l.hot ? 1 : 0.6, 0, (k / n) * 0.8];
   });
 }
 /** How many things one light of a pile stands for on this screen. */
