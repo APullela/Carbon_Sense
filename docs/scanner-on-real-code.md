@@ -219,7 +219,7 @@ We thought of the 80 ourselves, so there are surely shapes we didn't think of. T
 
 We can't know everything it misses. But on December 25, 2026 we looked for one kind. In the 108 student and hackathon projects, a plain word search for questions to a database or a server inside a loop gave 143 lines that the scanner had said nothing about. Claude read them. Most were fine, such as a search in the program's own list. **13 were real misses**, nearly all of them questions to a database, written in a way that the scanner didn't know.
 
-It knows most of those ways now, and finds 10 more in two of the projects. Since the same day, several questions in one loop count as one find. So today it gives 69 for the 63 student projects, where the table above says 117. It still misses a loop that saves things one by one in Django, and a question that hides in a function of its own.
+It knows most of those ways now, and finds 10 more in two of the projects. Since the same day, several questions in one loop count as one find. So today it gives 69 for the 63 student projects, where the table above says 117. It didn't see a question that hides in a function of its own, or a loop that saves things one by one in Django. It learned both later that day.
 
 The same day it learned to see a file that is opened and read again on every trip round a loop, like `pd.read_csv("people.csv")` inside `for`. We wrote such pieces ourselves and it finds them. In 14,992 real Python and JavaScript files it finds none. So it gives no false alarms there, but we also haven't seen it help anyone yet.
 
@@ -276,6 +276,8 @@ In the afternoon of the same day we froze the rules at commit `1b70801` and took
 More of them are worth a look than before, and more are wrong too. **The three rounds together say: 42 of 231 finds are wrong, about one in five or six, and more than half are too small to matter.** That's the honest guess for your code. In 40 of the 60 projects it found nothing.
 
 Seven of the 12 are fixed, each with a test: a job that has to be claimed before somebody else takes it (twice), the lines of a conversation, a map service that wants one question at a time, a class out of a package that looks like a table, a list that is shuffled anew each time, and a file that somebody picked on their phone. The other five are in scripts that somebody starts by hand: they fetch many different pages or files, empty one table after another, or test how much a server can take. A rule for those would only fit those five. None of the 18 was lost, and in the 434 small projects from before no find changed.
+
+**Then we looked at what it had missed there.** A plain word search for questions to a database or a server inside loops gave 269 lines it had said nothing about. Many are fine: work that is already in groups, a few known things, libraries, scripts. What it did miss was nearly all of one kind: Django rows that are created or saved one by one. It sees those now. In all 494 projects we have here that gave 25 more finds. Claude read 16 of them, and all 16 really save one row at a time, though often only a few rows. The other 9 were in migrations, tests and scripts. Three of those were in a file called `tests.py`, and the scanner now knows that such a file is a test.
 
 ## What this doesn't tell
 

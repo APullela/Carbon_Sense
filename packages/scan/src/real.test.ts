@@ -337,9 +337,10 @@ it('offers no fix when it can’t see what the code it asks does', async () => {
   expect(f.map((x) => [x.rule, x.fix])).toEqual([['uncached-recompute', null]]);
 });
 it('knows test files and lock files by name', () => {
-  for (const p of ['tests/a.py', 'src/__tests__/a.ts', 'a.spec.tsx', 'x/test_a.py', 'bench/a.js'])
+  for (const p of ['tests/a.py', 'src/__tests__/a.ts', 'a.spec.tsx', 'x/test_a.py', 'shop/tests.py', 'bench/a.js'])
     expect(isTest(p)).toBe(true);
-  for (const p of ['src/latest.js', 'contest/a.py', 'src/attest.ts', 'testing.md.js']) expect(isTest(p)).toBe(false);
+  for (const p of ['src/latest.js', 'contest/a.py', 'src/attest.ts', 'contests.py', 'testing.md.js'])
+    expect(isTest(p)).toBe(false);
   for (const p of ['yarn.lock', 'web/package-lock.json', 'poetry.lock']) expect(isLock(p)).toBe(true);
   for (const p of ['node_modules/a/yarn.lock', 'package.json', 'src/lock.ts']) expect(isLock(p)).toBe(false);
   expect(wanted('src/__fixtures__/a.js', 9)).toBe(false);
@@ -1049,6 +1050,32 @@ describe('not waste, third round', () => {
     ],
   ])('leaves %s alone', async (_, path, code) => {
     expect((await look(path, code)).rules).toEqual([]);
+  });
+});
+
+describe('rows saved one by one in Django', () => {
+  it.each([
+    [
+      'new rows',
+      'from shop.models import Line\nfor item in items:\n    Line.objects.create(order=order, book=item)\n',
+      1,
+    ],
+    ['changed rows', 'for user in User.objects.all():\n    user.active = False\n    user.save()\n', 1],
+    [
+      'locked rows',
+      'for item in items:\n    book = Book.objects.select_for_update().get(pk=item.pk)\n    show(book)\n',
+      1,
+    ],
+    [
+      'a new row that is used right after',
+      'for name in names:\n    group = Group.objects.create(name=name)\n    group.people.add(me)\n',
+      0,
+    ],
+    ['three known rows', 'for name in ["a", "b", "c"]:\n    Tag.objects.create(name=name)\n', 0],
+    ['already together', 'Line.objects.bulk_create([Line(order=order, book=i) for i in items])\n', 0],
+    ['a picture and not a row', 'for picture in pictures:\n    picture.save("a.png")\n', 0],
+  ])('%s', async (_, code, n) => {
+    expect((await look('views.py', code)).rules).toHaveLength(n);
   });
 });
 

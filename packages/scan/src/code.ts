@@ -35,6 +35,11 @@ const GAME: Own = {
   ONCE_WORDS: Own = {
     todo: 'Write a function that takes the whole list and asks once, as in `WHERE id IN (…)`. To save many rows, hand them over together, as with `executemany` in Python.',
   },
+  DJANGO_WORDS: Own = {
+    why: 'It goes to the database once for every row it saves, when one trip could save all of them.',
+    fineWhen: 'There are only a few rows, or each `save()` has to start something of its own.',
+    todo: 'Put the new or changed objects in a list, and hand them over together after the loop with `bulk_create` or `bulk_update`.',
+  },
   FILE_WORDS: Own = {
     why: 'It opens and reads the same file on every trip round the loop.',
     fineWhen: 'Another program changes the file in between.',
@@ -556,7 +561,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       /^(requests|httpx|session|client|http|self\.(session|client|http)|urllib\.request|aiohttp)\.(get|post|put|patch|delete|request|urlopen|head)$/,
     NET_JS = /^(fetch|axios|got|ky|(axios|got|ky|http|https|client|api)\.(get|post|put|patch|delete|request))$/;
   const DB = py
-    ? /(^|\.)(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalar|fetchrow|fetch_one)$|(?<!^self)\.objects\.(get|filter)$/
+    ? /(^|\.)(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalar|fetchrow|fetch_one)$|(?<!^self)\.objects(\.(select_for_update|select_related|prefetch_related|only|defer)\([^()]*\))*\.(get|filter)$/
     : /(^|\.)(db|pool|client|conn|connection|knex|prisma(\.\w+)?|\w*Model|[A-Z]\w+)\.(query|execute|findOne|findById|findUnique|findFirst|get|raw)$/;
 
   const MORE =
@@ -586,6 +591,11 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       ? /\bif not [^\n]*\.update\([^\n]*:\s*\n\s*continue\b/
       : /\b(\w+)\s*=\s*await\s[^;]*?\.updateMany\([\s\S]*?\bif\s*\(\s*(!\s*\1\.count|\1\.count\s*===?\s*0)\b/
     ).test(l.text);
+  const django = py && /^\s*(from|import) django\b|\.objects\./m.test(text);
+  /** `Row.objects.create(…)` whose answer nobody uses, or `row.save()` on the thing the loop goes through. Those can be handed over together. */
+  const savesOne = (n: Node, f: string, l: Loop) =>
+    n.parent?.type === 'expression_statement' &&
+    (/^[A-Z]\w*\.objects\.create$/.test(f) || (/^\w+\.save$/.test(f) && l.vars.has(f.split('.')[0]!)));
   const asksData = (n: Node, f: string) => {
     if (packaged(f)) return false;
     if (DB.test(f)) return true;
@@ -1384,6 +1394,10 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       }
       // Sent all at once, they at least don't wait for each other.
       inLoop({ rule: 'network-in-loop', node: n, sure: M.node.type === 'arrow_function' ? 'medium' : 'high' }, M);
+      return;
+    }
+    if (django && !batched && !tries && M.kind === 'for' && M === L && savesOne(n, f, M)) {
+      inLoop({ rule: 'n-plus-one-query', node: n, sure: 'medium', own: DJANGO_WORDS }, M);
       return;
     }
     if (
