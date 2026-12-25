@@ -117,6 +117,8 @@ describe('the order of the list', () => {
     const seed = at('n-plus-one-query', 'prisma/seed.ts'),
       app = at('n-plus-one-query', 'src/seeds.service/app.ts');
     expect(rank([seed, app])[0]).toBe(app);
+    for (const path of ['evals/run.py', 'api/alembic/versions/1_new.py'])
+      expect(rank([at('n-plus-one-query', path), app])[0]).toBe(app);
     const often = { ...seed, runs: 'constantly' as const };
     expect(rank([often, app])[0]).toBe(often);
   });

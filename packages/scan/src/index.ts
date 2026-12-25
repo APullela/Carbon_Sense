@@ -171,9 +171,9 @@ export async function scan(
   o.progress?.(list.length, list.length, '');
   return rank(out);
 }
-/** Files that somebody starts by hand now and then. In 60 projects we read, no find in one of these was worth a look. */
+/** Files that somebody starts by hand now and then. In 120 projects we read, no find in one of these was worth a look. */
 const BY_HAND =
-  /(^|\/)(scripts?|commands|seeds?|seeders?|migrations?|tools?|examples?|demos?)\/|(^|[/_.-])(seed|migrat\w*|backfill|setup)[^/]*$/i;
+  /(^|\/)(scripts?|commands|seeds?|seeders?|migrations?|alembic|evals?|evaluations?|tools?|examples?|demos?)\/|(^|[/_.-])(seed|migrat\w*|backfill|setup)[^/]*$/i;
 /** Writing row by row is often needed, and reading row by row hardly ever. 6 of the 7 finds that were worth a look only read. */
 const WRITES = /insert|update|delete|upsert|create|save|setdoc|remove/i;
 /** How bad the pattern is, times how often it runs. Nobody has said how often yet? Then we guess once a day, or once in a while. */

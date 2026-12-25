@@ -242,6 +242,8 @@ test('checks that GitHub never runs are left out, and the page says why', async 
   await page.getByLabel('Or read a public GitHub repo').fill('someone/shops');
   await page.getByRole('button', { name: 'Read it' }).click();
   await expect(page.locator('nav .finds li')).toHaveCount(1);
+  // The page glides up to the answer first. A press while it moved once missed in Firefox.
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await page.getByText('We left out 1 file').click();
   await expect(page.getByText('GitHub only runs checks in the top folder')).toBeVisible();
 });

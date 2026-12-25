@@ -138,7 +138,8 @@ export function Scanner() {
     if (state.kind === 'which' || (lost && (state.kind === 'done' || state.kind === 'empty')))
       h.focus({ preventScroll: true });
     if (state.kind === 'empty') return;
-    if (h.getBoundingClientRect().top < 0)
+    // Up there, the menu needs its room too.
+    if (h.getBoundingClientRect().top < 70)
       scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [state.kind]);
   const cancel = useCallback(() => {

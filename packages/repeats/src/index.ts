@@ -92,10 +92,14 @@ export function repeats(all: Run[]): Found {
 }
 /** What people paste around a name: a command, quotes, or another address of the same project. */
 const bare = (text: string) =>
+  // Chinese and Japanese keyboards type a wide ／.
   text
+    .normalize('NFKC')
     .trim()
     .replace(/^(?:git clone|gh repo clone)\s+/i, '')
-    .replace(/^["'`(]+|["'`)]+$/g, '')
+    .replace(/^<(https?:[^<>]+)>$/i, '$1')
+    .replace(/^["'`(@]+|["'`)]+$/g, '')
+    .replace(/^([a-z\d-]+)\\([\w.-]+)$/i, '$1/$2')
     .replace(/^(?:https?:\/\/)?(?:(?:www|m|gist)\.)?github\.(?:com|dev)\//i, 'https://github.com/')
     .replace(/^https?:\/\/api\.github\.com\/repos\//i, 'https://github.com/')
     .replace(/^https?:\/\/raw\.githubusercontent\.com\//i, 'https://github.com/')
