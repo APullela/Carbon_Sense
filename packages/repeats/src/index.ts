@@ -90,11 +90,33 @@ export function repeats(all: Run[]): Found {
   }
   return { checks, repeats: out };
 }
+/** What people paste around a name: a command, quotes, or another address of the same project. */
+const bare = (text: string) =>
+  text
+    .trim()
+    .replace(/^(?:git clone|gh repo clone)\s+/i, '')
+    .replace(/^["'`(]+|["'`)]+$/g, '')
+    .replace(/^(?:https?:\/\/)?(?:(?:www|m|gist)\.)?github\.(?:com|dev)\//i, 'https://github.com/')
+    .replace(/^https?:\/\/api\.github\.com\/repos\//i, 'https://github.com/')
+    .replace(/^https?:\/\/raw\.githubusercontent\.com\//i, 'https://github.com/')
+    // Most sites on GitHub Pages have the name of their project in their address.
+    .replace(/^(?:https?:\/\/)?([a-z\d-]+)\.github\.io\/([\w.-]+)/i, 'https://github.com/$1/$2')
+    .replace(/^([a-z\d-]+)\s*\/\s+([\w.-]+)$|^([a-z\d-]+)\s+\/\s*([\w.-]+)$/i, '$1$3/$2$4');
+/** Pages of GitHub itself that look like a person with a project. */
+const ITSELF = /^(?:orgs|users|search|topics|settings|marketplace|features|collections|sponsors|apps|login|explore)$/i;
 /** "owner/name" from what somebody typed or pasted. */
 export function projectOf(text: string): string | null {
   const m =
-    /^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])?([a-z\d](?:[a-z\d-]{0,38}))\/([\w.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/i.exec(
-      text.trim(),
+    /^(?:https:\/\/github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])?([a-z\d](?:[a-z\d-]{0,38}))\/([\w.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/i.exec(
+      bare(text),
     );
-  return m && m[2] !== '.' && m[2] !== '..' ? `${m[1]}/${m[2]}` : null;
+  return m && m[2] !== '.' && m[2] !== '..' && !ITSELF.test(m[1]!) ? `${m[1]}/${m[2]}` : null;
+}
+/** Only half a name: a project without its owner, or a person. `who`: it can only be a person or a group. */
+export function wordOf(text: string): { word: string; who: boolean } | null {
+  const t = bare(text),
+    who = /^https:\/\/github\.com\/(?:(?:orgs|users)\/)?([a-z\d][a-z\d-]{0,38})(?:[/?#].*)?$/i.exec(t);
+  if (projectOf(text)) return null;
+  if (who) return ITSELF.test(who[1]!) ? null : { word: who[1]!, who: true };
+  return /^[\w.-]{2,60}$/.test(t) && /[a-z\d]/i.test(t) ? { word: t, who: false } : null;
 }

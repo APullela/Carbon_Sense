@@ -1,5 +1,5 @@
 'use client';
-import { projectOf } from '@cs/repeats';
+import { projectOf, wordOf } from '@cs/repeats';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 export const TRY = ['twbs/bootstrap', 'freeCodeCamp/freeCodeCamp', 'microsoft/vscode'];
@@ -28,9 +28,10 @@ export function ProjectBox({
   }, [router, onLook]);
   const look = (text: string) => {
     if (onLook) return onLook(text);
-    const of = projectOf(text);
+    // Half a name is enough. The next page asks which one it is.
+    const of = projectOf(text) ?? (wordOf(text) && text.trim());
     setBad(!of);
-    if (of) router.push(`/repeats?of=${of}`);
+    if (of) router.push(`/repeats?of=${projectOf(of) ? of : encodeURIComponent(of)}`);
   };
   return (
     <div className="askbox" data-calm="12">

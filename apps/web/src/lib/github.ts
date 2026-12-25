@@ -14,7 +14,8 @@ export async function askGitHub<T>(
       if (signal.aborted) throw e;
       throw new NoAnswer(`GitHub didn’t answer. Check your internet and try again.`);
     },
-    r = await fetch(`https://api.github.com/repos/${path}`, {
+    // A path that begins with a slash isn't inside a project.
+    r = await fetch(`https://api.github.com${path[0] === '/' ? path : `/repos/${path}`}`, {
       signal: both,
       headers: { accept: 'application/vnd.github+json' },
     }).catch(quiet);

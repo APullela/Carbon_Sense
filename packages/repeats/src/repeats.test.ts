@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { decide, jobRan } from '../../../gate/gate.mjs';
-import { projectOf, repeats, toRun, type Raw, type Run } from './index.ts';
+import { projectOf, wordOf, repeats, toRun, type Raw, type Run } from './index.ts';
 let n = 0;
 const run = (o: Partial<Run>): Run => ({
   id: ++n,
@@ -84,7 +84,31 @@ describe('reading a project’s name', () => {
     ['a/..', null],
     ['https://example.com/a/b', null],
     ['', null],
+    ['git clone https://github.com/vitejs/vite.git', 'vitejs/vite'],
+    ['gh repo clone vitejs/vite', 'vitejs/vite'],
+    ['vitejs / vite', 'vitejs/vite'],
+    ['"vitejs/vite"', 'vitejs/vite'],
+    ['https://github.dev/vitejs/vite', 'vitejs/vite'],
+    ['https://raw.githubusercontent.com/vitejs/vite/main/README.md', 'vitejs/vite'],
+    ['https://vitejs.github.io/vite/', 'vitejs/vite'],
+    ['https://github.com/orgs/vitejs/repositories', null],
+    ['https://gitlab.com/a/b', null],
   ])('%s', (a, b) => expect(projectOf(a)).toBe(b));
+  it.each([
+    ['vite', { word: 'vite', who: false }],
+    [' three.js ', { word: 'three.js', who: false }],
+    ['https://github.com/vitejs', { word: 'vitejs', who: true }],
+    ['https://github.com/orgs/vitejs/repositories', { word: 'vitejs', who: true }],
+    ['github.com/vitejs?tab=repositories', { word: 'vitejs', who: true }],
+    ['vitejs/vite', null],
+    // Never sent anywhere.
+    ['somebody@example.com', null],
+    ['not a project', null],
+    ['<script>', null],
+    ['https://github.com/search?q=x', null],
+    ['..', null],
+    ['', null],
+  ])('half a name: %s', (a, b) => expect(wordOf(a)).toEqual(b));
 });
 
 const NOW = Date.parse('2026-12-20T12:00:00Z'),

@@ -333,8 +333,52 @@ test('the box works before the code has arrived, and a wrong name gets an answer
   await expect(p).toHaveURL(/\/repeats\?of=microsoft\/vscode$/);
   await early.close();
   const later = await browser.newPage();
-  await later.goto('/repeats?of=hello');
+  await later.goto('/repeats?of=hello+you');
   await expect(later.locator('.look-answer')).toContainText('Type it like owner/project');
-  await expect(later.locator('.askbox input')).toHaveValue('hello');
+  await expect(later.locator('.askbox input')).toHaveValue('hello you');
   await later.close();
+});
+
+test('half a name is enough: the page asks which project it is', async ({ page }) => {
+  await github(page);
+  const asked: string[] = [];
+  await page.route(/api\.github\.com\/(users|search)\//, (r) => {
+    const u = new URL(r.request().url());
+    asked.push(u.pathname + u.search);
+    if (u.pathname.startsWith('/search'))
+      return r.fulfill({
+        json: { items: u.search.includes('nobody') ? [] : [{ full_name: 'z/boots' }, { full_name: 'a/b' }] },
+      });
+    return u.pathname.includes('/boots/')
+      ? r.fulfill({ json: [{ full_name: 'boots/own' }, { full_name: 'boots/copy', fork: true }] })
+      : r.fulfill({ status: 404, json: {} });
+  });
+  await page.goto('/');
+  const start = page.locator('#start');
+  await start.getByLabel('A public project on GitHub').fill('boots');
+  await start.getByRole('button', { name: 'Find repeats', exact: true }).click();
+  await expect(page).toHaveURL(/\/repeats\?of=boots$/);
+  const box = page.locator('.look-answer');
+  await expect(box).toContainText('Which one is it?');
+  // The one we read ourselves, the person's own, then the best known. Copies of other projects are left out.
+  await expect(box.getByRole('link')).toHaveText(['twbs/bootstrap', 'boots/own', 'z/boots', 'a/b']);
+  await box.getByRole('link', { name: 'a/b' }).click();
+  await expect(box).toContainText('2 of 4 checks were repeats');
+  await page.goBack();
+  await expect(box).toContainText('Which one is it?');
+  // An address of a person or a group.
+  asked.length = 0;
+  await page.getByLabel('A public project on GitHub').fill('https://github.com/boots');
+  await page.getByRole('button', { name: 'Find repeats', exact: true }).click();
+  await expect(box.getByRole('link')).toHaveText(['boots/own']);
+  expect(asked.filter((x) => x.startsWith('/search'))).toEqual([]);
+  await page.getByLabel('A public project on GitHub').fill('nobody-here');
+  await page.getByRole('button', { name: 'Find repeats', exact: true }).click();
+  await expect(box).toContainText('We found no public project for nobody-here');
+  // Something that looks like an email address never leaves the page.
+  asked.length = 0;
+  await page.getByLabel('A public project on GitHub').fill('me@example.com');
+  await page.getByRole('button', { name: 'Find repeats', exact: true }).click();
+  await expect(box).toContainText('Type it like owner/project');
+  expect(asked).toEqual([]);
 });

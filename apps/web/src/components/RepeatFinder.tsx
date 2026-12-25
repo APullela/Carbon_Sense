@@ -1,9 +1,10 @@
 'use client';
-import { projectOf, repeats, type Found } from '@cs/repeats';
+import { projectOf, repeats, wordOf, type Found } from '@cs/repeats';
 import students from '@data/students.json';
 import { useEffect, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
 import { NoAnswer } from '@/lib/github';
+import { guesses } from '@/lib/names';
 import { keepLast } from '@/lib/last';
 import { PROJECTS } from '@/lib/lights/data';
 import { clusters, own, type Mine } from '@/lib/lights/shapes';
@@ -85,9 +86,11 @@ const IDLE: Scene = {
 /** Type a project, and see which of its automatic checks ran again on files that had already passed. Every light is one of them. */
 export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => void }) {
   const [typed, type] = useState(''),
-    [state, set] = useState<'idle' | 'busy' | 'done' | 'error'>('idle'),
+    [state, set] = useState<'idle' | 'busy' | 'which' | 'done' | 'error'>('idle'),
     [said, say] = useState(''),
     [came, setCame] = useState(0),
+    /** What a half name could mean. */
+    [could, mean] = useState<string[]>([]),
     [a, answer] = useState<Answer | null>(null),
     /** What the big number shows while it counts up. */
     [up, setUp] = useState(0),
@@ -134,6 +137,35 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
     setCame(0);
     stage.gate = 0;
     toTop();
+    const half = repo ? null : wordOf(text);
+    if (half) {
+      const word = text.trim(),
+        c = (stop.current = new AbortController());
+      type(word);
+      if (asked() !== word) history.pushState(null, '', `?of=${encodeURIComponent(word)}`);
+      shown.current = word;
+      show(IDLE);
+      set('busy');
+      say(`Looking for ${half.word} on GitHub`);
+      try {
+        const list = await guesses(half, c.signal);
+        if (c.signal.aborted) return;
+        mean(list);
+        set(list.length ? 'which' : 'error');
+        say(
+          list.length
+            ? half.word
+            : `We found no public project for ${half.word}. Type it like owner/project, or paste the address from GitHub.`,
+        );
+      } catch (e) {
+        if (c.signal.aborted) return;
+        set('error');
+        say(
+          `${e instanceof Error ? e.message : 'GitHub didn’t answer.'} With the whole name, like owner/project, it may work.`,
+        );
+      }
+      return;
+    }
     if (!repo) {
       type(text);
       show(IDLE);
@@ -230,7 +262,8 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
     const of = asked();
     if (of) void first.current(projectOf(of) ?? of);
     const back = () => {
-      const to = projectOf(asked() ?? '');
+      const of = asked() ?? '',
+        to = projectOf(of) ?? (wordOf(of) ? of : null);
       if (location.pathname !== '/repeats' || to === shown.current) return;
       if (to) return void first.current(to);
       stop.current?.abort();
@@ -308,9 +341,36 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
           ) : state === 'busy' ? (
             <>
               <h1>
-                <b className="num">{came}</b> runs read
+                {came || projectOf(typed) ? (
+                  <>
+                    <b className="num">{came}</b> runs read
+                  </>
+                ) : (
+                  'Looking.'
+                )}
               </h1>
               <p>{said}</p>
+            </>
+          ) : state === 'which' ? (
+            <>
+              <h1>Which one is it?</h1>
+              <ul className="look-which">
+                {could.map((r) => (
+                  <li key={r}>
+                    <a
+                      href={`/repeats?of=${r}`}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                        e.preventDefault();
+                        void look(r);
+                      }}
+                    >
+                      {r.split('/')[0]}/<wbr />
+                      <b>{r.split('/')[1]}</b>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </>
           ) : state === 'error' ? (
             <>
