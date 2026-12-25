@@ -133,7 +133,8 @@ export function Story() {
             same code twice.
           </h1>
           <p className="big" data-calm="">
-            Every repeat wastes power. CarbonSense finds them on GitHub, and gives you three lines that stop them.
+            Computers check code after each change. Repeats waste power. CarbonSense finds them on GitHub and helps you
+            stop them.
           </p>
           <ProjectBox />
         </div>
