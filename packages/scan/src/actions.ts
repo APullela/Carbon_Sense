@@ -21,7 +21,8 @@ const INSTALL =
   /** A run that sends something away has to finish. */
   SENDS =
     /\bgit push\b|\b(npm|yarn|pnpm|cargo|poetry) publish\b|\bgh (release|pr|issue)\b|\bdocker push\b|\btwine upload\b/;
-type Step = { uses?: unknown; run?: unknown; with?: Record<string, unknown> };
+type Defaults = { run?: { 'working-directory'?: unknown } | null } | null;
+type Step = { uses?: unknown; run?: unknown; with?: Record<string, unknown>; 'working-directory'?: unknown };
 type Trigger = {
   types?: unknown;
   paths?: unknown;
@@ -33,8 +34,26 @@ type Flow = {
   name?: string;
   on?: unknown;
   concurrency?: unknown;
-  jobs?: Record<string, { steps?: Step[]; concurrency?: unknown; if?: unknown }>;
+  defaults?: Defaults;
+  jobs?: Record<string, { steps?: Step[]; concurrency?: unknown; if?: unknown; defaults?: Defaults }>;
 };
+/**
+ * The folder an install happens in, seen from the top of the project: `''` is the top, and nothing means we can't tell. The step that keeps
+ * packages always looks from the top, and stops the whole check when the file it was told about isn't there.
+ */
+function folderOf(step: Step | undefined, job: Defaults | undefined, flow: Defaults | undefined, word: string) {
+  const dir = step?.['working-directory'] ?? job?.run?.['working-directory'] ?? flow?.run?.['working-directory'] ?? '',
+    before = String(step?.run ?? '').split(word)[0]!,
+    parts: string[] = [];
+  for (const d of [dir, ...[...before.matchAll(/(?:^|[\s;&|(])(?:cd|pushd)\s+(\S+)/g)].map((m) => m[1]!)]) {
+    if (typeof d !== 'string' || /[$~*]|^\//.test(d)) return null;
+    for (const p of d.replace(/["';)&]/g, '').split('/'))
+      if (p === '..') {
+        if (!parts.pop()) return null;
+      } else if (p && p !== '.') parts.push(p);
+  }
+  return parts.join('/');
+}
 /** The command in a step that brings in the project's packages, and what it's called. A tool installed by itself doesn't count. */
 function install(run: string) {
   for (const m of run.replace(/\\\n/g, ' ').matchAll(INSTALL)) {
@@ -90,7 +109,7 @@ export function readActions(text: string, path: string, size: number, locks?: st
     uses: string[] = [];
   if (!isMap(tree)) return [];
   for (const { key, value } of tree.items) {
-    const job: { steps?: Step[] } | undefined = y.jobs[String(isScalar(key) ? key.value : key)],
+    const job: { steps?: Step[]; defaults?: Defaults } | undefined = y.jobs[String(isScalar(key) ? key.value : key)],
       nodes = isMap(value) ? value.get('steps', true) : null;
     if (!Array.isArray(job?.steps) || !isSeq(nodes)) continue;
     const steps: { run: string; uses: string; with: Record<string, unknown>; node: unknown }[] = job.steps.map(
@@ -135,15 +154,23 @@ export function readActions(text: string, path: string, size: number, locks?: st
           ).test(s.uses),
         ),
       setup = steps[ready]?.node,
+      folder = folderOf(job.steps[n], job.defaults, y.defaults, word),
+      near = own.find((p) => p.slice(0, Math.max(0, p.lastIndexOf('/'))) === folder),
       // The setup step looks in the top folder by itself. Anywhere else it has to be told.
       where =
         kind === 'pip'
-          ? file!.replace(/^\.\//, '')
-          : !own.length || own.some((p) => !p.includes('/'))
-            ? ''
-            : own.length === 1
-              ? own[0]!
-              : null,
+          ? folder === null || file!.includes('..')
+            ? null
+            : `${folder && `${folder}/`}${file!.replace(/^\.\//, '')}`
+          : near?.includes('/')
+            ? near
+            : !own.length && folder && !java
+              ? null
+              : !own.length || own.some((p) => !p.includes('/'))
+                ? ''
+                : own.length === 1
+                  ? own[0]!
+                  : null,
       before = steps.slice(0, Math.max(0, ready)),
       // pnpm has to be there before its store can be found, and Java's setup stops when the project's files aren't there yet.
       able =

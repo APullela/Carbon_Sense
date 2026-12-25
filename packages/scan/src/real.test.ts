@@ -409,6 +409,37 @@ describe('GitHub Actions files', () => {
     const { found } = await flow(TIMED, '      - uses: actions/setup-java@v5\n      - run: mvn test\n');
     expect(found.map((f) => f.fix)).toEqual([null]);
   });
+  const PY = '      - uses: actions/setup-python@v6\n',
+    IN = '    defaults:\n      run:\n        working-directory: backend\n';
+  it.each([
+    ['the folder of the job', `${PY}      - run: pip install -r requirements.txt\n`, IN, 'backend/requirements.txt'],
+    [
+      'the folder of the step',
+      `${PY}      - run: pip install -r ./dev.txt\n        working-directory: ./api/\n`,
+      IN,
+      'api/dev.txt',
+    ],
+    ['a `cd` before it', `${PY}      - run: cd api && pip install -r a.txt\n`, '', 'api/a.txt'],
+    [
+      'a `cd` inside a folder',
+      `${PY}      - run: |\n          cd api\n          pip install -r a.txt\n`,
+      IN,
+      'backend/api/a.txt',
+    ],
+    ['a folder nobody can know', `${PY}      - run: cd $DIR && pip install -r a.txt\n`, '', null],
+  ])('looks for the list of packages in the right folder: %s', async (_, steps, job, path) => {
+    const { text, found } = await flow(TIMED, steps, { job }),
+      fix = found.find((f) => f.rule === 'ci-no-cache')!.fix;
+    if (path) expect(apply(text, fix!.edits)).toContain(`cache-dependency-path: ${path}\n`);
+    else expect(fix).toBeNull();
+  });
+  it('takes the lock file of the folder it works in, and writes nothing when it doesn’t know one', async () => {
+    const locks = ['package-lock.json', 'backend/package-lock.json', 'web/package-lock.json'],
+      a = await flow(TIMED, `${NODE}      - run: npm ci\n`, { job: IN, locks }),
+      b = await flow(TIMED, `${NODE}      - run: npm ci\n`, { job: IN });
+    expect(apply(a.text, a.found[0]!.fix!.edits)).toContain('cache-dependency-path: backend/package-lock.json\n');
+    expect(b.found[0]!.fix).toBeNull();
+  });
   it('adds `with` where there was none', async () => {
     const { text, found } = await flow(
       TIMED,
