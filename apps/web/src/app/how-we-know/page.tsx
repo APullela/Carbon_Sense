@@ -262,7 +262,7 @@ export default function How() {
           </p>
           <p>
             On {n(real.lines)} lines of Python’s own library and npm it found {real.found}. {real.worth} are worth a
-            look, {real.small} are too small to matter, and {real.wrong} are wrong.
+            look, {real.small} are too small to matter, and {real.wrong} {real.wrong === 1 ? 'is' : 'are'} wrong.
           </p>
         </Fact>
         <Fact id="sample" big="1 of 3" says="fixes we measured made a real difference">

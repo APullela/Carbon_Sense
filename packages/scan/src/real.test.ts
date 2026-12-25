@@ -21,6 +21,11 @@ it.each([
 });
 it.each([
   ['reads to the end of a file', 'a.py', 'while f.read(4096):\n    pass\n'],
+  [
+    'looks for a letter in the alphabet',
+    'a.py',
+    'for letter in word:\n    for i in range(26):\n        if letters[i] == letter:\n            use(i)\n',
+  ],
   ['pops until it finds one', 'a.py', 'while stack.pop() != node:\n    pass\n'],
   ['takes every ticket of a lock', 'a.py', 'while lock.acquire(False):\n    pass\n'],
   ['empties a stream', 'a.js', 'while (stream.read() != null) {\n  // Loop\n}\n'],

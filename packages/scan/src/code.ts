@@ -509,7 +509,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       M = many.at(-1);
     if (loop) {
       if (loop.kind === 'while') poll(loop);
-      if (M && loop.kind === 'for' && (loop.few === null || loop.few > 20)) pair(M, loop);
+      // Looking for a letter among the 26 of the alphabet doesn't grow with anything, so four times the work never comes.
+      if (M && loop.kind === 'for' && [M, loop].every((l) => l.few === null || l.few > 100)) pair(M, loop);
     }
     if (n.type === CALL || n.type === 'new_expression') call(n, L, M, loops);
     if (n.type === 'augmented_assignment' && py && loops.length && loops.every((l) => l.few === null || l.few > 100))

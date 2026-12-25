@@ -16,13 +16,13 @@ We fixed these, and each one is now a test in `packages/scan/src/real.test.ts`.
 
 ## What it finds now
 
-32 finds, and no file skipped. Claude read each one in its place in the code and sorted them. No person has checked that sorting yet.
+31 finds, and no file skipped. Claude read each one in its place in the code and sorted them. No person has checked that sorting yet.
 
 | Answer                                | How many |
 | ------------------------------------- | -------- |
 | Worth a look                          | 8        |
 | Really there, but too small to matter | 22       |
-| Wrong                                 | 2        |
+| Wrong                                 | 1        |
 
 ### Worth a look
 
@@ -41,7 +41,6 @@ We fixed these, and each one is now a test in `packages/scan/src/real.test.ts`.
 
 | Where                       | Why                                         |
 | --------------------------- | ------------------------------------------- |
-| Python `sre_compile.py:320` | The line can only run once                  |
 | npm `jsonparse/bench.js:11` | It's a speed test, so it repeats on purpose |
 
 ### Too small to matter
@@ -180,6 +179,10 @@ Worth a look: a game that asks 200 times a second whether somebody has clicked, 
 Wrong: an example that shows on purpose how a waiting loop works, and a reminder that is saved right after its own message goes out.
 
 14 of the 32 came from two projects. In 81 of the 93 it found nothing, and we don't know what it missed there. Claude sorted these too, and no person has checked it.
+
+## Notebooks aren't worth it
+
+Many school projects are Jupyter notebooks, which the scanner doesn't read. On December 25, 2026 we took the code out of 2,033 notebooks from 92 small projects and tried it on that. It gave 51 finds. 22 were "a truck to carry one letter" on pandas and similar libraries, which a notebook is made for, and 17 compared lists, of which 12 only looked for a letter in the alphabet. So we left notebooks out, and fixed the alphabet: a loop over 100 or fewer known things no longer counts as comparing everything with everything.
 
 ## Do its fixes break the file?
 

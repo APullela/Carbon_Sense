@@ -5,10 +5,10 @@
   "files": 1750,
   "lines": 495450,
   "first": 122,
-  "found": 32,
+  "found": 31,
   "worth": 8,
   "small": 22,
-  "wrong": 2,
+  "wrong": 1,
   "firstFresh": {
     "projects": 5,
     "files": 6314,
