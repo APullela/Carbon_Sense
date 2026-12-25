@@ -1,5 +1,5 @@
 /** Shapes from code we didn't write, where the scanner was once wrong. Shortened from Python's own library, npm, vitest, webpack, eslint, excalidraw,
- * requests, Django, mocha, Vite and FastAPI. */
+ * requests, Django, mocha, Vite, FastAPI and scikit-learn. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { isLock, isTest, scan, wanted, type Tools } from './index.ts';
 import { apply } from './patch.ts';
@@ -40,6 +40,16 @@ it.each([
     'adds up a number that has the same name as text elsewhere',
     'a.py',
     'def a():\n    n = ""\n    return n\ndef b(rows, n):\n    for r in rows:\n        n += r.size\n    return n\n',
+  ],
+  [
+    'takes the first text it meets, and never adds to it again',
+    'a.py',
+    's = ""\nseen = []\nfor r in rows:\n    if not s and not seen:\n        s += "- " + r\n        seen.extend(r)\n',
+  ],
+  [
+    'goes through three numbers, in a file that does so twice',
+    'a.py',
+    'q = [1, 2, 3]\nfor x in q:\n    if x == min(q):\n        use(x)\nq = [1, 5, 9]\nfor x in q:\n    if x == min(q):\n        use(x)\n',
   ],
   ['counts commas', 'a.py', 'n = 0\nfor v in rows:\n    n += 1 + v.count(",")\n'],
   [
@@ -243,6 +253,14 @@ describe('GitHub Actions files', () => {
     TEST = '      - run: make test\n';
   it.each([
     ['tests on every pull request', PR, TEST, {}, ['ci-no-cancel', 'ci-no-path-filter']],
+    ['a workflow that only starts when somebody adds a label', `${PR}\n    types: [labeled]`, TEST, {}, []],
+    [
+      'a workflow that starts for labels and for new pushes',
+      `${PR}\n    types: [labeled, synchronize]`,
+      TEST,
+      {},
+      ['ci-no-cancel', 'ci-no-path-filter'],
+    ],
     ['a job that only adds a label', PR, '      - uses: actions/labeler@v6\n', {}, []],
     ['a run that sends something away', PR, '      - run: make test && git push\n', {}, []],
     ['pushes to one branch, where each needs its answer', '  push:\n    branches: [main]', TEST, {}, []],

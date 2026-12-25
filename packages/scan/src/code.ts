@@ -40,6 +40,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     out: Raw[] = [],
     lines = text.split('\n'),
     consts = new Map<string, Node>(),
+    given = new Map<string, Node[]>(),
     assigned = new Map<string, number>();
   const FOR = new Set(['for_statement', 'for_in_statement']),
     WHILE = new Set(['while_statement', 'do_statement']),
@@ -69,7 +70,10 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         r = right(n);
       if (l && l.type === 'identifier') {
         assigned.set(l.text, (assigned.get(l.text) ?? 0) + 1);
-        if (r) consts.set(l.text, r);
+        if (r) {
+          consts.set(l.text, r);
+          given.set(l.text, [...(given.get(l.text) ?? []), r]);
+        }
       }
     }
   });
@@ -83,6 +87,12 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       (c.childForFieldName('function') ?? c.childForFieldName('constructor'))?.text.replace(/\s+/g, '') ?? '';
   /** How many items, if the code says so itself. */
   const count = (n: Node | null, deep = 0): number | null => {
+    // A name that is given a list written out in full each time is as long as the longest of them.
+    const all = n?.type === 'identifier' ? (given.get(n.text) ?? []) : [];
+    if (all.length > 1 && all.length === assigned.get(n!.text)) {
+      const each = all.map((x) => (/^(list|tuple|set|array)$/.test(x.type) ? count(x, deep + 1) : null));
+      return each.includes(null) ? null : Math.max(...(each as number[]));
+    }
     const v = value(n);
     // `rows = rows.items()` leads back to itself, so stop after a few steps.
     if (!v || deep > 6) return null;
@@ -1074,6 +1084,12 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       else if (/^f?['"]{2}$/.test(right(x)?.text ?? '')) start = x;
     });
     if (again || t.type === 'subscript' || l.vars.has(t.text) || (!stringy && !start)) return;
+    // Inside `if not text`, it only happens while there is no text yet.
+    for (let c: Node = n, p = n.parent; p && c.id !== l.node.id; c = p, p = p.parent)
+      if (p.type === 'if_statement' && p.childForFieldName('consequence')?.id === c.id) {
+        const parts = (p.childForFieldName('condition')?.text ?? '').split(/\s+and\s+/);
+        if (parts.some((q) => q === `not ${t.text}` || q === `${t.text} == ""` || q === `${t.text} == ''`)) return;
+      }
     // Right before a break or a return, it happens once.
     if (/^(break_statement|return_statement)$/.test(n.parent?.nextNamedSibling?.type ?? '')) return;
     let fix: Fix | null = null;

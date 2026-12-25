@@ -19,7 +19,13 @@ const INSTALL =
   SENDS =
     /\bgit push\b|\b(npm|yarn|pnpm|cargo|poetry) publish\b|\bgh (release|pr|issue)\b|\bdocker push\b|\btwine upload\b/;
 type Step = { uses?: unknown; run?: unknown; with?: Record<string, unknown> };
-type Trigger = { paths?: unknown; 'paths-ignore'?: unknown; tags?: unknown; branches?: unknown } | null;
+type Trigger = {
+  types?: unknown;
+  paths?: unknown;
+  'paths-ignore'?: unknown;
+  tags?: unknown;
+  branches?: unknown;
+} | null;
 type Flow = {
   name?: string;
   on?: unknown;
@@ -151,7 +157,9 @@ export function readActions(text: string, path: string, size: number, locks?: st
     }
     out.push({ rule: 'ci-no-cache', line, sure: 'high', fix });
   }
-  const asks = events.includes('pull_request'),
+  // With `types`, a workflow can wait for a label or a closed request, and then a new push doesn't start it.
+  const types = conf.pull_request?.types,
+    asks = events.includes('pull_request') && (!types || [types].flat().includes('synchronize')),
     // Naming the branches means every change to them gets its own answer, so those runs should finish.
     named = Array.isArray(conf.push?.branches) || typeof conf.push?.branches === 'string',
     often = asks || (events.includes('push') && !named),

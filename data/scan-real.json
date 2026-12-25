@@ -9,7 +9,7 @@
   "worth": 8,
   "small": 22,
   "wrong": 2,
-  "fresh": {
+  "firstFresh": {
     "projects": 5,
     "files": 6314,
     "lines": 907943,
@@ -18,6 +18,17 @@
     "small": 26,
     "wrong": 12,
     "after": 33
+  },
+  "fresh": {
+    "date": "2026-12-24",
+    "projects": 5,
+    "files": 1277,
+    "lines": 389111,
+    "found": 17,
+    "worth": 4,
+    "small": 11,
+    "wrong": 2,
+    "after": 11
   },
   "programs": {
     "date": "2026-12-24",

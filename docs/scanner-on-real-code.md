@@ -66,9 +66,29 @@ Worth a look: nine settings for automatic checks (four in axios, three in FastAP
 
 Wrong: Django `sites/management.py:47`, `loaddata.py:138`, `base/operations.py:494`, `mysql/base.py:340`, `oracle/creation.py:336`, `sqlite3/base.py:222`, `sql/compiler.py:1936`, `gis/shortcuts.py:10`, and the path filter in `benchmark.yml`. FastAPI `add_latest_release_date.py:31`. Mocha `lib/cli/watch-run.js:410`. Vite `manifest.ts:129`.
 
-We then fixed what caused those 12. The same five projects give 33 finds now, without the wrong ones. That second number is kind again, for the same reason as before. **The honest guess for your code is the first one: about one in four is wrong.**
+We then fixed what caused those 12. The same five projects give 33 finds now, without the wrong ones. That second number is kind again, for the same reason as before. So we tested once more, on other projects. See below.
 
 The biggest lesson: most of what was worth a look in good projects wasn't slow code. It was **automatic checks that run when they don't need to**. That led to the repeat finder. See `docs/problem.md`.
+
+## Five more projects, one day later
+
+On December 24, 2026 we froze the rules again, wrote down five other projects before looking, and ran the scanner **once**: Express, Flask, scikit-learn, Black and webpack. Then we noticed that webpack is on the list of code our rules were tuned on. So it doesn't count, and Rollup took its place, picked before looking as well. That makes 1,277 files and 389,111 lines.
+
+| Answer                                | How many of 17 |
+| ------------------------------------- | -------------- |
+| Worth a look                          | 4              |
+| Really there, but too small to matter | 11             |
+| Wrong                                 | 2              |
+
+Worth a look: Black `docs.yml` and `lint.yml`, where an old check keeps running after a newer push. scikit-learn `lint.yml:48`, which downloads the same packages for every change. Rollup `pr-artefacts-build.yml`, which builds everything for a change in the README too.
+
+Wrong: scikit-learn `utils/_testing.py:692`, a line that only runs once. And scikit-learn `cuda-ci.yml`, which only starts when somebody adds a label, so a new push never starts it twice. **Its fix could have stopped a test that somebody wanted.**
+
+Too small: Black `trans.py:1913`. scikit-learn `plot_out_of_core_classification.py:310`, `plot_quantile_regression.py:124`, `:128`, `:186` and `:190`, `_openml.py:346`, `_validation.py:894`, `_testing.py:704`, `validation.py:2854` and `check-changelog.yml`.
+
+We then fixed what caused the two wrong ones, and four of the small ones. The same projects give 11 finds now.
+
+**What this says about your code:** 2 of 17 is better than 12 of 48, but 17 is few, so the next project can easily do worse. Two in three were real and too small to matter. Express and Flask had nothing at all, and we can't tell whether that means they are clean or that the scanner missed something. Claude sorted these too, and no person has checked it.
 
 ## Do its fixes break the file?
 

@@ -234,10 +234,12 @@ export default function How() {
             your code.
           </p>
           <p>
-            So we ran it once on {real.fresh.projects} projects it had never seen: axios, Django, FastAPI, Mocha and
-            Vite. It found {real.fresh.found} places, and {real.fresh.wrong} were wrong. We fixed what caused those, but
-            expect about the same on yours. Claude read and sorted them, and no person has checked that yet. Nobody
-            knows how much it missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
+            So we ran it once on five projects it had never seen, and {real.firstFresh.wrong} of {real.firstFresh.found}{' '}
+            finds were wrong. We fixed what caused those, and ran it once on five others: Express, Flask, scikit-learn,
+            Black and Rollup. This time {real.fresh.wrong} of {real.fresh.found} were wrong, and {real.fresh.small} were
+            too small to matter. That’s few finds to count, so yours may do worse. Claude read and sorted them, and no
+            person has checked that yet. Nobody knows how much it missed.{' '}
+            <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
           </p>
           <p>
             On {n(real.lines)} lines of Python’s own library and npm it found {real.found}. {real.worth} are worth a
