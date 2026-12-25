@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
 import { NoAnswer } from '@/lib/github';
 import { keepLast } from '@/lib/last';
+import { PROJECTS } from '@/lib/lights/data';
 import { clusters, own, type Mine } from '@/lib/lights/shapes';
 import { drawnCell, show, stage, type Scene } from '@/lib/lights/stage';
 import { pace, roughly } from '@/lib/pace';
@@ -235,6 +236,8 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
     secs = a?.repeats.reduce((s, r) => s + (a.stopped.has(r.run.id) ? 0 : r.run.secs), 0) ?? 0,
     month = a && !k ? pace(a) : null,
     hot = new Set(a?.repeats.map((r) => r.run.id)),
+    /** The first page has another number for the projects we counted ourselves. Whoever comes from there should know why. */
+    count = PROJECTS.find((p) => p.repo.toLowerCase() === a?.repo.toLowerCase()),
     zero = state === 'done' && n > 0 && !m;
   const close = () => {
     if (!a || gate) return;
@@ -388,6 +391,11 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
         )}
         {state === 'done' && a?.from && (
           <p className="look-note">GitHub didn’t answer just now, so this is what we read on {dayOf(a.from)}.</p>
+        )}
+        {state === 'done' && count && count.checks > n && (
+          <p className="look-note num">
+            The first page says {count.repeats} of {count.checks}. That was December 23, and we read further back.
+          </p>
         )}
         {state === 'done' && month && (
           <p className="look-note num">

@@ -176,6 +176,8 @@ test('when GitHub is silent, the suggested projects show what we read earlier, w
   await expect(page.getByText('GitHub didn’t answer just now, so this is what we read on December')).toBeVisible();
   await expect(page.locator('.look-answer')).toContainText('checks were repeats');
   await expect(page.locator('.replist li')).toHaveCount(4);
+  // The first page has another number for this project, so the page says why.
+  await expect(page.getByText(/The first page says 70 of 445/)).toBeVisible();
   // A project we never read gets no made-up answer.
   await page.getByLabel('A public project on GitHub').fill('a/b');
   await page.getByRole('button', { name: 'Find repeats', exact: true }).click();
