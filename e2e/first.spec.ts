@@ -58,9 +58,18 @@ test('the projects can be chosen by mouse and by keyboard, and open their own pa
     open = page.locator('.names-say .btn');
   await expect(names).toHaveCount(41);
   await page.locator('#projects').evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
-  // The rings land together with the lights.
+  // The rings land together with the lights. Before they take off they look landed too, so they have to stay down for a moment.
+  let down = 0;
   await expect
-    .poll(() => names.evaluateAll((l) => l.every((e) => !(e as HTMLElement).style.transform)), { timeout: 12_000 })
+    .poll(
+      async () => {
+        const all = await names.evaluateAll((l) => l.every((e) => !(e as HTMLElement).style.transform));
+        if (!all) down = 0;
+        else down ||= Date.now();
+        return down > 0 && Date.now() - down > 600;
+      },
+      { timeout: 12_000, intervals: [100] },
+    )
     .toBe(true);
   await expect(open).toHaveText('Open claw-code');
   await names.nth(2).hover();

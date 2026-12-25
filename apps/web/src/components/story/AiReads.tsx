@@ -7,6 +7,7 @@ import { LEMONADE } from '@/content/gate';
 import { FileRead, useSteps } from '../FileRead';
 import { Pile } from '../Pile';
 import { Said } from '../Said';
+const sure = jobs.jobs - jobs.unsure;
 /** A real answer of the AI about a made-up check, saved once. The words it quoted light up in the file, one job after another. */
 export function AiReads() {
   const [seen, setSeen] = useState(false),
@@ -36,13 +37,20 @@ export function AiReads() {
         <Link href="/repeats#gate" className="btn">
           Try it on a real check
         </Link>
-        <div className="reads-pile">
-          <Pile n={jobs.jobs} mint={jobs.jobs - jobs.unsure} />
+        <div className="reads-piles">
+          <figure>
+            <Pile n={sure} mint={sure} group="reads" />
+            <figcaption data-calm="">
+              <b className="num">{sure}</b> real jobs that plain rules can judge
+            </figcaption>
+          </figure>
+          <figure>
+            <Pile n={jobs.unsure} group="reads" />
+            <figcaption data-calm="">
+              <b className="num">{jobs.unsure}</b> real jobs that an AI has to read
+            </figcaption>
+          </figure>
         </div>
-        <p className="reads-key" data-calm="">
-          Each light is one of {jobs.jobs} real jobs. Plain rules were sure about the {jobs.jobs - jobs.unsure} green
-          ones. An AI has to read the rest.
-        </p>
       </div>
       <FileRead
         text={LEMONADE}
