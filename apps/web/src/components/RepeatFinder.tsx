@@ -125,6 +125,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
     toTop();
     if (!repo) {
       type(text);
+      show(IDLE);
       set('error');
       say('Type it like owner/project, or paste the address from GitHub.');
       return;
@@ -150,7 +151,8 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
         onAnswer(out);
         set('done');
         // First they are all there, and then the repeats catch fire one after another while the number runs up.
-        show(theirs(mine, true), 2.3);
+        // Without any, the window would stay empty.
+        show(mine.length ? theirs(mine, true) : IDLE, mine.length ? 2.3 : undefined);
         let last = 0;
         over(2.1, (k) => {
           const x = Math.round(m * k);
@@ -167,6 +169,8 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
       return;
     }
     show(theirs([], false), 0.9);
+    // Nobody should wonder whether the page is stuck.
+    const slow = setTimeout(() => say(`GitHub is slow just now. Still reading ${repo}`), 5000);
     try {
       const got = await readRuns(repo, PAGES, c.signal, (n, runs) => {
           setCame(n);
@@ -204,6 +208,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
       set('error');
       say(e instanceof Error ? e.message : 'That didn’t work. Try again.');
     } finally {
+      clearTimeout(slow);
       if (stop.current === c) asking.current = '';
     }
   };
@@ -307,9 +312,15 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
               </p>
             </>
           ) : !a!.read ? (
-            <h1>{a!.repo} has no automatic checks on GitHub.</h1>
+            <>
+              <h1>{a!.repo} has no automatic checks on GitHub.</h1>
+              <p>So nothing runs twice there. Try a project that tests its code on GitHub.</p>
+            </>
           ) : !n ? (
-            <h1>We read {a!.read} runs, and none of them check the code.</h1>
+            <>
+              <h1>We read {a!.read} runs, and none of them check the code.</h1>
+              <p>They do other work, like sending out a website or running on a timer.</p>
+            </>
           ) : zero ? (
             <>
               <h1>Nothing repeated in what we read.</h1>

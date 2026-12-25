@@ -171,6 +171,19 @@ test('says what went wrong', async ({ page }) => {
   await look.click();
   await expect(say).toContainText('can’t find');
 });
+test('a slow answer says so, and a project without checks says what that means', async ({ page }) => {
+  await page.route('https://api.github.com/**', async (r) => {
+    await new Promise((f) => setTimeout(f, 6500));
+    await r
+      .fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { total_count: 0, workflow_runs: [] } })
+      .catch(() => {});
+  });
+  await page.goto('/repeats?of=a/b');
+  const say = page.locator('.look-answer');
+  await expect(say).toContainText('Reading the newest checks of a/b');
+  await expect(say).toContainText('GitHub is slow just now');
+  await expect(say).toContainText('nothing runs twice there');
+});
 test('when GitHub is silent, the suggested projects show what we read earlier, with its date', async ({ page }) => {
   await page.route('https://api.github.com/**', (r) => r.abort());
   await page.goto('/repeats');

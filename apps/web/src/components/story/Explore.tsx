@@ -216,7 +216,8 @@ export function Explore() {
       up = (e: PointerEvent) => {
         if (held.delete(e.pointerId) && !held.size && moved < 8 && e.type === 'pointerup') {
           const i = under(e.clientX, e.clientY, 12);
-          visit(i === goal && eye.far < floor(i) * 1.2 ? -1 : i);
+          // In front of a ball, a press beside it goes back, also when it lands on one that has stepped back.
+          if (eye.solo < 0.5 || i !== goal) visit(eye.solo < 0.5 ? i : -1);
         }
         gap = spread();
       },

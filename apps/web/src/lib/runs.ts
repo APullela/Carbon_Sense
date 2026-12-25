@@ -14,7 +14,7 @@ export async function readRuns(
         `${repo}/actions/runs?status=completed&per_page=100&page=${p}`,
         signal,
         (v) => Array.isArray(v?.workflow_runs),
-        'The names after “Or try” still work.',
+        '',
       ),
     keep = (list: Raw[]) => {
       // A run that ends while we read pushes the others down, so the last one of a page can come again on the next. It isn't its own repeat.

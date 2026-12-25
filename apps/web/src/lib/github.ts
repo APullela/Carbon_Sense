@@ -24,7 +24,7 @@ export async function askGitHub<T>(
     throw new NoAnswer(
       `GitHub lets one internet connection ask 60 times an hour, and yours is used up. ${
         back * 1000 > Date.now() ? `You can ask again at ${time(back)}.` : 'Try again later.'
-      } ${or}`,
+      } ${or}`.trim(),
     );
   }
   if (!r.ok) throw new NoAnswer(`GitHub answered ${r.status}. Try again.`);
