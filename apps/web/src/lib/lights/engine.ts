@@ -350,7 +350,11 @@ export function start(canvas: HTMLCanvasElement) {
   /** Shapes nobody needs any more. Their memory is given back once something else is drawn. */
   const stale = new Set<Shape>();
   const still = stillPlease() || !gl;
-  if (!gl) pen = canvas.getContext('2d');
+  if (!gl) {
+    pen = canvas.getContext('2d');
+    // The pen draws a quarter of the lights, so the shapes and the words have to know.
+    perCell.set(FEW);
+  }
   const ready = () => {
     if (!gl) return;
     const make = (type: number, text: string) => {

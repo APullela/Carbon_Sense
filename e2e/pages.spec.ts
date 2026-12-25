@@ -244,6 +244,23 @@ test('without a graphics chip the tools work and the lights are a drawing', asyn
       }),
     )
     .toBeGreaterThan(2000);
+  // The balls of the molecule are whole: as much light in their lower half as in their upper half.
+  const [upper, lower] = await page.evaluate(() => {
+    const c = document.querySelector<HTMLCanvasElement>('.lights')!,
+      { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height),
+      rows = Array.from({ length: c.height }, (_, y) => {
+        let n = 0;
+        for (let x = 0; x < c.width; x++) if (data[(y * c.width + x) * 4 + 3]! > 12) n++;
+        return n;
+      }),
+      first = rows.findIndex((n) => n > 0),
+      last = rows.findLastIndex((n) => n > 0),
+      mid = (first + last) >> 1,
+      sum = (a: number, b: number) => rows.slice(a, b).reduce((p, q) => p + q, 0);
+    return [sum(first, mid), sum(mid, last)];
+  });
+  expect(lower! / upper!).toBeGreaterThan(0.8);
+  expect(lower! / upper!).toBeLessThan(1.25);
   expect(bad).toEqual([]);
 });
 
