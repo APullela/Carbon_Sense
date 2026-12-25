@@ -618,3 +618,20 @@ test('turning a phone keeps you at the same part of the first page', async ({ pa
     await expect.poll(inMiddle).toBe(id);
   }
 });
+
+test('the menu opens before the code has arrived', async ({ browser, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the engines this test comes with may be older than the attribute');
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  // The page may run code, but none has come yet.
+  await page.route(/\.js(\?|$)/, (r) => r.abort());
+  await page.goto('/learn');
+  await page.getByRole('button', { name: 'Menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  await expect(menu).toBeVisible();
+  await menu.getByRole('button', { name: 'Close' }).click();
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await menu.getByRole('link', { name: 'Scan code' }).click();
+  await expect(page).toHaveURL(/\/scan$/);
+  await page.close();
+});

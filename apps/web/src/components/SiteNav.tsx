@@ -26,6 +26,8 @@ const WHERE: Record<string, number> = {
     yours: 4,
   },
   PAGES: Record<string, number> = { '/repeats': 1, '/scan': 1, '/clean-hours': 2, '/home': 2 };
+/** The browser itself opens and closes the menu, so on a slow phone it works before our code is there. Older ones wait for `onClick`. */
+const asks = (command: 'show-modal' | 'close') => ({ command, commandfor: 'menu' });
 export function Bell() {
   const on = useCell(soundCell);
   return (
@@ -220,6 +222,7 @@ export function SiteNav() {
           type="button"
           className="bell menu-btn"
           aria-label="Menu"
+          {...asks('show-modal')}
           onClick={(e) => {
             e.currentTarget.focus();
             menu.current?.showModal();
@@ -238,8 +241,8 @@ export function SiteNav() {
           </svg>
         </button>
       </div>
-      <dialog ref={menu} className="menu" aria-label="Menu">
-        <button type="button" className="btn small x" onClick={() => menu.current?.close()}>
+      <dialog ref={menu} id="menu" className="menu" aria-label="Menu">
+        <button type="button" className="btn small x" {...asks('close')} onClick={() => menu.current?.close()}>
           Close
         </button>
         <ul>
