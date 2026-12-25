@@ -477,3 +477,27 @@ for (const [width, height] of [
     const q = (await foot.boundingBox())!;
     expect(q.y + q.height).toBeLessThanOrEqual(next.y);
   });
+
+test('on every phone the circles begin below the words', async ({ page }) => {
+  for (const [width, height] of [
+    [320, 640],
+    [360, 740],
+    [390, 664],
+    [390, 844],
+    [430, 932],
+    [768, 1024],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator('.names a')).toHaveCount(41);
+    const gap = await page.evaluate(() => {
+      const rings = [...document.querySelectorAll<HTMLElement>('.names a')].map(
+          (a) => a.offsetTop + a.querySelector('i')!.offsetTop,
+        ),
+        words = document.querySelector<HTMLElement>('.names-say')!;
+      return Math.min(...rings) - words.offsetTop - words.offsetHeight;
+    });
+    expect(gap, `${width} by ${height}`).toBeGreaterThan(8);
+    expect(gap, `${width} by ${height}`).toBeLessThan(60);
+  }
+});

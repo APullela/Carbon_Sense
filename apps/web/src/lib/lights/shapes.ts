@@ -281,8 +281,14 @@ const spacious = (v: View): Room => {
   // The bar below the slides of the demo stands in front of the lights.
   const bar = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.deck-bar'),
     up = bar ? (bar.offsetHeight / innerHeight) * v.h : 0;
-  // A tablet has shorter words above them than a phone.
-  if (v.tall && innerWidth >= 700) return { x: 0, y: up - 1.35, w: v.w * 0.9, h: 2.95 - up };
+  const words = v.tall && typeof document !== 'undefined' && document.querySelector<HTMLElement>('.names-say');
+  if (words) {
+    // On a phone the circles begin where the words end, and don't stand further apart than they need to.
+    const unit = (v.h * 2) / innerHeight,
+      a = words.offsetTop + words.offsetHeight + 22,
+      b = Math.min(innerHeight - (bar?.offsetHeight ?? 0) - 30, a + innerWidth * 1.3);
+    return { x: 0, y: v.h - ((a + b) / 2) * unit, w: v.w * 0.9, h: ((b - a) / 2) * unit };
+  }
   return v.tall ? { x: 0, y: up - 2, w: v.w * 0.9, h: 2.3 - up } : { x: 0, y: up - 1.5, w: v.w * 0.9, h: 3 - up };
 };
 /** Names are shown from 940 wide, like in the styles, and then one has to fit under each project. */
@@ -311,12 +317,16 @@ export function clusters(v: View, room?: Room): Shape {
     const l = LIGHTS[i]!,
       g = at[l.project]!,
       d = Math.sqrt((l.nth + 0.5) / PROJECTS[l.project]!.checks),
-      a = (v.few ? Math.floor(l.nth / 4) : l.nth) * GOLD;
+      some = v.few ? 4 : 1,
+      a = Math.floor(l.nth / some) * GOLD,
+      // Never so large that a light touches the next one.
+      gap = g.r * Math.sqrt((Math.PI * some) / PROJECTS[l.project]!.checks),
+      room = ((gap / v.h / 2) * 0.4) / 0.0029 / (v.few ? 1.5 : 1);
     return [
       g.x + Math.cos(a) * d * g.r,
       g.y + Math.sin(a) * d * g.r,
       0,
-      (l.hot ? 0.74 : 0.56) * (v.few ? 0.8 : 1),
+      Math.min((l.hot ? 0.74 : 0.56) * (v.few ? 0.8 : 1), room),
       l.hot ? 1 : 0,
       l.hot ? 1 : 0.72,
       0,

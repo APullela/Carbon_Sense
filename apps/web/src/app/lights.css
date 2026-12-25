@@ -859,10 +859,19 @@ li[data-lit] .stamp {
     font-size: 26vw;
   }
   .names-say {
-    top: 182px;
+    top: clamp(182px, 88px + 24.5vw, 194px);
     font-size: 18px;
     line-height: 1.35;
     gap: 10px 16px;
+  }
+  /* Always as tall as its longest answer, because the circles begin below it. */
+  .names-say p {
+    min-height: 2lh;
+  }
+  @media (max-width: 379px) {
+    .names-say p {
+      min-height: 3lh;
+    }
   }
   .scene-projects h2 {
     top: 72px;
