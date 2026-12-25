@@ -575,7 +575,25 @@ test('on paper the words are black and every answer is open', async ({ page, bro
   await page.goto('/');
   for (const words of ['Stop testing the', 'We read 14,303 checks', 'Stop them with'])
     await expect(page.getByRole('heading', { name: words })).toBeVisible();
-  await expect(page.locator('.race')).toBeHidden();
+  await expect(page.locator('.race b').first()).toContainText('39');
+  // Printing makes the window another size. No part may be missing or lie on another one, wherever the camera was.
+  await page.emulateMedia({ media: null });
+  await page.evaluate(() => scrollTo({ top: innerHeight * 1.1, behavior: 'instant' }));
+  await page.waitForTimeout(800);
+  await page.emulateMedia({ media: 'print' });
+  await page.setViewportSize({ width: 800, height: 1000 });
+  await page.waitForTimeout(400);
+  const parts = await page.locator('.story .scene').evaluateAll((all) =>
+    all.map((e) => {
+      const r = e.getBoundingClientRect(),
+        c = getComputedStyle(e);
+      return { top: r.top, bottom: r.bottom, seen: c.opacity, how: c.position, turned: c.transform };
+    }),
+  );
+  parts.slice(0, -1).forEach((p, i) => {
+    expect([p.seen, p.how, p.turned], `part ${i}`).toEqual(['1', 'static', 'none']);
+    if (i) expect(p.top, `part ${i}`).toBeGreaterThanOrEqual(parts[i - 1]!.bottom - 1);
+  });
 });
 
 test.describe('without JavaScript', () => {

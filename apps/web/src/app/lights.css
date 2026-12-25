@@ -53,7 +53,8 @@ html:has(.story, .look) {
   --tall: var(--card, 28);
   --wall: calc(var(--tall) * var(--tan, 0) * 1px);
   --edge: #9fb0b8;
-  translate: 0 calc((var(--low, 18) - var(--tall)) * var(--tan, 0) * 1px);
+  /* How far up its lower side is. What stands right above or below a card decides it, because its edge covers no words. */
+  translate: 0 calc((var(--lie, var(--low, 18)) - var(--tall)) * var(--tan, 0) * 1px);
   box-shadow:
     0 calc(var(--wall) * 0.25) 0 var(--edge),
     0 calc(var(--wall) * 0.5) 0 var(--edge),
@@ -62,12 +63,16 @@ html:has(.story, .look) {
     0 calc(var(--wall) + 10px) 30px rgb(0 0 0 / 0.45);
   transition: --tall 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-/* Its label stands right above it, so this one stays lower. */
+/* Words stand right above and below this one, so it stays lower. */
 .story .askbox-form[data-up] {
-  --tall: 24;
+  --tall: 20;
+  --lie: 14;
 }
 .story .askbox-form[data-up]:hover {
-  --tall: 27;
+  --tall: 23;
+}
+.story .gate-code[data-up] {
+  --lie: 36;
 }
 .story .names a i {
   transition:

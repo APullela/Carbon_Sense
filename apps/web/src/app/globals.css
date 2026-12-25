@@ -1979,8 +1979,8 @@ main .stop[id] {
     transition: none !important;
     animation: none !important;
   }
-  /* Buttons do nothing on paper, and the race would still say 0. */
-  :is(.lights, .nav, .foot, .explore-btn, .askbox, .pile, .wall, .look-field, .names, .tags, .race, .hourring),
+  /* Buttons do nothing on paper. */
+  :is(.lights, .nav, .foot, .explore-btn, .askbox, .pile, .wall, .look-field, .names, .tags, .race .how, .hourring),
   :is(.gate-line, .btn, .go, dialog) {
     display: none !important;
   }
@@ -1996,8 +1996,15 @@ main .stop[id] {
   :is(.scene, .sky, .look) {
     padding-block: 18px !important;
   }
+  /* On paper there's no floor, wherever the camera was. */
   .scene {
+    width: auto !important;
+    opacity: 1 !important;
     padding-inline: 40px !important;
+  }
+  :is(.reveal-n, .gate-count b) {
+    font-size: 72px !important;
+    line-height: 1.1 !important;
   }
   h1 {
     font-size: 52px !important;

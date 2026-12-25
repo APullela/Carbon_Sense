@@ -162,7 +162,7 @@ async function contrast(width, height, path = '/') {
     await p.evaluate((id) => scrollTo({ top: document.getElementById(id).offsetTop, behavior: 'instant' }), id);
     await wait(2600);
     await look(id);
-    // Eight places on the way to the next part, while the camera is still moving.
+    // Eight places on the way to the next part. The camera arrives first, or the words and what is behind them would be from two moments.
     for (const far of [0.05, 0.1, 0.17, 0.26, 0.38, 0.52, 0.68, 0.85]) {
       const there = await p.evaluate(
         ([id, far]) => {
@@ -176,7 +176,7 @@ async function contrast(width, height, path = '/') {
         [id, far],
       );
       if (!there) break;
-      await wait(120);
+      await wait(650);
       await look(`${id}, flying ${far}`);
     }
   }
