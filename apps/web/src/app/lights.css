@@ -828,6 +828,8 @@ li[data-lit] .stamp {
 }
 .explore > p {
   position: absolute;
+  max-width: min(46em, 100% - 24px);
+  text-wrap: balance;
   left: 12px;
   bottom: 14px;
   padding: 8px 12px;

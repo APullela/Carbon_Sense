@@ -22,7 +22,7 @@ uniform vec3 front;
 uniform vec2 win, scale, middleA, middleB, mouse, lift, spin;
 /* Waves, streaming, turning like a planet, and leaning. */
 uniform vec4 moveA, moveB; uniform vec2 solid;
-uniform vec3 eye; uniform vec2 aim;
+uniform vec3 eye, aim; uniform vec2 solo;
 /* The words: where no light may be, and around what the travelling lights part. */
 uniform vec4 calm[${WORDS}], part[${WORDS}];
 /* How high the stream runs, at places from the left edge to the right. */
@@ -103,7 +103,7 @@ vec3 spot(float T, float n, float d, out float shade, out float past, out float 
     p.x+=on*pull*(1.-open)*exp(-d*d*1.4)*.5;
   }
   if(eyeOn>0.){
-    vec3 q=p-vec3(aim,0.); q.xz=turn(q.xz,eye.x); q.yz=turn(q.yz,eye.y); q.z-=eye.z-10.; p=mix(p,q,eyeOn);
+    vec3 q=p-aim; q.xz=turn(q.xz,eye.x); q.yz=turn(q.yz,eye.y); q.z-=eye.z-10.; p=mix(p,q,eyeOn);
   }
   float far=10.-p.z;
   vec2 s=p.xy*scale/max(far,.3);
@@ -132,6 +132,8 @@ void main(){
   for(int i=0;i<${WORDS};i++) if(calm[i].z>0.){ vec2 q=abs(s.xy-calm[i].xy); if(q.x<calm[i].z&&q.y<calm[i].w) words=true; }
   if(words||far<.3||bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
   bright*=solid.x!=0.||solid.y!=0.?shade:mix(shade,1.,heat*.6);
+  /* In front of one ball, the others step back. */
+  if(solo.y>0.) bright*=mix(1.,.09,solo.y*smoothstep(solo.x*1.03,solo.x*1.12,distance(pb.xyz,aim)));
   if(gateOn>0.&&heat>.5&&past>0.){ float left=max(0.,1.-past), on=gateOn*(1.-air); bright*=mix(1.,left*left,on); size*=1.+on*.9*left; }
   float r=win.y*.029*size*few/far, real=max(r,.85);
   bright*=min(1.,r/.85)*smoothstep(.3,2.2,far)*smoothstep(46.,20.,far);
@@ -164,7 +166,7 @@ void main(){
   o=vec4(col*much,a*much);
 }`;
 const U =
-  't was time fly gate gateOn pull few eyeOn open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB solid eye aim calm part river front'.split(
+  't was time fly gate gateOn pull few eyeOn open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB solid eye aim solo calm part river front'.split(
     ' ',
   );
 type Now = {
@@ -446,7 +448,7 @@ export function start(canvas: HTMLCanvasElement) {
     /** The shape on a still picture. */
     shown: Shape | null = null,
     seen = true;
-  const eye = { yaw: 0, pitch: 0, far: 10, x: 0, y: 0 },
+  const eye = { yaw: 0, pitch: 0, far: 10, x: 0, y: 0, z: 0, r: 1, solo: 0 },
     shapeOf = (s: Scene) => {
       let x = shapes.get(s);
       if (!x) shapes.set(s, (x = s.shape(v)));
@@ -690,7 +692,7 @@ export function start(canvas: HTMLCanvasElement) {
       if (eyeOn > 0) {
         let X = x - eye.x,
           Y = y - eye.y,
-          Z = z;
+          Z = z - eye.z;
         [X, Z] = [Math.cos(eye.yaw) * X - Math.sin(eye.yaw) * Z, Math.sin(eye.yaw) * X + Math.cos(eye.yaw) * Z];
         [Y, Z] = [Math.cos(eye.pitch) * Y - Math.sin(eye.pitch) * Z, Math.sin(eye.pitch) * Y + Math.cos(eye.pitch) * Z];
         Z -= eye.far - 10;
@@ -781,7 +783,8 @@ export function start(canvas: HTMLCanvasElement) {
     f('mouseOn', mouseOn);
     f('asp', v.w / v.h);
     f('eye', eye.yaw, eye.pitch, eye.far);
-    f('aim', eye.x, eye.y);
+    f('aim', eye.x, eye.y, eye.z);
+    f('solo', eye.r, eye.solo * eyeOn);
     f('flow', n.flow);
     f('front', ...n.front);
     f('drip', n.drip);
@@ -805,8 +808,10 @@ export function start(canvas: HTMLCanvasElement) {
     passed = Math.min(1, gap / 1000 || 0.016);
     const ease = 1 - Math.exp(-dt * 7);
     eyeOn = clamp(eyeOn + (stage.eye ? 1 : -1) * dt * 1.6);
-    if (stage.eye) for (const k of ['yaw', 'pitch', 'far', 'x', 'y'] as const) eye[k] += (stage.eye[k] - eye[k]) * ease;
-    else if (!eyeOn) Object.assign(eye, { yaw: 0, pitch: 0, far: 10, x: 0, y: 0 });
+    if (stage.eye)
+      for (const k of ['yaw', 'pitch', 'far', 'x', 'y', 'z', 'r', 'solo'] as const)
+        eye[k] += (stage.eye[k] - eye[k]) * ease;
+    else if (!eyeOn) Object.assign(eye, { yaw: 0, pitch: 0, far: 10, x: 0, y: 0, z: 0, r: 1, solo: 0 });
     mouseOn += ((stage.eye ? 0 : stage.mouse.on) - mouseOn) * (1 - Math.exp(-dt * 5));
     mx += (stage.mouse.x - mx) * (1 - Math.exp(-dt * 14));
     my += (stage.mouse.y - my) * (1 - Math.exp(-dt * 14));

@@ -15,7 +15,8 @@ export type Scene = {
 };
 /** Which picture belongs to the part of the page in the window, and where that part begins, in pixels. */
 export type Spot = { scene: Scene; top: number };
-export type Eye = { yaw: number; pitch: number; far: number; x: number; y: number };
+/** Where the camera is in the big window. `solo` from 0 to 1: how far the lights more than `r` from the middle step back. */
+export type Eye = { yaw: number; pitch: number; far: number; x: number; y: number; z: number; r: number; solo: number };
 /** What the lights should do. Pages write here, and the engine reads it for each picture. So pages work before the lights are loaded, or without them. */
 export const stage = {
   /** The first page: which part is in the window. */

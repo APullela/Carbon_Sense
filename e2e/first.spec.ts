@@ -134,7 +134,7 @@ test('the ring of hours turns by hand and by keyboard', async ({ page }) => {
   await expect.poll(async () => Math.abs((((await now()) - was - 1 - 18 + 60) % 24) - 12)).toBeLessThan(2);
 });
 
-test('the lights can be explored, and Escape brings you back', async ({ page }) => {
+test('the lights can be explored, and Escape brings you back', async ({ page, browserName }) => {
   const bad = listen(page);
   await page.goto('/');
   await page.waitForTimeout(1000);
@@ -153,8 +153,23 @@ test('the lights can be explored, and Escape brings you back', async ({ page }) 
       }).length,
   );
   expect(cut).toBe(0);
+  // With the Tab key you stand in front of one project: its name, its numbers, and no other names.
+  const says = page.locator('.explore [role=status]');
+  await expect(says).toContainText('Drag to go round');
+  await seen.filter({ hasText: 'claw-code' }).focus();
+  // Safari only goes to links with Option and Tab, unless you change a setting.
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(says).toContainText(/\d of \d+ checks at \S+ were repeats/);
+  await expect(seen).toHaveCount(1);
+  await expect(seen).toBeInViewport({ ratio: 1 });
+  // Pressing beside the ball goes back out.
+  await page.mouse.click(30, 300);
+  await expect(says).toContainText('Drag to go round');
+  await expect(seen.nth(5)).toBeAttached();
   await page.mouse.move(700, 450);
-  await page.mouse.wheel(0, -300);
+  await page.mouse.wheel(0, -900);
+  await page.mouse.wheel(0, -900);
+  await expect(says).toContainText('were repeats');
   await page.keyboard.press('Escape');
   await expect(page.locator('dialog.explore')).toBeHidden();
   await expect(b).toBeFocused();
