@@ -164,7 +164,7 @@ Wrong: six times the same thing, in two projects. Each picture lives at an addre
 
 ## Java
 
-Many school projects are written in Java, and until December 25, 2026 the scanner couldn't read a line of it. Now it knows 5 of its 13 patterns there: loops that never rest, questions to the web or a database for each row, search patterns made again on every trip, and text built piece by piece while a file is read. It doesn't write fixes for Java. In workflow files it also sees Maven and Gradle download everything again, and there it has a fix.
+Many school projects are written in Java, and until December 25, 2026 the scanner couldn't read a line of it. Now it knows 6 of its 13 patterns there: loops that never rest, numbers that a method works out again and again, questions to the web or a database for each row, search patterns made again on every trip, and text built piece by piece while a file is read. It doesn't write fixes for Java. In workflow files it also sees Maven and Gradle download everything again, and there it has a fix.
 
 We wrote the Java rules before looking at any project, and then ran them **once** on small Java projects from GitHub: seven searches such as "school project", "apcsa" and "hackathon", and from each up to 14 of those changed last. That's 93 projects, 7,927 files and 794,046 lines.
 
@@ -179,6 +179,8 @@ Worth a look: a game that asks 200 times a second whether somebody has clicked, 
 Wrong: an example that shows on purpose how a waiting loop works, and a reminder that is saved right after its own message goes out.
 
 14 of the 32 came from two projects. In 81 of the 93 it found nothing, and we don't know what it missed there. Claude sorted these too, and no person has checked it.
+
+Later that day it learned to follow a loop into a method of the same file, and to see a `fib` that works the same numbers out over and over. On the same 93 projects, and the few Java files in our other samples, that gave 12 more finds. Claude read them, and none was wrong.
 
 ## Notebooks aren't worth it
 

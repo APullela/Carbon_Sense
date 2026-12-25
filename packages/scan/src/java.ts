@@ -180,7 +180,51 @@ export function readJava(root: Node, text: string): Raw[] {
     if (!empty && /currentTimeMillis|nanoTime/.test(c.text)) return;
     out.push({ rule: 'busy-polling', node: n, sure: empty || pause < 200 ? 'high' : 'medium' });
   };
+  type Asker = { rule: Raw['rule']; line: number; node: Node };
+  let asking: Map<string, Asker | null> | null = null;
+  const told = new Set<string>();
+  /** Methods in this file that ask once each time they're called, and don't remember the answer. */
+  const askers = () => {
+    const m = new Map<string, Asker | null>();
+    each(root, (x) => {
+      if (x.type !== 'method_declaration') return;
+      const name = x.childForFieldName('name')?.text ?? '';
+      // Two methods with one name: we can't tell which one is meant.
+      if (m.has(name)) return void m.set(name, null);
+      m.set(name, null);
+      if (/cache|memo/i.test(x.text)) return;
+      const seek = (y: Node) => {
+        if (m.get(name) || LOOP.test(y.type) || (OWN.test(y.type) && y.id !== x.id)) return;
+        const rule = asks(y);
+        if (rule) m.set(name, { rule, line: y.startPosition.row + 1, node: x });
+        else kids(y).forEach(seek);
+      };
+      const body = x.childForFieldName('body');
+      if (body) seek(body);
+    });
+    return m;
+  };
+  /** `fib(n - 1) + fib(n - 2)` works the same numbers out over and over, unless it keeps them somewhere. */
+  const twice = (n: Node) => {
+    const name = n.childForFieldName('name')?.text ?? '';
+    if (/memo|cache|\bmap\b|\[/i.test(n.text)) return;
+    const again = (x: Node) =>
+      x.type === 'method_invocation' &&
+      call(x) === name &&
+      /^(this)?$/.test(on(x)) &&
+      args(x).some((q) => /^\w+\s*-\s*\d+$/.test(q.text));
+    if (
+      any(n.childForFieldName('body'), (x) => {
+        if (x.type !== 'binary_expression') return false;
+        const l = x.childForFieldName('left'),
+          r = x.childForFieldName('right');
+        return any(l, again) && any(r, again);
+      })
+    )
+      out.push({ rule: 'uncached-recompute', node: n, sure: 'high' });
+  };
   const visit = (n: Node, loops: Loop[]) => {
+    if (n.type === 'method_declaration') twice(n);
     if (OWN.test(n.type)) loops = [];
     const loop = loopOf(n);
     if (loop && /^(while|do)_statement$/.test(n.type)) poll(n);
@@ -191,6 +235,20 @@ export function readJava(root: Node, text: string): Raw[] {
       const what = asks(n);
       if (what && list(M) && !loops.some(waits) && !leaves(n, M) && !/attempt|retr|tries/i.test([...M.vars].join()))
         add({ rule: what, node: n, sure: /save|^get/.test(call(n)) ? 'medium' : 'high' }, M);
+      const own = n.type === 'method_invocation' && /^(this)?$/.test(on(n)) ? call(n) : '',
+        there =
+          own && args(n).some((a) => [...names(a)].some((x) => M.vars.has(x))) ? (asking ??= askers()).get(own) : null;
+      if (
+        there &&
+        !told.has(own) &&
+        /^(for|enhanced_for)_statement$/.test(M.node.type) &&
+        !loops.some(waits) &&
+        !leaves(n, M) &&
+        !(n.startIndex >= there.node.startIndex && n.endIndex <= there.node.endIndex)
+      ) {
+        told.add(own);
+        add({ rule: there.rule, node: n, sure: 'medium', inside: { name: own, line: there.line } }, M);
+      }
       if (n.type === 'method_invocation' && call(n) === 'compile' && /(^|\.)Pattern$/.test(on(n))) {
         const m = moving(L);
         if (

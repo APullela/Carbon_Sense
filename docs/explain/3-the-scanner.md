@@ -2,7 +2,7 @@
 
 **Where:** `packages/scan/`, and `apps/web/src/lib/scan.worker.ts`
 
-The scanner looks for 13 kinds of waste in Python, JavaScript, TypeScript and GitHub Actions files, and for 5 of them in Java. It runs in your browser. Your code isn't sent anywhere.
+The scanner looks for 13 kinds of waste in Python, JavaScript, TypeScript and GitHub Actions files, and for 6 of them in Java. It runs in your browser. Your code isn't sent anywhere.
 
 **It reads code like a sentence, not like a search.** A library called tree-sitter turns a file into a tree: this is a loop, inside it is a call, the call has these words. Then each rule asks a question about the tree. For example, "Is there a loop with a `json.loads` inside, where the text being read never changes in the loop?"
 

@@ -87,4 +87,5 @@ export const JAVA: RuleId[] = [
   'n-plus-one-query',
   'regex-in-loop',
   'string-concat-loop',
+  'uncached-recompute',
 ];

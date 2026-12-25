@@ -23,6 +23,16 @@ const WASTE: [string, string, string][] = [
     'for (Pupil p : pupils) { Grade g = gradeRepository.findById(p.getId()); show(g); }',
   ],
   [
+    'asks in a method of its own',
+    'n-plus-one-query',
+    'for (Pupil p : pupils) { show(grade(p)); } } Grade grade(Pupil p) { return gradeRepository.findById(p.getId());',
+  ],
+  [
+    'works the same numbers out again',
+    'uncached-recompute',
+    'return; } int fib(int n) { if (n < 2) return n; return fib(n - 1) + fib(n - 2);',
+  ],
+  [
     'asks with a prepared question',
     'n-plus-one-query',
     'for (int id : ids) { ask.setInt(1, id); ResultSet r = ask.executeQuery(); show(r); }',
@@ -71,6 +81,15 @@ const FINE: [string, string, string?][] = [
   ],
   ['a pattern that changes', 'for (String w : words) { show(Pattern.compile(w)); }'],
   ['a number that grows', 'int sum = 0; while (in.hasNextInt()) { sum += in.nextInt(); }'],
+  [
+    'numbers it keeps',
+    'return; } int fib(int n) { if (memo[n] > 0) return memo[n]; return memo[n] = fib(n - 1) + fib(n - 2);',
+  ],
+  ['a sum that goes down one way', 'return; } int sum(int n) { if (n < 1) return 0; return n + sum(n - 1);'],
+  [
+    'a method that remembers',
+    'for (Pupil p : pupils) { show(grade(p)); } } Grade grade(Pupil p) { return cache.computeIfAbsent(p, x -> gradeRepository.findById(x.getId()));',
+  ],
   ['a short text', 'String s = ""; for (int i = 0; i < 5; i++) { s += i; }'],
   [
     'text that starts again for each line',
