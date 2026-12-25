@@ -1,4 +1,14 @@
-import { type Page } from '@playwright/test';
+import { test as plain, type Page } from '@playwright/test';
+/**
+ * GitHub answers one internet connection 60 times an hour. The tests must not use those up, or nobody here could look up a project after
+ * `npm run check`. So GitHub is out of reach, unless a test gives an answer of its own.
+ */
+export const test = plain.extend({
+  context: async ({ context }, use) => {
+    await context.route(/^https:\/\/(api\.github|raw\.githubusercontent)\.com\//, (r) => r.abort());
+    await use(context);
+  },
+});
 
 export const PATHS = [
   '/',

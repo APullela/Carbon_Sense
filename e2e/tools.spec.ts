@@ -1,6 +1,6 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { hold, listen, ticketCode } from './help';
+import { hold, listen, ticketCode, test } from './help';
 
 test('Clean hours answers, and makes a calendar file and a cron line', async ({ page }) => {
   await page.goto('/clean-hours');

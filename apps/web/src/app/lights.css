@@ -1825,7 +1825,6 @@ main:has(> .sky) > .sheetpage,
   .sky-scan .drop {
     padding: 0;
     border: 0;
-    outline: 0;
   }
   .sky-scan .drop .mouse {
     display: none;

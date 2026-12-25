@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
-import { listen, PATHS } from './help';
+import { expect } from '@playwright/test';
+import { listen, PATHS, test } from './help';
 
 for (const path of PATHS) {
   test(`${path} opens cleanly at every size`, async ({ page }) => {

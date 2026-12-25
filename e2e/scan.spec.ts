@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { hold, listen } from './help';
+import { hold, listen, test } from './help';
 
 test('finds the six problems, and a fix becomes a patch', async ({ page }) => {
   const bad = listen(page),

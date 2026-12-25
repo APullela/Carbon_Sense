@@ -1444,8 +1444,6 @@ table.plain {
   align-content: center;
   min-height: 300px;
   background: var(--color-mint);
-  outline: 2px dashed var(--color-ink);
-  outline-offset: -14px;
 }
 .drop[data-over] {
   background: var(--color-yellow);
@@ -1860,6 +1858,7 @@ button.sticker[aria-pressed='true'] {
 /* A headline only gets the keyboard's place so that a screen reader reads it and Tab goes on from there. It isn't a button. */
 :is(h1, h2)[tabindex='-1']:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 /* A link to a part of a page stops below the menu, not under it. */
 main [id] {

@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
+import { test } from './help';
 const flow = `name: CI
 on: [push, pull_request]
 jobs:

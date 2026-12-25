@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
-import { IDS, listen } from './help';
+import { expect } from '@playwright/test';
+import { IDS, listen, test } from './help';
 
 test.describe.configure({ mode: 'parallel' });
 

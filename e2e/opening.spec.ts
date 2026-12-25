@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { listen } from './help';
+import { expect } from '@playwright/test';
+import { listen, test } from './help';
 
 /** A stopwatch test. It runs by itself after all the others. */
 test('the first page is there at once, and it stays light', async ({ page }) => {
