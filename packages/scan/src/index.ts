@@ -141,8 +141,32 @@ export async function scan(
   o.progress?.(list.length, list.length, '');
   return rank(out);
 }
-/** How bad the pattern is, times how often it runs. Nobody has said how often yet? Then it counts as once a day. */
+/** Files that somebody starts by hand now and then. In 60 projects we read, no find in one of these was worth a look. */
+const BY_HAND =
+  /(^|\/)(scripts?|seeds?|seeders?|migrations?|tools?|examples?|demos?)\/|(^|[/_.-])(seed|migrat\w*|backfill|setup)[^/]*$/i;
+/** How bad the pattern is, times how often it runs. Nobody has said how often yet? Then we guess once a day, or once in a while. */
 export const score = (f: Finding) =>
-  RULES[f.rule].weight * (f.sure === 'high' ? 1 : 0.7) * Math.log10(RUNS[(f.runs ?? 'daily') as Runs].year + 1);
-export const rank = (l: Finding[]) =>
-  [...l].sort((a, b) => score(b) - score(a) || a.file.localeCompare(b.file) || a.line - b.line);
+  RULES[f.rule].weight *
+  (f.sure === 'high' ? 1 : 0.7) *
+  Math.log10(RUNS[(f.runs ?? (BY_HAND.test(f.file) ? 'rarely' : 'daily')) as Runs].year + 1);
+/** Worst first. Each find of a kind counts a little less than the one before it, so the top isn't ten times the same. */
+export const rank = (l: Finding[]) => {
+  const by = new Map<string, Finding[]>(),
+    out: Finding[] = [];
+  for (const f of [...l].sort((a, b) => score(b) - score(a) || a.file.localeCompare(b.file) || a.line - b.line))
+    by.set(f.rule, [...(by.get(f.rule) ?? []), f]);
+  const rows = [...by.values()].map((list) => ({ list, at: 0 }));
+  while (out.length < l.length) {
+    let best = -1,
+      top: (typeof rows)[number] | null = null;
+    for (const r of rows) {
+      const s = r.at < r.list.length ? score(r.list[r.at]!) * 0.85 ** r.at : -1;
+      if (s > best) {
+        best = s;
+        top = r;
+      }
+    }
+    out.push(top!.list[top!.at++]!);
+  }
+  return out;
+};

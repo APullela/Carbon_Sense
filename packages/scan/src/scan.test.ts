@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { apply, langOf, scan, toPatch, wanted, type Finding, type Tools } from './index.ts';
+import { apply, langOf, rank, scan, toPatch, wanted, type Finding, type Tools } from './index.ts';
 import { nodeTools } from './node.ts';
 import { CASES } from './testset.ts';
 let tools: Tools;
@@ -93,5 +93,26 @@ describe('files', () => {
       { stop: () => ++n > 5 },
     );
     expect(n).toBe(6);
+  });
+});
+
+describe('the order of the list', () => {
+  const at = (rule: Finding['rule'], file: string, line = 1) =>
+    ({ id: `${file}:${line}:${rule}`, rule, file, line, sure: 'high', runs: null }) as Finding;
+  it('mixes the kinds, and loses none', () => {
+    const l = rank([
+      ...Array.from({ length: 12 }, (_, i) => at('n-plus-one-query', 'app.py', i + 1)),
+      at('ci-no-cancel', 'c.yml'),
+    ]);
+    expect(l).toHaveLength(13);
+    expect(l.slice(0, 5).map((f) => f.rule)).toContain('ci-no-cancel');
+    expect(l.filter((f) => f.file === 'app.py').map((f) => f.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+  it('puts what somebody starts by hand last, until they say how often it runs', () => {
+    const seed = at('n-plus-one-query', 'prisma/seed.ts'),
+      app = at('n-plus-one-query', 'src/seeds.service/app.ts');
+    expect(rank([seed, app])[0]).toBe(app);
+    const often = { ...seed, runs: 'constantly' as const };
+    expect(rank([often, app])[0]).toBe(often);
   });
 });

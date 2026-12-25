@@ -516,7 +516,7 @@ export function Scanner() {
             </figcaption>
             <p className="quiet">
               We wrote that test ourselves. On new projects, {real.newest.wrong} of {real.newest.found} finds were
-              wrong. Since then we fixed why. <a href="/how-we-know#scanner">How we know</a>
+              wrong. Since then we fixed nearly all the causes. <a href="/how-we-know#scanner">How we know</a>
             </p>
           </figure>
         </header>
@@ -671,8 +671,8 @@ export function Scanner() {
           <section className="stack">
             <h2>Is nothing normal?</h2>
             <p>
-              Yes. We tried the scanner on {TRIED.reduce((n, x) => n + x.projects, 0)} small projects, most of them from
-              schools and hackathons, and in {TRIED.reduce((n, x) => n + x.none, 0)} it finds nothing. It only knows{' '}
+              Yes. We tried the scanner on {TRIED.reduce((n, x) => n + x.projects, 0)} small projects, such as school
+              and hackathon ones, and in {TRIED.reduce((n, x) => n + x.none, 0)} it finds nothing. It only knows{' '}
               {Object.keys(RULES).length} patterns, and only {JAVA.length} of them in Java, so it can miss things.
             </p>
             <p>
@@ -686,7 +686,7 @@ export function Scanner() {
       {list.length > 0 && (
         <div className="bench">
           <nav aria-label="Findings">
-            <h3>Worst first</h3>
+            <h3>Look at these first</h3>
             <ul className="finds">
               {show.map((f) => (
                 <li key={f.id}>
@@ -710,7 +710,7 @@ export function Scanner() {
             {live.length > 10 && (
               <p style={{ marginTop: 14 }}>
                 <button type="button" className="how" onClick={() => setAll(!all)}>
-                  {all ? 'Show the ten biggest' : `${live.length - 10} smaller ${live.length === 11 ? 'one' : 'ones'}`}
+                  {all ? 'Show only the first ten' : `${live.length - 10} more`}
                 </button>
               </p>
             )}

@@ -90,7 +90,7 @@ export const RULES: Record<RuleId, Rule> = {
     why: 'When you push twice, the first run keeps going even though nobody needs its answer.',
     fineWhen: 'Every run must finish, such as a release.',
     todo: 'Give it a `concurrency` group with `cancel-in-progress: true`.',
-    weight: 4,
+    weight: 6,
   },
 };
 /** The patterns we look for in Java. The others were never tried there. */
