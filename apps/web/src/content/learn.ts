@@ -62,7 +62,7 @@ export const LESSONS: Lesson[] = [
     id: 'code',
     title: 'What does code have to do with it?',
     words:
-      'Every line of code runs on a chip, and the chip runs on electricity. We counted that 1 in 13 checks looked at files that had already passed. One run is tiny, and all of them together aren’t.',
+      'Every line of code runs on a chip, and the chip runs on electricity. In well-known projects, 1 in 13 checks looked at files that had already passed. Small projects have far fewer.',
     try: { label: 'Find the repeats in a project', href: '/repeats' },
     sources: [{ name: 'Our count of 44 projects', url: '/how-we-know#count' }],
   },

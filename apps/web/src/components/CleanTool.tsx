@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { PUBLISHED, RUN } from '@/content/helper';
 import { store } from '@/lib/env';
 import { isFlat, noAdvice, WORTH, aheadLabel, askLater, gridCell, laterCell, threeDays } from '@/lib/grid';
+import { jobOf } from '@/lib/count';
 import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Command } from './Copy';
@@ -185,7 +186,7 @@ export function CleanTool() {
             <p className="num">
               Starting now averages {Math.round(nowAvg)}&nbsp;g per kWh.{' '}
               {best && start > 0
-                ? `The cleanest start for a ${len}-hour job, ${when.replace(' ', '\u00a0')}, averages ${Math.round(best.average)}.`
+                ? `The cleanest start for ${jobOf(len)}, ${when.replace(' ', '\u00a0')}, averages ${Math.round(best.average)}.`
                 : 'Nothing you allowed beats it.'}{' '}
               <span className="tag">{tag}</span> <GridWhy />
             </p>
@@ -227,7 +228,7 @@ export function CleanTool() {
         <div className="clock-foot">
           <p className="quiet">
             <Each what="gram of CO₂ for one kWh" many="grams of CO₂ for one kWh" of={each} />. The columns start at
-            zero, so you see how small the difference is.
+            zero, so you see how large the difference really is.
             {job >= 0 && ' Green is your job, at the start we’d pick.'}
           </p>
           <fieldset className="choice">
