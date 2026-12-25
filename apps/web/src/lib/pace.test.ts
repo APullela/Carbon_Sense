@@ -18,12 +18,13 @@ test('one busy day, or a handful of repeats, says nothing about a month', () => 
   expect(pace({ checks: [], repeats: [] })).toBeNull();
 });
 test('a month is told in round words', () => {
-  expect([100, 1700, 3500, 4000, 5 * 3600 + 900, 4e6].map(roughly)).toEqual([
-    '10 minutes',
-    '30 minutes',
-    'an hour',
-    'an hour',
-    '5 hours',
-    '1,111 hours',
+  expect([100, 400, 1700, 3500, 4000, 5 * 3600 + 900, 4e6].map(roughly)).toEqual([
+    'less than 5 minutes',
+    'about 10 minutes',
+    'about 30 minutes',
+    'about an hour',
+    'about an hour',
+    'about 5 hours',
+    'about 1,111 hours',
   ]);
 });

@@ -14,7 +14,7 @@ export function note(f: Pick<Found, 'checks' | 'repeats'> & { repo: string }, pe
 
 ${m} of the newest ${f.checks.length} code checks of ${f.repo} ran on files that had already passed the same check. That's ${percent}, and ${running} of running.
 
-${m > some.length ? 'The newest three' : 'Here they are'}:
+${m > some.length ? 'The newest three' : m === 1 ? 'Here it is' : 'Here they are'}:
 
 ${some
   .map(
@@ -27,6 +27,6 @@ This often happens after a merge. The change has passed its checks, and then the
 
 One way to stop it is to ask first whether the check already passed on exactly these files. This does that: https://github.com/APullela/Carbon_Sense/tree/main/gate. Jobs that send or publish something should always run.
 
-What could be wrong: we only compare files. We can't see what else a run is for, and a few of the first runs may not have ended when the second one started. Please open the links before you change anything.
+What could be wrong: we only compare files. We can't see what else a run is for. Please open the links before you change anything.
 `;
 }

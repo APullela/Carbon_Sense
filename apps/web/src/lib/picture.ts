@@ -46,9 +46,9 @@ export async function picture(x: { repo: string; hot: boolean[]; day: string }):
   p.letterSpacing = '-5px';
   p.fillText(clean ? 'No repeats' : `${m} of ${n}`, 56, 462);
   p.letterSpacing = '0px';
-  p.font = font(34, 650);
+  p.font = font(32, 650);
   p.fillText(
-    clean ? `in ${many(n, 'check')} of ${x.repo}` : `checks of ${x.repo} ${m === 1 ? 'was a repeat' : 'were repeats'}`,
+    clean ? `in ${many(n, 'check')} of ${x.repo}` : `checks of ${x.repo} had already passed on the same files`,
     60,
     520,
     W - 120,

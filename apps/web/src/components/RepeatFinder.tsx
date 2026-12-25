@@ -522,7 +522,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
         )}
         {state === 'done' && month && (
           <p className="look-note num">
-            We read {month.days} days. At that pace it’s about <b>{roughly(month.secs)} a month</b>.{' '}
+            We read {month.days} days. At that pace it’s <b>{roughly(month.secs)} a month</b>.{' '}
             <span className="tag">Estimate</span>
           </p>
         )}

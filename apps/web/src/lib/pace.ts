@@ -14,6 +14,7 @@ export function pace(f: Pick<Found, 'checks' | 'repeats'>) {
 /** A guess about a month shouldn't look exact to the minute. */
 export const roughly = (secs: number) => {
   const h = Math.round(secs / 3600),
-    m = Math.max(10, Math.round(secs / 600) * 10);
-  return h > 1 ? `${h.toLocaleString('en-US')} hours` : m > 55 ? 'an hour' : `${m} minutes`;
+    m = Math.round(secs / 600) * 10;
+  if (!m) return 'less than 5 minutes';
+  return `about ${h > 1 ? `${h.toLocaleString('en-US')} hours` : m > 55 ? 'an hour' : `${m} minutes`}`;
 };
