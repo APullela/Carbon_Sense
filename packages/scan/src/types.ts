@@ -29,10 +29,11 @@ export type Finding = {
   code: string;
   why: string;
   fineWhen: string;
+  /** What a person can do about it. Words between backticks are code. */
+  todo: string;
   sure: 'high' | 'medium';
   runs: Runs | null;
   fix: Fix | null;
 };
 export type SourceFile = { path: string; text: string };
-/** `todo` is what a person can do about it. Words between backticks are code. */
 export type Rule = { name: string; why: string; fineWhen: string; todo: string; weight: number };

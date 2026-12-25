@@ -8,7 +8,49 @@ export type Raw = {
   fix?: Fix | null;
   also?: number[];
   inside?: Inside;
+  /** Words that fit this one better than those of its pattern. */
+  own?: Own;
 };
+export type Own = Partial<Pick<Finding, 'why' | 'fineWhen' | 'todo'>>;
+const GAME: Own = {
+    why: 'Nothing here waits, so the game draws as often as the processor can, thousands of times a second.',
+    fineWhen: 'You’re measuring how fast it can go.',
+    todo: 'Make a clock with `clock = pygame.time.Clock()`, and put `clock.tick(60)` at the end of the loop.',
+  },
+  PIN: Own = {
+    why: 'It asks the button or pin many thousands of times a second, so the processor can’t go to sleep.',
+    todo: 'Put `time.sleep(0.05)` in the loop. Nobody notices a twentieth of a second. Better still, let the pin call a function when it changes.',
+  },
+  MODEL_WORDS: Own = {
+    why: 'Loading a trained model takes far longer than asking it something, and this loads the same one every time.',
+    fineWhen: 'The loop needs a different model each time.',
+    todo: 'Load the model once, above the loop or the function.',
+  },
+  FILE_WORDS: Own = {
+    why: 'It opens and reads the same file on every trip round the loop.',
+    fineWhen: 'Another program changes the file in between.',
+    todo: 'Read the file once, above the loop, and keep what’s in it.',
+  },
+  LIST_WORDS: Own = {
+    why: 'The browser takes the whole list apart and builds it again for every piece you add.',
+    fineWhen: 'There are only a few pieces.',
+    todo: 'Build all of the text first, and set `innerHTML` once after the loop.',
+  },
+  EFFECT: Own = {
+    why: 'Without a second argument, this effect runs after every change on the page. It sends a request, the answer changes the page, and that sends the next one, without an end.',
+    fineWhen: 'Something else stops it.',
+    todo: 'Give `useEffect` a second argument. `[]` means once, and `[id]` means again when the id changes.',
+  },
+  VISIT: Own = {
+    why: 'It loads the same file again for every visitor.',
+    fineWhen: 'The file changes while the site is running.',
+    todo: 'Load it once, above the function, when the program starts.',
+  },
+  STREAMLIT: Own = {
+    why: 'Streamlit runs this whole program again after every click, so the same file is loaded again each time.',
+    fineWhen: 'The file is tiny, or it changes all the time.',
+    todo: 'Load it in a function with `@st.cache_data` above it. For a model, that’s `@st.cache_resource`.',
+  };
 /** The function that really does it, when the loop only calls that one. */
 export type Inside = Finding['inside'];
 type Loop = { node: Node; vars: Set<string>; kind: 'for' | 'while'; few: number | null; over: Node | null };
@@ -109,6 +151,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     const v = value(n);
     // `rows = rows.items()` leads back to itself, so stop after a few steps.
     if (!v || deep > 6) return null;
+    if (v.type === 'string' && !/^[a-z]*f/i.test(v.text)) return v.text.length - 2;
     if (['list', 'tuple', 'set', 'array', 'dictionary', 'object'].includes(v.type))
       return kids(v).some((k) => /splat|spread/.test(k.type)) ? null : kids(v).length;
     if (v.type === CALL) {
@@ -690,7 +733,12 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     if (!body) return;
     const inside = kids(body).filter((x) => x.type !== 'pass_statement' && x.type !== 'empty_statement');
     if (py && untamed(l.node)) {
-      out.push({ rule: 'busy-polling', node: l.node, sure: 'high' });
+      out.push({
+        rule: 'busy-polling',
+        node: l.node,
+        sure: 'high',
+        own: /\bpygame\b/.test(l.node.text) ? GAME : PIN,
+      });
       return;
     }
     if (!inside.length && c && takes(c)) return;
@@ -807,13 +855,23 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         first = then && (/^(block|statement_block)$/.test(then.type) ? kids(then)[0] : then);
       return kids(n).every((x) => x.type === 'identifier') && /^(continue|break)_statement$/.test(first?.type ?? '');
     };
+    // How alike two words are is worked out in a table with a place for every pair of letters.
+    const inTable = (n: Node) => {
+      for (let p = n.parent; p && p.id !== i.node.id; p = p.parent)
+        if (/^(assignment|assignment_expression)$/.test(p.type)) {
+          const to = p.childForFieldName('left');
+          if (to && /^subscript(_expression)?$/.test(to.type) && some(names(to), i.vars)) return true;
+        }
+      return false;
+    };
     let eq = false;
     all(i.node, (n) => {
       if (
         /^(comparison_operator|binary_expression)$/.test(n.type) &&
         n.children.some((x) => x && /^={2,3}$/.test(x.type)) &&
         split(n) &&
-        !itself(n)
+        !itself(n) &&
+        !inTable(n)
       )
         eq = true;
     });
@@ -991,6 +1049,72 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     });
     return new Map([...m].filter((e): e is [string, Asker] => !!e[1]));
   };
+  /** What a function is told with an @ above it, for the function around `n`. */
+  const above_ = (n: Node) => {
+    let s = '';
+    for (let p = n.parent; p; p = p.parent)
+      if (p.type === 'decorated_definition')
+        s += kids(p)
+          .filter((x) => x.type === 'decorator')
+          .map((x) => x.text)
+          .join(' ');
+    return s;
+  };
+  const loads = new Map<string, Raw>();
+  /** The same file or model, loaded again for every visitor of a Flask page or every click in Streamlit. */
+  const again = (n: Node, f: string) => {
+    const model = MODEL_FILE.test(f);
+    if (!py || !(model || (FILE.test(f) && !/open$/.test(f)))) return;
+    const a = args(n)[0];
+    if (!a || !/^(string|identifier)$/.test(a.type) || (a.type === 'identifier' && !/^[A-Z_\d]+$/.test(a.text))) return;
+    if (a.type === 'string' && kids(a).some((x) => x.type === 'interpolation')) return;
+    // The program writes such files itself, so what's in them can change.
+    if (!model && /\.to_(csv|json|excel|parquet)\(|\.save\(/.test(text)) return;
+    const above = above_(n),
+      page = /@\w+\.(route|get|post)\(/.test(above),
+      click = /^\s*(import streamlit|from streamlit)\b/m.test(text);
+    if (/cache|memo/i.test(above) || (!page && !click) || lazyGlobal(n)) return;
+    // Behind a button, it only happens when somebody asks for it.
+    if (only(n, root)) return;
+    const was = loads.get(page ? 'page' : 'click'),
+      line = n.startPosition.row + 1;
+    if (was) {
+      if (was.node.startPosition.row + 1 !== line && !was.also?.includes(line)) (was.also ??= []).push(line);
+      return;
+    }
+    const r: Raw = { rule: 'uncached-recompute', node: n, sure: 'medium', fix: null, own: page ? VISIT : STREAMLIT };
+    loads.set(page ? 'page' : 'click', r);
+    out.push(r);
+  };
+  /** `if "df" not in st.session_state` remembers it too. */
+  const lazyGlobal = (n: Node) => {
+    for (let p = n.parent; p; p = p.parent)
+      if (
+        p.type === 'if_statement' &&
+        /session_state|is None|not \w+/.test(p.childForFieldName('condition')?.text ?? '')
+      )
+        return true;
+    return false;
+  };
+  /** `useEffect(() => { fetch(…).then(setData) })`, without the list that says when. */
+  const endless = (n: Node) => {
+    const a = args(n);
+    if (a.length !== 1 || !FN.has(a[0]!.type)) return;
+    let asks: Node | null = null,
+      sets = false,
+      guard = false;
+    all(a[0]!, (x) => {
+      if (x.type === 'if_statement') guard = true;
+      if (x.type !== CALL) return;
+      if (NET_JS.test(fn(x))) asks ??= x;
+      if (/^set[A-Z]\w*$/.test(fn(x)) && fn(x) !== 'setTimeout' && fn(x) !== 'setInterval') sets = true;
+    });
+    all(a[0]!, (x) => {
+      if (/^set[A-Z]\w*$/.test(x.text) && x.type === 'identifier' && !/^set(Timeout|Interval)$/.test(x.text))
+        sets = true;
+    });
+    if (asks && sets && !guard) out.push({ rule: 'network-in-loop', node: n, sure: 'high', fix: null, own: EFFECT });
+  };
   const call = (n: Node, L: Loop | undefined, M: Loop | undefined, loops: Loop[]) => {
     const f = fn(n),
       a = args(n);
@@ -1041,6 +1165,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         });
       return;
     }
+    if (!py && /^(React\.)?useEffect$/.test(f)) endless(n);
+    if (!L) again(n, f);
     if (!L || !M || lazy(n, L) || (L === M && last(n, L))) return;
     const batched = loops.some(
         (l) =>
@@ -1052,7 +1178,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       const to = a[0];
       // The picture or sound is already in the address, or every trip asks another computer.
       if (to && (/data_?ur[li]/i.test(to.text) || elsewhere(to, L) || lookedUp(to, L))) return;
-      if (typed(M) || untilOne(n, M)) return;
+      if (typed(M) || untilOne(n, M) || firstThat(n, M) || afterMistake(n, M)) return;
       if (!FN.has(M.node.type)) {
         const m = moving(M);
         let rests = false;
@@ -1075,7 +1201,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       !/^(Object|String|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f)
     ) {
       if (notData(f)) return;
-      if ((a[0] && separate(a[0], M)) || typed(M)) return;
+      if ((a[0] && separate(a[0], M)) || typed(M) || afterMistake(n, M)) return;
       inLoop({ rule: 'n-plus-one-query', node: n, sure: 'high' }, M);
       return;
     }
@@ -1084,7 +1210,16 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       const there = (asking ??= askers()).get(own);
       if (there && !told.has(own) && !typed(M) && !untilOne(n, M, true) && !once(n, M) && !inside(n, there.node)) {
         told.add(own);
-        inLoop({ rule: there.rule, node: n, sure: 'medium', inside: { name: own, line: there.line } }, M);
+        inLoop(
+          {
+            rule: there.rule,
+            node: n,
+            sure: 'medium',
+            inside: { name: own, line: there.line },
+            ...(there.rule === 'uncached-recompute' && { own: MODEL_WORDS }),
+          },
+          M,
+        );
       }
       if (there) return;
     }
@@ -1113,7 +1248,13 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         !only(n, L.node) &&
         (L.few === null || L.few > 2))
     ) {
-      out.push({ rule: 'uncached-recompute', node: n, sure: 'medium', fix: null });
+      out.push({
+        rule: 'uncached-recompute',
+        node: n,
+        sure: 'medium',
+        fix: null,
+        own: MODEL_FILE.test(f) ? MODEL_WORDS : FILE_WORDS,
+      });
       return;
     }
     if (
@@ -1189,6 +1330,26 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     const body = l.node.childForFieldName('body');
     if (body) seek(body);
     return yes;
+  };
+  /** A return that nothing stands before: it tries one address after another, and leaves with the first answer. */
+  const firstThat = (n: Node, l: Loop) => {
+    if (FN.has(l.node.type)) return false;
+    let yes = false;
+    const seek = (x: Node) => {
+      if (FN.has(x.type) || FOR.has(x.type) || WHILE.has(x.type)) return;
+      if (/^(if_statement|except_clause|catch_clause|elif_clause|else_clause)$/.test(x.type)) return;
+      if (x.type === 'return_statement' && x.startIndex > n.startIndex) yes = true;
+      kids(x).forEach(seek);
+    };
+    const body = l.node.childForFieldName('body');
+    if (body) seek(body);
+    return yes;
+  };
+  /** Only asked when something went wrong. */
+  const afterMistake = (n: Node, l: Loop) => {
+    for (let p = n.parent; p && p.id !== l.node.id; p = p.parent)
+      if (/^(except_clause|catch_clause)$/.test(p.type)) return true;
+    return false;
   };
   /** Is this list gone through on the spot? */
   const gone = (n: Node) => {
@@ -1411,7 +1572,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     all(l.node, (x) => void (other ||= ASSIGN.has(x.type) && left(x)?.type === 'identifier' && box.has(left(x)!.text)));
     if (built.has(id) || other || once(n, l) || last(n, l)) return;
     built.add(id);
-    out.push({ rule: 'string-concat-loop', node: n, sure: 'high', fix: null });
+    out.push({ rule: 'string-concat-loop', node: n, sure: 'high', fix: null, own: LIST_WORDS });
   };
   /** Text that is built in one function is one find, however many lines add to it. */
   const built = new Set<string>();
@@ -1495,9 +1656,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     built.add(id);
     out.push({ rule: 'string-concat-loop', node: n, sure: 'medium', fix });
   };
-  const BIG = py
-    ? /^(pandas|numpy|scipy|tensorflow|torch|sklearn|matplotlib)$/
-    : /^(lodash|moment|jquery|rxjs|underscore)$/;
+  const BIG = py ? /^(pandas|numpy)$/ : /^(lodash|moment|jquery|rxjs|underscore)$/;
   const heavy = (n: Node) => {
     let mod = '',
       as = '';
@@ -1517,14 +1676,26 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       }
     }
     if (!mod || !BIG.test(mod)) return;
-    // These bring numpy along anyway.
-    if (
-      mod === 'numpy' &&
-      /^\s*(import|from)\s+(pandas|scipy|sklearn|matplotlib|seaborn|torch|tensorflow|keras|cv2|joblib|gensim)\b/m.test(
-        text,
+    if (py) {
+      // Something else in the project works with it or brings it along.
+      if (uses.has('data')) return;
+      // Reading a table or adding numbers is easy without it. Grouping, joining and drawing isn't.
+      const small =
+        mod === 'pandas'
+          ? /^(read_csv|read_json|DataFrame)$/
+          : /^(array|mean|average|median|std|sum|min|max|abs|sqrt|round|floor|ceil|pi|random|arange|zeros|ones|exp|log)$/;
+      const used = [...text.matchAll(new RegExp(`(?<![\\w.])${as.replace(/\./g, '\\.')}\\.(\\w+)`, 'g'))]
+        .map((x) => x[1]!)
+        .filter((x) => x !== mod);
+      if (!used.length || !used.every((x) => small.test(x))) return;
+      if (
+        mod === 'pandas' &&
+        /\.(groupby|merge|join|pivot\w*|resample|rolling|corr|describe|fillna|dropna|interpolate|to_(excel|sql|parquet|html|datetime|numpy)|plot|apply|value_counts|get_dummies)\(/.test(
+          text,
+        )
       )
-    )
-      return;
+        return;
+    }
     // It's there if you have it, and fine if you don't.
     for (let p = n.parent; p; p = p.parent)
       if (p.type === 'try_statement' && /except\s*\(?\s*(ImportError|ModuleNotFoundError)/.test(p.text)) return;
@@ -1540,6 +1711,14 @@ export function bigUses(files: { text: string; lang: Lang }[]) {
   const m = new Map<string, number>();
   for (const { text, lang } of files) {
     if (lang === 'actions') continue;
+    // Libraries that need pandas or numpy themselves, or are fed with them.
+    if (
+      lang === 'python' &&
+      /^\s*(?:import|from)\s+(scipy|sklearn|skimage|matplotlib|seaborn|plotly|altair|torch|torchvision|tensorflow|keras|cv2|joblib|gensim|streamlit|gradio|xgboost|lightgbm|catboost|shap|statsmodels|librosa|transformers|datasets|faiss|sentence_transformers|onnxruntime|xarray|geopandas|pyarrow|polars|dask|numba|yfinance|folium|openpyxl|bokeh|dash|pygame|sounddevice|PIL|moviepy|mediapipe|ultralytics)\b/m.test(
+        text,
+      )
+    )
+      m.set('data', 1);
     const re =
       lang === 'python'
         ? /^\s*import\s+([\w.]+)(?:\s+as\s+(\w+))?\s*$/gm

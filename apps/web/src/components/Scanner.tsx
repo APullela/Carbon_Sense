@@ -803,7 +803,7 @@ export function Scanner() {
               ) : (
                 <div className="good">
                   <h3>What you can do</h3>
-                  <p>{RULES[now.rule].todo.split('`').map((x, i) => (i % 2 ? <code key={i}>{x}</code> : x))}</p>
+                  <p>{now.todo.split('`').map((x, i) => (i % 2 ? <code key={i}>{x}</code> : x))}</p>
                   <p>We can’t write this one for you, because it depends on the code around it.</p>
                 </div>
               )}

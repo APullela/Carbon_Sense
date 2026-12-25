@@ -623,3 +623,106 @@ describe('a loop that calls a function that asks', () => {
     expect(await at('a.py', code)).toEqual([]);
   });
 });
+describe('waste that comes back for every visitor, click or change', () => {
+  const ST = 'import streamlit as st\n';
+  it.each([
+    [
+      'an effect without an end',
+      'a.jsx',
+      'function A() {\n  useEffect(() => {\n    fetch("/api/x").then((r) => r.json()).then(setData);\n  });\n}\n',
+      'network-in-loop',
+      'useEffect',
+    ],
+    [
+      'a model for every visitor',
+      'a.py',
+      '@app.route("/predict")\ndef predict():\n    model = joblib.load("m.pkl")\n    return str(model.predict(x))\n',
+      'uncached-recompute',
+      'visitor',
+    ],
+    [
+      'a table for every visitor',
+      'a.py',
+      '@app.get("/")\ndef home():\n    df = pd.read_csv("a.csv")\n    return df.to_html()\n',
+      'uncached-recompute',
+      'visitor',
+    ],
+    [
+      'a table for every click',
+      'a.py',
+      ST + 'df = pd.read_csv("a.csv")\nst.write(df)\n',
+      'uncached-recompute',
+      'Streamlit',
+    ],
+    [
+      'a game without a clock',
+      'a.py',
+      'import pygame\nwhile on:\n    for e in pygame.event.get():\n        use(e)\n    pygame.display.flip()\n',
+      'busy-polling',
+      'game',
+    ],
+  ])('finds %s, and says it in its own words', async (_, path, code, rule, word) => {
+    const [f, ...more] = await scan([{ path, text: code }], tools, { size: 1 });
+    expect(more).toEqual([]);
+    expect(f).toMatchObject({ rule, fix: null });
+    expect(f!.why + f!.todo).toContain(word);
+  });
+  it.each([
+    [
+      'an effect that runs once',
+      'a.jsx',
+      'useEffect(() => {\n  fetch("/api/x").then((r) => r.json()).then(setData);\n}, []);\n',
+    ],
+    ['an effect that changes nothing', 'a.jsx', 'useEffect(() => {\n  fetch("/api/seen");\n});\n'],
+    ['an effect that looks first', 'a.jsx', 'useEffect(() => {\n  if (!data) fetch("/api/x").then(setData);\n});\n'],
+    ['a kept table', 'a.py', ST + '@st.cache_data\ndef load():\n    return pd.read_csv("a.csv")\nst.write(load())\n'],
+    ['a table that a person picks', 'a.py', ST + 'up = st.file_uploader("File")\nst.write(pd.read_csv(up))\n'],
+    ['a table behind a button', 'a.py', ST + 'if st.button("Load"):\n    st.write(pd.read_csv("a.csv"))\n'],
+    ['a table that the program writes', 'a.py', ST + 'df = pd.read_csv("a.csv")\ndf.to_csv("a.csv")\nst.write(df)\n'],
+    [
+      'a model that is loaded at the start',
+      'a.py',
+      'model = joblib.load("m.pkl")\n@app.route("/")\ndef home():\n    return str(model.predict(x))\n',
+    ],
+  ])('leaves %s alone', async (_, path, code) => {
+    expect((await look(path, code)).rules).toEqual([]);
+  });
+});
+describe('things that looked like waste in 108 projects we had never seen', () => {
+  it.each([
+    [
+      'a table for one part of a data project',
+      'a.py',
+      'import pandas as pd\nimport sklearn\ndf = pd.read_csv("a.csv")\n',
+    ],
+    ['a table that is grouped', 'a.py', 'import pandas as pd\nprint(pd.read_csv("a.csv").groupby("x").sum())\n'],
+    ['one drawing', 'a.py', 'import matplotlib.pyplot as plt\nplt.plot([1, 2])\nplt.show()\n'],
+    [
+      'the first address that answers',
+      'a.py',
+      'def ask():\n    for base in urls:\n        try:\n            with urllib.request.urlopen(base) as r:\n                return r.read()\n        except OSError as e:\n            last = e\n',
+    ],
+    [
+      'a question after a mistake',
+      'a.js',
+      'for (const s of subs) {\n  try {\n    push(s);\n  } catch {\n    await db.query("delete from subs where id = $1", [s.id]);\n  }\n}\n',
+    ],
+    [
+      'how alike two words are',
+      'a.js',
+      'for (let i = 1; i <= a.length; i++) {\n  for (let j = 1; j <= b.length; j++) {\n    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));\n  }\n}\n',
+    ],
+    [
+      'the letters of a short word',
+      'a.py',
+      'for t in tables:\n    for side in "SH":\n        n = table[table["x"] == side]\n        use(n, t)\n',
+    ],
+  ])('leaves %s alone', async (_, path, code) => {
+    expect((await look(path, code)).rules).toEqual([]);
+  });
+  it('still sees pandas that only reads one file', async () => {
+    expect((await look('a.py', 'import pandas as pd\nrows = pd.read_csv("a.csv").values\n')).rules).toEqual([
+      'heavy-dependency',
+    ]);
+  });
+});

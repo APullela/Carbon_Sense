@@ -19,7 +19,7 @@ export const RULES: Record<RuleId, Rule> = {
     name: 'One question for each row',
     why: 'It asks the database once for every item, when one question could bring back all of them.',
     fineWhen: 'The loop is over a few known items.',
-    todo: 'Collect the ids first and ask once, as in `WHERE id IN (…)`. To save many rows, hand them over together.',
+    todo: 'Collect the ids first and ask once, as in `WHERE id IN (…)`. To save many rows, hand them over together, as with `executemany` in Python.',
     weight: 8,
   },
   'nested-loop': {

@@ -221,6 +221,10 @@ Then we wrote 52 short pieces the way somebody writes who is learning, each with
 
 In the 63 student projects that makes 78 finds instead of 64. All but one of the new ones are in two projects that ask Supabase once for every row. To check for false alarms we also ran it on 98 small projects it had never seen (3,124 files, six topics such as `college-project` and `pygame`). It gave 107 finds. Claude read them: at least 6 were wrong, and 4 more were right but had the wrong name, because `session.get` can be a database as well as the web. We fixed those causes. Then it learned to look into functions, and today it gives 122 there.
 
+On the same morning it learned what waste looks like when a loop isn't in sight: a trained model or a table that is loaded again for every visitor of a Flask page, or again after every click in Streamlit, and a React effect that asks the server without an end. We wrote those examples ourselves.
+
+Then we took 108 more small projects (3,772 files, topics such as `streamlit`, `discord-bot` and `react-hooks`). It gave 172 finds. Claude read all of those that weren't questions to a database, and a sample of those that were. The largest mistake wasn't in one project. **"A truck to carry one letter" was nearly always wrong**: it told data projects to do without pandas, although other libraries there need it anyway. In our 314 student projects that rule gave 18 finds, and now it gives 3. We also fixed five smaller mistakes, such as a list of addresses where the first answer is enough. Today it gives 167 finds on the 108 projects.
+
 ## What this doesn't tell
 
 - We only looked for one kind of miss. Nobody has a full list of what's in those files.
