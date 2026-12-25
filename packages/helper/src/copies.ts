@@ -1,7 +1,7 @@
 import { constants, existsSync } from 'node:fs';
 import { cp, lstat, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { basename, isAbsolute, join, normalize, relative, sep } from 'node:path';
+import { basename, isAbsolute, join, normalize, parse, relative, sep } from 'node:path';
 import { apply } from '@cs/scan/patch';
 import type { Edit } from '@cs/scan';
 export type Change = { file: string; edits: Edit[] };
@@ -53,7 +53,8 @@ export function checkFolder(folder: string) {
   if (
     [
       homedir(),
-      '/',
+      // The whole disk: / here, C:\ on Windows.
+      parse(folder).root,
       '/Users',
       '/tmp',
       join(homedir(), 'Desktop'),

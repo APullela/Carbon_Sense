@@ -1,7 +1,7 @@
 // Copies the code readers next to the site, and turns the sample project into one file the site can load.
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const req = createRequire(import.meta.url),
   root = fileURLToPath(new URL('..', import.meta.url)),
@@ -27,7 +27,7 @@ const base = join(root, 'sample/lemonade'),
   out = join(root, 'apps/web/src/content/lemonade.json'),
   next =
     JSON.stringify(
-      walk(base).map((p) => ({ path: relative(base, p), text: readFileSync(p, 'utf8') })),
+      walk(base).map((p) => ({ path: relative(base, p).split(sep).join('/'), text: readFileSync(p, 'utf8') })),
       null,
       1,
     ) + '\n';

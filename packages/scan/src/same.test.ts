@@ -26,7 +26,7 @@ it('every example gives the same answer and the same fix, with its own line endi
       expect(done, c.name).toBe(win(apply(c.code, a[i]!.fix!.edits)));
       writeFileSync(join(d, 'file'), text);
       writeFileSync(join(d, 'fix.patch'), toPatch([{ path: 'file', text, edits: f.fix.edits }]));
-      execFileSync('git', ['apply', 'fix.patch'], { cwd: d });
+      execFileSync('git', ['-c', 'core.autocrlf=false', 'apply', 'fix.patch'], { cwd: d });
       expect(readFileSync(join(d, 'file'), 'utf8'), c.name).toBe(done);
     }
   }
@@ -83,7 +83,7 @@ it('a file without a last empty line gets the same fix from git and from us', as
       if (!f.fix) continue;
       writeFileSync(join(d, 'file'), text);
       writeFileSync(join(d, 'fix.patch'), toPatch([{ path: 'file', text, edits: f.fix.edits }]));
-      execFileSync('git', ['apply', 'fix.patch'], { cwd: d });
+      execFileSync('git', ['-c', 'core.autocrlf=false', 'apply', 'fix.patch'], { cwd: d });
       expect(readFileSync(join(d, 'file'), 'utf8'), path).toBe(apply(text, f.fix.edits));
     }
   rmSync(d, { recursive: true });

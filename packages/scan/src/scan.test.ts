@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { apply, langOf, rank, scan, toPatch, wanted, type Finding, type Tools } from './index.ts';
@@ -17,7 +17,8 @@ const walk = (d: string): string[] =>
     const p = join(d, n);
     return statSync(p).isDirectory() ? (n === '__pycache__' ? [] : walk(p)) : [p];
   });
-const lemonade = () => walk(root).map((p) => ({ path: relative(root, p), text: readFileSync(p, 'utf8') }));
+const lemonade = () =>
+  walk(root).map((p) => ({ path: relative(root, p).split(sep).join('/'), text: readFileSync(p, 'utf8') }));
 describe('test set', () => {
   it('has 30 with waste and 30 traps', () => {
     expect(CASES.filter((c) => c.waste)).toHaveLength(30);
