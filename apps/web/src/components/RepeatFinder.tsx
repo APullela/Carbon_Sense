@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
 import { NoAnswer } from '@/lib/github';
+import { dayIn, many, wereRepeats } from '@/lib/count';
 import { guesses } from '@/lib/names';
 import { keepLast } from '@/lib/last';
 import { PROJECTS } from '@/lib/lights/data';
@@ -55,7 +56,7 @@ const seen = new Map<string, { at: number; a: Answer }>(),
 const dayOf = (d: string) =>
   new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 /** The day of the oldest check we read, so a number never stands there without its stretch of time. */
-const since = (at: string) => new Date(at).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+const since = (at: string) => dayIn(at);
 /** On a small window somebody has scrolled down to the box or the button, and what happens next is above it. */
 const toTop = () => {
   const lights = document.querySelector('.look-field');
@@ -294,7 +295,8 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
     hot = new Set(a?.repeats.map((r) => r.run.id)),
     /** The first page has another number for the projects we counted ourselves. Whoever comes from there should know why. */
     count = PROJECTS.find((p) => p.repo.toLowerCase() === a?.repo.toLowerCase()),
-    zero = state === 'done' && n > 0 && !m;
+    zero = state === 'done' && n > 0 && !m,
+    pulls = zero && a!.checks.every((r) => r.event === 'pull_request');
   const close = () => {
     if (!a || gate) return;
     setGate(1);
@@ -334,7 +336,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
         )}
         {a && n > 0 && (
           <span className="vh">
-            {n} lights, one for each check. {m} of them are repeats.
+            {many(n, 'light')}, one for each check. {m} of them {m === 1 ? 'is a repeat' : 'are repeats'}.
           </span>
         )}
       </div>
@@ -401,18 +403,26 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
             </>
           ) : !n ? (
             <>
-              <h1>We read {a!.read} runs, and none of them check the code.</h1>
-              <p>They do other work, like sending out a website or running on a timer.</p>
+              <h1>
+                We read {many(a!.read, 'run')}, and {a!.read === 1 ? 'it doesn’t' : 'none of them'} check the code.
+              </h1>
+              <p>
+                {a!.read === 1 ? 'It does' : 'They do'} other work, like sending out a website or running on a timer.
+              </p>
             </>
           ) : zero ? (
             <>
               <h1>Nothing repeated in what we read.</h1>
               <p>
-                {n} checks of {a!.repo} since {since(a!.checks[0]!.at)}, and every one had something new to look at.
+                {many(n, 'check')} of {a!.repo} since {since(a!.checks[0]!.at)},{' '}
+                {pulls ? 'all for pull requests.' : `and ${n === 1 ? 'it' : 'every one'} had something new to look at.`}
               </p>
               <p>
-                That’s normal for a small project. In {students.checking} school and hackathon projects we found{' '}
-                {students.repeats} repeats in {students.checks} checks.
+                {pulls
+                  ? 'GitHub tests those mixed with the newest main branch, so we never call them repeats.'
+                  : a!.total > PAGES * 100
+                    ? `Bigger projects can do without repeats too. We found none in ${PROJECTS.filter((p) => !p.repeats).length} of the ${PROJECTS.length} well-known ones we counted.`
+                    : `That’s normal for a small project. In ${students.checking} school and hackathon projects we found ${students.repeats} repeats in ${students.checks} checks.`}
               </p>
             </>
           ) : gate === 2 ? (
@@ -434,16 +444,16 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
                   <b className="num">
                     {up} of {n}
                   </b>{' '}
-                  checks were repeats
+                  {wereRepeats(m)}
                 </span>
                 <span className="vh">
-                  {m} of {n} checks were repeats
+                  {m} of {n} {wereRepeats(m)}
                 </span>
               </h1>
               <p>
                 {k
                   ? `This project has the gate, and it stopped ${k === m ? (k === 1 ? 'it' : `all ${k}`) : `${k} of them`}.`
-                  : `Since ${since(a!.checks[0]!.at)} they ran for ${long(secs)} on files that had already passed.`}
+                  : `Since ${since(a!.checks[0]!.at)} ${m === 1 ? 'it' : 'they'} ran for ${long(secs)} on files that had already passed.`}
               </p>
             </>
           )}

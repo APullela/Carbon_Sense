@@ -435,3 +435,37 @@ test('the circles above the box open their project, with the arrow keys too', as
   await expect(page.locator('.look-answer')).toContainText('checks were repeats');
   await expect(all).toHaveCount(0);
 });
+
+test('one is one, and a project that only checks pull requests hears why it has no repeats', async ({ page }) => {
+  const run = (id: number, event: string, tree: string, name = 'Tests') => ({
+    id,
+    workflow_id: name === 'Tests' ? 1 : 2,
+    name,
+    path: `.github/workflows/${name}.yml`,
+    event,
+    conclusion: 'success',
+    head_commit: { tree_id: tree },
+    created_at: `2026-12-01T10:0${id}:00Z`,
+    run_started_at: `2026-12-01T10:0${id}:00Z`,
+    updated_at: `2026-12-01T10:0${id}:30Z`,
+    html_url: `https://github.com/a/b/actions/runs/${id}`,
+  });
+  let runs: unknown[] = [];
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: { total_count: runs.length, workflow_runs: runs },
+    }),
+  );
+  const say = page.locator('.look-answer');
+  runs = [run(2, 'pull_request', 'b'), run(1, 'pull_request', 'a')];
+  await page.goto('/repeats?of=a/pulls');
+  await expect(say).toContainText('all for pull requests');
+  runs = [run(3, 'push', 'a'), run(2, 'push', 'b'), run(1, 'push', 'a')];
+  await page.goto('/repeats?of=a/one');
+  await expect(say).toContainText('1 of 3 checks was a repeat');
+  await expect(say).toContainText('it ran for 1 min');
+  runs = [run(1, 'push', 'a', 'Deploy')];
+  await page.goto('/repeats?of=a/deploy');
+  await expect(say).toContainText('We read 1 run, and it doesn’t check the code.');
+});

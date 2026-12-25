@@ -1,4 +1,5 @@
 import { copyText } from './copy';
+import { many } from './count';
 import { EDGE, spread } from './even';
 /** A picture of one answer, drawn in this browser: their lights, their number and the date. Nothing is sent anywhere. */
 export async function picture(x: { repo: string; hot: boolean[]; day: string }): Promise<Blob> {
@@ -46,7 +47,12 @@ export async function picture(x: { repo: string; hot: boolean[]; day: string }):
   p.fillText(clean ? 'No repeats' : `${m} of ${n}`, 56, 462);
   p.letterSpacing = '0px';
   p.font = font(34, 650);
-  p.fillText(clean ? `in ${n} checks of ${x.repo}` : `checks of ${x.repo} were repeats`, 60, 520, W - 120);
+  p.fillText(
+    clean ? `in ${many(n, 'check')} of ${x.repo}` : `checks of ${x.repo} ${m === 1 ? 'was a repeat' : 'were repeats'}`,
+    60,
+    520,
+    W - 120,
+  );
   p.font = font(24, 500);
   p.fillText(`Read on ${x.day}`, 60, 580);
   p.textAlign = 'right';
