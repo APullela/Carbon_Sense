@@ -128,7 +128,7 @@ export function Ring() {
             OLD
           ) : b.start === 0 ? (
             <>
-              Now is the cleanest start for a {JOB} hour job. <b>Run it now.</b>
+              Now is the cleanest start for a {JOB}-hour job. <b>Run it now.</b>
             </>
           ) : flat ? (
             <>
@@ -137,7 +137,7 @@ export function Ring() {
             </>
           ) : (
             <>
-              Cleanest start for a {JOB} hour job: <b>{clock(h[b.start]!.at)}</b>, about {Math.round(b.cleanerBy)}%
+              Cleanest start for a {JOB}-hour job: <b>{clock(h[b.start]!.at)}</b>, about {Math.round(b.cleanerBy)}%
               cleaner than now.
             </>
           )}{' '}
@@ -158,7 +158,7 @@ export function Ring() {
         aria-valuemin={0}
         aria-valuemax={23}
         aria-valuenow={i}
-        aria-valuetext={`${clock(here.at)}, ${Math.round(here.grams)} grams per kilowatt-hour${!old && i === b.start ? `, the cleanest start for a ${JOB} hour job` : ''}`}
+        aria-valuetext={`${clock(here.at)}, ${Math.round(here.grams)} grams per kilowatt-hour${!old && i === b.start ? `, the cleanest start for a ${JOB}-hour job` : ''}`}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { a: angle(e), from: goal.current };

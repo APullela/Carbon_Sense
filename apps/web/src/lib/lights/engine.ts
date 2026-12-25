@@ -78,7 +78,8 @@ vec3 spot(float T, float n, float d, out float shade, out float past, out float 
     p=mix(a,b,k);
     /* Not in a straight line: neighbours fly in one wide curve, a little towards us. */
     float arc=sin(3.14159*k); vec2 way=b.xy-a.xy;
-    p.z+=arc*(1.1+min(1.6,length(way)*.22)); p.xy+=vec2(-way.y,way.x)*arc*.17;
+    /* One that stays where it is keeps still. */
+    float trip=length(way); p.z+=arc*(1.1*smoothstep(0.,.6,trip)+min(1.6,trip*.22)); p.xy+=vec2(-way.y,way.x)*arc*.17;
     L=mix(lift.x,lift.y,k); air=0.;
   } else {
     /* Up from the old picture, along one twisting ribbon across the window, and down into the new picture. */
@@ -292,7 +293,9 @@ function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front
         arc = Math.sin(Math.PI * k),
         wx = bx - ax,
         wy = by - ay;
-      z = mix(az, bz, k) + arc * (1.1 + Math.min(1.6, Math.hypot(wx, wy) * 0.22));
+      z =
+        mix(az, bz, k) +
+        arc * (1.1 * smooth(clamp(Math.hypot(wx, wy) / 0.6)) + Math.min(1.6, Math.hypot(wx, wy) * 0.22));
       x = ax + wx * k - wy * arc * 0.17;
       y = ay + wy * k + wx * arc * 0.17;
       L = mix(lift[0], lift[1], k);

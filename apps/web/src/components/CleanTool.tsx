@@ -116,7 +116,8 @@ export function CleanTool() {
     nowAvg = bestWindow(v, len, len)?.now ?? 0,
     cleaner = best ? ((nowAvg - best.average) / nowAvg) * 100 : 0,
     easy = !best || cleaner < WORTH,
-    rest = start === 0 || (easy && from === 0),
+    /** Where your job is green: at the start we name. Our old copy can't name one. */
+    job = tooOld(s) && !long ? -1 : easy && from === 0 ? 0 : start,
     at = ready && start > 0 ? next(new Date(h[start]!.at)) : new Date(h[start]!.at),
     end = new Date(at.getTime() + len * 3600e3),
     edge = (i: number) =>
@@ -142,7 +143,7 @@ export function CleanTool() {
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     };
   const each = long ? 3 : 1;
-  usePiles(`${max} ${start} ${len} ${v.join()}`, 1);
+  usePiles(`${max} ${job} ${len} ${v.join()}`, 0.8);
   return (
     <>
       <header className="sky sky-clock" data-lights="" data-sky="dark">
@@ -160,7 +161,7 @@ export function CleanTool() {
             <div className="clock-long">
               <Dial value={len} onChange={turn} label="How long the job takes" />
               <p>
-                <b>My job takes</b> Drag the dial, or use the arrow keys.
+                <b>My job takes</b> Drag the dial<span className="mouse">, or use the arrow keys</span>.
               </p>
             </div>
           </div>
@@ -181,7 +182,7 @@ export function CleanTool() {
             <p className="num">
               Starting now averages {Math.round(nowAvg)}&nbsp;g per kWh.{' '}
               {best && start > 0
-                ? `The cleanest start for a ${len} hour job, ${when}, averages ${Math.round(best.average)}.`
+                ? `The cleanest start for a ${len}-hour job, ${when.replace(' ', '\u00a0')}, averages ${Math.round(best.average)}.`
                 : 'Nothing you allowed beats it.'}{' '}
               <span className="tag">{tag}</span> <GridWhy />
             </p>
@@ -197,7 +198,7 @@ export function CleanTool() {
             <div key={i} data-off={i < from || i >= to ? '' : undefined}>
               <Pile
                 n={Math.round(x.grams / each)}
-                mint={!rest && i >= start && i < start + len ? Math.round(x.grams / each) : 0}
+                mint={job >= 0 && i >= job && i < job + len ? Math.round(x.grams / each) : 0}
                 dim={i < from || i >= to}
               />
               {i % (long ? 12 : 3) === 0 && <span>{i ? clock(x.at) : 'Now'}</span>}
@@ -224,6 +225,7 @@ export function CleanTool() {
           <p className="quiet">
             <Each what="gram of CO₂ for one kWh" many="grams of CO₂ for one kWh" of={each} />. The columns start at
             zero, so you see how small the difference is.
+            {job >= 0 && ' Green is your job, at the start we’d pick.'}
           </p>
           <fieldset className="choice">
             <legend className="vh">How far ahead to look</legend>

@@ -26,6 +26,30 @@ test('Clean hours answers, and makes a calendar file and a cron line', async ({ 
   await expect(page.getByText(/^\d\d \d{1,2} \d{1,2} \d{1,2} \* cd/)).toBeVisible();
 });
 
+test('on a flat day your job is green from now on, as long as the dial says', async ({ page }) => {
+  const at = Math.floor(Date.now() / 3600e3) * 3600e3,
+    next24 = Array.from({ length: 24 }, (_, i) => ({
+      at: new Date(at + i * 3600e3).toISOString(),
+      grams: 400 - (i % 3),
+    }));
+  await page.route('**/api/grid', async (r) => {
+    const real = (await (await r.fetch()).json()) as { grid: object };
+    await r.fulfill({ json: { fresh: true, grid: { ...real.grid, madeAt: new Date().toISOString(), next24 } } });
+  });
+  await page.goto('/clean-hours');
+  await expect(page.getByText('Today is flat. Run it now.').first()).toBeAttached();
+  const green = () =>
+    page
+      .locator('.columns .pile')
+      .evaluateAll((all) => all.flatMap((e, i) => (Number((e as HTMLElement).dataset.mint) > 0 ? [i] : [])));
+  await expect.poll(green).toEqual([0, 1, 2]);
+  const dial = page.getByRole('slider', { name: 'How long the job takes' });
+  await dial.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(green).toEqual([0, 1, 2, 3]);
+});
+
 test('a job that runs every day shows its whole sum, and the parts multiply to it', async ({ page }) => {
   const at = Math.floor(Date.now() / 3600e3) * 3600e3,
     next24 = Array.from({ length: 24 }, (_, i) => ({
@@ -38,6 +62,12 @@ test('a job that runs every day shows its whole sum, and the parts multiply to i
   });
   await page.goto('/clean-hours');
   const sum = page.locator('.yearly-sum');
+  // Green is your job, at the start we name: hours 6, 7 and 8.
+  const green = () =>
+    page
+      .locator('.columns .pile')
+      .evaluateAll((all) => all.flatMap((e, i) => (Number((e as HTMLElement).dataset.mint) > 0 ? [i] : [])));
+  await expect.poll(green).toEqual([6, 7, 8]);
   await expect(sum).toContainText('100 g cleaner');
   await expect(sum.locator('output')).toContainText('37 kg'); // 1 kWh x 100 g x 365 days is 36.5 kg
   await sum.getByRole('spinbutton').fill('2');
