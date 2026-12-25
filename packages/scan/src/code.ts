@@ -712,11 +712,11 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     return yes;
   };
   /**
-   * A hundred times longer, but never more than a second. A program that looks a thousand times a second does so for a reason, and a whole
-   * second would break it.
+   * Ten times longer, but never more than a second. That's a tenth of the work, and a program that looks fifty times a second does so for a
+   * reason: a whole second would make a terminal or a button feel broken.
    */
   const calmer = (n: Node, secs: number, more = '') => {
-    const to = Math.min(1, Math.max(0.05, Number((secs * 100).toPrecision(2)))),
+    const to = Math.min(1, Math.max(0.05, Number((secs * 10).toPrecision(2)))),
       late = to === 1 ? 'a second' : `${Math.round(to * 1000)} milliseconds`;
     return swap(
       n,
@@ -773,6 +773,12 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       !/sleep|\bwait|delay/i.test(text) &&
       !/\brequests?\.|\bcap\.read|serial|recv/i.test(t)
     );
+  };
+  /** `sleep(0.25); lag = now() - before - 0.25`: whoever changes only one of the two breaks the sum. */
+  const sameNumber = (n: Node, l: Node) => {
+    let times = 0;
+    all(l, (x) => void (x.type === n.type && x.text === n.text && times++));
+    return times > 1;
   };
   const poll = (l: Loop) => {
     const c = l.node.childForFieldName('condition'),
@@ -851,7 +857,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
               node: n,
               sure: 'high',
               fix:
-                arg.type === 'identifier' || afterWork(n, body)
+                arg.type === 'identifier' || afterWork(n, body) || sameNumber(arg, l.node)
                   ? null
                   : calmer(arg, s, ' Waiting for a signal would be better still.'),
             };
@@ -1277,7 +1283,9 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       !stops(value(a[0]) ?? a[0]) &&
       !brief(n) &&
       !shows((value(a[0]) ?? a[0])?.text ?? '') &&
-      !/(requestAnimationFrame|clock|frame|draw|render|tick|animat|progress|percent)/i.test(
+      // What moves on the screen or sends something at a chosen speed isn't asking.
+      !/^(this\.)?(send|publish|emit|produce)/i.test(a[0]?.text ?? '') &&
+      !/(requestAnimationFrame|clock|frame|draw|render|tick|animat|progress|percent|scroll|drag|blink|spinner|typing|typewriter|marquee)/i.test(
         `${a[0]?.text} ${value(a[0])?.text}`,
       )
     ) {

@@ -195,6 +195,8 @@ Claude then read the 23 fixes outside the workflow files. Four were bad ideas, a
 - Two loops only tried a few times and then gave up by themselves. That isn't waste.
 - Two loops looked a thousand times a second, to pass messages between two programs. Our fix made them wait a whole second. Now it never waits more than a hundred times longer than before.
 
+On December 25 we did the same with the small projects below. It wrote 169 fixes, 126 of them for workflow files, and all of them could still be read afterwards. Claude read the other 43. **But 29 changed how long a loop waits, and at least 4 of those would have made a program worse:** a terminal that shows its text a second late, a selection that scrolls in jerks, a message that's sent less often, and a sum that uses the same number twice. So it now waits only ten times longer, up to a second. It leaves timers that move or send something alone, and doesn't touch a pause whose number stands in the loop twice.
+
 **One fix would have broken a program, and this check missed it.** In a Python file that begins with a function, the helper wrote the line that remembers answers above the line that imports it. Python can read such a file, but it stops when the file runs. We found it later the same day, by comparing what the helper writes with what git makes of the downloaded patch. The two have to match now.
 
 ## Does the program still say the same?
@@ -239,7 +241,7 @@ About one in seven was wrong, and more than half were too small to matter. In 32
 
 The 13 had 12 causes: a program that tries again after a mistake, the best partner for each thing, a queue that is taken one at a time, a different website on every trip, a file stream in Java, an answer that was handed over already, the last row of a table, a list that is called `objects`, a search for a free name, a dictionary that is called `session`, several services that say the same, and a set that differs each time. We fixed all of them, and each is a test now. We also stopped it from showing loops that look up to 25 times a second and give up after some seconds, because that costs next to nothing. That left 447 finds, and none of the 23 that are worth a look was lost.
 
-Then it learned to follow an `import` line to a function in another file of the same project. In the 374 projects we had tried by then, that gave 76 more finds. Claude read all of them. 70 really ask once for each row, though many only have a few rows to go through. Six were wrong to show: one waited for somebody to press a button, and five sent messages or fetched files one at a time, which can't be done together. Those six are gone. The 60 projects give 480 finds now.
+Then it learned to follow an `import` line to a function in another file of the same project. In the 374 projects we had tried by then, that gave 76 more finds. Claude read all of them. 70 really ask once for each row, though many only have a few rows to go through. Six were wrong to show: one waited for somebody to press a button, and five sent messages or fetched files one at a time, which can't be done together. Those six are gone. The 60 projects give 478 finds now.
 
 ## 60 more, the newest round
 

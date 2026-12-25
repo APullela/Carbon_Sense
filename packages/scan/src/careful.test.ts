@@ -78,7 +78,25 @@ describe('loops that rest to keep time', () => {
   it('asking over and over is still found', async () => {
     const f = await look('a.py', 'import time\nwhile True:\n    if done():\n        break\n    time.sleep(0.01)\n');
     expect(f.map((x) => x.rule)).toContain('busy-polling');
-    expect(f[0]!.fix!.edits[0]!.add).toEqual(['    time.sleep(1)']);
+    expect(f[0]!.fix!.edits[0]!.add).toEqual(['    time.sleep(0.1)']);
+  });
+  it('doesn’t change a pause whose number stands in the loop twice', async () => {
+    const f = await look(
+      'a.py',
+      'import time\nwhile not stop.is_set():\n    before = now()\n    time.sleep(0.25)\n    lag = now() - before - 0.25\n',
+    );
+    expect(f.filter((x) => x.fix)).toEqual([]);
+  });
+  it.each([
+    'setInterval(() => this.stepAutoScroll(), 50)',
+    'setInterval(send, 100)',
+    'setInterval(() => dragTo(x), 30)',
+  ])('leaves %s alone, because it isn’t asking', async (code) => {
+    expect(await look('a.js', `const t = ${code};\n`)).toEqual([]);
+  });
+  it('still finds a timer that asks', async () => {
+    const f = await look('a.js', 'const t = setInterval(() => { if (ready()) go(); }, 50);\n');
+    expect(f[0]!.fix!.edits[0]!.add[0]).toContain('500');
   });
   it('a few tries that end by themselves are left alone', async () => {
     const js = `async function load(tries) {
@@ -98,8 +116,8 @@ describe('loops that rest to keep time', () => {
   });
   it('a program that looks a thousand times a second isn’t slowed down to one', async () => {
     const f = await look('a.js', 'function wait(j) {\n  while (!j.done) {\n    sleep(1);\n  }\n}\n');
-    expect(f[0]!.fix!.edits[0]!.add).toEqual(['    sleep(100);']);
-    expect(f[0]!.fix!.careful).toContain('100 milliseconds');
+    expect(f[0]!.fix!.edits[0]!.add).toEqual(['    sleep(50);']);
+    expect(f[0]!.fix!.careful).toContain('50 milliseconds');
   });
 });
 describe('odd files', () => {
