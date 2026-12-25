@@ -48,12 +48,14 @@ vec3 alive(vec3 p, float late, vec4 m, vec2 mid, float turned, float n, float co
     vec3 q=vec3(p.xy-mid,p.z);
     /* A molecule only sways, so its three balls never stand behind each other. */
     float w=core<0.?sin(n*.36)*${SWAY}+${ASIDE}:m.z*n;
-    if(core<0.){ vec3 c=q+vec3(q.x>-core*.7?core*${APART}:q.x<core*.7?-core*${APART}:0.,0.,0.); c.xz=turn(c.xz,w); c.yz=turn(c.yz,m.w); crest=mix(.06,1.,smoothstep(-.12,.2,c.z/-core)); }
+    if(core<0.){ /* Is it on the skin of an oxygen? Then the middle of that ball counts. */ vec3 c=q+vec3(sign(q.x)*core*${APART},0.,0.); if(abs(length(c)+core*.64)>-core*.02) c=q; c.xz=turn(c.xz,w); c.yz=turn(c.yz,m.w); crest=mix(.06,1.,smoothstep(-.12,.2,c.z/-core)); }
     q.xz=turn(q.xz,w); q.yz=turn(q.yz,m.w);
     if(m.w!=0.) q.xy=turn(q.xy,-.2);
     /* What is behind the ball is hidden, so it looks solid. */
     if(core>0.&&q.z<0.) crest=mix(.1,1.,smoothstep(core*.97,core*1.03,length((q.xy+mid)*10./(10.-q.z)-mid)));
     p=vec3(q.xy+mid,q.z);
+    /* Seen by a camera right in front of it. From the middle of the window its balls near the edge would look like eggs. */
+    if(core<0.) p.xy-=mid*p.z*.1;
   }
   p.xy=turn(p.xy-mid,turned)+mid;
   return p;
@@ -257,8 +259,9 @@ function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front
         [q, z] = turn(q, z, (s.ball ?? 0) < 0 ? Math.sin(time * 0.36) * SWAY + ASIDE : orbit * time);
         [u, z] = turn(u, z, lean);
         [q, u] = turn(q, u, -0.2);
-        x = q + mx;
-        y = u + my;
+        const aside = (s.ball ?? 0) < 0 ? 1 - z / 10 : 1;
+        x = q + mx * aside;
+        y = u + my * aside;
       }
       if (turned) {
         [x, y] = turn(x - mx, y - my, turned);
@@ -682,7 +685,8 @@ export function start(canvas: HTMLCanvasElement) {
             [x, z] = [Math.cos(yaw) * x - Math.sin(yaw) * z, Math.sin(yaw) * x + Math.cos(yaw) * z];
             [y, z] = [Math.cos(tilt) * y - Math.sin(tilt) * z, Math.sin(tilt) * y + Math.cos(tilt) * z];
             [x, y] = [Math.cos(roll) * x - Math.sin(roll) * y, Math.sin(roll) * x + Math.cos(roll) * y];
-            const q = project(x + mx, y + my, z),
+            const aside = (s.ball ?? 0) < 0 && !pen ? 1 - z / 10 : 1,
+              q = project(x + mx * aside, y + my * aside, z),
               Y = q.y + (r * q.near * innerHeight) / v.h / 2 + 12,
               [dx, dy, size] = still ? [0, 0, 1] : go(q.x, Y, 0.7);
             // Words fill a narrow window from side to side, so there a name shrinks where it stands and never crosses them.

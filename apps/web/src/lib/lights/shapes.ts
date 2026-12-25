@@ -210,8 +210,8 @@ export function molecule(v: View, id = ''): Shape {
       for (const side of [-1, 1]) {
         const c = Math.cos(yaw) * APART * u * side,
           near = 10 / (10 - Math.abs(Math.sin(yaw)) * APART * u);
-        from = Math.min(from, (r.x + c - 0.64 * u) * near);
-        to = Math.max(to, (r.x + c + 0.64 * u) * near);
+        from = Math.min(from, r.x + (c - 0.64 * u) * near);
+        to = Math.max(to, r.x + (c + 0.64 * u) * near);
       }
     return [from, to] as const;
   };
