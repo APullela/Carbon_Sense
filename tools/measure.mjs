@@ -167,9 +167,9 @@ async function contrast(width, height, path = '/') {
       const there = await p.evaluate(
         ([id, far]) => {
           const a = document.getElementById(id),
-            all = [...document.querySelectorAll('.scene')],
+            all = [...document.querySelectorAll('.stop')],
             next = all[all.indexOf(a) + 1],
-            end = a.offsetTop + Math.max(0, a.offsetHeight - innerHeight);
+            end = a.offsetTop + Math.max(0, a.firstElementChild.offsetHeight - innerHeight);
           if (next) scrollTo({ top: end + (next.offsetTop - end) * far, behavior: 'instant' });
           return !!next;
         },

@@ -85,7 +85,10 @@ describe('a club', () => {
     const seen = await look(db, c);
     expect(seen.members).toHaveLength(2);
     expect(seen.tickets.map((t) => t.by)).toEqual([fox, owl]);
-    expect(JSON.stringify(seen)).not.toMatch(/key|fix/i); // nothing secret leaves
+    // Nothing secret leaves: no field for it, and not the secrets themselves. The ids are random letters, so they may spell anything.
+    const sent = JSON.stringify(seen);
+    expect(sent).not.toMatch(/"[^"]*(key|fix|owner)[^"]*":/i);
+    for (const secret of [me.key, made.key, made.owner]) expect(sent).not.toContain(secret);
     expect(await no(removeTicket(db, c, me.key, seen.tickets[0]!.id))).toBe(403); // only the maker
     await removeTicket(db, c, made.owner, seen.tickets[0]!.id);
     expect((await look(db, c)).tickets).toHaveLength(1);

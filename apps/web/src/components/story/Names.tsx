@@ -102,7 +102,7 @@ export function Names({ scene }: { scene: Scene }) {
   };
   return (
     <>
-      <nav ref={box} className="names" aria-label="The projects we read" onKeyDown={step}>
+      <nav ref={box} className="names" data-lean="" aria-label="The projects we read" onKeyDown={step}>
         {spots.map((s) => {
           const q = PROJECTS[s.project]!;
           return (

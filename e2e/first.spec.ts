@@ -86,6 +86,8 @@ test('the gate takes the repeats out, by hand and by keyboard', async ({ page })
   const gate = page.getByRole('slider', { name: 'The gate' });
   await page.locator('#gate').evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
   await expect(gate).toHaveAttribute('aria-valuetext', '1,076 repeats left');
+  // The camera has to arrive first.
+  await page.waitForTimeout(1200);
   const r = (await gate.boundingBox())!;
   await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
   await page.mouse.down();
@@ -344,9 +346,9 @@ test('the scrolling is the camera: the same place shows the same picture, and no
   const to = (part: number, far: number) =>
       page.evaluate(
         ([i, x]) => {
-          const all = document.querySelectorAll<HTMLElement>('.scene'),
+          const all = document.querySelectorAll<HTMLElement>('.stop'),
             a = all[i!]!,
-            end = a.offsetTop + Math.max(0, a.offsetHeight - innerHeight);
+            end = a.offsetTop + Math.max(0, (a.firstElementChild as HTMLElement).offsetHeight - innerHeight);
           scrollTo({ top: end + (all[i! + 1]!.offsetTop - end) * x!, behavior: 'instant' });
         },
         [part, far],
@@ -405,12 +407,96 @@ test('with less movement asked for, there is no flight and no empty room for one
     await p.goto('/');
     await p.waitForTimeout(900);
     const gap = await p.evaluate(() => {
-      const [a, b] = document.querySelectorAll<HTMLElement>('.scene');
-      return b!.offsetTop - a!.offsetTop - a!.offsetHeight;
+      const [a, b] = document.querySelectorAll<HTMLElement>('.stop');
+      return b!.offsetTop - a!.offsetTop - (a!.firstElementChild as HTMLElement).offsetHeight;
     });
     await c.close();
     return gap;
   };
   expect(await gaps('reduce')).toBe(0);
   expect(await gaps('no-preference')).toBeGreaterThan(300);
+});
+
+test('a section keeps facing you while you look around, and the 44 projects longest', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(2000);
+  const at = (id: string, windows: number) =>
+    page.evaluate(
+      ([id, x]) => {
+        const s = document.getElementById(id as string)!;
+        scrollTo({ top: s.offsetTop + innerHeight * (x as number), behavior: 'instant' });
+      },
+      [id, windows],
+    );
+  const h2 = page.locator('#projects h2');
+  await at('projects', 0);
+  await page.waitForTimeout(1200);
+  const there = (await h2.boundingBox())!;
+  for (const far of [0.4, 0.8, 1.15]) {
+    await at('projects', far);
+    await page.waitForTimeout(500);
+    expect(await h2.boundingBox(), `${far} windows further`).toEqual(there);
+  }
+  // The last circle can still be pressed there.
+  await page.locator('.names a').nth(40).click({ trial: true });
+  await at('projects', 1.7);
+  await expect.poll(async () => (await h2.boundingBox())!.y).toBeGreaterThan(there.y + 100);
+});
+
+test('on the way the page is one tilted floor: words and lights share it, and it is level again at the next section', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.waitForTimeout(2000);
+  const tilts = () =>
+    page
+      .locator('.story .scene')
+      .evaluateAll((all) => all.map((e) => (e as HTMLElement).style.transform).filter(Boolean));
+  await page.evaluate(() => scrollTo({ top: innerHeight, behavior: 'instant' }));
+  const angles = async () => (await tilts()).map((t) => Number(t.match(/rotateX\(([\d.]+)rad/)![1]));
+  await expect.poll(async () => Math.min(9, ...(await angles()))).toBeGreaterThan(0.4);
+  await page.waitForTimeout(800);
+  const there = await angles();
+  expect(there.length, 'two sections are in the picture').toBeGreaterThan(1);
+  expect(new Set(there).size, 'everything lies at the same angle').toBe(1);
+  // Tab reaches a link in another section, and the camera goes there.
+  await page.locator('#proof a').first().focus();
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(1500);
+  expect(await tilts()).toEqual([]);
+  await page.locator('#gate').evaluate((e) => scrollTo({ top: (e as HTMLElement).offsetTop, behavior: 'instant' }));
+  await expect.poll(async () => (await tilts()).length).toBe(0);
+  expect(await page.locator('#gate h2').evaluate((e) => Math.round(e.getBoundingClientRect().left))).toBeGreaterThan(
+    20,
+  );
+});
+
+test('the lights of the gate are there, on a phone too', async ({ page }) => {
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/#gate');
+    await page.waitForTimeout(3000);
+    const line = (await page.locator('.gate-line').boundingBox())!;
+    const picture = await page.screenshot({
+      clip: { x: width / 2, y: line.y + line.height * 0.2, width: width / 3, height: line.height * 0.6 },
+    });
+    const orange = await page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${src}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const g = c.getContext('2d')!;
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i]! > 180 && d[i + 2]! < 120) n++;
+      return n;
+    }, picture.toString('base64'));
+    expect(orange, `${width} wide`).toBeGreaterThan(100);
+  }
 });

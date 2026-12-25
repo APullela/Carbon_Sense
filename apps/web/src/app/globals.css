@@ -1859,7 +1859,7 @@ main [id] {
   scroll-margin-top: 104px;
 }
 /* The parts of the first page fill the window, and leave room for the menu themselves. */
-main .scene[id] {
+main .stop[id] {
   scroll-margin-top: 0;
 }
 /* Going through a page with the Tab key, what you're on stays clear of the menu above. */

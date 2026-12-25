@@ -10,7 +10,7 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 
 - **Molecule.** CO₂. The repeats are its carbon, and the other checks are its oxygen. That's a picture, not a measurement: we don't know how much CO₂ those checks made.
 - **Circles.** One for each project that had checks, 41 of the 44. The orange part is its repeats.
-- **Thirteen balls.** Each holds the same number of checks. The orange one is all the repeats, so you can see what 1 in 13 means.
+- **Thirteen discs.** Each holds the same number of checks. The orange one is all the repeats, so you can see what 1 in 13 means.
 - **Gate.** The lights stream by as a rope with one strand for each project, and you drag a gate over them. On a phone the strands lie flat, because a rope needs more lights. The orange ones go out, and the number goes down to 0.
 - **Bars.** Our own check without the gate and with it. Here each light is a tenth of a second, so each column is one second. It plays ten times as fast as it was, and says so. A button plays the real speed.
 - **Two piles.** 598 real jobs. Plain rules could judge the 96 green ones, and an AI has to read the other 502.
@@ -23,9 +23,15 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 
 Each picture is a list of 14,303 places (`shapes.ts`). A small program on the graphics chip moves every light from its old place to its new one (`engine.ts`). All lights are drawn with one command, and that's why it stays quick.
 
-Your scrolling is the camera. As you leave a picture it opens, and you fly forward past the projects: each one is a ball with its orange repeats inside. Near balls rush by, and far ones are small. The next picture is already there, tiny, and grows until you stand in front of it. Each light you have passed goes on to a place in that picture, so there are never more than 14,303. Stop, and everything stops. Scroll up, and you fly backwards.
+Your scrolling is the camera. All parts of the page lie on one flat floor, each one ahead of the last. When you scroll on, the floor tilts back, and the camera glides forward over it to the next part. There the floor is level again, so the words face you. Stop, and it stops. Scroll up, and you glide back.
 
-The camera is one number: 0 is the first picture, 1 is the second, and 1.5 is halfway to the third. The page works it out from how far you have scrolled. Going to another page of the site is different: there the lights fly over by themselves in one stream.
+The words are tilted by the browser, and the lights by the graphics chip. Both use the same few sums (`floor.ts`), so they stay together. In front of a part, the page is an ordinary page and nothing is tilted, which keeps the words sharp.
+
+Circles, bars and cards are low tiles, like thick tiles on a table (`tiles.ts`). There are only three heights: pictures are lowest, cards are higher, and the one you point at is highest. Each tile is drawn as a pile of thin layers. The lights lie on top.
+
+A part stays in front of you for a while before the floor moves. The 44 projects stay longest, because there is the most to look at.
+
+Going to another page of the site is different: there the lights fly over by themselves in one stream.
 
 Words are ordinary text on the page. The program knows where they are and draws no light there.
 
@@ -37,4 +43,4 @@ Words are ordinary text on the page. The program knows where they are and draws 
 
 1. Why does the page say "each light is 4 checks" on a phone?
 2. What does the molecule show, and what doesn't it show?
-3. What does the camera do at 2.5, and what happens when you scroll up from there?
+3. Why is the floor level when you stop at a part of the page?

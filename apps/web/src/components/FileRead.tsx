@@ -40,7 +40,7 @@ export function FileRead({
   /** Then it scrolls by itself, and a keyboard has to reach it. */
   const long = rows.length > 24;
   return (
-    <figure className="file" data-calm="">
+    <figure className="file" data-calm="" data-up="">
       <figcaption>{children}</figcaption>
       <ol tabIndex={long ? 0 : undefined} aria-label={long ? 'The file' : undefined}>
         {rows.map((r, i) => {

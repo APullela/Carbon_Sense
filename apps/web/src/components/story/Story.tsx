@@ -1,11 +1,12 @@
 'use client';
 import study from '@data/repeats.json';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { ONE_IN } from '@/content/repeats';
 import { clamp } from '@/lib/env';
 import { refresh } from '@/lib/grid';
 import { readLast } from '@/lib/last';
-import { perCell, stage, type Scene } from '@/lib/lights/stage';
+import { css, LOOK, thick, type Stop } from '@/lib/lights/floor';
+import { awayCell, drawnCell, perCell, stage, type Scene } from '@/lib/lights/stage';
 import { clusters, molecule, pilesOf, rope, thirteen, tree } from '@/lib/lights/shapes';
 import { stopCell } from '@/lib/page';
 import { useCell } from '@/lib/use';
@@ -33,11 +34,16 @@ export const SCENES: Record<string, Scene> = {
   give: { shape: (v) => tree(v, 'give') },
   yours: NAME,
 };
-/** One part of the page. Each is a window on the same lights. */
-export function Part({ id, children }: { id: string; children: ReactNode }) {
+/**
+ * One part of the page. Each is a window on the same lights. The section itself keeps its place in the page. What is in it lies on the floor
+ * while the camera moves. `stay`: how long it keeps facing you when you scroll on, in windows.
+ */
+export function Part({ id, stay = 0.25, children }: { id: string; stay?: number; children: ReactNode }) {
   return (
-    <section id={id} className={`scene scene-${id}`} data-lights="" data-sky="dark">
-      {children}
+    <section id={id} className="stop" data-stay={stay} style={{ '--stay': stay } as CSSProperties}>
+      <div className={`scene scene-${id}`} data-lights="" data-sky="dark">
+        {children}
+      </div>
     </section>
   );
 }
@@ -63,38 +69,59 @@ export function Story() {
     refresh();
     readLast();
     const box = main.current!,
-      parts = [...box.querySelectorAll<HTMLElement>('.scene')];
+      parts = [...box.querySelectorAll<HTMLElement>('.stop')],
+      plates = parts.map((p) => p.firstElementChild as HTMLElement),
+      cards = plates.map((p) => [...p.querySelectorAll<HTMLElement>('[data-up], [data-lean]')]),
+      flown = new Set<number>();
     let marks: { id: string; top: number }[] = [],
-      stops: { scene: Scene; top: number; end: number }[] = [],
+      stops: Stop<Scene>[] = [],
       vh = innerHeight,
       wide = document.documentElement.clientWidth,
       // The part somebody is looking at, and how far into it they are.
-      kept = { part: parts[0]!, into: 0 };
-    const measure = () => {
+      kept = { part: parts[0]!, into: 0, top: 0 },
+      measuring = false,
+      // How the floor lies right now.
+      lies: Parameters<NonNullable<typeof stage.floor>> | null = null;
+    /** Where a section stops to move with the page: a tall one when you have read it to its end. */
+    const hangs = (el: HTMLElement) => `${Math.min(0, vh - el.offsetHeight)}px`,
+      measure = () => {
+        // Sections on the floor go back to the page first, or it would be measured as it was before.
+        const lay = flown.size ? lies : null;
+        measuring = true;
+        if (lay) stage.floor!({ tilt: 0, high: 1 }, null);
         vh = innerHeight;
+        plates.forEach((el) => {
+          el.style.top = hangs(el);
+        });
         marks = parts.map((p) => ({ id: p.id, top: p.offsetTop }));
         // A part that is taller than the window is read to its end before the camera leaves.
         stops = parts.map((p) => ({
           scene: SCENES[p.id]!,
           top: p.offsetTop,
-          end: p.offsetTop + Math.max(0, p.offsetHeight - vh),
+          end: p.offsetTop + Math.max(0, p.firstElementChild!.clientHeight - vh),
+          stay: Number(p.dataset.stay) * vh,
         }));
         // Turning a phone makes every part another height. You stay with the one you were looking at.
         const now = document.documentElement.clientWidth;
         if (now !== wide) {
           wide = now;
           scrollTo({ top: kept.part.offsetTop + kept.into * kept.part.offsetHeight, behavior: 'instant' });
+        } else if (kept.part.offsetTop !== kept.top) {
+          // Something above you grew.
+          scrollTo({ top: scrollY + kept.part.offsetTop - kept.top, behavior: 'instant' });
         }
         // The places for their lights have moved.
         for (const id of ['start', 'projects', 'reveal', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
         look();
+        if (lay) stage.floor!(...lay);
+        measuring = false;
       },
       look = () => {
         const i = marks.findLastIndex((m) => m.top <= scrollY + vh * 0.5);
         if (i < 0) return;
         const part = parts[i]!;
         stopCell.set(part.id);
-        kept = { part, into: (scrollY - part.offsetTop) / part.offsetHeight };
+        kept = { part, into: (scrollY - part.offsetTop) / part.offsetHeight, top: part.offsetTop };
       };
     stage.soon = Object.values(SCENES);
     // Which part the lights belong to when the camera isn't flying: right after another page, or without a graphics chip.
@@ -119,17 +146,80 @@ export function Story() {
       return { scene: SCENES[m?.id ?? 'start']!, top: m?.top ?? 0 };
     };
     stage.flight = () => stops;
+    /** The words of a section lie on the floor like its lights. In front of a section the page is an ordinary page again. */
+    stage.floor = (pose, places) => {
+      lies = places && [pose, places];
+      if (!measuring) awayCell.set(!!places);
+      const tan = Math.tan(pose.tilt) * thick(innerWidth, vh);
+      plates.forEach((el, i) => {
+        const at = places?.find((p) => p.i === i);
+        // A section that isn't in the picture would still stand where the page has it. Out of sight, but the Tab key and a search in the page still find it.
+        const gone = !!places && !at;
+        el.style.pointerEvents = gone ? 'none' : '';
+        if (gone || !at) el.style.opacity = gone ? '0' : '';
+        if (!at) {
+          if (!flown.delete(i)) return;
+          for (const k of ['position', 'left', 'width', 'transform', 'transform-origin', 'will-change'])
+            el.style.removeProperty(k);
+          el.style.top = hangs(el);
+          parts[i]!.style.height = '';
+          cards[i]!.forEach((c) => c.style.removeProperty('--tan'));
+          return;
+        }
+        if (!flown.has(i)) {
+          // It leaves its place in the page, and that place stays as large as it was.
+          parts[i]!.style.height = `${parts[i]!.offsetHeight}px`;
+          Object.assign(el.style, {
+            position: 'fixed',
+            left: '0',
+            top: '0',
+            width: `${parts[i]!.clientWidth}px`,
+            transformOrigin: `50% ${vh / 2}px`,
+            willChange: 'transform',
+          });
+          flown.add(i);
+        }
+        el.style.transform = css(pose, at.down, vh);
+        el.style.opacity = at.clear.toFixed(3);
+        cards[i]!.forEach((c) => c.style.setProperty('--tan', tan.toFixed(4)));
+      });
+    };
+    box.style.setProperty('--card', `${LOOK.card}`);
+    box.style.setProperty('--low', `${LOOK.low}`);
+    box.style.setProperty('--top', `${LOOK.top}`);
+    /** With the Tab key you can reach something in a section the camera isn't in front of. Then it goes there. */
+    const tab = (e: FocusEvent) => {
+      const i = plates.findIndex((p) => p.contains(e.target as Node));
+      if (i < 0 || !(e.target as HTMLElement).matches(':focus-visible')) return;
+      requestAnimationFrame(() => {
+        const s = stops[i]!;
+        if (scrollY < s.top - 2 || scrollY > s.end + s.stay)
+          scrollTo({ top: clamp(scrollY / s.top) < 1 ? s.top : s.end, behavior: 'instant' });
+      });
+    };
+    box.addEventListener('focusin', tab);
+    // Without a graphics chip nothing glides, so there is no room for it either.
+    const drawn = () => box.toggleAttribute('data-still', drawnCell.get() === 'still');
+    drawn();
+    const quiet = drawnCell.on(drawn);
     const size = new ResizeObserver(measure);
     size.observe(box);
+    plates.forEach((p) => size.observe(p));
     addEventListener('scroll', look, { passive: true });
     addEventListener('resize', measure);
+    // The browser would move the page too, and not every browser does.
+    box.style.overflowAnchor = 'none';
     measure();
     return () => {
+      stage.floor?.({ tilt: 0, high: 1 }, null);
       size.disconnect();
+      quiet();
+      box.removeEventListener('focusin', tab);
       removeEventListener('scroll', look);
       removeEventListener('resize', measure);
       stage.story = null;
       stage.flight = null;
+      stage.floor = null;
       stopCell.set('start');
     };
   }, []);
@@ -153,7 +243,7 @@ export function Story() {
         </p>
         <Explore />
       </Part>
-      <Part id="projects">
+      <Part id="projects" stay={1.2}>
         <Names scene={SCENES.projects!} />
         <h2 data-calm="">
           <Said>{`We read ${n(study.checks)} checks at ${study.projects} projects. Orange means repeat.`}</Said>
@@ -167,7 +257,7 @@ export function Story() {
           <p>
             {n(study.repeats)} of {n(study.checks)} checks told nobody anything new.{' '}
             <span className="of-lights">
-              Every ball holds as many checks as the orange one. <Each />.
+              Every disc holds as many checks as the orange one. <Each />.
             </span>{' '}
             <a href="/how-we-know#count" style={{ whiteSpace: 'nowrap' }}>
               How we counted

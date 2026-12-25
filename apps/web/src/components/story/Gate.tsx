@@ -90,7 +90,7 @@ export function Gate() {
       <p className="gate-count" aria-hidden="true" data-calm="4">
         <b className="num">{n(left)}</b> {left === 1 ? 'repeat' : 'repeats'} left
       </p>
-      <div className="gate-code">
+      <div className="gate-code" data-up="">
         <pre aria-label="What you add to a check">
           {GATE.split('\n')
             .slice(1, 4)

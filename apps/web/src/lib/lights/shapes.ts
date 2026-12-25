@@ -1,5 +1,6 @@
 import { cell, clamp } from '../env';
 import { HOT, LIGHTS, N, PROJECTS, random } from './data';
+import type { Tile } from './tiles';
 /**
  * A shape says where every light goes. `p`: x, y, z and size. `c`: heat, how bright, mint, and how late it leaves.
  * The camera stands 10 in front of the middle, so the window shows about 9.3 from top to bottom.
@@ -10,16 +11,16 @@ export type Shape = {
   c: Float32Array;
   move: Move;
   /** What it turns around. */ middle?: [number, number];
-  /** The size of a solid ball in the middle, which hides what is behind it. Below zero: the size of a molecule of three solid balls. */ ball?: number;
-  /** Things in it that have a name: the middle, seen from what it turns around, and the radius. */ tags?: [
+  /** The low tiles it lies on, on the floor of the first page. */ tiles?: Tile[];
+  /** Things in it that have a name: the middle and the radius. */ tags?: [
     x: number,
     y: number,
     z: number,
     r: number,
   ][];
 };
-/** How it moves by itself: waves like cloth, streams sideways, turns like a planet, and how far that planet leans. */
-export type Move = [wave: number, stream: number, orbit: number, lean: number];
+/** How it moves by itself: waves like cloth, or streams sideways. */
+export type Move = [wave: number, stream: number];
 export type View = {
   /** Half of what the camera sees at distance 10. */ w: number;
   h: number;
@@ -31,7 +32,7 @@ export const view = (width: number, height: number, few = false): View => {
   return { w: (h * width) / Math.max(1, height), h, tall: width < height * 0.95, few };
 };
 type One = [x: number, y: number, z: number, size: number, heat: number, bright: number, mint: number, late: number];
-function build(move: Move, f: (i: number) => One, middle?: [number, number], ball = 0): Shape {
+function build(move: Move, f: (i: number) => One, middle?: [number, number]): Shape {
   const p = new Float32Array(N * 4),
     c = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) {
@@ -39,9 +40,9 @@ function build(move: Move, f: (i: number) => One, middle?: [number, number], bal
     p.set(o.slice(0, 4), i * 4);
     c.set(o.slice(4), i * 4);
   }
-  return { p, c, move, middle, ball };
+  return { p, c, move, middle };
 }
-const STILL: Move = [0, 0, 0, 0],
+const STILL: Move = [0, 0],
   TAU = Math.PI * 2,
   GOLD = Math.PI * (3 - Math.sqrt(5)),
   part = (x: number) => x - Math.floor(x),
@@ -73,15 +74,23 @@ const QUARTER = Math.ceil(N / 4),
     return at;
   })();
 /** Boxes of words inside one part of the page, as [left, top, right, bottom] in pixels from the top of that part. */
-const partOf = (id: string) => (typeof document === 'undefined' ? null : document.getElementById(id));
+const partOf = (id: string) =>
+  typeof document === 'undefined' ? null : (document.getElementById(id)?.querySelector<HTMLElement>('.scene') ?? null);
+/** Where something lies in its section, in pixels: left, top, right, bottom. Also while that section lies tilted on the floor. */
+export const boxIn = (el: HTMLElement, root: HTMLElement): [number, number, number, number] => {
+  let x = 0,
+    y = 0;
+  for (let e: HTMLElement | null = el; e && e !== root && root.contains(e); e = e.offsetParent as HTMLElement | null) {
+    x += e.offsetLeft;
+    y += e.offsetTop;
+  }
+  return [x, y, x + el.offsetWidth, y + el.offsetHeight];
+};
 const wordsOf = (id: string): number[][] => {
   const el = partOf(id);
-  if (!el) return [];
-  const top = el.getBoundingClientRect().top;
-  return [...el.querySelectorAll('[data-calm]')]
-    .map((x) => x.getBoundingClientRect())
-    .filter((q) => q.width)
-    .map((q) => [q.left, q.top - top, q.right, q.bottom - top]);
+  return el
+    ? [...el.querySelectorAll<HTMLElement>('[data-calm]')].filter((x) => x.offsetWidth).map((x) => boxIn(x, el))
+    : [];
 };
 /** The largest empty space between boxes of words, from top to bottom. */
 const room = (words: number[][], end: number): [number, number] => {
@@ -127,7 +136,7 @@ export function cloth(v: View, id = ''): Shape {
       ? Math.round(Math.sqrt((QUARTER * innerWidth * 1.12) / Math.max(60, gap[1] - gap[0])))
       : Math.round((v.tall ? 54 : 88) * Math.sqrt(Math.max(0.2, Math.min(1, share)))),
     tall = Math.ceil(QUARTER / half);
-  return build([gap ? 0.09 : v.tall ? 0.42 : 0.5, 0, 0, 0], (i) => {
+  return build([gap ? 0.09 : v.tall ? 0.42 : 0.5, 0], (i) => {
     const s = Math.floor(i / QUARTER),
       a = (half - 1 - Math.floor(PLACE[i]! / tall)) * 2 + (s & 1),
       far = ((PLACE[i]! % tall) * 2 + (s >> 1)) / (tall * 2),
@@ -190,94 +199,80 @@ const onBall = (k: number, n: number): [number, number, number] => {
     q = Math.sqrt(Math.max(0, 1 - up * up));
   return [Math.cos(k * GOLD) * q, up, Math.sin(k * GOLD) * q];
 };
-/** How far apart the balls of the molecule stand. The shader knows this number too. */
-export const APART = 1.3;
-/** How far the molecule sways, and how far it looks to the side in between, in radians. */
-export const SWAY = 0.34,
-  ASIDE = 0.12;
-/** The opening: one molecule of CO₂. The repeats are its carbon, and every other check is in the two oxygens and the bonds. */
+/** How far apart the discs of the molecule stand. */
+const APART = 1.3;
+/** The opening: one molecule of CO₂, lying flat. The repeats are its carbon, and every other check is in the two oxygens and the bonds. */
 export function molecule(v: View, id = ''): Shape {
   const r = free(v, id),
     few = v.few ? 0.72 : 1,
     // Its names stand under it.
-    label = ((v.h * 2) / innerHeight) * (v.tall ? 34 : 62);
-  let u = Math.min(r.w / 1.94, (r.h - label / 2) * 0.95);
-  // What is nearer looks larger. So it shrinks until both ends stay inside, however it sways.
-  const ends = () => {
-    let from = 1e9,
-      to = -1e9;
-    for (const yaw of [ASIDE - SWAY, ASIDE, ASIDE + SWAY])
-      for (const side of [-1, 1]) {
-        const c = Math.cos(yaw) * APART * u * side,
-          near = 10 / (10 - Math.abs(Math.sin(yaw)) * APART * u);
-        from = Math.min(from, r.x + (c - 0.64 * u) * near);
-        to = Math.max(to, r.x + (c + 0.64 * u) * near);
-      }
-    return [from, to] as const;
-  };
-  const least = r.x - r.w,
-    most = r.x + r.w;
-  for (let k = 0; k < 80; k++) {
-    const [from, to] = ends();
-    if (to - from > most - least) u *= 0.985;
-    else if (from >= least - 0.01 && to <= most + 0.01) break;
-    r.x += ((most - to + least - from) / 2) * 0.7;
-  }
-  r.y += label / 2;
-  const O = 0.64 * u,
+    label = ((v.h * 2) / innerHeight) * (v.tall ? 34 : 62),
+    u = Math.min(r.w / 1.96, (r.h - label / 2) * 0.95),
+    O = 0.64 * u,
     C = 0.5 * u,
-    // Smaller balls have smaller lights, so you still see each of them.
-    dot = few * Math.min(1.1, u / (v.few ? 0.95 : 1.25));
-  const s: Shape = build(
-    [0, 0, 0.14, 0.2],
-    (i) => {
-      // A phone draws the first quarter, and spreads just those.
-      const hot = LIGHTS[i]!.hot,
-        all = Math.ceil((hot ? HOT.length : N - HOT.length) / (v.few ? 4 : 1)),
-        // The projects are mixed, so when some of them fly off, each ball thins evenly and stays a ball.
-        k = ((NTH[i]! % all) * 1009) % all;
-      if (hot) {
-        const [x, y, z] = onBall(k, all);
-        return [r.x + x * C, r.y + y * C, z * C, 1.3 * dot, 1, 1, 0, 0.35 + x * 0.15];
-      }
-      if (k % 9 === 8) {
-        // Two bonds on each side, from the skin of one ball to the skin of the next.
-        const m = Math.floor(k / 9),
-          side = m & 1 ? 1 : -1,
-          rod = m & 2 ? 1 : -1,
-          a = (m >> 2) * GOLD;
-        return [
-          r.x + side * (0.47 + ((m >> 2) / (all / 36)) * 0.21) * u,
-          r.y + (rod * 0.17 + Math.cos(a) * 0.05) * u,
-          Math.sin(a) * 0.05 * u,
-          0.42 * dot,
-          0,
-          0.55,
-          0,
-          0.5 + side * 0.2,
-        ];
-      }
-      const m = k - Math.floor(k / 9),
-        side = m & 1 ? 1 : -1,
-        [x, y, z] = onBall(m >> 1, Math.ceil((all * 8) / 18));
-      return [
-        r.x + (side * APART + x * 0.64) * u,
-        r.y + y * O,
-        z * O,
-        0.62 * dot,
-        0,
-        0.8,
-        0,
-        0.5 + side * 0.34 + x * 0.15,
-      ];
+    // Smaller discs have smaller lights, so you still see each of them.
+    dot = few * Math.min(1.1, u / (v.few ? 0.95 : 1.25)),
+    /** Place `k` of `n` on a disc with radius 1, wound like the seeds of a sunflower. */
+    seed = (k: number, n: number): [number, number] => {
+      const d = Math.sqrt((k + 0.5) / n);
+      return [Math.cos(k * GOLD) * d, Math.sin(k * GOLD) * d];
     },
-    [r.x, r.y],
-    -u,
-  );
+    IN = 0.93;
+  r.y += label / 2;
+  const s: Shape = build(STILL, (i) => {
+    // A phone draws the first quarter, and spreads just those.
+    const hot = LIGHTS[i]!.hot,
+      all = Math.ceil((hot ? HOT.length : N - HOT.length) / (v.few ? 4 : 1)),
+      // The projects are mixed, so when some of them fly off, each disc thins evenly and stays a disc.
+      k = ((NTH[i]! % all) * 1009) % all;
+    if (hot) {
+      const [x, y] = seed(k, all);
+      return [r.x + x * C * IN, r.y + y * C * IN, 0, 1.15 * dot, 1, 1, 0, 0.35 + x * 0.15];
+    }
+    if (k % 24 === 23) {
+      // Two bonds on each side, from the edge of one disc to the edge of the next.
+      const m = Math.floor(k / 24),
+        side = m & 1 ? 1 : -1,
+        rod = m & 2 ? 1 : -1,
+        n = Math.ceil(all / 96),
+        q = (m >> 2) % n;
+      return [
+        r.x + side * (0.49 + ((q + 0.5) / n) * 0.15) * u,
+        r.y + (rod * 0.15 + ((q % 5) - 2) * 0.018) * u,
+        0,
+        0.4 * dot,
+        0,
+        0.7,
+        0,
+        0.5 + side * 0.2,
+      ];
+    }
+    const m = k - Math.floor(k / 24),
+      side = m & 1 ? 1 : -1,
+      [x, y] = seed(m >> 1, Math.ceil((all * 23) / 48));
+    return [
+      r.x + (side * APART + x * 0.64 * IN) * u,
+      r.y + y * O * IN,
+      0,
+      0.46 * dot,
+      0,
+      0.66,
+      0,
+      0.5 + side * 0.34 + x * 0.15,
+    ];
+  });
   s.tags = [
-    [-APART * u, 0, 0, O],
-    [0, 0, 0, C],
-    [APART * u, 0, 0, O],
+    [r.x - APART * u, r.y, 0, O],
+    [r.x, r.y, 0, C],
+    [r.x + APART * u, r.y, 0, O],
+  ];
+  s.tiles = [
+    ...[-1, 1].flatMap((side) =>
+      [-1, 1].map((rod): Tile => [r.x + side * 0.57 * u, r.y + rod * 0.15 * u, 0.12 * u, 0.055 * u, 0.02 * u, 0, 0]),
+    ),
+    [r.x - APART * u, r.y, O, O, O, 0, 0],
+    [r.x, r.y, C, C, C, 0, 1],
+    [r.x + APART * u, r.y, O, O, O, 0, 0],
   ];
   return s;
 }
@@ -319,7 +314,7 @@ export function groups(v: View, room = spacious(v)): Group[] {
 /** 2. One disc for each project, wound like the seeds of a sunflower. Its repeats are the heart. */
 export function clusters(v: View, room?: Room): Shape {
   const at = groups(v, room).sort((a, b) => a.project - b.project);
-  return build(STILL, (i) => {
+  const s = build(STILL, (i) => {
     const l = LIGHTS[i]!,
       g = at[l.project]!,
       d = Math.sqrt((l.nth + 0.5) / PROJECTS[l.project]!.checks),
@@ -339,8 +334,11 @@ export function clusters(v: View, room?: Room): Shape {
       ((g.x / v.w + 1) * 0.5 + d * 0.3) / 1.3,
     ];
   });
+  const edge = (v.h * 2 * 5) / innerHeight;
+  s.tiles = at.map((g) => [g.x, g.y, g.r + edge, g.r + edge, g.r + edge, 0, 0]);
+  return s;
 }
-/** 3. "1 in 13" as a picture: thirteen balls with the same number of checks in each, and one of them is all the repeats. */
+/** 3. "1 in 13" as a picture: thirteen flat discs with the same number of checks in each, and one of them is all the repeats. */
 export function thirteen(v: View, id = 'reveal'): Shape {
   const r = free(v, id),
     rows = [4, 5, 4],
@@ -350,36 +348,30 @@ export function thirteen(v: View, id = 'reveal'): Shape {
     ),
     mid = 6,
     rest = spots.filter((_, i) => i !== mid),
-    // A phone draws the first quarter of the lights, and they have to fill the balls too.
+    // A phone draws the first quarter of the lights, and they have to fill the discs too.
     some = v.few ? 4 : 1,
     big = 0.9 * u,
     dot = Math.min(1, u * 1.1) * (v.few ? 1.25 : 1);
-  return build(STILL, (i) => {
+  const s = build(STILL, (i) => {
     const k = NTH[i]!,
       hot = LIGHTS[i]!.hot,
       [cx, cy] = hot ? spots[mid]! : rest[k % rest.length]!,
       m = hot ? k : Math.floor(k / rest.length),
       n = (hot ? HOT.length : (N - HOT.length) / rest.length) / some,
-      // Only the side that can be seen, so every light is in view and the ball looks solid.
-      out = 1 - Math.min(1, (m + 0.5) / n),
-      q = Math.sqrt(1 - out * out),
-      x = Math.cos(m * GOLD) * q,
-      y = Math.sin(m * GOLD) * q,
-      // Light falls on it from the top left.
-      lit = Math.max(0, x * -0.45 + y * 0.6 + out * 0.66);
-    // Each ball is seen from right in front, or those near the edge of the window would look like eggs.
-    const straight = 1 - (out * big) / 10;
+      d = Math.sqrt(Math.min(1, (m + 0.5) / n)) * big * 0.92;
     return [
-      (r.x + cx * u) * straight + x * big,
-      (r.y + cy * u) * straight + y * big,
-      out * big,
-      (hot ? 1.05 : 0.68) * dot * (0.75 + 0.4 * lit),
+      r.x + cx * u + Math.cos(m * GOLD) * d,
+      r.y + cy * u + Math.sin(m * GOLD) * d,
+      0,
+      (hot ? 0.95 : 0.66) * dot,
       hot ? 1 : 0,
-      hot ? 0.4 + 0.6 * lit : 0.24 + 0.76 * lit,
+      hot ? 1 : 0.7,
       0,
       hot ? 0.4 : (cx / 8 + 0.5) * 0.7,
     ];
   });
+  s.tiles = spots.map(([x, y], k) => [r.x + x * u, r.y + y * u, big, big, big, 0, k === mid ? 1 : 0]);
+  return s;
 }
 /** 4. A stream with one lane for each project, the busiest in the middle. Everything runs towards the gate. */
 export const lanes = (v: View): Shape => {
@@ -388,8 +380,13 @@ export const lanes = (v: View): Shape => {
     .sort((a, b) => b.n - a.n)
     .forEach(({ i }, k) => place.set(i, (k % 2 ? 1 : -1) * Math.ceil(k / 2)));
   const mid = v.tall ? 0.45 : -0.35,
-    gap = v.tall ? 0.082 : 0.079;
-  return build([0, 0.32, 0, 0], (i) => {
+    // Its tile begins below the words.
+    words = wordsOf('gate')[0],
+    gap = Math.min(
+      v.tall ? 0.082 : 0.079,
+      words ? Math.max(0.03, (v.h - ((words[3]! + 14) / innerHeight) * v.h * 2 - mid) / 25) : 1,
+    );
+  const s = build([0, 0.32], (i) => {
     const l = LIGHTS[i]!,
       lane = place.get(l.project)!,
       n = PROJECTS[l.project]!.checks,
@@ -406,6 +403,8 @@ export const lanes = (v: View): Shape => {
       (x / v.w + 1) * 0.3 + Math.abs(lane) / 60,
     ];
   });
+  s.tiles = [[0, mid, v.w * 1.06, gap * 25, 0, 0, 0]];
+  return s;
 };
 /** 4, on a computer: the same lanes wound into a rope that twists towards the gate. Too fine for the few lights of a phone. */
 export const rope = (v: View): Shape => {
@@ -416,7 +415,7 @@ export const rope = (v: View): Shape => {
         .map(({ i }, k) => [i, k]),
     ),
     big = 1.55;
-  return build([0, 0.32, 0, 0], (i) => {
+  const s = build([0, 0.32], (i) => {
     const l = LIGHTS[i]!,
       k = lane.get(l.project)!,
       // As in the lanes: the file doesn't say when a repeat ran, so they are spread evenly.
@@ -435,6 +434,8 @@ export const rope = (v: View): Shape => {
       (x + 1) * 0.3,
     ];
   });
+  s.tiles = [[0, -0.35, v.w * 1.06, big * 1.16, 0, 0, 0]];
+  return s;
 };
 /** 6. A ring of 24 hours made of fine rays. The cleaner an hour is, the longer its rays. `clean`: 0 to 1 for each hour. */
 export function ring(v: View, clean: number[], best: number, length: number): Shape {
@@ -447,7 +448,7 @@ export function ring(v: View, clean: number[], best: number, length: number): Sh
         Math.min(v.w * 0.5, innerWidth < 600 ? 99 : ((0.562 * innerHeight - 258) / 1.58) * ((v.h * 2) / innerHeight))
       : Math.min(low ? 1.817 : 2.05, ((0.29 * innerWidth - 56) / 1.54) * ((v.h * 2) / innerHeight)),
     RAYS = 9;
-  return build(
+  const s = build(
     STILL,
     (i) => {
       const h = i % 24,
@@ -472,6 +473,9 @@ export function ring(v: View, clean: number[], best: number, length: number): Sh
     },
     [x, y],
   );
+  const out = inner * (1.11 + 0.33 * Math.max(...clean));
+  s.tiles = [[x, y, out, out, out, inner * 0.95, 0]];
+  return s;
 }
 /** 7. The lights write a word, in even rows like the dots of a printed picture. */
 export function word(
@@ -485,11 +489,13 @@ export function word(
   const w = Math.min(v.w * 0.88, ink.ratio * Math.min(1.2, most)),
     h = w / ink.ratio,
     n = Math.max(1, ink.dots.length);
-  return build(STILL, (i) => {
+  const s = build(STILL, (i) => {
     const k = mixed(i),
       [a, b] = ink.dots[k % n] ?? [0.5, 0.5];
     return [(a * 2 - 1) * w, up - (b * 2 - 1) * h, 0, size, 0, k < n ? 0.95 : 0, 0, a * 0.8 + part(i * 0.618) * 0.2];
   });
+  s.tiles = [[0, up, Math.min(v.w * 0.97, w + h * 0.2), h * 1.02, h * 0.22, 0, 0]];
+  return s;
 }
 /** About `count` dots in even rows inside the letters of a word. Needs a browser. */
 export function inkOf(name: string, tall: boolean, count: number): { dots: [number, number][]; ratio: number } {
@@ -584,43 +590,6 @@ export function galaxy(v: View): Shape {
     return [g.x + x * d, g.y + y * d, g.z + z * d, l.hot ? 0.8 : 0.5, l.hot ? 1 : 0, l.hot ? 1 : 0.6, 0, (k / n) * 0.8];
   });
 }
-/**
- * The room between two pictures, which the camera flies through. Every project is one ball with its repeats inside, and none stands on the
- * way itself. For every light: its place beside the way, how deep it stands from 0 to 1, and its heat. From 2 on, its project stays in the
- * old picture and the camera flies past it there.
- */
-export function between(v: View): Float32Array {
-  const out = new Float32Array(N * 4),
-    some = v.few ? 4 : 1,
-    n = PROJECTS.length,
-    place = new Map(
-      PROJECTS.map((_, i) => i)
-        .sort((a, b) => part(a * 0.6180339887) - part(b * 0.6180339887))
-        .map((p, k) => [p, k]),
-    );
-  for (let i = 0; i < N; i++) {
-    const l = LIGHTS[i]!,
-      p = PROJECTS[l.project]!,
-      k = place.get(l.project)!,
-      r = 0.036 * Math.sqrt(p.checks) * (v.tall ? 0.7 : 1),
-      heart = p.repeats ? r * Math.max(0.2, Math.cbrt(p.repeats / p.checks) * 0.9) : 0,
-      all = Math.ceil((l.hot ? p.repeats : p.checks - p.repeats) / some),
-      [x, y, z] = onBall(Math.floor((l.hot ? l.nth : l.nth - p.repeats) / some), all),
-      d = l.hot ? heart : r,
-      a = k * GOLD,
-      aside = r + (v.tall ? 0.9 : 1.5) + part(k * 0.7548776662) * (v.tall ? 1.4 : 3);
-    out.set(
-      [
-        Math.cos(a) * aside * (v.tall ? 0.8 : 1.35) + x * d,
-        Math.sin(a) * aside + y * d,
-        ((k + 0.5) / n) ** 0.72 + (z * d) / 43,
-        (l.hot ? 1 : 0) + (k % 4 === 2 ? 2 * (1 + ((k >> 2) % 9)) : 0),
-      ],
-      i * 4,
-    );
-  }
-  return out;
-}
 /** The lights of the first quarter in another order, so any few of them come from every project. A picture then fills evenly in flight. */
 const mixed = (i: number) => (i < QUARTER ? (i * 1597) % QUARTER : i);
 /** How many things one light of a pile stands for on this screen. */
@@ -630,19 +599,20 @@ export const pileCell = cell(1);
  * Piles of one group use the same distance between lights, so a pile twice as full is really twice as much.
  * `full` keeps room for more, `cols` makes a row mean something, and `points` puts the lights on a drawing.
  */
-export function piles(v: View, inside: ParentNode = document, down = 0): Shape {
+export function piles(v: View, inside: HTMLElement | Document = document): Shape {
   const els = [...inside.querySelectorAll<HTMLElement>('.pile')],
     num = (el: HTMLElement, k: string) => Number(el.dataset[k] ?? 0),
     few = v.few && els.reduce((s, el) => s + num(el, 'n'), 0) > N / 4 ? 4 : 1,
     all = els
       .map((el) => {
         const q = el.getBoundingClientRect(),
+          [x, y] = inside === document ? [q.left + scrollX, q.top + scrollY] : boxIn(el, inside as HTMLElement),
           n = Math.round(num(el, 'n') / few);
         return {
-          x: q.left + scrollX,
-          y: q.top + scrollY - down,
-          w: q.width,
-          h: q.height,
+          x,
+          y,
+          w: el.offsetWidth,
+          h: el.offsetHeight,
           n,
           full: Math.max(n, Math.round(num(el, 'full') / few)),
           cols: num(el, 'cols'),
@@ -658,6 +628,7 @@ export function piles(v: View, inside: ParentNode = document, down = 0): Shape {
       })
       .filter((e) => e.n && e.w && e.h),
     gaps = new Map<string, number>(),
+    slabs: Tile[] = [],
     at: One[] = [];
   if (inside === document) pileCell.set(few);
   for (const e of all) {
@@ -680,6 +651,7 @@ export function piles(v: View, inside: ParentNode = document, down = 0): Shape {
         .slice(1)
         .map((q, k) => Math.hypot((q[0] - e.points![k]![0]) * e.w, (q[1] - e.points![k]![1]) * e.h)),
       near = next.length ? Math.min(gap, next.sort((a, b) => a - b)[next.length >> 1]! * 1.35) : gap,
+      from = at.length,
       size = (near * 0.34) / (0.0029 * innerHeight) / (v.few ? 1.5 : 1);
     for (let k = 0; k < e.n && at.length < N; k++) {
       const row = Math.floor(k / cols),
@@ -707,15 +679,30 @@ export function piles(v: View, inside: ParentNode = document, down = 0): Shape {
         e.drip ? 2 + (k + 1) * e.drip : (x / innerWidth) * 0.6 + part(k * 0.618) * 0.2,
       ]);
     }
+    const mine = at.slice(from),
+      side = (k: 0 | 1, most: boolean) => Math[most ? 'max' : 'min'](...mine.map((o) => o[k])),
+      [l, r, b, t] = [side(0, false), side(0, true), side(1, false), side(1, true)],
+      edge = (gap * 0.85 * v.h * 2) / innerHeight;
+    slabs.push([
+      (l + r) / 2,
+      (b + t) / 2,
+      (r - l) / 2 + edge,
+      (t - b) / 2 + edge,
+      edge * 0.8,
+      0,
+      e.hot ? 1 : e.mint ? 2 : 0,
+    ]);
   }
-  return build(STILL, (i) => at[inside === document ? i : mixed(i)] ?? gone(v, i));
+  const s = build(STILL, (i) => at[inside === document ? i : mixed(i)] ?? gone(v, i));
+  if (inside !== document) s.tiles = slabs;
+  return s;
 }
 /** The same, for one part of the first page. Its top is the top of the picture, because the picture scrolls with it. */
 export const pilesOf =
   (id: string) =>
   (v: View): Shape => {
-    const part = document.getElementById(id);
-    return part ? piles(v, part, part.getBoundingClientRect().top + scrollY) : build(STILL, (i) => gone(v, i));
+    const part = partOf(id);
+    return part ? piles(v, part) : build(STILL, (i) => gone(v, i));
   };
 type Twig = { from: number[]; to: number[]; wide: number };
 /** The branches of a tree about 2 high, the trunk first. Always the same tree. */
@@ -756,8 +743,8 @@ export function tree(v: View, id = ''): Shape {
   // As many lights on every branch as it has bark.
   for (const { from, to, wide } of TWIGS)
     sums.push((sum += Math.hypot(...to.map((x, k) => x - from[k]!)) * Math.max(wide, v.few ? 0.006 : 0.013)));
-  return build(
-    [0, 0, 0.16, 0],
+  const s = build(
+    STILL,
     (i) => {
       const k = NTH[i]!,
         hot = LIGHTS[i]!.hot;
@@ -787,9 +774,10 @@ export function tree(v: View, id = ''): Shape {
       const round = hot ? 0.045 : t.wide * (1 - q * 0.38),
         [x, y, z] = t.from.map((p, m) => p + (t.to[m]! - p) * q) as [number, number, number];
       return [
-        r.x + (x + Math.cos(turn) * round) * u,
+        // Pressed flat like a leaf in a book, seen a little from the side.
+        r.x + (x + z * 0.18 + Math.cos(turn) * round) * u,
         r.y + y * u,
-        (z + Math.sin(turn) * round) * u,
+        0,
         (hot ? 1.3 : 0.52) * dot,
         0,
         // Thin twigs are darker, so the leaves stand out.
@@ -801,6 +789,8 @@ export function tree(v: View, id = ''): Shape {
     },
     [r.x, r.y],
   );
+  s.tiles = [[r.x, r.y + 0.06 * u, 1.2 * u, 1.22 * u, 0.14 * u, 0, 0]];
+  return s;
 }
 /** Lights that this page has no use for wait below the window. */
 const gone = (v: View, i: number): One => [(even(i)[0] * 2 - 1) * v.w * 1.4, -v.h * 1.3, 0, 0.5, 0, 0, 0, even(i)[0]];

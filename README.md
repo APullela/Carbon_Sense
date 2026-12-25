@@ -40,7 +40,7 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 
 ## The first page
 
-It's drawn with 14,303 lights, one for each check we read. They start as a molecule of CO₂ whose carbon is the repeats. As you scroll, you fly through the same lights, from one picture to the next: one circle for each project, thirteen balls of which one is all repeats, a rope with a gate you drag yourself, the next 24 hours, and a tree. Orange is a repeat, green is saved or clean. Phones draw every fourth light. [How it's made](docs/explain/1-the-first-page.md)
+It's drawn with 14,303 lights, one for each check we read. They start as a molecule of CO₂ whose carbon is the repeats. Everything lies on one flat floor. As you scroll, it tilts back, and you glide on to the next part: one circle for each project, thirteen discs of which one is all repeats, a rope with a gate you drag yourself, the next 24 hours, and a tree. Orange is a repeat, green is saved or clean. Phones draw every fourth light. [How it's made](docs/explain/1-the-first-page.md)
 
 It is made for Technovation 2027. The idea and the grid API come from the 804 Hacks CarbonSense team, October 2026, and are used with their yes.
 

@@ -2,15 +2,17 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { OWN } from '@/content/gate';
 import { stillPlease } from '@/lib/env';
-import { stage } from '@/lib/lights/stage';
+import { awayCell, stage } from '@/lib/lights/stage';
 import { Pile } from '../Pile';
 import { Said } from '../Said';
 const FAST = 10;
 /** Our own check on GitHub, with and without the gate. First quickly, and at the speed it really ran for whoever wants to feel it. */
 export function Race() {
-  const [t, set] = useState(-1),
+  const [t, set] = useState(OWN.full),
     [real, setReal] = useState(false),
     raf = useRef(0),
+    // It starts by itself only once, and not when somebody was quicker.
+    ran = useRef(false),
     box = useRef<HTMLDivElement>(null);
   /** Moves the clock from `from` to `to`, `speed` times as fast as real time. Each light lands when its moment comes. */
   const run = (from: number, to: number, speed: number, then?: () => void) => {
@@ -33,20 +35,41 @@ export function Race() {
       stage.drip = OWN.full;
       return set(OWN.full);
     }
-    stage.drip = -1;
-    const see = new IntersectionObserver(
-      (e) => {
-        if (!e.at(-1)!.isIntersecting) return;
-        see.disconnect();
+    // From far away you see how it ended.
+    stage.drip = OWN.full;
+    let near = false,
+      here = false;
+    const go = () => {
+        if (awayCell.get()) {
+          // Whoever leaves in the middle sees the end, and no lights hanging in the air.
+          if (here) {
+            here = false;
+            cancelAnimationFrame(raf.current);
+            stage.drip = OWN.full;
+            set(OWN.full);
+          }
+          return;
+        }
+        here = near;
+        if (!near || ran.current) return;
+        ran.current = true;
         // Ten times as fast as it was, so nobody has to wait for the point. Who wants to feel the 39 seconds can.
-        run(-9, OWN.full, FAST);
+        // Everything goes back to the start first.
+        run(OWN.full, -1, 60, () => run(-1, OWN.full, FAST));
       },
-      // Only once you have nearly landed there. Before, half of it was over while you were still flying.
-      { rootMargin: '0px 0px -72% 0px' },
-    );
-    see.observe(box.current!.closest('.scene') ?? box.current!);
+      // Only once you have landed there. Before, half of it was over while you were still flying.
+      quiet = awayCell.on(go),
+      see = new IntersectionObserver(
+        (e) => {
+          near = e.at(-1)!.isIntersecting;
+          go();
+        },
+        { rootMargin: '0px 0px -72% 0px' },
+      );
+    see.observe(box.current!.closest('.stop') ?? box.current!);
     return () => {
       see.disconnect();
+      quiet();
       cancelAnimationFrame(raf.current);
     };
   }, []);
@@ -88,6 +111,7 @@ export function Race() {
           type="button"
           className="how"
           onClick={() => {
+            ran.current = true;
             // For the real speed they all fly off first. To skip, the rest comes in one go.
             if (real && !over) return run(stage.drip, OWN.full, 24);
             setReal(true);

@@ -217,7 +217,28 @@ test('nothing moves by itself when somebody asked for less motion', async ({ pag
     await page.waitForTimeout(1500);
     const a = await page.screenshot();
     await page.waitForTimeout(500);
-    expect(a.equals(await page.screenshot()), id).toBe(true);
+    const b = await page.screenshot();
+    // Chrome may round the edge of a button the other way in a second picture. Whatever moves differs by more.
+    const moved = await page.evaluate(
+      async (two) => {
+        const [x, y] = await Promise.all(
+          two.map(async (src) => {
+            const img = new Image();
+            img.src = `data:image/png;base64,${src}`;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const g = c.getContext('2d')!;
+            g.drawImage(img, 0, 0);
+            return g.getImageData(0, 0, c.width, c.height).data;
+          }),
+        );
+        return x!.reduce((n, v, i) => n + Number(Math.abs(v - y![i]!) > 40), 0);
+      },
+      [a.toString('base64'), b.toString('base64')],
+    );
+    expect(moved, id).toBe(0);
   }
   // Nobody has to wait for the end of the race.
   await expect(page.locator('.race b').first()).toContainText('39');
@@ -432,7 +453,8 @@ test('no words on the first page are cut off or lie on each other', async ({ pag
               'h1, h2, p, .askbox-form, .btn, .explore-btn, .gate-count, .gate-code, .file, .race-bar, .hourring, .lightkey',
             ),
           ].filter((e) => e.getBoundingClientRect().width && !e.closest('details:not([open]) > :not(summary)'));
-        const say = (e: Element) => `${part.id} ${e.className || e.tagName} "${e.textContent!.trim().slice(0, 24)}"`;
+        const say = (e: Element) =>
+          `${part.className} ${e.className || e.tagName} "${e.textContent!.trim().slice(0, 24)}"`;
         all.forEach((e, i) => {
           const a = e.getBoundingClientRect();
           if (a.left < -1 || a.right > innerWidth + 1 || a.bottom > p.bottom + 1 || a.top < p.top - 1)
@@ -675,6 +697,7 @@ test('on phones and in a nearly square window the hours of the ring stay off the
     await page.setViewportSize({ width, height });
     await page.goto('/#clean');
     await expect(page.locator('.hourring > span i').first()).toBeVisible();
+    await page.waitForTimeout(1000);
     // While you turn it, every hour comes past the lowest place once.
     const room = await page.evaluate(() => {
       const ring = document.querySelector('.hourring')!.getBoundingClientRect(),

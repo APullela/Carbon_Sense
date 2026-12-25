@@ -38,6 +38,7 @@ export function ProjectBox({
       {/* A plain form and plain links, so they work before the code has arrived on a slow phone. */}
       <form
         className="askbox-form"
+        data-up=""
         action="/repeats"
         onSubmit={(e) => {
           e.preventDefault();
