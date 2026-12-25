@@ -77,15 +77,17 @@ const QUARTER = Math.ceil(N / 4),
 /** Boxes of words inside one part of the page, as [left, top, right, bottom] in pixels from the top of that part. */
 const partOf = (id: string) =>
   typeof document === 'undefined' ? null : (document.getElementById(id)?.querySelector<HTMLElement>('.scene') ?? null);
+/** On a big screen parts of a page are drawn larger, and these numbers don't know that. */
+const grown = (e: HTMLElement) => (e as { currentCSSZoom?: number }).currentCSSZoom ?? 1;
 /** Where something lies in its section, in pixels: left, top, right, bottom. Also while that section lies tilted on the floor. */
 export const boxIn = (el: HTMLElement, root: HTMLElement): [number, number, number, number] => {
   let x = 0,
     y = 0;
   for (let e: HTMLElement | null = el; e && e !== root && root.contains(e); e = e.offsetParent as HTMLElement | null) {
-    x += e.offsetLeft;
-    y += e.offsetTop;
+    x += e.offsetLeft * grown(e);
+    y += e.offsetTop * grown(e);
   }
-  return [x, y, x + el.offsetWidth, y + el.offsetHeight];
+  return [x, y, x + el.offsetWidth * grown(el), y + el.offsetHeight * grown(el)];
 };
 const wordsOf = (id: string): number[][] => {
   const el = partOf(id);
@@ -628,8 +630,8 @@ export function piles(v: View, inside: HTMLElement | Document = document): Shape
         return {
           x,
           y,
-          w: el.offsetWidth,
-          h: el.offsetHeight,
+          w: el.offsetWidth * grown(el),
+          h: el.offsetHeight * grown(el),
           n,
           full: Math.max(n, Math.round(num(el, 'full') / few)),
           cols: num(el, 'cols'),

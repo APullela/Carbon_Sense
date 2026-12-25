@@ -731,3 +731,30 @@ test('on phones and in a nearly square window the hours of the ring stay off the
     expect(room, `${width} by ${height}`).toBeGreaterThan(0);
   }
 });
+test('on a big screen the lights fill their whole place', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Other browsers draw without a graphics chip in a test.');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/how-we-know');
+  const box = (await page.locator('.wall .pile').boundingBox())!;
+  // The parts of a big screen are drawn larger. The lights once missed that, and left the right and the lower side empty.
+  await expect
+    .poll(
+      async () => {
+        const at = (
+          await page.screenshot({ clip: { x: box.x + box.width - 80, y: box.y + 60, width: 70, height: 70 } })
+        ).toString('base64');
+        return page.evaluate(async (b64) => {
+          const raw = Uint8Array.from(atob(b64), (x) => x.charCodeAt(0)),
+            img = await createImageBitmap(new Blob([raw], { type: 'image/png' })),
+            c = new OffscreenCanvas(img.width, img.height).getContext('2d')!;
+          c.drawImage(img, 0, 0);
+          const px = c.getImageData(0, 0, img.width, img.height).data;
+          let lit = 0;
+          for (let i = 0; i < px.length; i += 4) if (px[i]! > 110) lit++;
+          return lit / (px.length / 4);
+        }, at);
+      },
+      { timeout: 15_000 },
+    )
+    .toBeGreaterThan(0.1);
+});
