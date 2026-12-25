@@ -1,6 +1,6 @@
 import { toRun, type Found, type Raw, type Run } from '@cs/repeats';
 import { askGitHub } from './github';
-/** Reads the public list of automatic checks straight from GitHub to this browser. Our server never sees which project it was. */
+/** Reads the public list of automatic checks straight from GitHub to this browser. Our server gets none of it, only the project's name when somebody opens a shared link. */
 export async function readRuns(
   repo: string,
   pages: number,

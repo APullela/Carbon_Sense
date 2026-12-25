@@ -1,7 +1,7 @@
 export const PRIVACY: { q: string; a: string }[] = [
   {
     q: 'Does my code go anywhere?',
-    a: 'No. The scanner runs in your browser, and the helper runs on your computer. If you type a GitHub project, your browser asks GitHub for it directly.',
+    a: 'No. The scanner runs in your browser, and the helper runs on your computer. If you type a GitHub project, your browser asks GitHub for it directly. The project’s name also stands in the page’s address, so you can share the link. Like on any website, the server sees that address when the page is opened.',
   },
   {
     q: 'Are there exceptions?',
