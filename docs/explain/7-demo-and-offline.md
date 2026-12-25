@@ -2,17 +2,21 @@
 
 **Where:** `apps/web/src/components/Demo.tsx` and `apps/web/src/app/sw.js/`
 
-`/demo` is for showing CarbonSense to a room. The text is bigger, everything is loaded, and **Start over** puts it back for the next person. It goes from top to bottom:
+`/demo` is for showing CarbonSense to a room. It has seven slides made from the first page, big enough for the back row. The arrow keys go from one to the next, and a clock at the bottom counts to 1:30.
 
-1. **Find the repeats.** 445 real checks of one well-known project. Press the button and the 70 repeats light up. Press again and the gate stops them.
-2. **Is it safe to skip?** Press **Write its gate**. The AI, or our plain rules when it's off, says which jobs only look at files. Our code writes the lines.
-3. **Make what's left lighter.** Hold the button to accept a fix.
-4. **Prove it.** The measurement for that fix shows up, with the answer. Before you accept one, the one that helped is already there, and it says so.
-5. **Run the rest when power is cleaner.** The best hours of the next day.
+1. **The problem.** Computers check code after each change, and repeats waste power.
+2. **What we read.** 14,303 checks at 44 projects. Point at a circle and it says how many were repeats.
+3. **What we found.** 1 in 13 had already passed on the same files.
+4. **The gate.** Drag it to the right yourself until it says 0 repeats left.
+5. **The AI.** It reads a sample file, says which jobs are safe to skip, and our code checks each word it quoted.
+6. **Cleaner hours.** The next 24 hours as a ring. Turn it.
+7. **Your project.** Type a project somebody in the room knows. This one needs the internet.
 
-If somebody asks "does it work for real?", open `/repeats`, press **Carbon_Sense** and show the check that our own gate stopped. Or ask them for a project they know, look at it together, and press **Copy a note for the project**. The site writes the note, and a person decides whether to send it. Looking up a new project needs the internet. For the four projects under **Or try**, the page has the answers we read earlier, and shows them with their date when GitHub doesn't reply.
+**Start over** puts everything back for the next person. On the gate and the ring the arrow keys move the gate and the ring, so use the **Next** button there after you have touched them.
 
-**The repeats and the proof in the demo are recordings.** The 445 checks were read from GitHub on December 23, 2026 and are saved in the site. A website can't measure your computer, so the demo shows a real measurement we made earlier, with its date and the chip it ran on. It says so.
+If somebody asks "does it work for real?", open `/repeats` and type `APullela/Carbon_Sense`. A green light is a repeat that our own gate stopped. Or ask for a project they know, look at it together, and press **Copy a note for the project**. The site writes the note, and a person decides whether to send it. Looking up a new project needs the internet. For the names under **Or try**, the page has the answers we read earlier, and shows them with their date when GitHub doesn't reply.
+
+**What in the demo isn't happening right then.** The checks were read on December 23, 2026 and are saved in the site. The AI's answer is a real one from December 24, saved as well. The page says both.
 
 **With the internet off.** Browsers let a site leave a small helper script behind, called a service worker. It sits between the page and the internet. Ours keeps a copy of the pages you have opened. When you're online, you get the new page. When you aren't, you get the copy.
 
@@ -23,5 +27,5 @@ Clubs and new grid numbers need the internet. Without it, the grid numbers are t
 ## Check yourself
 
 1. What does a service worker do?
-2. Why does the demo show an old measurement and not a new one?
-3. Which parts can't work offline?
+2. What in the demo was read or answered earlier, and how does the page say so?
+3. Which slide can't work offline?

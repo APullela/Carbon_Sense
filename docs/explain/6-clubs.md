@@ -8,7 +8,7 @@ A club is a page for a group. You open it with six letters. There are no names, 
 
 **Tickets can't be made up easily.** A ticket's code carries the 24 measurements. The server doesn't believe the ticket's own answer. It does the math from [Prove](4-prove.md) again, and only takes tickets that come out as proved. It can't see your computer, though. Somebody who works at it could still invent 24 numbers. We say that on the page.
 
-**The honeycomb.** Every proved fix fills one cell with the sticker of whoever proved it. The members share one comb, so nobody is ranked. It's in `Comb.tsx`.
+**The animal.** The club's animal is drawn with lights, and every proved fix lights one more of them. The members share one animal, so nobody is ranked. It's in `LightAnimal.tsx`.
 
 **Bringing people in.** A club has six letters to type and a link to send. Both open the same page, and the new person still picks their own sticker.
 

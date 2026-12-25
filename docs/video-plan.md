@@ -9,7 +9,7 @@ At most four minutes. This says what to **show**. What to **say** is up to the t
 | 0:50 | `/repeats`. Type a project somebody in the room knows                                                   | It works on real projects                                            |
 | 1:20 | **Write its gate**, on that same project                                                                | The AI answers one question, and code checks it                      |
 | 1:50 | Back on the first page: drag the gate yourself until it says 0 repeats left                             | This is what stopping them looks like. Don't talk over it            |
-| 2:10 | `/repeats` again, press **Carbon_Sense**, and show the checks that our own gate stopped                 | We use it ourselves                                                  |
+| 2:10 | `/repeats` again, type `APullela/Carbon_Sense`, and show the green light: our own gate stopped it       | We use it ourselves                                                  |
 | 2:30 | Testers. What they did, and two things you changed because of it. **Take this from `docs/feedback.md`** | You listened                                                         |
 | 3:10 | One thing that went wrong. We said 1 in 12, found our mistake, and it became 1 in 13                    | You check your own work                                              |
 | 3:35 | What you can't prove, and what's next                                                                   | You know the limits                                                  |

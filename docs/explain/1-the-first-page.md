@@ -12,8 +12,9 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 - **Circles.** One for each project that had checks, 41 of the 44. The orange part is its repeats.
 - **Thirteen balls.** Each holds the same number of checks. The orange one is all the repeats, so you can see what 1 in 13 means.
 - **Gate.** The lights stream by as a rope with one strand for each project, and you drag a gate over them. On a phone the strands lie flat, because a rope needs more lights. The orange ones go out, and the number goes down to 0.
-- **Bars.** Our own check without the gate and with it. Here each light is a tenth of a second.
-- **Ring.** The next 24 hours. A longer bar is a cleaner hour.
+- **Bars.** Our own check without the gate and with it. Here each light is a tenth of a second, so each column is one second. It plays ten times as fast as it was, and says so. A button plays the real speed.
+- **Two piles.** 598 real jobs. Plain rules could judge the 96 green ones, and an AI has to read the other 502.
+- **Ring.** The next 24 hours. A longer bar is a cleaner hour. The scale is the same every day, so on a day when waiting hardly helps, the ring looks nearly even.
 - **Tree.** The repeats are its leaves, and they're green, because a gate can stop them. The other checks are the wood.
 - **Name.** At the end the lights write the project you looked up.
 - **Explore the lights.** The button on the first part. Every project is a ball: its repeats are the heart, and its other checks the shell. You turn it, fly in, and press a name to open that project. A name never lies on another project's repeats, because then you'd read the wrong number.
