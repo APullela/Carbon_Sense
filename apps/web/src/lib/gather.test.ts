@@ -49,3 +49,20 @@ test('from a big project the tests are read last', async () => {
   expect(asked.filter((u) => u.includes('/src/'))).toHaveLength(50);
   expect(got.note).toContain('400 of its 440');
 });
+test('when most of a project is in a language we can’t read, it says so', async () => {
+  let truncated = false,
+    paths: string[] = [];
+  vi.stubGlobal('fetch', async (url: string) =>
+    url.includes('/git/trees/')
+      ? Response.json({ truncated, tree: paths.map((path) => ({ path, type: 'blob', size: 5 })) })
+      : new Response('x = 1'),
+  );
+  const look = () => fromGitHub('owner/name', new AbortController().signal, () => {});
+  paths = ['main.go', 'a/b.go', 'vendor/x.go', 'tool.py', '.github/workflows/ci.yml'];
+  expect((await look()).mostly).toBe('Go');
+  paths = ['main.go', 'a.py', 'b.ts'];
+  expect((await look()).mostly).toBeUndefined();
+  truncated = true;
+  // It once said "only 400 of its 3 code files".
+  expect((await look()).note).toBe('It has so many files that GitHub only told us about some of them.');
+});

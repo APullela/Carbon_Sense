@@ -1,5 +1,5 @@
 import { projectOf } from '@cs/repeats';
-import { isLock, isTest, wanted, type SourceFile } from '@cs/scan';
+import { isLock, isTest, mostlyIn, wanted, type SourceFile } from '@cs/scan';
 import { askGitHub, NoAnswer } from './github';
 export type Got = {
   name: string;
@@ -8,13 +8,14 @@ export type Got = {
   /** Paths of the lock files, so we know whether packages can be kept. */ locks?: string[];
   from: 'files' | 'github' | 'sample' | 'helper';
   note?: string;
+  /** The language of most of it, when we can’t read that one. */ mostly?: string;
   /** owner/name, when it came from GitHub. */ repo?: string;
 };
 const MOST = 3000;
 async function read(
   list: { path: string; file: File }[],
   name: string,
-  all: number,
+  paths: string[],
   locks = list.map((x) => x.path).filter(isLock),
 ): Promise<Got> {
   const keep = list.filter((x) => wanted(x.path, x.file.size)),
@@ -27,9 +28,10 @@ async function read(
   return {
     name,
     files,
-    all,
+    all: paths.length,
     locks,
     from: 'files',
+    mostly: mostlyIn(paths)?.lang,
     note:
       [
         keep.length > MOST ? `Only the first ${MOST.toLocaleString('en-US')} files were read.` : '',
@@ -49,11 +51,12 @@ export async function fromInput(list: FileList) {
       path: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name,
       file,
     })),
-    top = strip(all.map((x) => x.path));
+    top = strip(all.map((x) => x.path)),
+    mine = all.map((x) => ({ ...x, path: top ? x.path.slice(top.length + 1) : x.path }));
   return read(
-    all.map((x) => ({ ...x, path: top ? x.path.slice(top.length + 1) : x.path })),
+    mine,
     top || (all.length === 1 ? all[0]!.file.name : 'Your files'),
-    all.length,
+    mine.map((x) => x.path),
   );
 }
 /** From a drop. Folders are opened, except the ones nobody wrote by hand. */
@@ -61,12 +64,12 @@ export async function fromDrop(data: DataTransfer) {
   const tops = [...data.items].map((i) => i.webkitGetAsEntry?.()).filter((x): x is FileSystemEntry => !!x);
   if (!tops.length) return fromInput(data.files);
   const out: { path: string; file: File }[] = [];
-  const locks: string[] = [];
-  let all = 0;
+  const locks: string[] = [],
+    all: string[] = [];
   const walk = async (e: FileSystemEntry, at: string): Promise<void> => {
-    if (all > 60000) return;
+    if (all.length > 60000) return;
     if (e.isFile) {
-      all++;
+      all.push(at);
       if (isLock(at)) locks.push(at);
       if (!wanted(at, 1)) return;
       await new Promise<void>((ok) =>
@@ -135,9 +138,10 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
       'GitHub has files for us, but none arrived. Your network may block them. You can scan your own files instead.',
     );
   const notes = [
-    keep.length > most || t.truncated
+    keep.length > most
       ? `This repo is big, so only ${most} of its ${keep.length.toLocaleString('en-US')} code files were read.`
       : '',
+    t.truncated ? 'It has so many files that GitHub only told us about some of them.' : '',
     lost ? `${lost} ${lost === 1 ? 'file' : 'files'} didn’t arrive.` : '',
   ]
     .filter(Boolean)
@@ -149,6 +153,7 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
     all: blobs.length,
     locks: blobs.map((x) => x.path).filter(isLock),
     from: 'github',
+    mostly: mostlyIn(blobs.map((x) => x.path))?.lang,
     note: notes || undefined,
   };
 }

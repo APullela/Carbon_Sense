@@ -48,3 +48,45 @@ export function copied(path: string, text: string) {
 }
 /** One very long line means a machine wrote it. */
 export const minified = (t: string) => t.length > 5000 && t.length / (t.split('\n').length || 1) > 300;
+/** Languages people write programs in that we can't read, by the end of a file's name. */
+const OTHERS: Record<string, string> = {
+  'c h cc cpp cxx hh hpp hxx ino': 'C and C++',
+  cs: 'C#',
+  dart: 'Dart',
+  'ex exs': 'Elixir',
+  el: 'Emacs Lisp',
+  gd: 'GDScript',
+  go: 'Go',
+  hs: 'Haskell',
+  jl: 'Julia',
+  ipynb: 'notebooks',
+  'kt kts': 'Kotlin',
+  lua: 'Lua',
+  php: 'PHP',
+  r: 'R',
+  rb: 'Ruby',
+  rs: 'Rust',
+  scala: 'Scala',
+  svelte: 'Svelte',
+  swift: 'Swift',
+  vue: 'Vue',
+  zig: 'Zig',
+};
+const OTHER = new Map(Object.entries(OTHERS).flatMap(([ends, name]) => ends.split(' ').map((e) => [e, name] as const)));
+/**
+ * The language most of a project is written in, when that's one we can't read. "Nothing wastes work" would be a big word after reading two
+ * files next to a thousand others.
+ */
+export function mostlyIn(paths: string[]): { lang: string; files: number } | null {
+  const n = new Map<string, number>();
+  let ours = 0;
+  for (const p of paths) {
+    if (SKIP.test(p)) continue;
+    const l = langOf(p),
+      o = OTHER.get(/\.(\w+)$/.exec(p)?.[1]?.toLowerCase() ?? '');
+    if (l && l !== 'actions') ours++;
+    else if (o) n.set(o, (n.get(o) ?? 0) + 1);
+  }
+  const top = [...n].sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] > ours ? { lang: top[0], files: top[1] } : null;
+}

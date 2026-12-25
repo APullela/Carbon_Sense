@@ -128,7 +128,7 @@ export function Scanner() {
       if (!g.files.length) {
         set({
           kind: 'error',
-          words: 'We read Python, JavaScript, TypeScript, Java and GitHub Actions files, and found none here.',
+          words: `${g.mostly ? `This is in ${g.mostly}, and we can’t read that yet. ` : ''}We read Python, JavaScript, TypeScript, Java and GitHub Actions files, and found none here.`,
         });
         return;
       }
@@ -595,13 +595,17 @@ export function Scanner() {
         </h1>
         <p className="num" style={{ marginTop: 12 }} aria-live="polite">
           {live.length === 0
-            ? 'Nothing here wastes work, as far as we can tell.'
+            ? got.mostly
+              ? 'Nothing in the part we can read wastes work.'
+              : 'Nothing here wastes work, as far as we can tell.'
             : open === 0
               ? 'Every fix is in, and nothing is orange any more.'
               : `${open} ${open === 1 ? 'thing wastes' : 'things waste'} work.`}{' '}
           We read {seen.toLocaleString('en-US')} {seen === 1 ? 'file' : 'files'} in{' '}
           {state.ms < 100 ? 'less than a tenth of a second' : `${(state.ms / 1000).toFixed(1)} seconds`}.{' '}
           {got.from === 'sample' && <span className="tag">Sample</span>} {got.note}
+          {got.mostly &&
+            ` Most of this project is in ${got.mostly}, and we can’t read ${got.mostly === 'notebooks' ? 'those' : 'that'} yet.`}
         </p>
         {pile && (
           <p className="quiet">
