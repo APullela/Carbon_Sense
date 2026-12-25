@@ -887,7 +887,7 @@ li[data-lit] .stamp {
     bottom: 3svh;
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: 14px;
     padding: 12px 14px;
   }
   .gate-code pre {

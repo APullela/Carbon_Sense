@@ -16,6 +16,7 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 - **Ring.** The next 24 hours. A longer bar is a cleaner hour.
 - **Tree.** The repeats are its leaves, and they're green, because a gate can stop them. The other checks are the wood.
 - **Name.** At the end the lights write the project you looked up.
+- **Explore the lights.** The button on the first part. Every project is a ball: its repeats are the heart, and its other checks the shell. You turn it, fly in, and press a name to open that project. A name never lies on another project's repeats, because then you'd read the wrong number.
 
 ## How the lights move
 
