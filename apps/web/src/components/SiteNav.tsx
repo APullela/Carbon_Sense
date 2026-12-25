@@ -153,8 +153,10 @@ export function SiteNav() {
     if (!to) return;
     e.preventDefault();
     menu.current?.close();
+    const now = id === 'start' ? '/' : `/#${id}`;
+    // Before the jump, so the browser keeps the place you leave, and its Back button takes you there.
+    if (location.pathname + location.hash !== now) history.pushState(null, '', now);
     to.scrollIntoView();
-    history.replaceState(null, '', id === 'start' ? '/' : `#${id}`);
   }, []);
   const soon = (i: number | null, ms: number) => {
       clearTimeout(wait.current);

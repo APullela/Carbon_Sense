@@ -27,13 +27,66 @@ test('the menu takes you to each part, and shows where you are', async ({ page }
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
 });
 
+test('Back returns to where you were before you used the menu, and the lights go on', async ({ page }) => {
+  const bad = listen(page);
+  await page.goto('/');
+  await expect(page.locator('.nav-track')).toHaveAttribute('data-bones', 'fill');
+  await page.locator('.nav-track').getByRole('link', { name: 'Proof', exact: true }).click();
+  await expect(page).toHaveURL(/#proof$/);
+  const top = () => page.locator('#proof').evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top)));
+  await expect.poll(top).toBeLessThan(200);
+  await page.goBack();
+  await expect(page).toHaveURL(/3050\/$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(50);
+  // One small step up from the edge of a section and back once stopped the lights for good.
+  for (const id of ['projects', 'clean', 'proof'])
+    for (const by of [-40, -15]) {
+      await page.locator(`#${id}`).evaluate((e) => e.scrollIntoView());
+      await page.waitForTimeout(700);
+      await page.mouse.move(700, 500);
+      await page.mouse.wheel(0, by);
+      await page.waitForTimeout(400);
+      await page.locator(`#${id}`).evaluate((e) => e.scrollIntoView());
+      await page.waitForTimeout(200);
+    }
+  expect(bad).toEqual([]);
+});
+
+test('the picture is only drawn again when something in it changes', async ({ page }) => {
+  await page.addInitScript(() => {
+    const p = WebGL2RenderingContext.prototype,
+      draw = p.drawArraysInstanced;
+    (window as unknown as { drawn: number }).drawn = 0;
+    p.drawArraysInstanced = function (...a) {
+      (window as unknown as { drawn: number }).drawn++;
+      return draw.apply(this, a);
+    };
+  });
+  const drawn = async (ms: number) => {
+    const n = () => page.evaluate(() => (window as unknown as { drawn: number }).drawn),
+      was = await n();
+    await page.waitForTimeout(ms);
+    return (await n()) - was;
+  };
+  for (const path of ['/', '/repeats']) {
+    await page.goto(path);
+    await expect.poll(() => drawn(500), { timeout: 20_000 }).toBe(0);
+    await page.mouse.move(500, 300);
+    await page.mouse.move(620, 420, { steps: 4 });
+    expect(await drawn(300), path).toBeGreaterThan(3);
+  }
+  await expect.poll(() => drawn(500), { timeout: 20_000 }).toBe(0);
+});
+
 test('the lights are drawn, and every part of the page can be scrolled through', async ({ page }) => {
   const bad = listen(page);
   await page.goto('/');
   const lit = () =>
     page.evaluate(
       () =>
-        new Promise<number>((ok) =>
+        new Promise<number>((ok) => {
+          // At rest nothing is drawn, and a picture can only be read in the moment it is drawn. Coming back to a tab draws it once more.
+          document.dispatchEvent(new Event('visibilitychange'));
           requestAnimationFrame(() => {
             const from = document.querySelector<HTMLCanvasElement>('.lights')!,
               c = document.createElement('canvas');
@@ -42,8 +95,8 @@ test('the lights are drawn, and every part of the page can be scrolled through',
             const x = c.getContext('2d')!;
             x.drawImage(from, 0, 0, 200, 120);
             ok(x.getImageData(0, 0, 200, 120).data.filter((v, i) => i % 4 === 3 && v > 12).length);
-          }),
-        ),
+          });
+        }),
     );
   for (const id of IDS) {
     await page.locator(`#${id}`).evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
@@ -154,6 +207,21 @@ test('a name on the map opens its project without loading the site again', async
   await expect(page.locator('html')).not.toHaveAttribute('data-explore');
 });
 
+// On its own, because this check opens a page for a moment, and then Safari's engine can lose the next key.
+test('the names on the map of all the lights are easy to read', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: 'Explore the lights' }).click();
+  await expect(page.locator('.explore li a:not([data-far])').filter({ hasText: 'claw-code' })).toBeInViewport({
+    ratio: 1,
+  });
+  // Names fade in while the camera arrives. Once it stands still they have to be easy to read.
+  await expect(async () => {
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  }).toPass({ timeout: 15_000 });
+});
+
 test('the lights can be explored, and Escape brings you back', async ({ page, browserName }) => {
   const bad = listen(page);
   await page.goto('/');
@@ -173,11 +241,6 @@ test('the lights can be explored, and Escape brings you back', async ({ page, br
       }).length,
   );
   expect(cut).toBe(0);
-  // Names fade in while the camera arrives. Once it stands still they have to be easy to read.
-  await expect(async () => {
-    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
-  }).toPass({ timeout: 15_000 });
   // With the Tab key you stand in front of one project, with its name and its numbers.
   const says = page.locator('.explore [role=status]');
   await expect(says).toContainText('Drag to move');

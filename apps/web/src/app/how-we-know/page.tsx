@@ -399,6 +399,11 @@ export default function How() {
             <b>What could be wrong:</b> it can’t see the graphics chip, the screen, or the browser’s own work. The real
             number is higher.
           </p>
+          <p>
+            <b>We had repeats of our own.</b> Until December 25, 2026 this site drew the same lights 60 times a second,
+            also when nothing moved. Now it draws them again only when something changes. For the first page at rest,
+            Chrome’s work went from about 16% of one processor core to 4%, on an Apple M5.
+          </p>
           <Spread />
           <Why />
           <Watts />

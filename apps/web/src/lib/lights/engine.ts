@@ -490,6 +490,10 @@ export function start(canvas: HTMLCanvasElement) {
     /** The words go out too when somebody jumps far. */
     hush = 1,
     flying = false,
+    /** What the picture in the window was made of. */
+    drawn = { of: [] as unknown[], sum: [] as number[] },
+    /** Was the last one drawn, or was there nothing new? */
+    busy = true,
     /** The tiles that stand higher, because somebody points at them or did a moment ago. */
     raised: { scene: Scene; box: Tile; k: number }[] = [],
     away = false;
@@ -740,7 +744,7 @@ export function start(canvas: HTMLCanvasElement) {
               from: home,
             }
           : stand(stops, up, y),
-        near = s.way > 0.5 ? s.from + 1 : s.from,
+        near = !plain && s.way > 0.5 ? s.from + 1 : s.from,
         parts = document.querySelectorAll<HTMLElement>('.story .scene'),
         places = (plain ? [home] : [s.from + 2, s.from + 1, s.from].filter((i) => i < stops.length)).map(
           (i): Place => ({
@@ -984,6 +988,30 @@ export function start(canvas: HTMLCanvasElement) {
     if (a) lay(a, clamp(1 - n.t / (n.flow ? 0.07 : 0.22)), n.lift[0]);
     if (b) lay(b, n.a === n.b ? 1 : clamp((n.t - 0.72) / 0.28), n.lift[1]);
   };
+  /** Everything the picture is made of. As long as none of it changes, the picture in the window is right, and drawing it again would be a repeat. */
+  const same = () => {
+    const n = now!,
+      f = n.floor,
+      moves = n.t < 1 || n.a.move.some(Boolean) || n.b.move.some(Boolean),
+      of: unknown[] = [n.a, n.b, ...(f?.places.map((p) => p.shape) ?? []), ...raised.map((r) => r.box)],
+      round = (x: number) => Math.round(x * 5000),
+      sum = [
+        ...[n.t, n.was, n.fly, n.gate, n.open, ...n.spin, ...n.lift, n.wide, n.tall, n.flow, n.drip, stage.pace],
+        ...[gateAt, pull, mouseOn, mouseOn < 1e-3 ? 0 : mx, mouseOn < 1e-3 ? 0 : my, moves ? time : 0],
+        ...[canvas.width, canvas.height, innerWidth, innerHeight, perCell.get()],
+        ...(f ? [f.tilt, f.high, f.at, f.side ?? 0, f.dim, ...f.places.flatMap((p) => [p.i, p.down])] : []),
+        ...raised.map((r) => r.k),
+      ].map(round);
+    // Words can move without anything else changing, for example when an answer arrives.
+    for (const p of f?.places ?? [null]) sum.push(...Array.from(words(p?.part).calm, round));
+    const still =
+      of.length === drawn.of.length &&
+      sum.length === drawn.sum.length &&
+      of.every((x, i) => x === drawn.of[i]) &&
+      sum.every((x, i) => x === drawn.sum[i]);
+    drawn = { of, sum };
+    return still;
+  };
   const draw = () => {
     const n = now!;
     if (pen) return byPen();
@@ -1100,7 +1128,11 @@ export function start(canvas: HTMLCanvasElement) {
   };
   const frame = (t: number) => {
     raf = 0;
-    const gap = t - last;
+    // Asked for first, so one picture that goes wrong doesn't stop all the ones after it.
+    wake();
+    const gap = t - last,
+      /** The gap before this picture says how long the last one took, if there was one. */
+      work = busy;
     last = t;
     drift = gap < 40 ? clamp(scrollY - lastY, -90, 90) : 0;
     lastY = scrollY;
@@ -1143,14 +1175,17 @@ export function start(canvas: HTMLCanvasElement) {
             canvas.style.opacity = '1';
           });
         }
-      } else if (idly <= 0 || flying) draw();
+      } else if (idly <= 0 || flying) {
+        busy = !same();
+        if (busy) draw();
+      }
     }
     // Too many slow pictures, and this computer gets a softer one. If that isn't enough, or it is very slow, it gets fewer lights.
     if (!still && gap > 0 && gap < 400) {
       if (idly > 0 && !flying) {
         if (idly < 6) usual = Math.min(usual, gap);
         if (!--idly) usual = usual > 28 && usual < 40 ? usual : 16.7;
-      } else slow = Math.max(0, slow + (gap > usual * 1.44 ? Math.min(6, gap / 24) : -1.5));
+      } else if (work) slow = Math.max(0, slow + (gap > usual * 1.44 ? Math.min(6, gap / 24) : -1.5));
       count += gap / 16.7;
       if (count > 60 && slow > 40 && perCell.get() === 1 && idly < 0) {
         // Is it the lights, or does this browser always take so long?
@@ -1167,7 +1202,6 @@ export function start(canvas: HTMLCanvasElement) {
         size();
       }
     }
-    wake();
   };
   const wake = () => {
     if (!raf && seen && !document.hidden) raf = requestAnimationFrame(frame);
@@ -1208,10 +1242,12 @@ export function start(canvas: HTMLCanvasElement) {
     },
     back = () => {
       gl = canvas.getContext('webgl2');
+      drawn.of = [];
       ready();
       wake();
     },
     hidden = () => {
+      drawn.of = [];
       last = performance.now();
       wake();
     },
@@ -1221,6 +1257,7 @@ export function start(canvas: HTMLCanvasElement) {
       if (es.some((e) => !e.target.isConnected)) return look();
       for (const e of es) windows.set(e.target, e.isIntersecting);
       seen = !windows.size || [...windows.values()].some(Boolean);
+      drawn.of = [];
       last = performance.now();
       wake();
     }),
