@@ -22,7 +22,7 @@ describe('test set', () => {
     expect(CASES.filter((c) => c.waste)).toHaveLength(30);
     expect(CASES.filter((c) => !c.waste)).toHaveLength(30);
   });
-  it('finds at least 27 of 30, and flags at most 2 traps', async () => {
+  it('finds all 30 and flags no trap, as the README and the site say', async () => {
     const missed: string[] = [],
       fooled: string[] = [];
     for (const c of CASES) {
@@ -30,16 +30,8 @@ describe('test set', () => {
       if (c.waste && !f.some((x) => x.rule === c.rule)) missed.push(c.name);
       if (!c.waste && f.length) fooled.push(`${c.name}: ${f.map((x) => x.rule)}`);
     }
-    console.log(
-      'RESULT',
-      JSON.stringify({ found: 30 - missed.length, fooled: fooled.length }),
-      'missed',
-      missed,
-      'fooled',
-      fooled,
-    );
-    expect(missed.length).toBeLessThanOrEqual(3);
-    expect(fooled.length).toBeLessThanOrEqual(2);
+    expect(missed).toEqual([]);
+    expect(fooled).toEqual([]);
   });
 });
 describe('Lemonade', () => {

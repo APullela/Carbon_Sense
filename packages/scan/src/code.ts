@@ -536,14 +536,15 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     /** `Pupil.find()` can be a list as well. With `await` in front it's a database. */
     MODEL = /^[A-Z]\w*[a-z]\w*\.(find|create|updateOne|deleteOne|countDocuments|findByIdAndUpdate|findOneAndUpdate)$/;
   /** `session` can be SQLAlchemy's, and Django and Flask have a pretend `client` for tests. Neither goes out to the web. */
-  const stays = (f: string) =>
+  const stays = (f: string, n: Node) =>
     /(^|\.)session\./.test(f)
-      ? !/\b(requests|httpx|aiohttp|cloudscraper|curl_cffi)\b/.test(text)
+      ? !/^f?["']https?:/.test(args(n)[0]?.text ?? '') &&
+        !/\b(requests|httpx|aiohttp|cloudscraper|curl_cffi)\b/.test(text)
       : /(^|\.)client\./.test(f) && /django\.test|TestClient|test_client/.test(text);
   const asksData = (n: Node, f: string) => {
     if (DB.test(f)) return true;
     // SQLAlchemy: `session.get(User, id)`. A web address doesn't look like a name with a capital.
-    if (py && /(^|\.)session\.get$/.test(f) && stays(f) && /^[A-Z]\w*$/.test(args(n)[0]?.text ?? '')) return true;
+    if (py && /(^|\.)session\.get$/.test(f) && stays(f, n) && /^[A-Z]\w*$/.test(args(n)[0]?.text ?? '')) return true;
     // Flask's `Post.query.filter_by(...).all()`, a Firestore `.document(id).get()`, and Supabase's `.table("posts")….execute()`.
     if (py)
       return (
@@ -1029,7 +1030,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         if (m.get(name) || FN.has(y.type) || loopOf(y)) return;
         if (y.type === CALL) {
           const f = fn(y),
-            web = (py ? NET_PY : NET_JS).test(f) && !(py && stays(f)),
+            web = (py ? NET_PY : NET_JS).test(f) && !(py && stays(f, y)),
             q = args(y)[0],
             // Handed the whole question, it asks something else each time.
             passes = q?.type === 'identifier' && names(x.childForFieldName('parameters')).has(q.text);
@@ -1174,7 +1175,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
           /chunk|batch|,\s*\w*(size|step|\d{2,})\s*\)$/i.test(l.over?.text ?? ''),
       ),
       tries = loops.some((l) => [...l.vars].some((v) => /^(attempt|retry|tries|try_?\w*)$/i.test(v)));
-    if ((py ? NET_PY : NET_JS).test(f) && !(py && stays(f)) && !batched && !tries) {
+    if ((py ? NET_PY : NET_JS).test(f) && !(py && stays(f, n)) && !batched && !tries) {
       const to = a[0];
       // The picture or sound is already in the address, or every trip asks another computer.
       if (to && (/data_?ur[li]/i.test(to.text) || elsewhere(to, L) || lookedUp(to, L))) return;
