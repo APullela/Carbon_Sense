@@ -1075,7 +1075,7 @@ li[data-lit] .stamp {
   background: var(--color-cream);
   padding: 0 clamp(20px, 5vw, 84px) 80px;
 }
-:is(.after, .plainpage) h2 {
+.after h2 {
   font: 600 clamp(30px, 3.7vw, 58px) / 1.02 var(--font-word);
   letter-spacing: -0.03em;
   margin-bottom: 18px;
@@ -1550,6 +1550,11 @@ main:has(> .sky) > .sheetpage,
   align-items: flex-start;
   gap: 20px;
   padding-bottom: 80px;
+}
+.lightword {
+  flex: 1;
+  width: 100%;
+  min-height: 110px;
 }
 .sky.lost h1 {
   font-size: clamp(34px, 4.6vw, 70px);
@@ -2046,6 +2051,15 @@ html:has(.learn) {
     min-height: max(100svh, min(730px, 113svh));
   }
 }
+@media (max-width: 840px) {
+  .askbox .askbox-form input {
+    padding-inline: 12px 4px;
+    font-size: 17px;
+  }
+  .askbox .askbox-form button.go[type] {
+    padding-inline: 14px;
+  }
+}
 @media (max-width: 380px) {
   /* Three don't fit on one line. */
   .askbox-try button:last-of-type {
@@ -2055,8 +2069,8 @@ html:has(.learn) {
     padding-inline: 10px 0;
     font-size: 16px;
   }
-  .askbox .askbox-form button.btn[type] {
-    padding-inline: 13px;
+  .askbox .askbox-form button.go[type] {
+    padding-inline: 12px;
     font-size: 16px;
   }
 }
@@ -2157,6 +2171,12 @@ html:has(.learn) {
     font-size: 54px;
     margin-bottom: 10px;
   }
+  /* `ring()` in shapes.ts uses the same numbers. */
+  .hourring,
+  .deck .hourring {
+    --r: min(19.5svh, (29vw - 56px) / 1.54);
+    top: 50%;
+  }
   /* The talk on a phone held sideways: one low bar, and no menu on top of the words. */
   body:has(.deck) .nav {
     display: none;
@@ -2203,6 +2223,18 @@ html:has(.learn) {
   }
   .deck .scene-reads {
     padding-top: 20px;
+  }
+  /* Room for the three lines the answer rests on, not for the whole file. */
+  .deck .file li:not([data-j]),
+  .deck .reads-words > :not(h2, p:not(.reads-key)) {
+    display: none;
+  }
+  .deck .file li {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .deck .file li code {
+    white-space: nowrap;
   }
   .deck .yours {
     bottom: 60px;

@@ -421,9 +421,12 @@ export const rope = (v: View): Shape => {
 /** 6. A ring of 24 hours made of fine rays. The cleaner an hour is, the longer its rays. `clean`: 0 to 1 for each hour. */
 export function ring(v: View, clean: number[], best: number, length: number): Shape {
   const x = v.tall ? 0 : v.w * 0.42,
-    y = v.tall ? 1.05 : -0.35,
-    // The same room as `--r` in the styles.
-    inner = v.tall ? v.w * 0.5 : Math.min(2.05, ((0.29 * innerWidth - 56) / 1.54) * ((v.h * 2) / innerHeight)),
+    // A phone held sideways. The same as in the styles, like `--r` below.
+    low = !v.tall && innerHeight <= 520,
+    y = v.tall ? 1.05 : low ? 0 : -0.35,
+    inner = v.tall
+      ? v.w * 0.5
+      : Math.min(low ? 1.817 : 2.05, ((0.29 * innerWidth - 56) / 1.54) * ((v.h * 2) / innerHeight)),
     RAYS = 9;
   return build(
     STILL,
@@ -457,8 +460,10 @@ export function word(
   ink: { dots: [number, number][]; ratio: number },
   up = v.tall ? 1.6 : 1.05,
   size = v.few ? 0.38 : 0.44,
+  /** Half of the height it may take. */
+  most = 1.2,
 ): Shape {
-  const w = Math.min(v.w * 0.88, ink.ratio * 1.2),
+  const w = Math.min(v.w * 0.88, ink.ratio * Math.min(1.2, most)),
     h = w / ink.ratio,
     n = Math.max(1, ink.dots.length);
   return build(STILL, (i) => {

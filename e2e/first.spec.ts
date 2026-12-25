@@ -244,6 +244,15 @@ test('on short phones and in small windows, nothing on the first page lies on to
           const name = a.querySelector('span')!.getBoundingClientRect();
           return name.height > 0 && a.querySelector('i')!.getBoundingClientRect().bottom > name.top + 4;
         }),
+        hint: [...document.querySelectorAll<HTMLInputElement>('.askbox-form input')].some((i) => {
+          const css = getComputedStyle(i),
+            pen = document.createElement('canvas').getContext('2d')!;
+          pen.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+          return (
+            pen.measureText(i.placeholder).width >
+            i.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)
+          );
+        }),
         edge: box('.hourring > span i').some((x) => x.width && (x.left + 8 < 0 || x.right - 8 > innerWidth)),
       };
     });
@@ -254,6 +263,7 @@ test('on short phones and in small windows, nothing on the first page lies on to
       gate: false,
       opening: false,
       names: false,
+      hint: false,
       edge: false,
     });
     if (width > height) continue;

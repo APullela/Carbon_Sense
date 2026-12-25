@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { inkOf, pileCell, piles, word, type View } from '@/lib/lights/shapes';
 import { show, stage, type Scene } from '@/lib/lights/stage';
 import { useCell } from '@/lib/use';
@@ -82,15 +82,26 @@ export function Each({ what, many, of = 1 }: { what: string; many: string; of?: 
     <>Each light is one {what}</>
   );
 }
-/** A page with nothing to show writes its word in lights. */
+/** A page with nothing to show writes its word in lights, in the room its words leave. */
 export function LightWord({ text }: { text: string }) {
+  const box = useRef<HTMLElement>(null);
   useEffect(() => {
     const scene: Scene = {
-      shape: (v: View) => word(v, inkOf(text, v.tall, v.tall ? 900 : 2200), v.tall ? 1.4 : 0.9, v.tall ? 0.8 : 1),
+      shape: (v: View) => {
+        const q = box.current?.getBoundingClientRect(),
+          unit = (v.h * 2) / innerHeight;
+        return word(
+          v,
+          inkOf(text, v.tall, v.tall ? 900 : 2200),
+          q && v.h - (q.top + scrollY + q.height / 2) * unit,
+          v.tall ? 0.8 : 1,
+          q && (q.height / 2) * unit,
+        );
+      },
       open: true,
     };
     show(scene, 1.2);
     void document.fonts.load('600 100px "Geist Variable"', text).then(() => stage.forget?.(scene));
   }, [text]);
-  return null;
+  return <i ref={box} className="lightword" aria-hidden="true" />;
 }
