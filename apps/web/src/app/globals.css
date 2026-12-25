@@ -766,31 +766,6 @@ p > code {
   font-size: 17px;
   line-height: 1.6;
 }
-.diff del,
-.diff ins {
-  display: block;
-  text-decoration: none;
-  padding: 3px 14px;
-  white-space: pre-wrap;
-  color: var(--color-ink);
-}
-.diff del {
-  background: var(--color-old-line);
-}
-.diff ins {
-  background: var(--color-new-line);
-}
-/* A line of YAML that wraps looks like a mistake. The box scrolls sideways instead. */
-.card .diff {
-  max-width: 100%;
-  font-size: clamp(12.5px, 1.1vw, 16px);
-}
-.card .diff ins {
-  width: max-content;
-  min-width: 100%;
-  padding: 14px 18px;
-  white-space: pre;
-}
 .writer > pre.diff {
   max-height: 340px;
   padding: 10px 16px;
@@ -1355,8 +1330,7 @@ table.plain {
   border-radius: 10px;
   overflow-x: auto;
   background: var(--color-paper);
-  box-shadow: inset 0 0 0 2px var(--color-ink);
-  padding: 2px;
+  border: 2px solid var(--color-ink);
 }
 .code pre {
   margin: 0;
@@ -1870,6 +1844,13 @@ main [id]:not([data-stop]) {
   }
   .code pre {
     font-size: 14px;
+  }
+  /* The code gets the width, not the numbers beside it. */
+  .code i {
+    width: 2em;
+  }
+  .code pre > span > b {
+    width: 1.7em;
   }
 }
 @media (prefers-reduced-motion: reduce) {
