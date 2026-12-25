@@ -1,7 +1,7 @@
 'use client';
 import study from '@data/repeats.json';
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
-import { ONE_IN } from '@/content/repeats';
+import { ONE_IN, SMALL } from '@/content/repeats';
 import { clamp } from '@/lib/env';
 import { refresh } from '@/lib/grid';
 import { readLast } from '@/lib/last';
@@ -262,7 +262,8 @@ export function Story() {
             <span className="reveal-n">1 in {ONE_IN}</span> had already passed on the same files.
           </h2>
           <p>
-            {n(study.repeats)} of {n(study.checks)} checks told nobody anything new.{' '}
+            Of {n(study.repeats)} repeats only {study.other} ended differently. At {SMALL.checking} small projects it
+            was 1 in {SMALL.oneIn}.{' '}
             <span className="of-lights">
               Every disc holds as many checks as the orange one. <Each />.
             </span>{' '}
