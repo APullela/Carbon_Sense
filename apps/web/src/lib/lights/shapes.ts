@@ -333,21 +333,28 @@ const spacious = (v: View): Room => {
 export const hasNames = () => typeof innerWidth === 'undefined' || innerWidth >= 940;
 /** How far the tile of a project reaches beyond its lights: 5 pixels. */
 const rimOf = (v: View) => (v.h * 2 * 5) / (typeof innerHeight === 'undefined' ? 800 : innerHeight);
+/** On the finder, a row lower than this has no names, because they would leave little room for the circles. In pixels. */
+export const NAMED = 60;
 /** Where each project stands: in rows, the most repeats first. Its size is how many checks we read. */
-/** In a lower row a name would leave no room for its circle. In pixels. */
-export const NAMED = 50;
-export function groups(v: View, room = spacious(v)): Group[] {
+export function groups(v: View, room = spacious(v), least = 0): Group[] {
   const n = PROJECTS.length,
     cols = room.w / room.h < 1.1 ? 6 : room.w / room.h < 1.9 ? 9 : 11,
     rows = Math.ceil(n / cols),
     W = (room.w * 2) / cols,
     H = (room.h * 2) / rows,
     most = Math.max(...PROJECTS.map((p) => p.checks)),
-    named = hasNames() && (H * innerHeight) / 2 / v.h >= NAMED,
+    named = hasNames() && (H * innerHeight) / 2 / v.h >= least,
     // Never so large that two tiles touch.
     big = Math.min(
-      // A name is 17 pixels high, and stands under the tile, not on it.
-      named ? Math.min(W * 0.46, H * 0.355, H * 0.59 - rimOf(v) * 4.4) : Math.min(W, H) * 0.44,
+      // A name is 20 pixels high, or 17 on the finder, and stands under the tile, not on it.
+      named
+        ? Math.min(
+            W * 0.46,
+            H * 0.355,
+            H * 0.59 - rimOf(v) * 4.4,
+            H * 0.59 - rimOf(v) - ((least ? 18 : 24) * v.h * 2) / innerHeight,
+          )
+        : Math.min(W, H) * 0.44,
       (Math.min(W, H) / 2 - rimOf(v)) * 0.94,
     );
   return ORDER.map((project, k) => ({
@@ -358,7 +365,7 @@ export function groups(v: View, room = spacious(v)): Group[] {
   }));
 }
 /** 2. One disc for each project, wound like the seeds of a sunflower. Its repeats are the heart. */
-export const clusters = (v: View, room?: Room): Shape => discs(v, groups(v, room));
+export const clusters = (v: View, room?: Room, least = 0): Shape => discs(v, groups(v, room, least));
 function discs(v: View, all: Group[]): Shape {
   const at = [...all].sort((a, b) => a.project - b.project);
   const s = build(STILL, (i) => {

@@ -11,7 +11,7 @@ import { dayIn, many, wereRepeats } from '@/lib/count';
 import { guesses } from '@/lib/names';
 import { keepLast } from '@/lib/last';
 import { PROJECTS } from '@/lib/lights/data';
-import { clusters, own, type Mine, type View } from '@/lib/lights/shapes';
+import { clusters, NAMED, own, type Mine, type View } from '@/lib/lights/shapes';
 import { drawnCell, show, stage, type Scene } from '@/lib/lights/stage';
 import { pace, roughly } from '@/lib/pace';
 import { copyLink, giveAway, picture } from '@/lib/picture';
@@ -84,7 +84,7 @@ const roomy = (v: View) => {
   return { x: 0, y: f.y * v.h, w: v.w * 0.93, h: f.h * v.h };
 };
 const IDLE: Scene = {
-  shape: (v) => clusters(v, roomy(v)),
+  shape: (v) => clusters(v, roomy(v), NAMED),
   open: true,
   fly: 4,
 };

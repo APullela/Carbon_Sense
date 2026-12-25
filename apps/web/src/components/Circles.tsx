@@ -11,7 +11,7 @@ export function Circles({ room, go }: { room: (v: View) => Room; go: (repo: stri
   useEffect(() => {
     const size = () => {
       const v = view(innerWidth, innerHeight),
-        g = groups(v, where.current(v)),
+        g = groups(v, where.current(v), NAMED),
         px = innerHeight / 2 / v.h,
         // The first two stand side by side, so their distance is the width of a place.
         w = (g[1]!.x - g[0]!.x) * px,
