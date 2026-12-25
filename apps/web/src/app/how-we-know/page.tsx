@@ -226,7 +226,7 @@ export default function How() {
         <Fact
           id="scanner"
           big={`${real.fresh.wrong} of ${real.fresh.found}`}
-          says="things our scanner found in new projects were wrong, before we fixed why"
+          says="things our scanner found in new projects were wrong"
         >
           <p>
             On our own test it finds {score.found} of {score.waste} wasteful pieces, and is fooled by {score.fooled} of{' '}
@@ -234,12 +234,12 @@ export default function How() {
             your code.
           </p>
           <p>
-            So we ran it once on five projects it had never seen, and {real.firstFresh.wrong} of {real.firstFresh.found}{' '}
-            finds were wrong. We fixed what caused those, and ran it once on five others: Express, Flask, scikit-learn,
-            Black and Rollup. {real.fresh.wrong} of {real.fresh.found} were wrong, most of them in test folders, and{' '}
-            {real.fresh.small} were too small to matter. We fixed what caused those too, so it should be fewer now, but
-            that isn’t measured. Claude read and sorted them, and no person has checked that yet. Nobody knows how much
-            it missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
+            So we ran it on projects it had never seen, five at a time, and fixed what went wrong after each round.
+            First {real.firstFresh.wrong} of {real.firstFresh.found} finds were wrong, then {real.secondFresh.wrong} of{' '}
+            {real.secondFresh.found}, and the last time {real.fresh.wrong} of {real.fresh.found}. That time{' '}
+            {real.fresh.worth} were worth a look, and {real.fresh.small} were real but too small to matter. Expect about
+            the same on yours. Claude read and sorted them, and no person has checked that yet. Nobody knows how much it
+            missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
           </p>
           <p>
             On {n(real.lines)} lines of Python’s own library and npm it found {real.found}. {real.worth} are worth a

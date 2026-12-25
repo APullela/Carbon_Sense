@@ -80,7 +80,7 @@ On December 24, 2026 we froze the rules again, wrote down five other projects be
 | Really there, but too small to matter | 15             |
 | Wrong                                 | 15             |
 
-**We first counted only 2 wrong ones in 17.** We had left out the test folders, but the scanner on the site doesn't. That number was on our site for a few minutes, and it was too kind.
+**We first counted only 2 wrong ones in 17.** We had left out the test folders, but the scanner on the site doesn't. That number stood in this repo for a few minutes, and it was too kind.
 
 Worth a look: Black `docs.yml` and `lint.yml`, where an old check keeps running after a newer push. scikit-learn `lint.yml:48`, which downloads the same packages for every change, and `unit-tests.yml`, which starts for a change in the README too. So does Rollup `pr-artefacts-build.yml`.
 
@@ -93,9 +93,38 @@ Wrong:
 
 Too small: Black `trans.py:1913`. Rollup `test/watch/index.js:309`, `:3557` and `:3640`. scikit-learn `plot_out_of_core_classification.py:310`, `plot_quantile_regression.py:124`, `:128`, `:186` and `:190`, `_openml.py:346`, `_validation.py:894`, `_testing.py:704`, `validation.py:2854`, `check-changelog.yml` (it keeps old runs going) and `lint.yml:7`.
 
-We then fixed what caused the 15, and four of the small ones. The same projects give 16 finds now, and none of those is wrong. That number is kind again, because we tuned on these files.
+We then fixed what caused the 15.
 
-**The honest guess for your code:** 27 of the 83 finds in the ten projects were wrong, about one in three. We fixed all of the causes we saw, so it should be fewer now, but nobody has measured that. Express and Flask had no finds at all, and we can't tell whether they are clean or the scanner missed something. Claude sorted these too, and no person has checked it.
+## A third time, with everything included
+
+The same evening we froze the rules at commit `b49044c`, wrote down five more projects before looking, and ran it **once**, test folders and all: Celery, Koa, pandas, Prettier and pytest (8,472 files, 1,219,439 lines).
+
+| Answer                                | How many of 49 |
+| ------------------------------------- | -------------- |
+| Worth a look                          | 13             |
+| Really there, but too small to matter | 27             |
+| Wrong                                 | 9              |
+
+Worth a look:
+
+- Celery `docker.yml` and `python-package.yml`, where an old check keeps running after a newer push.
+- Koa `node.js.yml`, which downloads the same packages again in three jobs, keeps old checks running, and starts for a change in the README too.
+- pandas `io/clipboard/__init__.py:715` and `:737`, which look at the clipboard a hundred times a second, for as long as it takes.
+- Prettier `dev-test.yml` and `prod-test.yml`, which start for a change in the README too, and `language-markdown/utilities.js:85`, which makes the same search pattern again for every word.
+- pytest `python.py:1051`, which makes a set of all names again for every double name.
+
+Wrong:
+
+- Celery `session.py:128` changes tables, and each change needs its own statement. `testing/manager.py:230` asks until the answer is zero, so the answer does change.
+- pandas `misc.py:72` draws a picture for every pair. `arrow_parser_wrapper.py:120` only happens once, at the end.
+- Prettier has three timers in test data, and `lint.yml` checks the docs, so it has to run for them.
+- pytest `tmpdir.py:186` only happens at the tenth try.
+
+Too small: 16 loops in Celery that wait for something in a test or at the end, `prefork.py:237` among them. pandas `clipboard/__init__.py:457`, `pandas_website.py:146`, `unassign_inactive.py:136`, `base_parser.py:772`, `html.py:646`, `managers.py:381`, `style.py:1292` and `validate_min_versions_in_sync.py:214`. pytest `pytester.py:1661`, `monkeypatch.py:73` and `raises.py:1378`.
+
+We fixed what caused the nine, and test files are left out completely now, because in ten projects not one find in a test was worth a look. The same five projects give 25 finds, and the 13 good ones are all still there. That number is kind, as always, because we tuned on these files.
+
+**The honest guess for your code: about one in five is wrong**, 9 of 49, and more than half are too small to matter. Express and Flask had no finds at all, and we can't tell whether they are clean or the scanner missed something. Claude sorted all of these, and no person has checked it.
 
 ## Do its fixes break the file?
 

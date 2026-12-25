@@ -693,6 +693,20 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       )
         eq = true;
     });
+    // A picture or a table with a place for every pair, cell[i, j], has to visit them all.
+    if (o.over && o.over.text === i.over?.text) {
+      let cell = false;
+      all(i.node, (x) => {
+        if (!/^subscript(_expression)?$/.test(x.type)) return;
+        const at = new Set(
+          kids(x)
+            .slice(1)
+            .flatMap((k) => [...names(k)]),
+        );
+        if (some(at, outer) && some(at, i.vars)) cell = true;
+      });
+      if (cell) return;
+    }
     if (eq) out.push({ rule: 'nested-loop', node: i.node, sure: 'medium' });
   };
   const still = (n: Node, l: Loop) => {
@@ -868,6 +882,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       // The bigger of two numbers is nothing to save. Listing a thing right before going through it costs no more than going through it.
       if (/^(Math\.)?(max|min)$/.test(f) && a.filter((x) => x.type !== 'keyword_argument').length > 1) return;
       if (/^Object\./.test(f) && gone(n)) return;
+      // `while True: count = sum(... ask() ...)` only ends when the answer is another one.
+      if (L.kind === 'while' && asksOther(n)) return;
       if (once(n, L) || (pauses(L) && (asksOther(n) || /readFileSync|open|read_text/.test(f)))) return;
       if (
         (cnt === null || cnt > 20) &&
@@ -937,6 +953,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
   };
   /** Different statements can't be asked in one go: a list of them, one for each table, or one that sets something up. */
   const separate = (q: Node, l: Loop) => {
+    // SQLAlchemy wants `text(...)` around a statement.
+    if (q.type === CALL && /(^|\.)text$/.test(fn(q)) && args(q)[0]) q = args(q)[0]!;
     let from: Node | null = q;
     if (q.type === 'identifier' && !l.vars.has(q.text)) {
       from = null;
@@ -953,6 +971,18 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       /\b(FROM|INTO|UPDATE|TABLE)\s+["'`]?(%s|\{|\$\{)/i.test(whole.text)
     );
   };
+  /** Does this name only go up by one inside the loop? */
+  const counter = (name: string, l: Loop) => {
+    let up = 0,
+      other = 0;
+    all(l.node, (x) => {
+      if (!ASSIGN.has(x.type) && x.type !== 'update_expression') return;
+      if (x.type === 'update_expression' ? names(x).has(name) : left(x)?.text === name)
+        if (/^(\w+\s*\+=\s*1|\w+\+\+|\+\+\w+)$/.test(x.text)) up++;
+        else other++;
+    });
+    return up === 1 && !other;
+  };
   /** Inside `if (key === "size")` it happens for one trip round the loop, not for all of them. */
   const once = (n: Node, l: Loop) => {
     for (let c = n, p = n.parent; p && c.id !== l.node.id; c = p, p = p.parent) {
@@ -963,6 +993,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       if (k.length === 2 && q!.children.some((x) => x && /^={2,3}$/.test(x.type))) {
         const [x, y] = k as [Node, Node];
         if ((l.vars.has(x.text) && still(y, l)) || (l.vars.has(y.text) && still(x, l))) return true;
+        // `if tries == 10`, where tries only ever goes up by one.
+        if (x.type === 'identifier' && !Number.isNaN(num(y)) && counter(x.text, l)) return true;
       }
     }
     return false;
@@ -1093,8 +1125,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         const parts = (p.childForFieldName('condition')?.text ?? '').split(/\s+and\s+/);
         if (parts.some((q) => q === `not ${t.text}` || q === `${t.text} == ""` || q === `${t.text} == ''`)) return;
       }
-    // Right before a break or a return, it happens once.
-    if (/^(break_statement|return_statement)$/.test(n.parent?.nextNamedSibling?.type ?? '')) return;
+    if (last(n, l)) return;
     let fix: Fix | null = null;
     const s = start as Node | null,
       st = n.parent!;

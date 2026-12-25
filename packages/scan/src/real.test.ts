@@ -52,6 +52,32 @@ it.each([
     'q = [1, 2, 3]\nfor x in q:\n    if x == min(q):\n        use(x)\nq = [1, 5, 9]\nfor x in q:\n    if x == min(q):\n        use(x)\n',
   ],
   ['wakes up every four hours', 'a.js', 'setInterval(() => {}, 2 ** 24);\n'],
+  [
+    'adds missing columns, each with its own statement',
+    'a.py',
+    'for col in cols:\n    stmt = f"ALTER TABLE {t} ADD COLUMN {col}"\n    conn.execute(text(stmt))\n',
+  ],
+  [
+    'asks again until the answer is zero',
+    'a.py',
+    'while True:\n    count = sum(len(t) for t in inspect.active().values())\n    if count == 0:\n        break\n',
+  ],
+  [
+    'draws a picture for every pair',
+    'a.py',
+    'for i, a in enumerate(df.columns):\n    for j, b in enumerate(df.columns):\n        ax = axes[i, j]\n        if i == j:\n            hist(ax, a)\n        else:\n            dots(ax, a, b)\n',
+  ],
+  [
+    'ends its text just before it stops',
+    'a.py',
+    's = ""\nwhile True:\n    c = f.read()\n    if not c:\n        if s:\n            s += "."\n        break\n',
+  ],
+  [
+    'looks around once, at the tenth try',
+    'a.py',
+    'tries = 0\nwhile True:\n    try:\n        make(tries)\n    except OSError:\n        tries += 1\n        if tries == 10:\n            top = max(map(int, names(root)))\n',
+  ],
+  ['is test data with a timer in it', 'tests/format/a.ts', 'this.id = setInterval(() => {\n  self.step();\n}, 30);\n'],
   ['is test data for a tool that tidies code', 'tests/data/cases/a.py', 'while (\n    cond\n):\n    pass\n'],
   ['counts commas', 'a.py', 'n = 0\nfor v in rows:\n    n += 1 + v.count(",")\n'],
   [
@@ -267,6 +293,13 @@ describe('GitHub Actions files', () => {
       'a check that looks at the changed files by itself',
       PR,
       `      - run: git diff --name-only origin/main | grep src\n${TEST}`,
+      {},
+      ['ci-no-cancel'],
+    ],
+    [
+      'a check that reads the docs too',
+      PR,
+      `      - run: prettier "docs/**/*.md" --check\n${TEST}`,
       {},
       ['ci-no-cancel'],
     ],

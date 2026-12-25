@@ -19,7 +19,7 @@
     "wrong": 12,
     "after": 33
   },
-  "fresh": {
+  "secondFresh": {
     "date": "2026-12-24",
     "projects": 5,
     "files": 16198,
@@ -28,7 +28,18 @@
     "worth": 5,
     "small": 15,
     "wrong": 15,
-    "after": 16
+    "after": 12
+  },
+  "fresh": {
+    "date": "2026-12-24",
+    "projects": 5,
+    "files": 8472,
+    "lines": 1219439,
+    "found": 49,
+    "worth": 13,
+    "small": 27,
+    "wrong": 9,
+    "after": 25
   },
   "programs": {
     "date": "2026-12-24",
