@@ -1,4 +1,5 @@
-# A fresh copy on Windows and on a Mac, in a folder with a space in its name. Only when something it uses has changed.
+# A fresh copy on Windows, in a folder with a space in its name. Only when something it uses has changed.
+# Started by hand it runs on a Mac too. Not every time, because GitHub has few Macs and gives up after 15 minutes of waiting.
 name: Newcomer
 on:
   push:
@@ -20,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '["windows-latest", "macos-latest"]' || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:

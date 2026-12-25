@@ -1,5 +1,5 @@
 // Does everything a newcomer would do in a fresh copy, on any computer: node tools/newcomer.mjs
-// GitHub runs it on Windows and on a Mac, in a folder with a space in its name. It needs `npm install` first.
+// GitHub runs it on Windows, and on a Mac when started by hand, in a folder with a space in its name. It needs `npm install` first.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
