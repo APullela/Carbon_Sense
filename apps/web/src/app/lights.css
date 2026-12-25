@@ -1693,6 +1693,10 @@ main:has(> .sky) > .sheetpage,
 .sky-scan .drop h1 {
   font-size: clamp(38px, 4.6vw, 76px);
 }
+/* Three in a row from a 1366 window up, with a little to spare, so they never jump to a second row while the letters load. */
+.sky-scan .drop .btn {
+  padding-inline: 20px;
+}
 .scan-test {
   margin: 0;
   display: grid;

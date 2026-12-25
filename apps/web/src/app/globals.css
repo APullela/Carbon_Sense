@@ -362,12 +362,12 @@ p > code {
 .nav-track[data-bones='fill'] > .nav-face li::after {
   opacity: 0;
 }
-/* If our code never arrives, the words of the menu come by themselves. */
+/* If our code is slow or never arrives, the words of the menu come by themselves. */
 .nav-track:not([data-bones='fill']) > .nav-face li a {
-  animation: come 0.24s 4s both;
+  animation: come 0.24s 0.6s both;
 }
 .nav-track:not([data-bones='fill']) > .nav-face li::after {
-  animation: come 0.24s 4s reverse both;
+  animation: come 0.24s 0.6s reverse both;
 }
 @keyframes come {
   from {

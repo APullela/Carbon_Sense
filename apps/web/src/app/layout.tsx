@@ -5,6 +5,7 @@ import './buttons.css';
 import './lights.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { preload } from 'react-dom';
 import { Lights } from '@/components/Lights';
 import { Offline } from '@/components/Offline';
 import { Rims } from '@/components/Rims';
@@ -18,7 +19,10 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image' },
 };
 export const viewport: Viewport = { themeColor: '#0D1418' };
+/** The letters every page starts with. The style sheet would only ask for them once it has arrived itself. */
+const LETTERS = new URL('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2', import.meta.url).toString();
 export default function Layout({ children }: { children: ReactNode }) {
+  preload(LETTERS, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   return (
     <html lang="en" suppressHydrationWarning>
       {/* Browser add-ons such as Grammarly write on these two tags before React starts. That is not our bug, so React needn't warn. */}
