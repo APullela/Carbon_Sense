@@ -525,6 +525,8 @@ export function start(canvas: HTMLCanvasElement) {
     };
   let v: View = view(innerWidth, innerHeight, perCell.get() > 1),
     sharp = 1,
+    /** How many dots the picture may have. A slow computer gets half. */
+    most = 5_400_000,
     shapes = new WeakMap<Scene, Shape>(),
     raf = 0,
     time = 0,
@@ -606,8 +608,8 @@ export function start(canvas: HTMLCanvasElement) {
     size = () => {
       const w = innerWidth,
         h = innerHeight,
-        // Never more dots than about two and a half million, however large the window is.
-        best = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2_600_000 / (w * h)));
+        // Never more dots than this, however large the window is.
+        best = Math.min(devicePixelRatio || 1, 2, Math.sqrt(most / (w * h)));
       sharp = perCell.get() > 1 && w >= 700 ? Math.min(1, best) : best;
       const W = Math.round(w * sharp),
         H = Math.round(h * sharp);
@@ -1125,12 +1127,15 @@ export function start(canvas: HTMLCanvasElement) {
         }
       } else draw();
     }
-    // Forty slow pictures in a row, and this computer gets a lighter sky.
+    // Too many slow pictures, and this computer gets a softer one. If that isn't enough, or it is very slow, it gets fewer lights.
     if (!still && gap > 0 && gap < 400) {
-      slow += gap > 24 ? 1 : -1.5;
+      slow += gap > 24 ? Math.min(6, gap / 24) : -1.5;
       slow = Math.max(0, slow);
-      if (++count > 60 && slow > 40 && perCell.get() === 1) {
-        perCell.set(FEW);
+      count += gap / 16.7;
+      if (count > 60 && slow > 40 && perCell.get() === 1) {
+        const full = Math.min(devicePixelRatio || 1, 2) ** 2 * innerWidth * innerHeight;
+        if (most > 2_600_000 && full > 2_600_000 && gap < 60) most = 2_600_000;
+        else perCell.set(FEW);
         slow = 0;
         size();
       }
