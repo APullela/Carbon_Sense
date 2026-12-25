@@ -59,3 +59,39 @@ test('a run that comes on two pages is read once, and isn’t its own repeat', a
   expect(runs).toHaveLength(150);
   expect(repeats(runs).repeats).toHaveLength(0);
 });
+test('after the first page the others are asked for together, and only those that exist', async () => {
+  const asked: number[] = [],
+    list = (from: number, n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        id: from + i,
+        workflow_id: 1,
+        path: '.github/workflows/test.yml',
+        event: 'push',
+        conclusion: 'success',
+        head_commit: { tree_id: `t${from + i}` },
+        created_at: new Date(1.7e12).toISOString(),
+      }));
+  let open = 0,
+    most = 0,
+    bad = 0;
+  vi.stubGlobal('fetch', async (url: string) => {
+    const p = Number(/&page=(\d+)$/.exec(url)![1]);
+    asked.push(p);
+    most = Math.max(most, ++open);
+    await new Promise((r) => setTimeout(r, 5));
+    open--;
+    if (p === bad) return new Response('', { status: 500 });
+    return Response.json({ total_count: 330, workflow_runs: list(p * 1000, p < 4 ? 100 : 30) });
+  });
+  const read = async () => (await readRuns('a/b', 5, new AbortController().signal, () => {})).runs.length;
+  expect(await read()).toBe(330);
+  expect(asked).toEqual([1, 2, 3, 4]);
+  expect(most).toBe(3);
+  // One page is missing: what came before it still counts.
+  bad = 3;
+  expect(await read()).toBe(200);
+  // Without the first one there is nothing to show.
+  bad = 1;
+  await expect(read()).rejects.toThrow('500');
+  vi.unstubAllGlobals();
+});

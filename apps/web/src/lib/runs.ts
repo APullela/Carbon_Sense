@@ -9,29 +9,35 @@ export async function readRuns(
 ) {
   const runs: Run[] = [],
     seen = new Set<number>();
-  let total = 0;
-  for (let p = 1; p <= pages; p++)
-    try {
-      const x = await askGitHub<{ total_count: number; workflow_runs: Raw[] }>(
+  const page = (p: number) =>
+      askGitHub<{ total_count: number; workflow_runs: Raw[] }>(
         `${repo}/actions/runs?status=completed&per_page=100&page=${p}`,
         signal,
         (v) => Array.isArray(v?.workflow_runs),
         'The names after “Or try” still work.',
-      );
-      total = x.total_count;
+      ),
+    keep = (list: Raw[]) => {
       // A run that ends while we read pushes the others down, so the last one of a page can come again on the next. It isn't its own repeat.
-      for (const r of x.workflow_runs)
+      for (const r of list)
         if (!seen.has(r.id)) {
           seen.add(r.id);
           runs.push(toRun(r));
         }
       say(runs.length, runs);
-      if (x.workflow_runs.length < 100) break;
-    } catch (e) {
-      // What we already have is still true, so show it.
-      if (signal.aborted || !runs.length) throw e;
-      break;
-    }
+    },
+    first = await page(1),
+    total = first.total_count;
+  keep(first.workflow_runs);
+  // The first page says how many there are, so the others can be asked for all at once. None is asked for in vain.
+  const last = first.workflow_runs.length < 100 ? 1 : Math.min(pages, Math.ceil(total / 100)),
+    rest = Array.from({ length: last - 1 }, (_, i) => page(i + 2).catch(() => null));
+  for (const one of rest) {
+    const x = await one;
+    if (signal.aborted) throw signal.reason;
+    // What we already have is still true, so show it.
+    if (!x) break;
+    keep(x.workflow_runs);
+  }
   return { runs, total };
 }
 
