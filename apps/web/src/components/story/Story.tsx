@@ -97,7 +97,7 @@ export function Story() {
         if (words.offsetTop + words.offsetHeight + 12 > key.offsetTop)
           plates[0]!.style.minHeight = `${words.offsetTop + words.offsetHeight + 150 + vh - key.offsetTop}px`;
         plates.forEach((el) => {
-          el.style.top = hangs(el);
+          el.style.setProperty('--hang', hangs(el));
         });
         marks = parts.map((p) => ({ id: p.id, top: p.offsetTop }));
         // A part that is taller than the window is read to its end before the camera leaves.
@@ -165,9 +165,9 @@ export function Story() {
         if (gone || !at) el.style.opacity = gone ? '0' : '';
         if (!at) {
           if (!flown.delete(i)) return;
-          for (const k of ['position', 'left', 'width', 'transform', 'transform-origin', 'will-change'])
+          for (const k of ['position', 'top', 'left', 'width', 'transform', 'transform-origin', 'will-change'])
             el.style.removeProperty(k);
-          el.style.top = hangs(el);
+          el.style.setProperty('--hang', hangs(el));
           parts[i]!.style.height = '';
           cards[i]!.forEach((c) => c.style.removeProperty('--tan'));
           return;

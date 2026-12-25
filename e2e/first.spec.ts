@@ -731,3 +731,23 @@ test('in a low window the last lights stay clear of the words below them', async
   expect(all).toBeGreaterThan(2000);
   expect(near).toBe(0);
 });
+
+test('with less movement asked for, no section lies on the one before it', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1280, 600],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.waitForTimeout(1200);
+    const over = await page.locator('.stop').evaluateAll((l) =>
+      l.flatMap((s) => {
+        const by = s.getBoundingClientRect().top - s.querySelector('.scene')!.getBoundingClientRect().top;
+        return Math.abs(by) > 1 ? [`${s.id} ${Math.round(by)}`] : [];
+      }),
+    );
+    expect(over, `${width} × ${height}`).toEqual([]);
+  }
+});

@@ -40,7 +40,8 @@ html:has(.story, .look) {
   }
   .story:not(.deck, [data-still]) .scene {
     position: sticky;
-    top: 0;
+    /* A tall section hangs up out of the window until its end is read. Only here: without sticking, `top` would push it over the one before. */
+    top: var(--hang, 0px);
   }
 }
 /* A card is a low block on the floor: a visible edge, and a soft shadow beside it. `--tan`: how much of its edge the tilt shows. */
