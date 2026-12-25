@@ -87,6 +87,8 @@ vec3 cruise(float T, float n, float d, out float shade, out float lit){
   lit=1.; shade=mix(ha,1.,u);
   paint=mix(ca,vec4(stay?ca.x:hot,stay?ca.y:.62+hot*.38,stay?ca.z:0.,0.),u);
   grow=mix(pa.w,stay?pa.w:.5+hot*.4,u);
+  /* On the way they are fine dust, so a picture that opens never looks torn. */
+  float dust=stay?0.:sin(3.14159*u); grow*=1.-.55*dust; paint.y*=1.-.8*dust;
   if(far<.3){
     lit=smoothstep(0.,2.5,.3-far); q=vec3(b.xy,b.z-trek.z); shade=hb; paint=cb; grow=pb.w; far=10.-q.z-cam;
     /* The next picture waits on its own side of the window, and comes up with its words. */
@@ -347,6 +349,9 @@ function freeze(
       const col = [stays ? a.c[i]! : hot, stays ? a.c[i + 1]! : 0.62 + hot * 0.38, stays ? a.c[i + 2]! : 0];
       for (let j = 0; j < 3; j++) c[i + j] = mix(a.c[i + j]!, col[j]!, u);
       p[i + 3] = mix(a.p[i + 3]!, stays ? a.p[i + 3]! : 0.5 + hot * 0.4, u);
+      const dust = stays ? 0 : Math.sin(Math.PI * u);
+      p[i + 3] = p[i + 3]! * (1 - 0.55 * dust);
+      c[i + 1] = c[i + 1]! * (1 - 0.8 * dust);
       if (10 - z < 0.3) {
         lit = step(0, 2.5, 0.3 - (10 - z));
         const [bx, by, bz] = alive(b, i, spin[1]);
@@ -879,7 +884,7 @@ export function start(canvas: HTMLCanvasElement) {
         // In flight they stay with their picture for the first bit of the way, and are there again for the last.
         const own = shapes.get(scene),
           old = n.a === own,
-          size = old ? 1 - step(0.01, v.tall ? 0.035 : 0.09, n.t) : n.b === own ? step(0.95, 1, n.t) : 0;
+          size = old ? 1 - step(0.01, v.tall ? 0.035 : 0.06, n.t) : n.b === own ? step(0.95, 1, n.t) : 0;
         if (!size) return null;
         // The same place as in the shader: nearer than at rest in the old picture, and further away in the new one.
         const { long, path, goal } = n.trek,

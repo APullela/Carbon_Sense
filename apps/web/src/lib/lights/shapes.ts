@@ -234,7 +234,8 @@ export function molecule(v: View, id = ''): Shape {
       // A phone draws the first quarter, and spreads just those.
       const hot = LIGHTS[i]!.hot,
         all = Math.ceil((hot ? HOT.length : N - HOT.length) / (v.few ? 4 : 1)),
-        k = NTH[i]! % all;
+        // The projects are mixed, so when some of them fly off, each ball thins evenly and stays a ball.
+        k = ((NTH[i]! % all) * 1009) % all;
       if (hot) {
         const [x, y, z] = onBall(k, all);
         return [r.x + x * C, r.y + y * C, z * C, 1.3 * dot, 1, 1, 0, 0.35 + x * 0.15];

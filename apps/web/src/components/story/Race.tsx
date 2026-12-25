@@ -41,9 +41,10 @@ export function Race() {
         // Ten times as fast as it was, so nobody has to wait for the point. Who wants to feel the 39 seconds can.
         run(-9, OWN.full, FAST);
       },
-      { threshold: 0.4 },
+      // Only once you have nearly landed there. Before, half of it was over while you were still flying.
+      { rootMargin: '0px 0px -72% 0px' },
     );
-    see.observe(box.current!);
+    see.observe(box.current!.closest('.scene') ?? box.current!);
     return () => {
       see.disconnect();
       cancelAnimationFrame(raf.current);
@@ -51,13 +52,13 @@ export function Race() {
   }, []);
   const s = Math.max(0, t),
     over = t >= OWN.full,
-    bar = (name: string, secs: number, tone: string, url: string) => (
+    bar = (name: string, secs: number, tone: string, url: string, count = Math.floor(Math.min(s, secs))) => (
       <li data-tone={tone}>
         <span className="race-name" data-calm="8">
           {name} <a href={url}>See the run</a>
         </span>
         <b className="num" data-calm="6">
-          {Math.floor(Math.min(s, secs))} <small>seconds</small>
+          {count} <small>{count === 1 ? 'second' : 'seconds'}</small>
         </b>
         <span className="race-bar" style={{ '--long': secs / OWN.full } as CSSProperties}>
           <Pile
