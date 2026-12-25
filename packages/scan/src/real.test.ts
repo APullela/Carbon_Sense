@@ -970,3 +970,25 @@ describe('things that looked like waste in 60 more projects', () => {
     expect((await look(path, code)).rules).toEqual([]);
   });
 });
+
+describe('the line where the loop begins', () => {
+  it.each([
+    ['a.py', 'import requests\nfor i in ids:\n    a = 1\n    b = 2\n    r = requests.get(URL + i)\n    show(r)\n', 2],
+    [
+      'a.js',
+      'await Promise.all(\n  ids.map(async (id) => {\n    const a = 1;\n    const r = await fetch(`/x/${id}`);\n    show(r);\n  }),\n);\n',
+      2,
+    ],
+  ])('is there in %s', async (path, text, line) => {
+    const l = await scan([{ path, text }], tools, { size: 1 });
+    expect(l.map((f) => f.loop)).toEqual([line]);
+  });
+  it('is not there without one', async () => {
+    const l = await scan(
+      [{ path: 'a.py', text: 'import logging\nlogging.basicConfig(level=logging.DEBUG)\n' }],
+      tools,
+      { size: 1 },
+    );
+    expect(l[0]!.loop).toBeUndefined();
+  });
+});

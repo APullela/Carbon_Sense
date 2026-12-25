@@ -1,4 +1,4 @@
-import type { Language, Parser } from 'web-tree-sitter';
+import type { Language, Node, Parser } from 'web-tree-sitter';
 import { RUNS, type Runs } from '@cs/energy';
 import { readActions } from './actions.ts';
 import { bigUses, readCode } from './code.ts';
@@ -14,6 +14,25 @@ export * from './patch.ts';
 /** The site only fetches the languages a project has, so some may be missing. */
 export type Tools = { parser: Parser; langs: Partial<Record<Exclude<Lang, 'actions'>, Language>> };
 export type Progress = (done: number, all: number, path: string) => void;
+/** The line where the loop around a find begins. `rows.map(row => …)` is one too. */
+function loopLine(n: Node): number | undefined {
+  for (let p = n.parent; p; p = p.parent) {
+    if (/^(for|while|do|enhanced_for|for_in)_statement$|_comprehension$|^generator_expression$/.test(p.type))
+      return p.startPosition.row + 1;
+    if (/^(arrow_function|function_expression|lambda_expression)$/.test(p.type)) {
+      const call = p.parent?.parent;
+      if (
+        call &&
+        /\.(map|forEach|filter|flatMap|some|every|reduce|find)\s*\($/.test(
+          call.text.slice(0, p.startIndex - call.startIndex),
+        )
+      )
+        return call.startPosition.row + 1;
+    }
+    if (/^(function_definition|function_declaration|method_definition|method_declaration|class_body)$/.test(p.type))
+      return;
+  }
+}
 /** Files longer than this are nearly always made by a machine. */
 const BIG = 500_000;
 /** Finds waste. Nothing here opens a connection or saves anything. */
@@ -67,6 +86,7 @@ export async function scan(
       also?: number[],
       inside?: Finding['inside'],
       own?: Partial<Finding>,
+      loop?: number,
     ) => {
       const id = `${f.path}:${line}:${rule}`;
       if (seen.has(id)) return;
@@ -81,6 +101,7 @@ export async function scan(
         line,
         ...(also && { also }),
         ...(inside && { inside }),
+        ...(loop && loop < line && { loop }),
         code: lines.slice(from, to).join('\n'),
         why: R.why,
         fineWhen: R.fineWhen,
@@ -131,6 +152,7 @@ export async function scan(
             r.also,
             r.inside,
             r.own,
+            r.rule === 'heavy-dependency' ? undefined : loopLine(r.node),
           );
     } catch {
       o.skip?.(f.path, 'its code is nested too deep for us');

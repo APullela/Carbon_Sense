@@ -26,6 +26,8 @@ export type Finding = {
   also?: number[];
   /** The function that really does it, when the loop only calls that one. `file` is there when it's in another file. */
   inside?: { name: string; line: number; file?: string };
+  /** The line where the loop around it begins, when it's in one. */
+  loop?: number;
   code: string;
   why: string;
   fineWhen: string;

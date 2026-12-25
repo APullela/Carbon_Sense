@@ -2851,3 +2851,9 @@ html:has(.learn) {
 [data-asking] .columns > div > span {
   visibility: hidden;
 }
+/* `--fit` is below 1 when one word of a name is too long for the line. */
+h1.repo > span {
+  display: block;
+  line-height: 1;
+  font-size: calc(1em * var(--fit, 1));
+}

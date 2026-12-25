@@ -1,8 +1,8 @@
 'use client';
 import { apply, askClaude, JAVA, rank, RULES, toPatch, type Edit, type Finding } from '@cs/scan';
-import { Name } from './Name';
+import { Name, parts as pieces } from './Name';
 import { RUNS, type Runs } from '@cs/energy';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import real from '@data/scan-real.json';
 import score from '@data/scan-score.json';
@@ -35,13 +35,21 @@ const SAMPLE: Got = { name: 'Lemonade', files: lemonade, all: lemonade.length, f
   WHYS = ['It rarely runs', 'The list is always short', 'It has to work this way'];
 type Fine = Record<string, string>;
 const memo = (name: string) => `cs-fine:${name}`,
-  /** The lines of a find with two before them, so you see the loop. If a function does the asking, a piece of that one too. */
+  /** The lines of a find with two before them, and the line where its loop begins. If a function does the asking, a piece of that one too. */
   around = (f: Finding) => {
     const main: [number, number] = [Math.max(1, f.line - 2), f.line + f.code.split('\n').length - 1],
       at = f.inside && !f.inside.file ? f.inside.line : 0,
-      parts: [number, number][] =
-        at && (at < main[0] || at > main[1]) ? [main, [Math.max(at > main[1] ? main[1] + 1 : 1, at - 2), at]] : [main];
-    return { parts: parts.sort((a, b) => a[0] - b[0]), hot: [f.line, ...(f.also ?? []), at] };
+      all: [number, number][] = [main];
+    if (at) all.push([Math.max(1, at - 2), at]);
+    if (f.loop) all.push([f.loop, f.loop]);
+    const parts: [number, number][] = [];
+    for (const [a, b] of all.sort((x, y) => x[0] - y[0])) {
+      const last = parts.at(-1);
+      // Up to three lines between two pieces are shown too.
+      if (last && a <= last[1] + 4) last[1] = Math.max(last[1], b);
+      else parts.push([a, b]);
+    }
+    return { parts, hot: [f.line, ...(f.also ?? []), at] };
   },
   /** Every round of small projects the scanner was tried on. */
   TRIED = [real.students, real.fresh, real.java, real.newest],
@@ -601,7 +609,11 @@ export function Scanner() {
       <div style={{ minWidth: 0 }}>
         {/* A long name breaks after a line or a dot, and only then in the middle of a word. */}
         <h1 className="repo">
-          <Name of={got.name} />
+          <span
+            style={{ '--fit': Math.min(1, 11.5 / Math.max(...pieces(got.name).map((x) => x.length))) } as CSSProperties}
+          >
+            <Name of={got.name} />
+          </span>
         </h1>
         <p className="num" style={{ marginTop: 12 }} aria-live="polite">
           {live.length === 0

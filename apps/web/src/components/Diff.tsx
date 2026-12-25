@@ -19,9 +19,18 @@ export function Diff({ text, edits, around = 2 }: { text: string; edits: Edit[];
     </div>
   );
 }
+/** How many spaces every one of these lines begins with. On a phone, code deep inside other code would begin outside of the window. */
+const indent = (lines: string[]) => {
+  const l = lines.filter((x) => x.trim()),
+    first = /^[ \t]*/.exec(l[0] ?? '')![0];
+  let n = first.length;
+  while (n && !l.every((x) => x.startsWith(first.slice(0, n)))) n--;
+  return n;
+};
 /** Pieces of a file, from one line to another, with the lines it's about marked. */
 export function Code({ text, parts, hot }: { text: string; parts: [from: number, to: number][]; hot: number[] }) {
-  const lines = text.split('\n');
+  const lines = text.split('\n'),
+    cut = indent(parts.flatMap(([a, b]) => lines.slice(a - 1, b)));
   return (
     <div className="code" role="group" aria-label="The code" tabIndex={0}>
       {parts.map(([a, b]) => (
@@ -31,7 +40,7 @@ export function Code({ text, parts, hot }: { text: string; parts: [from: number,
               <i aria-hidden="true">{a + i}</i>
               <b> </b>
               {hot.includes(a + i) && <span className="vh">This line: </span>}
-              {l || ' '}
+              {l.slice(cut) || ' '}
               {'\n'}
             </span>
           ))}
