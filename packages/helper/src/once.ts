@@ -3,8 +3,9 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { copyFile, mkdtemp, rm, stat, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { sends } from '@cs/repeats/place';
 import { git } from './branch.ts';
-import { folderAt, oneLine } from './main.ts';
+import { folderAt, me, oneLine } from './main.ts';
 import { measure, type Run } from './measure.ts';
 import { refuse } from './prove.ts';
 type Pass = { at: number; secs: number; joules: number | null };
@@ -32,10 +33,18 @@ export function readOnce(args: string[]): Once | { error: string } {
       folder = f.folder;
     } else return { error: `We don’t know ${k}. Put your command after two dashes: --` };
   }
-  if (!rest.length) return { error: 'Put your command after two dashes, like: npx carbonsense once -- npm test' };
+  if (!rest.length) return { error: `Put your command after two dashes, like: ${me()} once -- npm test` };
   const command = oneLine(rest),
     no = refuse(command);
-  return no ? { error: no } : { command, folder, fresh, again };
+  if (no) return { error: no };
+  const out =
+    sends({ id: '', name: '', steps: [{ name: '', uses: '', run: command }] }) ||
+    /\b(npm run|yarn|pnpm|bun run|make) (run )?\S*(deploy|publish|release|upload)\S*/i.exec(command)?.[0];
+  if (out)
+    return {
+      error: `“${out}” sends something out, and skipping that could leave it unsent. once is for checks and tests.`,
+    };
+  return { command, folder, fresh, again };
 }
 /**
  * One number for everything the command could read here: every file git knows or would add, the settings files it ignores, which

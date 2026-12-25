@@ -12,22 +12,23 @@ import { refuse } from './prove.ts';
 import { once, readOnce } from './once.ts';
 import { serve } from './server.ts';
 import { nextTime, parseLength, parseTime, plan, say } from './wait.ts';
-const HELP = `CarbonSense
+/** What people type to start this. From the CarbonSense folder that's an npm command, because the short one works only once it's published. */
+export const me = () => (process.env.CARBONSENSE_FROM === 'npm' ? 'npm run helper --' : 'npx carbonsense');
+const help = () => `CarbonSense
 
-  npx carbonsense
-      Opens CarbonSense for the folder you’re in. It can scan it, and measure a fix.
+  ${me() === 'npx carbonsense' ? `${me()}\n      Opens CarbonSense for the folder you’re in.` : `${me()} ../my-project\n      Opens CarbonSense for that folder.`} It can scan it, and measure a fix.
 
-  npx carbonsense run --by 8am --for 3h -- npm run train
+  ${me()} run --by 8am --for 3h -- npm run train
       Waits for the cleanest hours before 8 AM, then runs the command after the two dashes.
       --by   when it must be finished, in Virginia time. Leave it out for any time in 24 hours
       --for  how long it takes, like 3h, 90m or 1h30m
-
       --in   the folder to run it in. Leave it out for the folder you’re in
 
-  npx carbonsense once -- npm test
+  ${me()} once -- npm test
       Runs the command, unless it already passed on exactly these files. For checks and tests, not for things that send or publish.
       --fresh  run it anyway after this long, like 7d or 12h. It’s 7 days when you leave it out
       --again  run it now, whatever happened before
+      --in     the folder to run it in
 
 It only listens on this computer. It refuses commands that say sudo.`;
 const print = (s = '') => process.stdout.write(`${s}\n`);
@@ -66,8 +67,7 @@ export function readRun(args: string[]) {
       folder = f.folder;
     } else return { error: `We don’t know ${k}. Put your command after two dashes: --` };
   }
-  if (!rest.length)
-    return { error: 'Put your command after two dashes, like: npx carbonsense run --for 3h -- npm run build' };
+  if (!rest.length) return { error: `Put your command after two dashes, like: ${me()} run --for 3h -- npm run build` };
   if (length === null) return { error: 'Say how long it takes, like --for 3h' };
   if (length > 24) return { error: 'We can only see 24 hours ahead, so --for can be 24h at most.' };
   const command = oneLine(rest),
@@ -99,7 +99,7 @@ async function runLater(args: string[]) {
         ? 'Your Mac will stay awake. Keep it plugged in with the lid open.'
         : 'Keep this computer awake and this window open.',
     );
-    print('Press R to run it now, or C to cancel.');
+    print(process.stdin.isTTY ? 'Press R to run it now, or C to cancel.' : 'Press Ctrl+C to cancel.');
     const pick = await waitFor(p.start);
     if (pick === 'cancel') {
       print('Canceled. Nothing ran.');
@@ -217,6 +217,6 @@ export async function main(args: string[]): Promise<number> {
     return once(r, print);
   }
   if (!args.length || args[0] === '--no-open') return open(args);
-  print(HELP);
+  print(help());
   return /^(-h|--help|help)$/.test(args[0]!) ? 0 : 2;
 }

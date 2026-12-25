@@ -4,11 +4,11 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Grid } from '@cs/grid';
 import { putOnBranch } from './branch.ts';
 import { checkFolder, inside, twoCopies } from './copies.ts';
-import { readRun } from './main.ts';
+import { main, readRun } from './main.ts';
 import { measure, type Run } from './measure.ts';
 import { prove, refuse, summary, type Step } from './prove.ts';
 import { serve } from './server.ts';
@@ -379,5 +379,23 @@ describe('the server', () => {
     await (await go('files')).json();
     expect((await go('branch', { yes: true, changes: FIX })).status).toBe(200);
     await t.close();
+  });
+});
+describe('help', () => {
+  it('only names the short command where it works', async () => {
+    const say = vi.spyOn(process.stdout, 'write').mockReturnValue(true),
+      was = process.env.CARBONSENSE_FROM;
+    try {
+      process.env.CARBONSENSE_FROM = 'npm';
+      expect(await main(['--help'])).toBe(0);
+      expect(await main(['once'])).toBe(2);
+      const words = say.mock.calls.join('');
+      expect(words).toContain('npm run helper -- once -- npm test');
+      expect(words).not.toContain('npx');
+    } finally {
+      say.mockRestore();
+      if (was === undefined) delete process.env.CARBONSENSE_FROM;
+      else process.env.CARBONSENSE_FROM = was;
+    }
   });
 });

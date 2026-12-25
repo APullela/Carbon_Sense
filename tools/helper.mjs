@@ -5,7 +5,10 @@ import { join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 // npm run helper -- run --for 3h -- npm test      Waits for clean hours, then runs a command.
 // npm run helper -- once -- npm test              Runs a command only if it hasn't passed on these files yet.
-if (process.argv[2] === 'run' || process.argv[2] === 'once') {
+process.env.CARBONSENSE_FROM = 'npm';
+const first = process.argv[2] ?? '',
+  ours = /^--(no-open|rebuild|build-only)$/;
+if (/^(run|once|help|-h)$/.test(first) || (first.startsWith('--') && !ours.test(first))) {
   process.chdir(process.env.INIT_CWD ?? process.cwd());
   const { main } = await import('../packages/helper/src/main.ts');
   process.exit(await main(process.argv.slice(2)));

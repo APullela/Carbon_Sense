@@ -58,6 +58,12 @@ describe('once', () => {
     for (const bad of [[], ['npm', 'test'], ['--fresh', 'soon', '--', 'npm', 'test'], ['--', 'sudo', 'rm', 'x']])
       expect(readOnce(bad), bad.join(' ')).toHaveProperty('error');
   });
+  it('doesn’t take what sends something out', () => {
+    for (const bad of ['git push', 'npm publish', 'npm run deploy', 'make release'])
+      expect(readOnce(['--', ...bad.split(' ')]), bad).toHaveProperty('error');
+    for (const good of ['npm test', 'npm test -- upload.test.ts', 'npm run check', 'pytest tests/test_release.py'])
+      expect(readOnce(['--', ...good.split(' ')]), good).toHaveProperty('command');
+  });
   it('finds the folder the same way as “run” does, and says when it can’t', () => {
     const go = (...a: string[]) => readOnce([...a, '--', 'npm', 'test']);
     expect(go('--in', dir)).toMatchObject({ folder: dir });
