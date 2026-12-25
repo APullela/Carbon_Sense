@@ -2237,6 +2237,17 @@ html:has(.learn) {
   }
 }
 /* A phone on its side is only about 390 dots high. */
+/* Half a laptop window: nearly square. `ring()` in shapes.ts uses the same numbers. */
+@media (max-aspect-ratio: 19/20) and (min-width: 600px) {
+  .hourring {
+    --r: min(25vw, (56.2svh - 258px) / 1.58);
+  }
+  /* One line. A second one would reach the hours. */
+  .hours-words h2 {
+    font-size: min(40px, 5.3vw);
+    text-wrap: nowrap;
+  }
+}
 @media (min-aspect-ratio: 19/20) and (max-height: 520px) {
   .scene-start {
     min-height: 540px;
@@ -2306,6 +2317,12 @@ html:has(.learn) {
   }
   .look-do .btn:first-child {
     flex: 1;
+  }
+  .scene-reveal .reveal-n {
+    font-size: min(10vw, 22svh);
+  }
+  .reveal-in p {
+    margin-top: 14px;
   }
   /* `ring()` in shapes.ts uses the same numbers. */
   .hourring,

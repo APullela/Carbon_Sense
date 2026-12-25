@@ -662,3 +662,29 @@ test('zoomed in to 400%, no words of the first page lie on others', async ({ pag
   });
   expect(seen).toEqual({ wide: 0, over: [] });
 });
+
+test('in a nearly square window the hours of the ring stay off the words', async ({ page }) => {
+  for (const [width, height] of [
+    [800, 900],
+    [700, 760],
+    [610, 700],
+    [900, 960],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/#clean');
+    await expect(page.locator('.hourring > span i').first()).toBeVisible();
+    // While you turn it, every hour comes past the lowest place once.
+    const room = await page.evaluate(() => {
+      const ring = document.querySelector('.hourring')!.getBoundingClientRect(),
+        mid = ring.top + ring.height / 2,
+        far = [...document.querySelectorAll('.hourring > span i')].map((e) => {
+          const r = e.getBoundingClientRect();
+          return (
+            Math.hypot(r.left + r.width / 2 - ring.left - ring.width / 2, r.top + r.height / 2 - mid) + r.height / 2
+          );
+        });
+      return document.querySelector('.hours-words h2')!.getBoundingClientRect().top - mid - Math.max(...far);
+    });
+    expect(room, `${width} by ${height}`).toBeGreaterThan(0);
+  }
+});

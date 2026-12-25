@@ -440,7 +440,8 @@ export function ring(v: View, clean: number[], best: number, length: number): Sh
     low = !v.tall && innerHeight <= 520,
     y = v.tall ? 1.05 : low ? 0 : -0.35,
     inner = v.tall
-      ? v.w * 0.5
+      ? // In a window that is nearly square, the hours below the ring need room above the words.
+        Math.min(v.w * 0.5, innerWidth < 600 ? 99 : ((0.562 * innerHeight - 258) / 1.58) * ((v.h * 2) / innerHeight))
       : Math.min(low ? 1.817 : 2.05, ((0.29 * innerWidth - 56) / 1.54) * ((v.h * 2) / innerHeight)),
     RAYS = 9;
   return build(
