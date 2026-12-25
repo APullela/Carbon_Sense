@@ -90,6 +90,7 @@ export function readActions(text: string, path: string, size: number, locks?: st
     on = y.on ?? (y as Record<string, unknown>)['true'],
     events = typeof on === 'string' ? [on] : Array.isArray(on) ? (on as string[]) : Object.keys((on as object) ?? {}),
     conf = on && typeof on === 'object' && !Array.isArray(on) ? (on as Record<string, Trigger>) : {},
+    times = [conf.schedule as unknown].flat().map((s) => String((s as { cron?: unknown } | null)?.cron ?? '')),
     at = (re: RegExp) =>
       Math.max(
         0,
@@ -104,6 +105,12 @@ export function readActions(text: string, path: string, size: number, locks?: st
       /release|deploy|publish|pages/i.test(`${y.name ?? ''} ${path} ${Object.keys(y.jobs).join(' ')}`) ||
       events.includes('release') ||
       !!conf.push?.tags,
+    // GitHub throws away what nobody used for 7 days, so a weekly run would find nothing.
+    rare =
+      events.includes('schedule') &&
+      events.every((e) => e === 'schedule' || e === 'workflow_dispatch') &&
+      times.length > 0 &&
+      times.every((t) => /^\d+\s+\d+\s+(\S+\s+\S+\s+\w+|\d+\s+\S+\s+\S+)$/.test(t.trim())),
     tree = doc.get('jobs', true),
     runs: string[] = [],
     uses: string[] = [];
@@ -124,7 +131,7 @@ export function readActions(text: string, path: string, size: number, locks?: st
     uses.push(...steps.map((s) => s.uses));
     const n = steps.findIndex((s) => install(s.run));
     // A run that publishes shouldn't use kept packages, so nobody can slip a bad one in.
-    if (n < 0 || release) continue;
+    if (n < 0 || release || rare) continue;
     if (
       steps.some(
         (s) =>

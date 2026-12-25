@@ -69,15 +69,15 @@
   },
   "newest": {
     "date": "2026-12-25",
-    "projects": 180,
-    "files": 14246,
-    "lines": 2800958,
-    "all": 824,
-    "found": 231,
-    "worth": 57,
-    "small": 132,
-    "wrong": 42,
-    "none": 108,
+    "projects": 240,
+    "files": 16724,
+    "lines": 3186473,
+    "all": 956,
+    "found": 297,
+    "worth": 74,
+    "small": 170,
+    "wrong": 53,
+    "none": 148,
     "rounds": [
       {
         "projects": 60,
@@ -93,6 +93,11 @@
         "projects": 60,
         "found": 47,
         "wrong": 12
+      },
+      {
+        "projects": 60,
+        "found": 66,
+        "wrong": 11
       }
     ]
   },

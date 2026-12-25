@@ -1128,3 +1128,68 @@ describe('the line where the loop begins', () => {
     expect(l[0]!.loop).toBeUndefined();
   });
 });
+
+describe('mistakes from the fourth round of 60', () => {
+  const sum = 'import hashlib\nfor name, files in trees.items():\n    h = hashlib.sha256()\n    for f in files:\n';
+  it.each([
+    ['an empty sum for each folder', 'a.py', `${sum}        h.update(f.data)\n    save(name, h.hexdigest())\n`],
+    [
+      'waits until another job is done',
+      'a.py',
+      'while job is None:\n    try:\n        job = start()\n    except Busy:\n        current().wait(0.5)\n',
+    ],
+    [
+      'makes one folder in another',
+      'a.py',
+      'async def make(path):\n    at = ""\n    for part in path.split("/"):\n        at += "/" + part\n        await make_one(at)\n',
+    ],
+    [
+      'asks another table on every trip',
+      'a.py',
+      'for box in boxes:\n    model = box.model\n    rows = model.objects.filter(owner=me)\n    show(rows)\n',
+    ],
+    [
+      'fills one table after another from a copy',
+      'a.py',
+      'for table in tables:\n    conn.execute(f\'INSERT INTO main."{table}" SELECT * FROM src."{table}"\')\n',
+    ],
+    [
+      'works on the one field with that name',
+      'a.py',
+      'for field in fields:\n    if field.name == "tags" and field.name in data:\n        old = set(rows(owner))\n        for t in new:\n            if t not in old:\n                add(t)\n',
+    ],
+  ])('says nothing when it %s', async (_, path, code) => {
+    expect((await look(path, code)).rules).toEqual([]);
+  });
+  it.each([
+    ['the same sum again', 'for name in names:\n    h = hashlib.sha256(data)\n    save(name, h)\n'],
+    [
+      'a sorted list for every user of one kind',
+      'for u in users:\n    if u.role == "a":\n        show(u, sorted(all))\n',
+    ],
+    ['one table asked for every row', 'for i in ids:\n    row = Book.objects.get(pk=i)\n    show(row)\n'],
+    ['a long text, joined piece by piece', 'text = ""\nfor r in rows:\n    text += "x" + r\nprint(text)\n'],
+    ['a job that is looked at all the time', 'while not job.done:\n    time.sleep(0.1)\n'],
+  ])('still finds %s', async (_, code) => {
+    expect((await look('a.py', `import hashlib, time\n${code}`)).rules).toHaveLength(1);
+  });
+  const flow = (cron: string, more = '') =>
+    `on:\n  schedule:\n    - cron: '${cron}'\n  workflow_dispatch:\n${more}jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n      - run: pip install -r requirements.txt\n`;
+  it.each([
+    ['every Sunday', flow('0 2 * * 0'), 0],
+    ['once a month', flow('0 2 1 * *'), 0],
+    ['every day', flow('0 2 * * *'), 1],
+    ['on weekdays', flow('0 2 * * 1-5'), 1],
+    ['every Sunday and on a push', flow('0 2 * * 0', '  push:\n    branches: [main]\n'), 1],
+  ])('keeping packages for a check that runs %s', async (_, code, n) => {
+    const { rules } = await look('.github/workflows/a.yml', code);
+    expect(rules.filter((r) => r === 'ci-no-cache')).toHaveLength(n);
+  });
+  it('knows a smoke test by its name', () => {
+    expect([isTest('scripts/smoke-test.js'), isTest('scripts/smoke_tests.py'), isTest('src/smoke.js')]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+});

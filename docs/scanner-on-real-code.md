@@ -263,7 +263,7 @@ What was wrong this time: pictures that are all fetched at once, a copy made for
 
 It also showed how to sort the list. 13 of the 58 small finds were in files that somebody starts by hand now and then, such as `seed.ts` or `scripts/`, and none of the 16 good ones was. So those files move down until you say how often they run. A check on GitHub that keeps old runs going was worth fixing all 9 times, so it moves up. Of the 7 database finds that were worth a look 6 only read, and about half of the small ones write, which often has to happen row by row. So reading comes first. And the first ten are no longer ten of the same kind when there are others.
 
-## A third 60, the newest round
+## A third 60
 
 In the afternoon of the same day we froze the rules at commit `1b70801` and took 60 other projects by chance out of 665, from eight topics such as `habit tracker`, `bookstore` and `django`. They have 3,666 files with 423,243 lines. It ran **once** and gave 74 finds, 30 of them in one project. Up to five from each makes 47.
 
@@ -273,13 +273,27 @@ In the afternoon of the same day we froze the rules at commit `1b70801` and took
 | Really there, but too small to matter | 17             |
 | Wrong                                 | 12             |
 
-More of them are worth a look than before, and more are wrong too. **The three rounds together say: 42 of 231 finds are wrong, about one in five or six, and more than half are too small to matter.** That's the honest guess for your code. In 40 of the 60 projects it found nothing.
+More of them are worth a look than before, and more are wrong too. In 40 of the 60 projects it found nothing.
 
 Seven of the 12 are fixed, each with a test: a job that has to be claimed before somebody else takes it (twice), the lines of a conversation, a map service that wants one question at a time, a class out of a package that looks like a table, a list that is shuffled anew each time, and a file that somebody picked on their phone. The other five are in scripts that somebody starts by hand: they fetch many different pages or files, empty one table after another, or test how much a server can take. A rule for those would only fit those five. None of the 18 was lost, and in the 434 small projects from before no find changed.
 
 **Then we looked at what it had missed there.** A plain word search for questions to a database or a server inside loops gave 269 lines it had said nothing about. Many are fine: work that is already in groups, a few known things, libraries, scripts. What it did miss was nearly all of one kind: Django rows that are created or saved one by one. It sees those now. In all 494 projects we have here that gave 25 more finds. Claude read 16 of them, and all 16 really save one row at a time, though often only a few rows. The other 9 were in migrations, tests and scripts. Three of those were in a file called `tests.py`, and the scanner now knows that such a file is a test.
 
 **One more mistake was in plain sight.** In two of the 60 projects it gave advice about GitHub checks in a folder further down, such as `shop/.github/workflows/`. GitHub never runs those. When the scanner knows that it has one whole project, it leaves such files out now and says why. In the 494 projects that took away 4 finds and nothing else.
+
+## A fourth 60, the newest round
+
+Later that afternoon we froze the rules at commit `c427061` and took 60 other projects by chance out of 622, from eight topics such as `inventory management`, `fastapi` and `portfolio website`. They have 2,478 files with 385,515 lines. It ran **once** and gave 132 finds. Up to five from each makes 66.
+
+| Answer                                | How many of 66 |
+| ------------------------------------- | -------------- |
+| Worth a look                          | 17             |
+| Really there, but too small to matter | 38             |
+| Wrong                                 | 11             |
+
+**The four rounds together say: 53 of 297 finds are wrong, about one in five or six, and more than half are too small to matter.** That's the honest guess for your code. The number has hardly moved from round to round, because each new set of projects brings mistakes of its own. In 40 of these 60 projects it found nothing.
+
+Nine of the 11 are fixed, each with a test. Two of them were the same: it told a check that runs once a week to keep its packages, but GitHub throws away what nobody used for 7 days. The others were an empty checksum for each folder, a wait that ends when another job is done, folders made one inside the other, a loop where every trip asks another table (twice), work that only happens for the one field with a certain name, and a script called `smoke-test.js`. The two that are left fetch a different file for every day, and send a message to each webhook. None of the 17 was lost. In the 561 projects we have here, 11 finds went away. Claude read each one: 10 were wrong, and one was real but too small to matter.
 
 ## What this doesn't tell
 

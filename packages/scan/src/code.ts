@@ -871,6 +871,8 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       if (n.type === CALL && !hit) {
         const f = fn(n),
           a = args(n);
+        // `except Busy: other.wait(0.5)` wakes up as soon as the other one is done.
+        if (py && /\.wait$/.test(f) && afterMistake(n, l)) return;
         if (SLEEP.test(f)) {
           const arg = /setTimeout$/.test(f) ? a[1] : a[0],
             v = value(arg),
@@ -1408,6 +1410,9 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       !/^(Object|String|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f)
     ) {
       if (notData(f) || claims(M.node)) return;
+      // `inline.model.objects` is another table on every trip.
+      const table = /^([\w.]+)\.objects\./.exec(f)?.[1]?.split('.')[0];
+      if (table && (M.vars.has(table) || moving(M).has(table))) return;
       if ((a[0] && separate(a[0], M)) || typed(M) || afterMistake(n, M)) return;
       // `for _ in range(limit)` takes the next one from a queue each time.
       if (py && M.vars.has('_') && M.vars.size === 1 && !/\binsert\b/i.test(a[0]?.text ?? '')) return;
@@ -1512,6 +1517,8 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       (!py && /\.(sort|toSorted)$/.test(f) && /^\[\.\.\./.test(f))
     ) {
       const cnt = a[0] ? count(a[0]) : null;
+      // `hashlib.sha256()` starts an empty sum, and every file needs its own.
+      if (/^hashlib\./.test(f) && a.every((x) => x.type === 'keyword_argument')) return;
       // The bigger of two numbers is nothing to save. Listing a thing right before going through it costs no more than going through it.
       if (/^(Math\.)?(max|min)$/.test(f) && a.filter((x) => x.type !== 'keyword_argument').length > 1) return;
       if (/^Object\./.test(f) && gone(n)) return;
@@ -1679,7 +1686,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     return (
       (head.type === 'identifier' && l.vars.has(head.text)) ||
       /^[rbuf]*["'`]+\s*(PRAGMA|CREATE|ALTER|DROP|SET|GRANT|ANALYZE|VACUUM)\b/i.test(whole.text) ||
-      /\b(FROM|INTO|UPDATE|TABLE)\s+["'`]?(%s|\{|\$\{)/i.test(whole.text)
+      /\b(FROM|INTO|UPDATE|TABLE)\s+(?:\w+\.)?["'`]?(%s|\{|\$\{)/i.test(whole.text)
     );
   };
   /** Does this name only go up by one inside the loop? */
@@ -1694,6 +1701,13 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     });
     return up === 1 && !other;
   };
+  /** The parts of `a and b and c`. */
+  const wholeAnd = (n: Node): Node[] =>
+    n.type === 'boolean_operator' && n.childForFieldName('operator')?.text === 'and'
+      ? kids(n).flatMap(wholeAnd)
+      : n.type === 'boolean_operator'
+        ? []
+        : [n];
   /** Inside `if (key === "size")` it happens for one trip round the loop, not for all of them. */
   const once = (n: Node, l: Loop) => {
     for (let c = n, p = n.parent; p && c.id !== l.node.id; c = p, p = p.parent) {
@@ -1701,6 +1715,12 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       let q = p.childForFieldName('condition');
       while (q?.type === 'parenthesized_expression') q = q.namedChildren[0] ?? null;
       const k = q ? kids(q) : [];
+      // `if field.name == "tags" and …`: names are there once.
+      const named = [q, ...(q?.type === 'boolean_operator' ? wholeAnd(q) : [])].some((x) => {
+        const m = /^(\w+)\.(name|key|slug|id) ={2,3} (["'])[^"']*\3$/.exec(x?.text ?? '');
+        return !!m && l.vars.has(m[1]!);
+      });
+      if (named) return true;
       if (k.length === 2 && q!.children.some((x) => x && /^(={2,3}|is)$/.test(x.type))) {
         const [x, y] = k as [Node, Node];
         if ((l.vars.has(x.text) && still(y, l)) || (l.vars.has(y.text) && still(x, l))) return true;
@@ -1872,6 +1892,13 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
         if (parts.some((q) => q === `not ${t.text}` || q === `${t.text} == ""` || q === `${t.text} == ''`)) return;
       }
     if (last(n, l)) return;
+    // `path += "/" + part; make(path)` needs every text on the way.
+    let handed = false;
+    all(l.node, (x) => {
+      if (x.type !== CALL || x.startIndex < n.endIndex || x.parent?.type !== 'await') return;
+      if (args(x).some((y) => names(y).has(t.text))) handed = true;
+    });
+    if (handed) return;
     let fix: Fix | null = null;
     const s = start as Node | null,
       st = n.parent!;

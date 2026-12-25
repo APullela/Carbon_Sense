@@ -104,7 +104,7 @@ It can't see a variable you set in the terminal, most files git ignores, or what
 - **We count runs, not electricity.** GitHub doesn't say how much each run uses, or where.
 - **The grid numbers are estimates.** Our API says itself that they aren't real readings yet. Every number on the site has a label that says what it is.
 - **The differences between hours are small right now**, often under 5%. When now is about as good as any time, the site says so.
-- **The scanner found 30 of 30 wasteful examples and fell for 0 of 30 traps**, but we wrote those examples ourselves. On 63 school and student projects, 52 of its 117 finds were wrong, many of them in copied libraries. We fixed most causes, and in the last three rounds, on 180 small projects it had never seen, 42 of the 231 finds we read were wrong. [How we tested](docs/scanner-on-real-code.md)
+- **The scanner found 30 of 30 wasteful examples and fell for 0 of 30 traps**, but we wrote those examples ourselves. On 63 school and student projects, 52 of its 117 finds were wrong, many of them in copied libraries. We fixed most causes, and in the last four rounds, on 240 small projects it had never seen, 53 of the 297 finds we read were wrong. [How we tested](docs/scanner-on-real-code.md)
 - **Many fixes make no real difference.** We measured three fixes in our sample project. One saved about 75% of the energy. Two made no real difference, and we show those too.
 - **Energy is measured on Macs.** On other computers we count processor time and call the energy an estimate.
 
