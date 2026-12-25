@@ -385,7 +385,8 @@ function distant(b: Shape): Shape {
   return { p, c, move: b.move, middle: b.middle, whirl: b.whirl };
 }
 /** The discs turn and the rope of the gate runs this long after somebody last did something, in milliseconds. */
-const REST = 45_000;
+const REST = 45_000,
+  NAP = 125;
 /** A stream takes this long, in seconds. */
 const LONG = 1.55;
 type Trip = {
@@ -507,6 +508,9 @@ export function start(canvas: HTMLCanvasElement) {
     whirl = 0,
     brisk = 1,
     touched = performance.now(),
+    /** The clock that wakes a resting picture. */
+    nap: ReturnType<typeof setTimeout> | 0 = 0,
+    napped = false,
     last = 0,
     turn = -1,
     /** The timed travel of the pages after the first. */
@@ -1213,11 +1217,16 @@ export function start(canvas: HTMLCanvasElement) {
   const frame = (t: number) => {
     raf = 0;
     // Asked for first, so one picture that goes wrong doesn't stop all the ones after it.
-    wake();
-    const gap = t - last,
+    // When everything rests, eight looks a second are enough to see if something has changed.
+    if (brisk <= 0.003 && (still || !busy) && !flying && idly <= 0 && (!now || now.t === 1))
+      nap ||= setTimeout(rise, NAP);
+    else wake();
+    // After a rest, the first movement isn't one long picture.
+    const gap = Math.min(t - last, nap || napped ? 17 : Infinity),
       /** The gap before this picture says how long the last one took, if there was one. */
       work = busy;
     last = t;
+    napped = !!nap;
     drift = gap < 40 ? clamp(scrollY - lastY, -90, 90) : 0;
     lastY = scrollY;
     // The first picture can be dated a little before the clock was started.
@@ -1293,6 +1302,11 @@ export function start(canvas: HTMLCanvasElement) {
       }
     }
   };
+  const rise = () => {
+    clearTimeout(nap);
+    nap = 0;
+    wake();
+  };
   const wake = () => {
     if (!raf && seen && !document.hidden) raf = requestAnimationFrame(frame);
   };
@@ -1336,7 +1350,10 @@ export function start(canvas: HTMLCanvasElement) {
       ready();
       wake();
     },
-    here = () => void (touched = performance.now()),
+    here = () => {
+      touched = performance.now();
+      if (nap) rise();
+    },
     hidden = () => {
       drawn.of = [];
       last = performance.now();
@@ -1365,7 +1382,7 @@ export function start(canvas: HTMLCanvasElement) {
   canvas.addEventListener('webglcontextrestored', back);
   document.addEventListener('visibilitychange', hidden);
   addEventListener('resize', size);
-  for (const e of ['pointermove', 'pointerdown', 'scroll', 'keydown', 'focus'])
+  for (const e of ['pointermove', 'pointerdown', 'wheel', 'touchstart', 'scroll', 'keydown', 'focus'])
     addEventListener(e, here, { passive: true });
   look();
   ahead();
