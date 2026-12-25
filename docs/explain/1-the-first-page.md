@@ -35,6 +35,8 @@ Going to another page of the site is different: there the lights fly over by the
 
 Words are ordinary text on the page. The program knows where they are and draws no light there.
 
+**Nothing is drawn twice.** The program compares everything a picture is made of with the one before. When it's all the same, it draws nothing. Until December 25 it drew the same lights 60 times a second while you were reading, which was a repeat of our own.
+
 **Less motion.** Someone who asked their computer for less motion gets finished pictures that stand still. Without a graphics chip, the same lights are drawn once with an ordinary pen.
 
 **What was here before.** A 3D ride, and after it flat pictures of objects. Both are still in the project's history on GitHub.

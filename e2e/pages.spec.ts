@@ -531,8 +531,10 @@ test('with more room between lines, words and letters, nothing on a phone runs i
       return b.y - a.y - a.height;
     })
     .toBeGreaterThan(0);
+  // GitHub's own answer changes every day. Without it the page shows the saved one.
+  await page.route('https://api.github.com/**', (r) => r.abort());
   await page.goto('/repeats?of=twbs/bootstrap');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('184');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('checks were repeats');
   await page.addStyleTag({ content });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

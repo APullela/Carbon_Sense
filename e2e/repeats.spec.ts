@@ -382,3 +382,22 @@ test('half a name is enough: the page asks which project it is', async ({ page }
   await expect(box).toContainText('Type it like owner/project');
   expect(asked).toEqual([]);
 });
+
+test('a project without checks can be scanned with one press', async ({ page }) => {
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({
+      json: r.request().url().includes('/git/trees/')
+        ? { tree: [{ path: 'wait.py', type: 'blob', size: 60 }] }
+        : { total_count: 0, workflow_runs: [] },
+    }),
+  );
+  await page.route('https://raw.githubusercontent.com/**', (r) =>
+    r.fulfill({ body: 'import os\nwhile not os.path.exists("done"):\n    pass\n' }),
+  );
+  await page.goto('/repeats?of=a/b');
+  await expect(page.locator('.look-answer')).toContainText('a/b has no automatic checks on GitHub.');
+  await page.getByRole('link', { name: 'Scan its code' }).click();
+  await expect(page).toHaveURL(/\/scan\?of=a\/b$/);
+  await expect(page.getByRole('heading', { name: 'This loop never rests' }).first()).toBeVisible();
+  await expect(page.getByText('wait.py, line 2').first()).toBeVisible();
+});

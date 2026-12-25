@@ -178,6 +178,17 @@ export function Scanner() {
       set({ kind: 'error', words: e instanceof Error ? e.message : 'We couldn’t read that.' });
     }
   };
+  const github = (typed: string) => {
+    setRepo(typed);
+    const c = (stop.current = new AbortController());
+    void from((tell) => fromGitHub(typed, c.signal, tell), 'Asking GitHub');
+  };
+  /** The finder sends people here with the name of their project in the address. */
+  const first = useRef(github);
+  useEffect(() => {
+    const of = new URLSearchParams(location.search).get('of');
+    if (of) first.current(of);
+  }, []);
   const list = useMemo(() => rank(found.map((f) => ({ ...f, runs: runs[f.file] ?? null }))), [found, runs]),
     live = list.filter((f) => !fine[mark(f)]),
     hidden = list.filter((f) => fine[mark(f)]),
@@ -454,9 +465,7 @@ export function Scanner() {
                     e.preventDefault();
                     const typed = String(new FormData(e.currentTarget).get('repo') ?? '');
                     if (!typed.trim()) return;
-                    setRepo(typed);
-                    const c = (stop.current = new AbortController());
-                    void from((tell) => fromGitHub(typed, c.signal, tell), 'Asking GitHub');
+                    github(typed);
                   }}
                 >
                   <h3>

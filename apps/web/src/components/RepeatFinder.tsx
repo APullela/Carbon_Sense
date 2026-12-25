@@ -1,6 +1,7 @@
 'use client';
 import { projectOf, repeats, wordOf, type Found } from '@cs/repeats';
 import students from '@data/students.json';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
 import { NoAnswer } from '@/lib/github';
@@ -386,7 +387,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
           ) : !a!.read ? (
             <>
               <h1>{a!.repo} has no automatic checks on GitHub.</h1>
-              <p>So nothing runs twice there. Try a project that tests its code on GitHub.</p>
+              <p>So nothing runs twice there. Its code can still do work for nothing.</p>
             </>
           ) : !n ? (
             <>
@@ -437,6 +438,14 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
             </>
           )}
         </div>
+        {/* Most small projects end here. Their code can still waste work. */}
+        {state === 'done' && !m && !a?.from && (
+          <div className="look-do">
+            <Link href={`/scan?of=${a!.repo}`} prefetch={false} className="btn large">
+              Scan its code
+            </Link>
+          </div>
+        )}
         {state === 'done' && n > 0 && (
           <div className="look-do">
             {left > 0 && gate < 2 && (
