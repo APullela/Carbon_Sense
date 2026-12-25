@@ -368,6 +368,21 @@ test('every page tells a shared link what it is, and no two say the same', async
   expect(new Set(said).size).toBe(all.length);
 });
 
+test('on a phone, what you touch in a lesson and its answer are on one screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto('/learn');
+  await expect(page.locator('.lesson')).toHaveCount(5);
+  const far = await page.locator('.lesson').evaluateAll((l) =>
+    l.map((e) => {
+      const touch = e.querySelector('fieldset, .guess, .slide')!.getBoundingClientRect(),
+        says = e.querySelector('.lesson-n')!.getBoundingClientRect(),
+        lights = e.querySelector('.pile')!.getBoundingClientRect();
+      return Math.round(Math.max(says.bottom, lights.top + 60) - touch.top);
+    }),
+  );
+  for (const px of far) expect(px).toBeLessThan(500);
+});
+
 test('every lesson leads to a place that exists', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'the same words everywhere');
   await page.goto('/learn');

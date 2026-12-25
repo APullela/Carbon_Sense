@@ -1730,10 +1730,9 @@ html:has(.learn) {
 .lesson {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: 32px clamp(32px, 6vw, 110px);
+  gap: 22px clamp(32px, 6vw, 110px);
   padding: clamp(56px, calc(11 * var(--vh, 1svh)), 110px) 0;
   scroll-margin-top: 40px;
-  align-items: center;
 }
 .lesson + .lesson {
   border-top: 2px solid #2b3a42;
@@ -1742,15 +1741,24 @@ html:has(.learn) {
   font: 600 clamp(30px, 3.4vw, 52px) / 1.05 var(--font-word);
   letter-spacing: -0.03em;
 }
-.lesson-words {
+.lesson-words,
+.lesson-end {
   display: grid;
   gap: 22px;
   justify-items: start;
 }
-.lesson-words p {
+.lesson-words {
+  align-self: end;
+}
+.lesson-end {
+  align-self: start;
+}
+:is(.lesson-words, .lesson-end) p {
   max-width: 34em;
 }
 .lesson-field {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
@@ -1773,9 +1781,13 @@ html:has(.learn) {
 .lesson-src {
   font-size: 17px;
 }
-.lesson-virginia .lesson-field,
-.lesson-code .lesson-field {
-  order: -1;
+:is(.lesson-virginia, .lesson-code) {
+  .lesson-field {
+    grid-column: 1;
+  }
+  :is(.lesson-words, .lesson-end) {
+    grid-column: 2;
+  }
 }
 .lesson-virginia .pile {
   width: min(100%, clamp(280px, calc(48 * var(--vh, 1svh)), 460px));
@@ -1784,13 +1796,16 @@ html:has(.learn) {
 }
 .lesson-why {
   grid-template-columns: minmax(0, 1fr);
+  .lesson-field {
+    grid-area: auto;
+  }
 }
 .lesson-why .lesson-words {
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   column-gap: clamp(32px, 6vw, 110px);
 }
 .lesson-why .lesson-words h2 {
-  grid-row: span 4;
+  grid-row: span 2;
 }
 /* A ruler beside the water, so five rows of lights are visibly five inches of twenty. */
 .sea {
@@ -2021,11 +2036,19 @@ html:has(.learn) {
   .lesson-why .lesson-words h2 {
     grid-row: auto;
   }
-  .lesson .lesson-field {
-    order: 0;
+  .lesson :is(.lesson-field, .lesson-words, .lesson-end) {
+    grid-area: auto;
   }
   .lesson-field .pile {
-    height: 280px;
+    height: 250px;
+  }
+  /* The answer in words comes first, so it's on the same screen as what you touch. */
+  .lesson-field .lesson-n {
+    order: -1;
+    margin: 0;
+  }
+  .lesson-virginia .pile {
+    width: 250px;
   }
   :is(.lesson-virginia, .lesson-why) .pile {
     height: auto;

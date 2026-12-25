@@ -6,7 +6,7 @@ import study from '@data/repeats.json';
 import { CHECKED, FUELS, LESSONS, MIX, SEA, type Lesson } from '@/content/learn';
 import { tick } from '@/lib/sound';
 import { Pile, usePiles } from './Pile';
-/** The same frame for every lesson: a question, something to play with, and a few words. Where things stand is different each time. */
+/** The same frame for every lesson: a question, a few words, something to play with, and right after it the picture that answers. Where things stand is different each time. */
 function Card({ l, play, children }: { l: Lesson; play: ReactNode; children: ReactNode }) {
   return (
     <article id={l.id} className={`lesson lesson-${l.id}`}>
@@ -14,6 +14,9 @@ function Card({ l, play, children }: { l: Lesson; play: ReactNode; children: Rea
         <h2>{l.title}</h2>
         <p className="big">{l.words}</p>
         {play}
+      </div>
+      <div className="lesson-field">{children}</div>
+      <div className="lesson-end">
         <p className="lesson-more">
           <Link href={l.try.href}>{l.try.label}</Link>
         </p>
@@ -27,7 +30,6 @@ function Card({ l, play, children }: { l: Lesson; play: ReactNode; children: Rea
           ))}
         </p>
       </div>
-      <div className="lesson-field">{children}</div>
     </article>
   );
 }
@@ -113,7 +115,7 @@ export function Lessons() {
     [guess, setGuess] = useState(30),
     [told, tell] = useState(false),
     [years, setYears] = useState(10),
-    /** Lights in one row of the sea. */
+    /** Lights in one row of the sea. Fewer on a phone. */
     [wide, setWide] = useState(64),
     [runs, setRuns] = useState(130),
     [fix, setFix] = useState<(typeof FIXES)[number]['id'] | ''>(''),
@@ -207,7 +209,7 @@ export function Lessons() {
           />
         }
       >
-        <Pile n={runs} hot={twice} full={500} group="code" />
+        <Pile n={runs} hot={twice} full={500} top={wide < 64} group="code" />
         <p className="lesson-n">
           About <b className="num">{twice}</b> {twice === 1 ? 'repeat, the orange one' : 'repeats, the orange ones'}{' '}
           <span className="tag">Estimate</span>
