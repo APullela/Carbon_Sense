@@ -21,12 +21,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: '#0D1418' };
 /** The letters every page starts with. The style sheet would only ask for them once it has arrived itself. */
 const LETTERS = new URL('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2', import.meta.url).toString();
+const EARLY = `if(/^\\/(clean-hours|home)$/.test(location.pathname)){window.early=fetch('/api/grid');window.early.catch(function(){})}`;
 export default function Layout({ children }: { children: ReactNode }) {
   preload(LETTERS, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   return (
     <html lang="en" suppressHydrationWarning>
       {/* Browser add-ons such as Grammarly write on these two tags before React starts. That is not our bug, so React needn't warn. */}
       <body suppressHydrationWarning>
+        {/* These two pages begin with the forecast, so it is asked for before our code has arrived. `refresh()` takes the answer. */}
+        <script dangerouslySetInnerHTML={{ __html: EARLY }} />
         <Lights />
         <SiteNav />
         <Rims />

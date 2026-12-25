@@ -56,7 +56,14 @@ export function refresh() {
   if (gridCell.get().asking) setTimeout(settle, 8000);
   asked = true;
   last = Date.now();
-  fetch('/api/grid', { signal: AbortSignal.timeout(75_000) })
+  const w = globalThis as { early?: Promise<Response> },
+    early = w.early;
+  w.early = undefined;
+  // On two pages the question left before this code was here. It has no end of its own, so it gets the same one.
+  (early
+    ? Promise.race([early, new Promise<never>((_, no) => setTimeout(() => no(new Error('No answer')), 75_000))])
+    : fetch('/api/grid', { signal: AbortSignal.timeout(75_000) })
+  )
     .then((r) => (r.ok ? r.json() : null))
     .then((r: { grid: Grid; fresh: boolean } | null) => {
       if (r?.grid?.next24?.length === 24 && r.fresh) {

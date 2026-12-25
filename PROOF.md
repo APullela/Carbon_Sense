@@ -27,7 +27,7 @@ Measured with `tools/measure.mjs` on the finished site. The phone was pretended:
 | First page  | 1.00 s           | 0.000                                   | 305 KB     |
 | Repeats     | 0.99 s           | 0.000                                   | 343 KB     |
 | Scan        | 1.00 s           | 0.000                                   | 322 KB     |
-| Clean hours | 2.10 s           | 0.000                                   | 286 KB     |
+| Clean hours | 1.96 s           | 0.000                                   | 286 KB     |
 | At home     | 1.00 s           | 0.000                                   | 259 KB     |
 | Learn       | 1.04 s           | 0.000                                   | 257 KB     |
 | Demo        | 1.02 s           | 0.000                                   | 277 KB     |
@@ -36,7 +36,9 @@ Measured with `tools/measure.mjs` on the finished site. The phone was pretended:
 | About       | 1.00 s           | 0.000                                   | 251 KB     |
 | Privacy     | 1.00 s           | 0.000                                   | 251 KB     |
 
-Flying down the first page drew 997 pictures. The middle one took 16.7 ms, which is 60 a second. 99 of 100 took less than 16.8 ms, and four took longer than 25 ms. At rest nothing is drawn. In a phone's window, with this computer's processor slowed down four times, none of 412 took longer than 25 ms. That says little about a phone's graphics chip, and no real phone was tried.
+Flying down the first page drew 997 pictures. The middle one took 16.7 ms, which is 60 a second. 99 of 100 took less than 16.8 ms, and four took longer than 25 ms. At rest nothing is drawn. In Firefox none of 719 took longer than 25 ms. On the seven biggest other pages, moving the mouse, scrolling and leaving gave 1 late picture in Chrome and none in Firefox. Safari's engine shows 30 a second on this Mac, also on an empty page, because the Mac was saving power. In a phone's window, with this computer's processor slowed down four times, none of 412 took longer than 25 ms. That says little about a phone's graphics chip, and no real phone was tried.
+
+Clean hours takes longest, because its main words are the forecast. They need our code first. The question for the forecast leaves a second earlier since December 25.
 
 **Other versions.** _Tried:_ 3D objects with Three.js, which was heavier and slowed down between parts. _Tried:_ photographed 3D models, which were quick but looked cheap to the owner. The lights are one drawing command, so they are both quick and new.
 
