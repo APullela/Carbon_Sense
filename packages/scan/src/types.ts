@@ -24,6 +24,8 @@ export type Finding = {
   line: number;
   /** Other lines in the same loop that do the same. Hand over all of a row together, and they all go. */
   also?: number[];
+  /** The function that really does it, when the loop only calls that one. */
+  inside?: { name: string; line: number };
   code: string;
   why: string;
   fineWhen: string;

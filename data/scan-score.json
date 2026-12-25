@@ -1,8 +1,10 @@
 {
  "waste": 30,
- "found": 30,
+ "found": 29,
  "traps": 30,
  "fooled": 0,
- "missed": [],
+ "missed": [
+  "same address asked for every row"
+ ],
  "fooledBy": []
 }

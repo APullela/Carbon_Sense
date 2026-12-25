@@ -1,7 +1,16 @@
 /** Reads the shape of Python, JavaScript and TypeScript with tree-sitter, and looks for the patterns in rules.ts. */
 import type { Node } from 'web-tree-sitter';
-import type { Edit, Fix, Lang, RuleId } from './types.ts';
-export type Raw = { rule: RuleId; node: Node; sure: 'high' | 'medium'; fix?: Fix | null; also?: number[] };
+import type { Edit, Finding, Fix, Lang, RuleId } from './types.ts';
+export type Raw = {
+  rule: RuleId;
+  node: Node;
+  sure: 'high' | 'medium';
+  fix?: Fix | null;
+  also?: number[];
+  inside?: Inside;
+};
+/** The function that really does it, when the loop only calls that one. */
+export type Inside = Finding['inside'];
 type Loop = { node: Node; vars: Set<string>; kind: 'for' | 'while'; few: number | null; over: Node | null };
 /** Every piece of code under `n`, in reading order. It keeps its own list, because very deep code would run out of room otherwise. */
 const all = (n: Node, f: (x: Node) => void) => {
@@ -936,6 +945,52 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     });
     return !writes && !last(n, L);
   };
+  /** `names.get(id)` looks in a list the program has already. */
+  const notData = (f: string) =>
+    /^(Object|String|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f) ||
+    (!py && /\.get$/.test(f) && !/^(db|knex)/.test(f));
+  type Asker = { rule: RuleId; node: Node; line: number };
+  let asking: Map<string, Asker> | null = null;
+  /** One function that asks is one thing to look at, however many loops call it. */
+  const told = new Set<string>();
+  /** Functions in this file that ask the web or a database once each time they're called, and don't remember the answer. */
+  const askers = () => {
+    const m = new Map<string, Asker | null>();
+    all(root, (x) => {
+      if (!FN.has(x.type)) return;
+      const name =
+        x.childForFieldName('name')?.text ??
+        (x.parent?.type === 'variable_declarator' ? x.parent.childForFieldName('name')?.text : undefined);
+      if (!name) return;
+      // Two functions with one name: we can't tell which one is meant.
+      if (m.has(name)) return void m.set(name, null);
+      m.set(name, null);
+      const deco = x.parent?.type === 'decorated_definition' ? x.parent.text.slice(0, 200) : '';
+      if (/cache|memo|lru/i.test(deco) || /cache|memo/i.test(x.text)) return;
+      const seek = (y: Node) => {
+        if (m.get(name) || FN.has(y.type) || loopOf(y)) return;
+        if (y.type === CALL) {
+          const f = fn(y),
+            web = (py ? NET_PY : NET_JS).test(f) && !(py && stays(f)),
+            q = args(y)[0],
+            // Handed the whole question, it asks something else each time.
+            passes = q?.type === 'identifier' && names(x.childForFieldName('parameters')).has(q.text);
+          const given = names(x.childForFieldName('parameters')),
+            model = MODEL_FILE.test(f) && !!q && !args(y).some((z) => some(names(z), given));
+          if (web || model || (asksData(y, f) && !passes && !notData(f)))
+            m.set(name, {
+              rule: model ? 'uncached-recompute' : web ? 'network-in-loop' : 'n-plus-one-query',
+              node: x,
+              line: y.startPosition.row + 1,
+            });
+        }
+        kids(y).forEach(seek);
+      };
+      const body = x.childForFieldName('body');
+      if (body) seek(body);
+    });
+    return new Map([...m].filter((e): e is [string, Asker] => !!e[1]));
+  };
   const call = (n: Node, L: Loop | undefined, M: Loop | undefined, loops: Loop[]) => {
     const f = fn(n),
       a = args(n);
@@ -1019,10 +1074,19 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       M.kind === 'for' &&
       !/^(Object|String|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f)
     ) {
-      if (!py && /\.get$/.test(f) && !/^(db|knex)/.test(f)) return;
+      if (notData(f)) return;
       if ((a[0] && separate(a[0], M)) || typed(M)) return;
       inLoop({ rule: 'n-plus-one-query', node: n, sure: 'high' }, M);
       return;
+    }
+    const own = /^(?:(?:self|this)\.)?(\w+)$/.exec(f)?.[1];
+    if (own && M.kind === 'for' && !batched && !tries && a.some((x) => some(names(x), M.vars))) {
+      const there = (asking ??= askers()).get(own);
+      if (there && !told.has(own) && !typed(M) && !untilOne(n, M, true) && !once(n, M) && !inside(n, there.node)) {
+        told.add(own);
+        inLoop({ rule: there.rule, node: n, sure: 'medium', inside: { name: own, line: there.line } }, M);
+      }
+      if (there) return;
     }
     if (n.type === 'new_expression' ? f === 'RegExp' : /^(re|regex)\.compile$/.test(f)) {
       if (a[0] && still(a[0], L))
@@ -1113,12 +1177,13 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     return yes;
   };
   /** Going down a list until one answers. It mostly stops at the first. */
-  const untilOne = (n: Node, l: Loop) => {
+  const untilOne = (n: Node, l: Loop, leaves = false) => {
     if (FN.has(l.node.type)) return false;
     let yes = false;
     const seek = (x: Node) => {
       if (FN.has(x.type) || FOR.has(x.type) || WHILE.has(x.type)) return;
-      if (x.type === 'break_statement' && x.startIndex > n.endIndex) yes = true;
+      if ((x.type === 'break_statement' || (leaves && x.type === 'return_statement')) && x.startIndex > n.endIndex)
+        yes = true;
       kids(x).forEach(seek);
     };
     const body = l.node.childForFieldName('body');

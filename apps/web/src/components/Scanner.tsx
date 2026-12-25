@@ -731,6 +731,7 @@ export function Scanner() {
                   {now.file}, line {now.line}.{' '}
                   {now.also &&
                     `${now.also.length === 1 ? 'Line' : 'Lines'} ${now.also.join(', ')} ${now.also.length === 1 ? 'does' : 'do'} the same in this loop. `}
+                  {now.inside && `The loop calls ${now.inside.name}, and that does it on line ${now.inside.line}. `}
                   {now.sure === 'high'
                     ? 'We’re sure about the pattern.'
                     : 'We’re fairly sure. You know this code better than we do.'}

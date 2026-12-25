@@ -47,6 +47,7 @@ export async function scan(
       sure: Finding['sure'],
       fix: Finding['fix'],
       also?: number[],
+      inside?: Finding['inside'],
     ) => {
       const id = `${f.path}:${line}:${rule}`;
       if (seen.has(id)) return;
@@ -60,6 +61,7 @@ export async function scan(
         file: f.path,
         line,
         ...(also && { also }),
+        ...(inside && { inside }),
         code: lines.slice(from, to).join('\n'),
         why: R.why,
         fineWhen: R.fineWhen,
@@ -106,6 +108,7 @@ export async function scan(
             r.sure,
             r.fix ?? null,
             r.also,
+            r.inside,
           );
     } catch {
       o.skip?.(f.path, 'its code is nested too deep for us');

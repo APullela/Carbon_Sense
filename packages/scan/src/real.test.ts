@@ -578,3 +578,48 @@ describe('what people write when they are learning', () => {
     expect((await look(path, code)).rules).toEqual([]);
   });
 });
+describe('a loop that calls a function that asks', () => {
+  const at = async (path: string, code: string) =>
+    (await scan([{ path, text: code }], tools, { size: 1 })).map((f) => [f.rule, f.line, f.inside]);
+  it('names the function and the line', async () => {
+    expect(
+      await at(
+        'a.py',
+        'import requests\ndef weather(c):\n    return requests.get(URL, params={"q": c}).json()\nfor c in cities:\n    show(weather(c))\nfor c in others:\n    show(weather(c))\n',
+      ),
+    ).toEqual([['network-in-loop', 5, { name: 'weather', line: 3 }]]);
+    expect(
+      await at(
+        'a.js',
+        'const posts = async (id) => {\n  return await db.query("select * from p where u = ?", [id]);\n};\nfor (const u of users) {\n  show(await posts(u.id));\n}\n',
+      ),
+    ).toEqual([['n-plus-one-query', 5, { name: 'posts', line: 2 }]]);
+    expect(
+      await at(
+        'a.py',
+        'def predict(x):\n    model = joblib.load("m.pkl")\n    return model.predict(x)\nfor x in xs:\n    show(predict(x))\n',
+      ),
+    ).toEqual([['uncached-recompute', 5, { name: 'predict', line: 2 }]]);
+  });
+  it.each([
+    [
+      'remembers',
+      'import functools, requests\n@functools.lru_cache\ndef get(c):\n    return requests.get(U + c).text\nfor c in cities:\n    show(get(c))\n',
+    ],
+    [
+      'is handed the whole question',
+      'class A:\n    def run(self, sql):\n        self.cursor.execute(sql)\n    def all(self, todo):\n        for q in todo:\n            self.run(q)\n',
+    ],
+    [
+      'has a name that two of them share',
+      'class A:\n    def get(self, c):\n        return requests.get(U + c)\nclass B:\n    def get(self, c):\n        return c\nfor c in cities:\n    b.get(c)\n',
+    ],
+    [
+      'is asked until one answers',
+      'import requests\ndef ask(u):\n    return requests.get(u).text\ndef first(us):\n    for u in us:\n        t = ask(u)\n        if t:\n            return t\n',
+    ],
+    ['looks in a list', 'def one(c):\n    return names.get(c)\nfor c in cities:\n    show(one(c))\n'],
+  ])('says nothing when the function %s', async (_, code) => {
+    expect(await at('a.py', code)).toEqual([]);
+  });
+});
