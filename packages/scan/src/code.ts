@@ -47,6 +47,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     assigned = new Map<string, number>();
   const FOR = new Set(['for_statement', 'for_in_statement']),
     WHILE = new Set(['while_statement', 'do_statement']),
+    LISTED = new Set(['list_comprehension', 'set_comprehension', 'dictionary_comprehension']),
     FN = new Set([
       'function_definition',
       'function_declaration',
@@ -126,6 +127,18 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
   };
   const loopOf = (n: Node): Loop | null => {
     if (WHILE.has(n.type)) return { node: n, vars: new Set(), kind: 'while', few: null, over: null };
+    // `[ask(x) for x in xs]` goes round as well.
+    if (LISTED.has(n.type)) {
+      const c = kids(n).filter((x) => x.type === 'for_in_clause'),
+        over = c[0]?.childForFieldName('right') ?? null;
+      return {
+        node: n,
+        vars: new Set(c.flatMap((x) => [...names(x.childForFieldName('left'))])),
+        kind: 'for',
+        few: c.length === 1 ? count(over) : null,
+        over,
+      };
+    }
     if (!FOR.has(n.type)) return null;
     if (n.childForFieldName('right'))
       return {
@@ -470,9 +483,30 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       /(^|\.)prisma\.\w+\.(findMany|findFirstOrThrow|findUniqueOrThrow|count|aggregate|create|update|upsert|delete)$/,
     /** `Pupil.find()` can be a list as well. With `await` in front it's a database. */
     MODEL = /^[A-Z]\w*[a-z]\w*\.(find|create|updateOne|deleteOne|countDocuments|findByIdAndUpdate|findOneAndUpdate)$/;
+  /** `session` can be SQLAlchemy's, and Django and Flask have a pretend `client` for tests. Neither goes out to the web. */
+  const stays = (f: string) =>
+    /(^|\.)session\./.test(f)
+      ? !/\b(requests|httpx|aiohttp|cloudscraper|curl_cffi)\b/.test(text)
+      : /(^|\.)client\./.test(f) && /django\.test|TestClient|test_client/.test(text);
   const asksData = (n: Node, f: string) => {
     if (DB.test(f)) return true;
-    if (py) return false;
+    // SQLAlchemy: `session.get(User, id)`. A web address doesn't look like a name with a capital.
+    if (py && /(^|\.)session\.get$/.test(f) && stays(f) && /^[A-Z]\w*$/.test(args(n)[0]?.text ?? '')) return true;
+    // Flask's `Post.query.filter_by(...).all()`, a Firestore `.document(id).get()`, and Supabase's `.table("posts")….execute()`.
+    if (py)
+      return (
+        (/^[A-Z]\w*\.query\.(filter|filter_by|get|get_or_404)(\(.*\)\.(all|first|one|one_or_none|count|scalar|first_or_404))?$/.test(
+          f,
+        ) &&
+          !(n.parent?.type === 'attribute')) ||
+        /\.document\(.*\)\.get$/.test(f) ||
+        /^\w+\.(table|from_)\(.*\)\.execute$/.test(f)
+      );
+    if (n.parent?.type === 'await_expression') {
+      if (/^(getDoc|getDocs|setDoc|addDoc|updateDoc|deleteDoc)$/.test(f)) return /firebase/.test(text);
+      if (/^supabase\w*\.from\(/i.test(f)) return true;
+      if (/\.doc\(.*\)\.(get|set|update|delete)$/.test(f)) return true;
+    }
     // `prisma.$transaction(rows.map(...))` hands them over together.
     if (MORE.test(f)) {
       for (let p = n.parent; p; p = p.parent) if (p.type === CALL && /\$transaction$/.test(fn(p))) return false;
@@ -510,10 +544,18 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     if (loop) {
       if (loop.kind === 'while') poll(loop);
       // Looking for a letter among the 26 of the alphabet doesn't grow with anything, so four times the work never comes.
-      if (M && loop.kind === 'for' && [M, loop].every((l) => l.few === null || l.few > 100)) pair(M, loop);
+      if (M && !LISTED.has(n.type) && loop.kind === 'for' && [M, loop].every((l) => l.few === null || l.few > 100))
+        pair(M, loop);
     }
     if (n.type === CALL || n.type === 'new_expression') call(n, L, M, loops);
-    if (n.type === 'augmented_assignment' && py && loops.length && loops.every((l) => l.few === null || l.few > 100))
+    if (!py && n.type === 'augmented_assignment_expression' && L && L === M && /\.innerHTML$/.test(left(n)?.text ?? ''))
+      grows(n, L);
+    if (
+      (n.type === 'augmented_assignment' || n.type === 'assignment') &&
+      py &&
+      loops.length &&
+      loops.every((l) => l.few === null || l.few > 100)
+    )
       concat(n, loops.at(-1)!);
     if (n.type === 'import_statement' || n.type === 'import_from_statement' || n.type === 'variable_declarator')
       heavy(n);
@@ -540,7 +582,11 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     }
     for (const c of kids(n)) {
       const body =
-        loop && (n.childForFieldName('right')?.id === c.id || n.childForFieldName('initializer')?.id === c.id);
+        loop &&
+        (n.childForFieldName('right')?.id === c.id ||
+          n.childForFieldName('initializer')?.id === c.id ||
+          // What it goes through is worked out once.
+          (LISTED.has(n.type) && c.type === 'for_in_clause' && c.id === kids(n)[1]?.id));
       visit(c, loop && !body ? [...loops, loop] : loops);
     }
   };
@@ -617,11 +663,27 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         return true;
     return false;
   };
+  /** A game without a clock draws thousands of times a second, and a pin or button is asked just as often. Neither ever waits by itself. */
+  const untamed = (l: Node) => {
+    const t = l.text;
+    if (/\.tick(_busy_loop)?\(|sleep|\bwait|delay|vsync|pause\(|\.join\(|input\(\)|await|\.get\(block/i.test(t))
+      return false;
+    if (/\bpygame\.event\.get\(/.test(t)) return !/\.tick(_busy_loop)?\(|vsync|time\.(wait|delay|sleep)/.test(text);
+    return (
+      /\b(GPIO\.input\(|\w+\.is_pressed\b)/.test(t) &&
+      !/sleep|\bwait|delay/i.test(text) &&
+      !/\brequests?\.|\bcap\.read|serial|recv/i.test(t)
+    );
+  };
   const poll = (l: Loop) => {
     const c = l.node.childForFieldName('condition'),
       body = l.node.childForFieldName('body');
     if (!body) return;
     const inside = kids(body).filter((x) => x.type !== 'pass_statement' && x.type !== 'empty_statement');
+    if (py && untamed(l.node)) {
+      out.push({ rule: 'busy-polling', node: l.node, sure: 'high' });
+      return;
+    }
     if (!inside.length && c && takes(c)) return;
     if (!inside.length && c && !/^\(?(true|True|1)\)?$/.test(c.text)) {
       out.push({ rule: 'busy-polling', node: l.node, sure: 'high' });
@@ -690,10 +752,29 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         );
     return '';
   };
+  /** `for j in range(i + 1, len(a)): if a[i] == a[j]`: looking for doubles, half of the pairs. A set finds them in one walk. */
+  const doubles = (o: Loop, i: Loop) => {
+    if (!py) return false;
+    const m = /^range\((\w+)\s*\+\s*1,\s*len\((\w+)\)\)$/.exec(i.over?.text ?? ''),
+      j = [...i.vars][0];
+    if (!m || !o.vars.has(m[1]!) || !j || !new RegExp(`^range\\(len\\(${m[2]}\\)( - 1)?\\)$`).test(o.over?.text ?? ''))
+      return false;
+    const x = `${m[2]}[${m[1]}]`,
+      y = `${m[2]}[${j}]`;
+    let yes = false;
+    all(i.node, (n) => {
+      if (n.type === 'comparison_operator' && [`${x} == ${y}`, `${y} == ${x}`].includes(n.text)) yes = true;
+    });
+    return yes;
+  };
   const pair = (o: Loop, i: Loop) => {
     // How far two words are apart can only be found by comparing every letter with every letter.
     if (chain(i) || /distance|levenshtein|similar|\blcs\b/i.test(within(i.node))) return;
-    if (o.node.id === i.node.id || o.kind !== 'for' || some(names(i.over), o.vars)) return;
+    if (o.node.id === i.node.id || o.kind !== 'for') return;
+    if (some(names(i.over), o.vars)) {
+      if (doubles(o, i)) out.push({ rule: 'nested-loop', node: i.node, sure: 'medium' });
+      return;
+    }
     const derived = moving({ ...o, vars: new Set(o.vars) });
     for (const x of names(i.over)) if (derived.has(x) && !i.vars.has(x)) return;
     // One thing from each list has to meet: a == b, or a + b == 10. Looking at grid[row][col] is only a walk over a grid.
@@ -820,6 +901,10 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       out.push(r);
     } else if (line !== was.node.startPosition.row + 1 && !was.also?.includes(line)) (was.also ??= []).push(line);
   };
+  /** Fetching a trained model from the disk takes far longer than asking it something. */
+  const MODEL_FILE = py
+    ? /^((\w+\.)*load_model|joblib\.load|(transformers\.)?pipeline|torch\.load|spacy\.load|(whisper|keras)\.load\w*|\w+\.from_pretrained|SentenceTransformer|YOLO|(cv2\.)?CascadeClassifier)$/
+    : /^((tf|mobilenet|cocoSsd|tmImage|use)\.load\w*|pipeline)$/;
   const FILE = py
     ? /^(open|io\.open|(pd|pandas)\.read_(csv|json|excel|table|parquet)|(np|numpy)\.(load|loadtxt|genfromtxt))$/
     : /^(fs\.)?readFileSync$/;
@@ -878,7 +963,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       !guarded(n) &&
       // A handler only lets through what the logger already lets through.
       !handler(f) &&
-      !/environ|getenv|settings|\bif\b/.test(n.text)
+      !/environ|getenv|getattr|settings|\bif\b/.test(n.text)
     ) {
       let d: Node | null = null;
       all(n, (x) => {
@@ -908,7 +993,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
           /chunk|batch|,\s*\w*(size|step|\d{2,})\s*\)$/i.test(l.over?.text ?? ''),
       ),
       tries = loops.some((l) => [...l.vars].some((v) => /^(attempt|retry|tries|try_?\w*)$/i.test(v)));
-    if ((py ? NET_PY : NET_JS).test(f) && !batched && !tries) {
+    if ((py ? NET_PY : NET_JS).test(f) && !(py && stays(f)) && !batched && !tries) {
       const to = a[0];
       // The picture or sound is already in the address, or every trip asks another computer.
       if (to && (/data_?ur[li]/i.test(to.text) || elsewhere(to, L) || lookedUp(to, L))) return;
@@ -945,7 +1030,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       return;
     }
     if (/^(json\.loads?|JSON\.parse|yaml\.safe_load|yaml\.load|tomllib\.loads?)$/.test(f)) {
-      if (a[0] && a[0].type !== 'string' && still(a[0], L) && !once(n, L))
+      if (a[0] && a[0].type !== 'string' && still(a[0], L) && !once(n, L) && !last(n, L) && !asksOther(n))
         // Broken text is an error. In an `if`, that error may never have come.
         out.push({
           rule: 'parse-in-loop',
@@ -955,7 +1040,15 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         });
       return;
     }
-    if (rereads(n, f, L)) {
+    if (
+      rereads(n, f, L) ||
+      (MODEL_FILE.test(f) &&
+        a.length > 0 &&
+        still(n, L) &&
+        !once(n, L) &&
+        !only(n, L.node) &&
+        (L.few === null || L.few > 2))
+    ) {
       out.push({ rule: 'uncached-recompute', node: n, sure: 'medium', fix: null });
       return;
     }
@@ -1240,12 +1333,36 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
   /** "a" + b, or "%s" % b. But 1 + b.count(",") is a number, even though it has text inside. */
   const joined = (n: Node): boolean =>
     /^(string|concatenated_string)$/.test(n.type) || (n.type === 'binary_operator' && kids(n).some(joined));
+  /** `s = s + x` */
+  const adds = (x: Node, name: string) =>
+    new RegExp(`^${name.replace(/[.$]/g, '\\$&')}\\s*\\+`).test(right(x)?.text ?? '');
+  /** `list.innerHTML += item`: the browser takes the whole list apart and builds it again, for every item. */
+  const grows = (n: Node, l: Loop) => {
+    if (n.childForFieldName('operator')?.text !== '+=') return;
+    const id = `${l.node.id} ${left(n)!.text}`;
+    // `box.innerHTML += x` for every box is another box each time.
+    const box = names(left(n)!);
+    let other = some(box, l.vars);
+    all(l.node, (x) => void (other ||= ASSIGN.has(x.type) && left(x)?.type === 'identifier' && box.has(left(x)!.text)));
+    if (built.has(id) || other || once(n, l) || last(n, l)) return;
+    built.add(id);
+    out.push({ rule: 'string-concat-loop', node: n, sure: 'high', fix: null });
+  };
   /** Text that is built in one function is one find, however many lines add to it. */
   const built = new Set<string>();
   const concat = (n: Node, l: Loop) => {
-    if (n.childForFieldName('operator')?.text !== '+=' && !/\+=/.test(n.text)) return;
-    const t = n.childForFieldName('left')!,
-      r = right(n)!;
+    const t = n.childForFieldName('left')!;
+    let r = right(n);
+    if (!t || !r) return;
+    if (n.type === 'assignment') {
+      // `s = s + x` is `s += x`, written out.
+      let first: Node | null = r;
+      while (first?.type === 'binary_operator' && first.childForFieldName('operator')?.text === '+')
+        first = first.childForFieldName('left');
+      if (first?.id === r.id || first?.type !== 'identifier' || first.text !== t.text) return;
+      r = r.childForFieldName('right')!;
+    } else if (n.childForFieldName('operator')?.text !== '+=' && !/\+=/.test(n.text)) return;
+    const long = n.type === 'assignment';
     const stringy =
       /^(string|concatenated_string)$/.test(r.type) ||
       (r.type === CALL && fn(r) === 'str') ||
@@ -1258,7 +1375,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       const to = x.type === 'assignment' ? left(x) : null;
       if (!to || (to.text !== t.text && !(/pattern|tuple/.test(to.type) && names(to).has(t.text)))) return;
       // Started over on every trip? Then it never grows long.
-      if (x.startIndex >= l.node.startIndex && x.endIndex <= l.node.endIndex) again = true;
+      if (x.startIndex >= l.node.startIndex && x.endIndex <= l.node.endIndex)
+        again ||= x.id !== n.id && !adds(x, t.text);
       else if (/^f?['"]{2}$/.test(right(x)?.text ?? '')) start = x;
     });
     if (again || t.type === 'subscript' || l.vars.has(t.text) || (!stringy && !start)) return;
@@ -1274,6 +1392,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       st = n.parent!;
     if (
       s &&
+      !long &&
       t.type === 'identifier' &&
       l.kind === 'for' &&
       s.endPosition.row === row(l.node) - 1 &&
@@ -1336,7 +1455,9 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     // These bring numpy along anyway.
     if (
       mod === 'numpy' &&
-      /^\s*(import|from)\s+(pandas|scipy|sklearn|matplotlib|seaborn|torch|tensorflow|keras|cv2)\b/m.test(text)
+      /^\s*(import|from)\s+(pandas|scipy|sklearn|matplotlib|seaborn|torch|tensorflow|keras|cv2|joblib|gensim)\b/m.test(
+        text,
+      )
     )
       return;
     // It's there if you have it, and fine if you don't.

@@ -215,6 +215,10 @@ It knows most of those ways now, and finds 10 more in two of the projects. Since
 
 The same day it learned to see a file that is opened and read again on every trip round a loop, like `pd.read_csv("people.csv")` inside `for`. We wrote such pieces ourselves and it finds them. In 14,992 real Python and JavaScript files it finds none. So it gives no false alarms there, but we also haven't seen it help anyone yet.
 
+Then we wrote 52 short pieces the way somebody writes who is learning, each with waste in it. The scanner missed 23 of them. It knows 15 more ways now: a request inside `[... for city in cities]`, Flask, Firebase and Supabase questions, a trained model that is loaded again for every question, a game without a clock, `s = s + x`, `innerHTML +=`, and looking for doubles in half of the pairs. It still misses a request that hides in a function of its own, a search such as `grades.find(...)` inside a loop, and slow ways of using a pandas table.
+
+In the 63 student projects that makes 77 finds instead of 64. The 13 new ones are all in two projects that ask Supabase once for every row. To check for false alarms we also ran it on 98 small projects it had never seen (3,124 files, six topics such as `college-project` and `pygame`). It gave 107 finds. Claude read them: at least 6 were wrong, and 4 more were right but had the wrong name, because `session.get` can be a database as well as the web. We fixed those causes, and 101 are left.
+
 ## What this doesn't tell
 
 - We only looked for one kind of miss. Nobody has a full list of what's in those files.

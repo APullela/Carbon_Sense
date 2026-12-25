@@ -507,3 +507,74 @@ describe('the same file, read on every trip', () => {
     expect((await look('a.py', code)).rules).toEqual([]);
   });
 });
+describe('what people write when they are learning', () => {
+  it.each([
+    ['network-in-loop', 'a.py', 'import requests\nt = [requests.get(url + c).json() for c in cities]\n'],
+    [
+      'n-plus-one-query',
+      'a.py',
+      'for u in users:\n    posts = Post.query.filter_by(user=u.id).all()\n    show(posts)\n',
+    ],
+    ['n-plus-one-query', 'a.py', 'for u in users:\n    show(db.collection("posts").document(u).get())\n'],
+    ['n-plus-one-query', 'a.py', 'for u in users:\n    supabase.table("posts").select("*").eq("user", u).execute()\n'],
+    ['n-plus-one-query', 'a.py', 'for i in ids:\n    show(session.get(User, i))\n'],
+    [
+      'n-plus-one-query',
+      'a.js',
+      'import { getDoc, doc } from "firebase/firestore";\nfor (const u of users) {\n  show(await getDoc(doc(db, "posts", u.id)));\n}\n',
+    ],
+    [
+      'n-plus-one-query',
+      'a.js',
+      'for (const u of users) {\n  const { data } = await supabase.from("posts").select("*").eq("user", u.id);\n  show(data);\n}\n',
+    ],
+    [
+      'nested-loop',
+      'a.py',
+      'for i in range(len(a)):\n    for j in range(i + 1, len(a)):\n        if a[i] == a[j]:\n            use(a[i])\n',
+    ],
+    ['uncached-recompute', 'a.py', 'for q in questions:\n    model = load_model("m.h5")\n    show(model.predict(q))\n'],
+    ['uncached-recompute', 'a.py', 'for t in texts:\n    show(pipeline("sentiment-analysis")(t))\n'],
+    ['uncached-recompute', 'a.py', 'parts = [x / sum(xs) for x in xs]\n'],
+    ['string-concat-loop', 'a.py', 's = ""\nfor r in rows:\n    s = s + str(r)\n'],
+    [
+      'string-concat-loop',
+      'a.js',
+      'for (const r of rows) {\n  document.getElementById("list").innerHTML += "<li>" + r + "</li>";\n}\n',
+    ],
+    [
+      'busy-polling',
+      'a.py',
+      'import pygame\nwhile running:\n    for e in pygame.event.get():\n        handle(e)\n    screen.fill((0, 0, 0))\n    pygame.display.flip()\n',
+    ],
+    ['busy-polling', 'a.py', 'while True:\n    if button.is_pressed:\n        led.on()\n'],
+  ])('finds %s in %s: %s', async (rule, path, code) => {
+    expect((await look(path, code)).rules).toContain(rule);
+  });
+  it.each([
+    [
+      'a game with a clock',
+      'a.py',
+      'import pygame\nwhile running:\n    for e in pygame.event.get():\n        handle(e)\n    pygame.display.flip()\n    clock.tick(60)\n',
+    ],
+    ['a button with a pause', 'a.py', 'while True:\n    if button.is_pressed:\n        led.on()\n    sleep(1)\n'],
+    ['a list that is made from one answer', 'a.py', 'names = [x["name"] for x in requests.get(url).json()]\n'],
+    ['a list that is sorted first', 'a.py', 'names = [use(x) for x in sorted(xs)]\n'],
+    ['a box of its own for each', 'a.js', 'for (const box of boxes) {\n  box.innerHTML += "<b>new</b>";\n}\n'],
+    ['text put in front', 'a.py', 's = ""\nfor r in rows:\n    s = str(r)\n    use(s)\n'],
+    ['a tidy-up in the database', 'a.py', 'for old in rows:\n    session.delete(old)\n'],
+    [
+      'a pretend visitor',
+      'a.py',
+      'from django.test import Client\nclient = Client()\nfor p in paths:\n    check(client.get(p))\n',
+    ],
+    [
+      'trying the same address a few times',
+      'a.py',
+      'for n in range(9):\n    try:\n        d = json.loads(ask(u).read())\n        break\n    except OSError:\n        pass\n',
+    ],
+    ['a level that can be set', 'a.py', 'def f(level):\n    log.setLevel(getattr(logging, level, logging.DEBUG))\n'],
+  ])('leaves %s alone', async (_, path, code) => {
+    expect((await look(path, code)).rules).toEqual([]);
+  });
+});
