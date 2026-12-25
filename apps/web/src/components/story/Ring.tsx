@@ -2,7 +2,7 @@
 import { bestWindow, clock } from '@cs/grid';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { stillPlease } from '@/lib/env';
+import { clamp, stillPlease } from '@/lib/env';
 import { aheadLabel, gridCell, OLD, tooOld, WORTH } from '@/lib/grid';
 import { cloth, ring } from '@/lib/lights/shapes';
 import { stage, type Scene } from '@/lib/lights/stage';
@@ -18,12 +18,12 @@ const best = () => {
 export const HOURS: Scene = {
   shape: (v) => {
     const { v: g, b } = best(),
-      lo = Math.min(...g),
-      hi = Math.max(...g);
+      middle = g.reduce((a, x) => a + x, 0) / g.length;
     if (g.length !== 24) return cloth(v);
     return ring(
       v,
-      g.map((x) => (hi - x) / Math.max(1, hi - lo)),
+      // The same scale every day, from 15% dirtier than the day's middle to 15% cleaner. So a flat day looks flat.
+      g.map((x) => clamp(0.5 + (middle - x) / middle / 0.3)),
       b.start,
       JOB,
     );
@@ -144,7 +144,7 @@ export function Ring() {
           <span className="tag">{aheadLabel(s)}</span>
         </p>
         <p className="lightkey">
-          Longer bars are cleaner hours. <b>Green</b> is the cleanest {JOB} in a row.
+          Longer bars are cleaner hours, on the same scale every day. <b>Green</b> is the cleanest {JOB} in a row.
         </p>
         <Link href="/clean-hours" className="btn">
           Plan a job

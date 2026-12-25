@@ -24,6 +24,7 @@
 - **The hours a job may run are a sentence above the bar.** They were labels on the two handles, and ran into each other when the handles were close.
 - **Every project in the finder has its own address**, so Back returns to the one before. Paper gets black words and no lights.
 - **The first Tab shows "Skip the menu".** Nobody sees it without a keyboard, so it costs nothing.
+- **The ring of clean hours uses one scale for every day.** Before, each day was stretched to the full height, so 4% looked like a huge difference. The ring is calmer now on most days, and it's honest.
 - **"39 seconds became 6" plays ten times too fast on purpose, and says so.** At the real speed most people had scrolled on before the point. The real speed is one press away.
 - **Three of the 44 projects had no code checks** in what we read, so there are 41 circles.
 
