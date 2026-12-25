@@ -199,6 +199,29 @@ test('half a name is enough here too, on a phone', async ({ browser }) => {
   await page.context().close();
 });
 
+test('checks that GitHub never runs are left out, and the page says why', async ({ page }) => {
+  const flow =
+    'name: c\non: pull_request\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n';
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({
+      json: {
+        tree: ['shop/.github/workflows/deep.yml', 'wait.py'].map((path) => ({ path, type: 'blob', size: 99 })),
+      },
+    }),
+  );
+  await page.route('https://raw.githubusercontent.com/**', (r) =>
+    r.fulfill({
+      body: r.request().url().endsWith('.yml') ? flow : 'import time\nwhile not ready():\n    time.sleep(0.01)\n',
+    }),
+  );
+  await page.goto('/scan');
+  await page.getByLabel('Or read a public GitHub repo').fill('someone/shops');
+  await page.getByRole('button', { name: 'Read it' }).click();
+  await expect(page.locator('nav .finds li')).toHaveCount(1);
+  await page.getByText('We left out 1 file').click();
+  await expect(page.getByText('GitHub only runs checks in the top folder')).toBeVisible();
+});
+
 test('a find without a fix shows the loop, the function that asks, and what to do', async ({ page }) => {
   await page.goto('/scan');
   await page.locator('input[type=file][multiple]:not([webkitdirectory])').setInputFiles({

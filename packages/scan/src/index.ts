@@ -42,6 +42,8 @@ export async function scan(
   o: {
     size?: number;
     locks?: string[];
+    /** These files are one project, with its top folder as the top. */
+    whole?: boolean;
     progress?: Progress;
     stop?: () => boolean;
     skip?: (path: string, why: string) => void;
@@ -70,7 +72,9 @@ export async function scan(
       },
     ),
     out: Finding[] = [],
-    size = o.size ?? files.length;
+    size = o.size ?? files.length,
+    // GitHub only runs what lies in the top folder. A folder without any there may hold several projects, each with a top of its own.
+    whole = o.whole || files.some((f) => f.path.startsWith('.github/workflows/'));
   for (const [i, f] of list.entries()) {
     if (o.stop?.()) break;
     o.progress?.(i, list.length, f.path);
@@ -118,6 +122,10 @@ export async function scan(
     }
     // One odd file must never stop the others.
     if (f.lang === 'actions') {
+      if (whole && !f.path.startsWith('.github/')) {
+        o.skip?.(f.path, 'GitHub only runs checks in the top folder');
+        continue;
+      }
       try {
         for (const r of readActions(f.text, f.path, size, o.locks)) add(r.rule, r.line, r.line + 1, r.sure, r.fix);
       } catch {

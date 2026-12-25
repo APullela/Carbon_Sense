@@ -195,7 +195,7 @@ export function Scanner() {
           words: heard ? 'The scanner stopped. Try again, or scan a smaller folder.' : GONE,
         });
       };
-      w.postMessage({ files: g.files, size: g.all, locks: g.locks });
+      w.postMessage({ files: g.files, size: g.all, locks: g.locks, whole: g.from === 'github' });
     },
     [say],
   );

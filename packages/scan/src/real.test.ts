@@ -345,6 +345,21 @@ it('knows test files and lock files by name', () => {
   for (const p of ['node_modules/a/yarn.lock', 'package.json', 'src/lock.ts']) expect(isLock(p)).toBe(false);
   expect(wanted('src/__fixtures__/a.js', 9)).toBe(false);
 });
+it('leaves out checks that GitHub never runs, because they aren’t in the top folder', async () => {
+  const text =
+      'name: checks\non: pull_request\njobs:\n  one:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v6\n      - run: npm test\n',
+    deep = { path: 'shop/.github/workflows/a.yml', text },
+    top = { path: '.github/workflows/a.yml', text },
+    look = async (files: (typeof deep)[], whole?: boolean) => {
+      const out: string[] = [],
+        f = await scan(files, tools, { size: 100, whole, skip: (p) => out.push(p) });
+      return { at: [...new Set(f.map((x) => x.file))], out };
+    };
+  expect(await look([deep], true)).toEqual({ at: [], out: [deep.path] });
+  expect(await look([deep, top])).toEqual({ at: [top.path], out: [deep.path] });
+  // This folder may hold several projects.
+  expect(await look([deep])).toEqual({ at: [deep.path], out: [] });
+});
 describe('GitHub Actions files', () => {
   const flow = async (
       on: string,
