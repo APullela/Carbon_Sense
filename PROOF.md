@@ -24,19 +24,19 @@ Measured with `tools/measure.mjs` on the finished site. The phone was pretended:
 
 | Page        | Main words after | Jumps while loading (under 0.1 is good) | Downloaded |
 | ----------- | ---------------- | --------------------------------------- | ---------- |
-| First page  | 0.78 s           | 0.001                                   | 286 KB     |
-| Repeats     | 0.76 s           | 0.001                                   | 324 KB     |
-| Scan        | 0.76 s           | 0.000                                   | 304 KB     |
-| Clean hours | 0.77 s           | 0.089                                   | 272 KB     |
-| At home     | 0.76 s           | 0.000                                   | 246 KB     |
-| Learn       | 0.76 s           | 0.018                                   | 244 KB     |
-| Demo        | 0.76 s           | 0.001                                   | 257 KB     |
-| Clubs       | 0.77 s           | 0.015                                   | 245 KB     |
-| How we know | 0.75 s           | 0.004                                   | 255 KB     |
-| About       | 0.75 s           | 0.037                                   | 238 KB     |
-| Privacy     | 0.75 s           | 0.000                                   | 238 KB     |
+| First page  | 0.84 s           | 0.001                                   | 288 KB     |
+| Repeats     | 0.83 s           | 0.001                                   | 326 KB     |
+| Scan        | 0.82 s           | 0.000                                   | 307 KB     |
+| Clean hours | 0.82 s           | 0.032                                   | 275 KB     |
+| At home     | 0.80 s           | 0.007                                   | 248 KB     |
+| Learn       | 0.81 s           | 0.018                                   | 246 KB     |
+| Demo        | 0.79 s           | 0.001                                   | 259 KB     |
+| Clubs       | 0.78 s           | 0.015                                   | 248 KB     |
+| How we know | 0.80 s           | 0.004                                   | 258 KB     |
+| About       | 0.79 s           | 0.037                                   | 240 KB     |
+| Privacy     | 0.80 s           | 0.000                                   | 240 KB     |
 
-Scrolling down the first page drew 999 pictures. The middle one took 16.7 ms, which is 60 a second. 99 of 100 took less than 16.8 ms, and one took longer than 25 ms.
+Scrolling down the first page drew 1,005 pictures. The middle one took 16.7 ms, which is 60 a second. 99 of 100 took less than 16.8 ms, and one took longer than 25 ms.
 
 **Other versions.** _Tried:_ 3D objects with Three.js, which was heavier and slowed down between parts. _Tried:_ photographed 3D models, which were quick but looked cheap to the owner. The lights are one drawing command, so they are both quick and new.
 
@@ -44,13 +44,13 @@ Scrolling down the first page drew 999 pictures. The middle one took 16.7 ms, wh
 
 The script pictures each page without its words, and compares every pixel behind a word with that word's color. 4.5 to 1 is the usual limit.
 
-| Where                                  | Lines of words | With even one pixel under 4.5 to 1  |
-| -------------------------------------- | -------------- | ----------------------------------- |
-| First page at rest, 1440 wide          | 116            | 0                                   |
-| First page at rest, 390 wide           | 123            | 0                                   |
-| First page while lights fly, 1440 wide | 118            | 3, for a moment                     |
-| First page while lights fly, 390 wide  | 124            | 5, for a moment                     |
-| The other ten pages, both widths       | 1,275          | 1, the glow of a light, since moved |
+| Where                                  | Lines of words | With even one pixel under 4.5 to 1 |
+| -------------------------------------- | -------------- | ---------------------------------- |
+| First page at rest, 1440 wide          | 116            | 0                                  |
+| First page at rest, 390 wide           | 123            | 0                                  |
+| First page while lights fly, 1440 wide | 118            | 3, for a moment                    |
+| First page while lights fly, 390 wide  | 124            | 5, for a moment                    |
+| The other ten pages, both widths       | 1,339          | 0                                  |
 
 **Other versions.** _Tried:_ dark patches behind words. The owner called that see-through and didn't like it. _Tried:_ lights behind words but dimmer, which left some words under the limit. Now lights keep away from words.
 
@@ -119,6 +119,7 @@ After the first round we started again, as a judge, a first visitor, a phone use
 | The two hours of the time bar ran into each other                                                                                         | Moving both handles close together                                     | They are one sentence above the bar                                                                |
 | Firefox cut off the last letter of a marked line: "npm tes"                                                                               | Pictures of all nine parts in Firefox                                  | The whole word shows                                                                               |
 | A project's name could stay at 99.7% of its size                                                                                          | A browser test that failed once, and a rounding mistake behind it      | It always lands exactly                                                                            |
+| On phones the gate's handle began half outside the screen, and with a keyboard it had two focus marks                                     | The gate at its start, middle and end, at three sizes                  | The whole handle stays on the screen (measured: 6 px from the edge), with one ring around it       |
 | On a sideways phone the finder's lights were two rows behind the menu, and the gate went through out of sight                             | The whole search with saved runs, step by step, at 844x390 and 667x375 | Lights, answer and button fit together, and the page goes back up to show what happens             |
 | The name in the check picker ran under its arrow                                                                                          | The finder at 1000 wide                                                | It ends before the arrow                                                                           |
 | In the demo on a sideways phone, the AI's verdicts were below the edge and two hours of the ring were cut                                 | All seven slides at 844x390 and 667x375                                | That slide shows only the three quoted lines with their verdicts, and the ring is a little smaller |

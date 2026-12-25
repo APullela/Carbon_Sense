@@ -52,7 +52,7 @@ export function Gate() {
         aria-valuemax={100}
         aria-valuenow={Math.round(share * 100)}
         aria-valuetext={`${n(left)} repeats left`}
-        style={{ left: `${at * 100}%` }}
+        style={{ left: `${at * 100}%`, '--at': `${at * 100}vw` } as React.CSSProperties}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = true;

@@ -337,9 +337,12 @@ html:has(.story, .look) {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 72px;
-  height: 72px;
-  margin: -36px;
+  --d: 72px;
+  width: var(--d);
+  height: var(--d);
+  margin: calc(var(--d) / -2);
+  /* At the edges of the window it leans in, so all of it can be grabbed. */
+  translate: calc(max(0px, var(--d) / 2 + 6px - var(--at)) - max(0px, var(--at) + var(--d) / 2 + 6px - 100vw));
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -352,6 +355,11 @@ html:has(.story, .look) {
 }
 .gate-line:active span {
   scale: 0.94;
+}
+/* The ring around the handle is the mark. */
+[data-sky] .gate-line.gate-line:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 .gate-line:focus-visible span {
   outline: 4px solid var(--color-paper);
@@ -859,6 +867,9 @@ li[data-lit] .stamp {
     top: 72px;
     font-size: clamp(28px, 7.8vw, 40px);
     padding-right: 0;
+  }
+  .gate-line span {
+    --d: 58px;
   }
   .gate-line {
     top: max(31svh, 230px);
