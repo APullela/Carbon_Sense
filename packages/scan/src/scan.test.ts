@@ -98,7 +98,7 @@ describe('files', () => {
 
 describe('the order of the list', () => {
   const at = (rule: Finding['rule'], file: string, line = 1) =>
-    ({ id: `${file}:${line}:${rule}`, rule, file, line, sure: 'high', runs: null }) as Finding;
+    ({ id: `${file}:${line}:${rule}`, rule, file, line, sure: 'high', runs: null, code: 'x' }) as Finding;
   it('mixes the kinds, and loses none', () => {
     const l = rank([
       ...Array.from({ length: 12 }, (_, i) => at('n-plus-one-query', 'app.py', i + 1)),
@@ -107,6 +107,11 @@ describe('the order of the list', () => {
     expect(l).toHaveLength(13);
     expect(l.slice(0, 5).map((f) => f.rule)).toContain('ci-no-cancel');
     expect(l.filter((f) => f.file === 'app.py').map((f) => f.line)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  });
+  it('puts reading row by row before writing row by row', () => {
+    const w = { ...at('n-plus-one-query', 'a.py'), code: 'db.execute(\n  "INSERT INTO t VALUES (?)",' },
+      r = { ...at('n-plus-one-query', 'b.py'), code: 'db.execute(\n  "SELECT * FROM t WHERE id = ?",' };
+    expect(rank([w, r])[0]).toBe(r);
   });
   it('puts what somebody starts by hand last, until they say how often it runs', () => {
     const seed = at('n-plus-one-query', 'prisma/seed.ts'),

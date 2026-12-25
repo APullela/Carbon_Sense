@@ -255,7 +255,7 @@ That isn't better than the round before, and both are small samples. **Together 
 
 What was wrong this time: pictures that are all fetched at once, a copy made for each listener, a message to each webhook or phone, a wait that gives up, a clock that only runs next to some work, reading page after page, work that is already in groups of fifty, a list of two known things, a prompt that gets one more line for each new try, and a comparison that needs every pair. We fixed 16 of the 17, and each cause has a test. The one that's left sends a message to one phone at a time. None of the 16 that are worth a look was lost.
 
-It also showed how to sort the list. 13 of the 58 small finds were in files that somebody starts by hand now and then, such as `seed.ts` or `scripts/`, and none of the 16 good ones was. So those files move down until you say how often they run. A check on GitHub that keeps old runs going was worth fixing all 9 times, so it moves up. And the first ten are no longer ten of the same kind when there are others.
+It also showed how to sort the list. 13 of the 58 small finds were in files that somebody starts by hand now and then, such as `seed.ts` or `scripts/`, and none of the 16 good ones was. So those files move down until you say how often they run. A check on GitHub that keeps old runs going was worth fixing all 9 times, so it moves up. Of the 7 database finds that were worth a look 6 only read, and about half of the small ones write, which often has to happen row by row. So reading comes first. And the first ten are no longer ten of the same kind when there are others.
 
 ## What this doesn't tell
 

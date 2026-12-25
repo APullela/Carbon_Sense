@@ -166,10 +166,13 @@ export async function scan(
 /** Files that somebody starts by hand now and then. In 60 projects we read, no find in one of these was worth a look. */
 const BY_HAND =
   /(^|\/)(scripts?|seeds?|seeders?|migrations?|tools?|examples?|demos?)\/|(^|[/_.-])(seed|migrat\w*|backfill|setup)[^/]*$/i;
+/** Writing row by row is often needed, and reading row by row hardly ever. 6 of the 7 finds that were worth a look only read. */
+const WRITES = /insert|update|delete|upsert|create|save|setdoc|remove/i;
 /** How bad the pattern is, times how often it runs. Nobody has said how often yet? Then we guess once a day, or once in a while. */
 export const score = (f: Finding) =>
   RULES[f.rule].weight *
   (f.sure === 'high' ? 1 : 0.7) *
+  (f.rule === 'n-plus-one-query' && WRITES.test(f.code.split('\n', 3).join(' ')) ? 0.8 : 1) *
   Math.log10(RUNS[(f.runs ?? (BY_HAND.test(f.file) ? 'rarely' : 'daily')) as Runs].year + 1);
 /** Worst first. Each find of a kind counts a little less than the one before it, so the top isn't ten times the same. */
 export const rank = (l: Finding[]) => {
