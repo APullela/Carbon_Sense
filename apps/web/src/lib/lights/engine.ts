@@ -16,7 +16,7 @@ const VERT = `#version 300 es
 precision highp float;
 /* One small square for each light. While it travels it stretches along the way it has just come. */
 in vec4 pa; in vec4 ca; in vec4 pb; in vec4 cb;
-uniform float t, was, time, fly, gate, gateOn, pull, few, eyeOn, open, mouseOn, asp, wide, flow, drip;
+uniform float t, was, time, fly, gate, gateOn, pull, few, eyeOn, open, mouseOn, asp, wide, flow, drip, pace;
 /* From where to where the old picture reaches, and how wide that is. */
 uniform vec3 front;
 uniform vec2 win, scale, middleA, middleB, mouse, lift, spin;
@@ -36,7 +36,7 @@ vec3 alive(vec3 p, float late, vec4 m, vec2 mid, float turned, float n, float co
   crest=1.;
   /* This light waits beside the window, and flies in so that it lands at its own moment. */
   if(late>=2.){
-    float k=land(clamp((d-late+2.)/${FALL}+1.,0.,1.)), odd=fract(late*6.18);
+    float k=land(clamp((d-late+2.)/(${FALL}*pace)+1.,0.,1.)), odd=fract(late*6.18);
     p=mix(vec3(wide*1.12,p.y+(odd-.5)*.8,0.),p,k)+vec3(0.,0.,sin(3.14159*k)*1.2);
   }
   if(m.x!=0.){
@@ -123,7 +123,7 @@ vec3 spot(float T, float n, float d, out float shade, out float past, out float 
 }
 void main(){
   float shade, past, air, a0, a1, a2;
-  vec3 s=spot(t,time,drip,shade,past,air), old=spot(was,time-.05,drip-.06,a0,a1,a2);
+  vec3 s=spot(t,time,drip,shade,past,air), old=spot(was,time-.05,drip-.06*pace,a0,a1,a2);
   float k=gone(t); k=flow==0.?land(k):smoothstep(.3,.85,k);
   vec4 c=mix(ca,cb,k);
   heat=c.x; bright=c.y; mint=c.z;
@@ -164,7 +164,7 @@ void main(){
   o=vec4(col*much,a*much);
 }`;
 const U =
-  't was time fly gate gateOn pull few eyeOn open mouseOn asp wide flow drip win scale middleA middleB mouse lift spin moveA moveB solid eye aim calm part river front'.split(
+  't was time fly gate gateOn pull few eyeOn open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB solid eye aim calm part river front'.split(
     ' ',
   );
 type Now = {
@@ -233,7 +233,7 @@ function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front
           return [C * u - S * w, S * u + C * w];
         };
       if (late >= 2) {
-        const k = land(clamp((drip - late + 2) / +FALL + 1)),
+        const k = land(clamp((drip - late + 2) / (+FALL * stage.pace) + 1)),
           odd = part(late * 6.18),
           arc = Math.sin(Math.PI * k);
         x = mix(wide * 1.12, x, k);
@@ -785,6 +785,7 @@ export function start(canvas: HTMLCanvasElement) {
     f('flow', n.flow);
     f('front', ...n.front);
     f('drip', n.drip);
+    f('pace', stage.pace);
     const w = words();
     if (n.flow && n.t < 1) bend(w.boxes, gapNow);
     gl.uniform4fv(at.calm!, w.calm);

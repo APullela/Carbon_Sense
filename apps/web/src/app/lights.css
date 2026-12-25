@@ -624,14 +624,14 @@ li[data-lit] .stamp {
 }
 .race ul {
   list-style: none;
-  margin: 44px 0 18px;
+  margin: clamp(16px, 4.8svh, 44px) 0 clamp(10px, 2svh, 18px);
   padding: 0;
   display: grid;
-  gap: 26px;
+  gap: clamp(10px, 2.8svh, 26px);
 }
 .race li {
   display: grid;
-  grid-template-columns: 5em 1fr;
+  grid-template-columns: clamp(88px, 6.6vw, 190px) 1fr;
   gap: 6px 24px;
   align-items: center;
 }
@@ -646,7 +646,7 @@ li[data-lit] .stamp {
 }
 .race-bar {
   position: relative;
-  height: clamp(60px, 11svh, 104px);
+  height: clamp(84px, 26svh - 48px, 340px);
 }
 .race-bar .pile {
   width: calc(var(--long) * 100%);
@@ -656,13 +656,47 @@ li[data-lit] .stamp {
   color: inherit;
 }
 .race li b {
-  font: 600 clamp(40px, 5vw, 76px) / 1 var(--font-word);
+  font: 600 clamp(40px, 5vw, 110px) / 1 var(--font-word);
   letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+/* On its own line, so the words beside it can change without moving the lights. */
+.race > p button {
+  display: block;
 }
 .race li small {
   display: block;
   font: 600 17px/1 var(--font-body);
   letter-spacing: 0;
+}
+/* A phone held sideways has room for the two bars and little else. */
+@media (min-aspect-ratio: 19/20) and (max-height: 520px) {
+  .race h2 {
+    max-width: none;
+    font-size: 26px;
+  }
+  .race ul {
+    margin: 12px 0 8px;
+    gap: 8px;
+  }
+  .race-name {
+    font-size: 17px;
+  }
+  .race-bar {
+    height: 23svh;
+  }
+}
+/* On a phone the bar gets the whole width, so each column can still be a second. */
+@media (max-aspect-ratio: 19/20) {
+  .race li {
+    grid-template-columns: 1fr;
+  }
+  .race li small {
+    display: inline;
+  }
+  .race-bar {
+    height: clamp(80px, 25vw, 200px);
+  }
 }
 .picks ol {
   list-style: none;

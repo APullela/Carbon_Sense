@@ -5,9 +5,11 @@ import { stillPlease } from '@/lib/env';
 import { stage } from '@/lib/lights/stage';
 import { Pile } from '../Pile';
 import { Said } from '../Said';
-/** Our own check on GitHub, with and without the gate, at the speed it really ran. */
+const FAST = 10;
+/** Our own check on GitHub, with and without the gate. First quickly, and at the speed it really ran for whoever wants to feel it. */
 export function Race() {
   const [t, set] = useState(-1),
+    [real, setReal] = useState(false),
     raf = useRef(0),
     box = useRef<HTMLDivElement>(null);
   /** Moves the clock from `from` to `to`, `speed` times as fast as real time. Each light lands when its moment comes. */
@@ -18,6 +20,7 @@ export function Race() {
       step = (n: number) => {
         const s = from + (way * Math.max(0, n - t0) * speed) / 1000,
           over = way * (s - to) >= 0;
+        stage.pace = speed;
         stage.drip = over ? to : s;
         set(stage.drip);
         if (!over) raf.current = requestAnimationFrame(step);
@@ -35,9 +38,10 @@ export function Race() {
       (e) => {
         if (!e.at(-1)!.isIntersecting) return;
         see.disconnect();
-        run(-2, OWN.full, 1);
+        // Ten times as fast as it was, so nobody has to wait for the point. Who wants to feel the 39 seconds can.
+        run(-9, OWN.full, FAST);
       },
-      { threshold: 0.6 },
+      { threshold: 0.4 },
     );
     see.observe(box.current!);
     return () => {
@@ -60,7 +64,7 @@ export function Race() {
             n={secs * 10}
             hot={tone === 'heat' ? (secs - OWN.skipped) * 10 : 0}
             mint={tone === 'mint' ? secs * 10 : 0}
-            rows={5}
+            rows={10}
             drip={0.1}
             group="race"
           />
@@ -77,17 +81,19 @@ export function Race() {
         {bar('With the gate', OWN.skipped, 'mint', OWN.second)}
       </ul>
       <p data-calm="">
-        Each light is a tenth of a second. {over ? 'Same files both times.' : 'This is the real speed.'}{' '}
+        Each column is one second.{' '}
+        {over ? 'Same files both times.' : real ? 'This is the real speed.' : 'This is ten times the real speed.'}{' '}
         <button
           type="button"
           className="how"
           onClick={() => {
-            // Again: they all fly off first. Skip: the rest comes in one go.
-            if (over) run(OWN.full, -1, 34, () => run(-1, OWN.full, 1));
-            else run(stage.drip, OWN.full, 24);
+            // For the real speed they all fly off first. To skip, the rest comes in one go.
+            if (real && !over) return run(stage.drip, OWN.full, 24);
+            setReal(true);
+            run(stage.drip, -1, 34, () => run(-1, OWN.full, 1));
           }}
         >
-          {over ? 'Watch it again' : 'Skip to the end'}
+          {real && !over ? 'Skip to the end' : 'Watch it at the real speed'}
         </button>
       </p>
     </div>

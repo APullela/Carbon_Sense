@@ -90,16 +90,21 @@ test('the gate takes the repeats out, by hand and by keyboard', async ({ page })
   await expect(page.getByText('Done. Every check that was needed still runs.')).toBeVisible();
 });
 
-test('our own check runs at its real speed, and can be skipped to the end', async ({ page }) => {
+test('our own check is shown quickly, then at its real speed for whoever asks, and that can be skipped', async ({
+  page,
+}) => {
   await page.goto('/');
   const race = page.locator('.race');
   await race.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(race.locator('b').nth(0)).toContainText('39', { timeout: 9_000 });
+  await expect(race.locator('b').nth(1)).toContainText('6');
+  await race.getByRole('button', { name: 'Watch it at the real speed' }).click();
+  await expect(race).toContainText('This is the real speed');
   await expect.poll(async () => parseInt(await race.locator('b').first().innerText()), { timeout: 12_000 }).toBe(3);
   await race.getByRole('button', { name: 'Skip to the end' }).click();
   await expect(race.locator('b').nth(0)).toContainText('39');
   await expect(race.locator('b').nth(1)).toContainText('6');
-  await race.getByRole('button', { name: 'Watch it again' }).click();
-  await expect(race.getByRole('button', { name: 'Skip to the end' })).toBeVisible();
+  await expect(race.getByRole('button', { name: 'Watch it at the real speed' })).toBeVisible();
 });
 
 test('the ring of hours turns by hand and by keyboard', async ({ page }) => {

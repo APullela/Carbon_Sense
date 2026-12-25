@@ -24,6 +24,7 @@
 - **The hours a job may run are a sentence above the bar.** They were labels on the two handles, and ran into each other when the handles were close.
 - **Every project in the finder has its own address**, so Back returns to the one before. Paper gets black words and no lights.
 - **The first Tab shows "Skip the menu".** Nobody sees it without a keyboard, so it costs nothing.
+- **"39 seconds became 6" plays ten times too fast on purpose, and says so.** At the real speed most people had scrolled on before the point. The real speed is one press away.
 - **Three of the 44 projects had no code checks** in what we read, so there are 41 circles.
 
 **Not tested:** a real phone, a real Windows computer, the Safari app itself (only its engine), and a screen reader with a person using it.

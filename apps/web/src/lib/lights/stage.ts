@@ -29,6 +29,8 @@ export const stage = {
   flow: 0,
   /** The clock for lights that land one by one, in seconds. */
   drip: -9,
+  /** How many times faster than real that clock runs. A light takes as long to land either way. */
+  pace: 1,
   /** Rings and names that travel with the lights of their scene. `top` is where its part of the page begins. */
   rides: new Set<{
     scene: Scene;

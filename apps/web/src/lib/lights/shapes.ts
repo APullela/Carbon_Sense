@@ -602,7 +602,7 @@ export function piles(v: View, inside: ParentNode = document, down = 0): Shape {
           n,
           full: Math.max(n, Math.round(num(el, 'full') / few)),
           cols: num(el, 'cols'),
-          rows: num(el, 'rows') * (v.tall ? 2 : 1),
+          rows: num(el, 'rows'),
           hot: Math.round(num(el, 'hot') / few),
           mint: Math.round(num(el, 'mint') / few),
           dim: el.dataset.dim !== undefined,
