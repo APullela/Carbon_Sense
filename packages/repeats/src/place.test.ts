@@ -146,6 +146,12 @@ describe('who may be skipped', () => {
       'not-sure',
     );
   });
+  it('doesn’t trust a test of a running website', () => {
+    const job = (run: string) => byRules({ id: 'a', name: 'a', steps: [{ name: '', uses: '', run }] }).verdict;
+    expect(job('npm ci\nnpx playwright test --config playwright.live.config.ts')).toBe('not-sure');
+    expect(job('npm run test:smoke')).toBe('not-sure');
+    expect(job('npm test')).toBe('only-checks');
+  });
   it('sees things that leave the computer', () => {
     const run = (r: string) => sends({ id: 'a', name: 'a', steps: [{ name: '', uses: '', run: r }] });
     for (const r of [

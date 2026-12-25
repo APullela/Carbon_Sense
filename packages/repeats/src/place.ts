@@ -45,6 +45,8 @@ const TASKS: Record<string, RegExp> = {
 /** Does this line only read the files, or bring in packages? */
 function reads(line: string): boolean {
   if (/[|>`]|\$\(/.test(line)) return false;
+  // A test of a running website can end differently on the same files.
+  if (/\b(live|staging|deployed|remote|smoke)\b/i.test(line)) return false;
   const m = /^(?:\.[\\/])?(mvn|gradle|make)w?(?:\.cmd|\.bat)?\s+(.+)$/.exec(line);
   // The script of a project can be called `build-and-deploy`.
   if (!m) return READS.test(line) && !/^(npm|yarn|pnpm)\b.*(deploy|publish|release|upload|push)/i.test(line);
