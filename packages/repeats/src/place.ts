@@ -15,7 +15,13 @@ export type Judged = {
   was?: { verdict: Verdict; quote: string };
 };
 export type Edit = { line: number; remove: number; add: string[] };
-export type Job = { id: string; name: string; steps: { name: string; uses: string; run: string }[] };
+export type Job = {
+  id: string;
+  name: string;
+  steps: { name: string; uses: string; run: string }[];
+  /** The first secret it's handed, besides the one GitHub makes for every run. */
+  secret?: string;
+};
 type Shape = {
   name?: unknown;
   needs?: unknown;
@@ -63,10 +69,12 @@ function open(src: string) {
     doc = parseDocument(src, { lineCounter: count });
   if (doc.errors.length) throw new Error('This isn’t a check we can read. It has a mistake in its YAML.');
   const jobs = doc.get('jobs', true),
-    js = (doc.toJS() as { jobs?: Record<string, Shape | null> } | null)?.jobs;
+    all = doc.toJS() as { jobs?: Record<string, Shape | null>; env?: unknown } | null,
+    js = all?.jobs;
   if (!isMap(jobs) || !js) throw new Error('There are no jobs in this file.');
   return {
     count,
+    env: JSON.stringify(all?.env ?? ''),
     list: jobs.items.map((i) => {
       const id = String(isScalar(i.key) ? i.key.value : i.key);
       return { id, node: i.value as Node | null, js: js[id] ?? {} };
@@ -74,8 +82,10 @@ function open(src: string) {
   };
 }
 export function jobsOf(src: string): Job[] {
-  return open(src).list.map(({ id, js }) => ({
+  const { list, env } = open(src);
+  return list.map(({ id, js }) => ({
     id,
+    secret: /\bsecrets\.(?!GITHUB_TOKEN\b)\w+/i.exec(env + JSON.stringify(js))?.[0],
     name: text(js.name) || id,
     steps: (Array.isArray(js.steps) ? js.steps : []).map((s) => ({
       name: text(s?.name),
@@ -99,6 +109,14 @@ export function byRules(job: Job): Judged {
   if (out) return { job: job.id, verdict: 'does-more', because: 'It sends something out.', quote: out };
   if (!job.steps.length)
     return { job: job.id, verdict: 'not-sure', because: 'Its steps live in another file.', quote: '' };
+  // A test with a key of its own asks somebody else's server, and that can answer differently tomorrow.
+  if (job.secret)
+    return {
+      job: job.id,
+      verdict: 'not-sure',
+      because: 'It’s handed a secret, so it may ask another website.',
+      quote: job.secret,
+    };
   const odd = job.steps.find((s) => s.uses && !KNOWN.test(s.uses));
   if (odd)
     return {

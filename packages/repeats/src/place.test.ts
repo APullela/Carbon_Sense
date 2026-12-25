@@ -158,6 +158,19 @@ describe('who may be skipped', () => {
     expect(job('npm run test:smoke')).toBe('not-sure');
     expect(job('npm test')).toBe('only-checks');
   });
+  it('doesn’t trust a test that is handed a secret, because it may ask another website', () => {
+    const file = (top: string, job: string, step: string) =>
+        `on: push\n${top}jobs:\n  a:\n${job}    steps:\n      - uses: actions/checkout@v6\n      - run: pytest\n${step}`,
+      say = (f: string) => byRules(jobsOf(f)[0]!);
+    for (const f of [
+      file('env:\n  KEY: ${{ secrets.AI_KEY }}\n', '', ''),
+      file('', '    env:\n      KEY: ${{ secrets.AI_KEY }}\n', ''),
+      file('', '', '        env:\n          KEY: ${{ secrets.AI_KEY }}\n'),
+    ])
+      expect(say(f)).toMatchObject({ verdict: 'not-sure', quote: 'secrets.AI_KEY' });
+    expect(say(file('', '', '        env:\n          T: ${{ secrets.GITHUB_TOKEN }}\n')).verdict).toBe('only-checks');
+    expect(say(file('', '', '')).verdict).toBe('only-checks');
+  });
   it('sees things that leave the computer', () => {
     const run = (r: string) => sends({ id: 'a', name: 'a', steps: [{ name: '', uses: '', run: r }] });
     for (const r of [
