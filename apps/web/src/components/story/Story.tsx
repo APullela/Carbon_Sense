@@ -262,8 +262,8 @@ export function Story() {
             <span className="reveal-n">1 in {ONE_IN}</span> had already passed on the same files.
           </h2>
           <p>
-            Of {n(study.repeats)} repeats only {study.other} ended differently. At {SMALL.checking} small projects it
-            was 1 in {SMALL.oneIn}.{' '}
+            Only {study.other} of the {n(study.repeats)} repeats ended differently. At {SMALL.checking} small projects,
+            1 in {SMALL.oneIn} checks was a repeat.{' '}
             <span className="of-lights">
               Every disc holds as many checks as the orange one. <Each />.
             </span>{' '}

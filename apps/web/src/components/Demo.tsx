@@ -56,7 +56,8 @@ const SLIDES: { id: string; name: string; body: ReactNode }[] = [
           <span className="reveal-n">1 in {ONE_IN}</span> had already passed on the same files.
         </h2>
         <p>
-          {n(study.repeats)} of {n(study.checks)} checks told nobody anything new. <Each />.
+          {n(study.repeats)} of {n(study.checks)} checks were repeats, and only {study.other} of those ended
+          differently. <Each />.
         </p>
       </div>
     ),
