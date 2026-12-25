@@ -115,6 +115,10 @@ export default function How() {
             change had just passed and then went in, usually about {study.wait} minutes later. The repeats ran for{' '}
             {study.hours} hours.
           </p>
+          <p>
+            On December 25 a second program, which shares no code with this site, counted 12 of these projects again. It
+            found the same repeats.
+          </p>
           <h3>What could be wrong</h3>
           <ul>
             <li>
