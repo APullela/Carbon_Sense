@@ -705,7 +705,7 @@ const TWIGS = (() => {
 export function tree(v: View, id = ''): Shape {
   const r = free(v, id),
     // The camera widens what stands near the edge, and a very wide window shows that most.
-    u = Math.min(r.w * 0.8, r.h * 0.98) * (v.tall ? 1 : Math.min(1, 2.9 / r.w)),
+    u = Math.min(r.w * 0.7, r.h * 0.98) * (v.tall ? 1 : Math.min(1, 2.9 / r.w)),
     dot = v.few ? 0.95 : Math.min(1, u / 2.2),
     ends = TWIGS.filter((t) => t.wide < 0.012),
     sums: number[] = [];
