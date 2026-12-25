@@ -55,33 +55,41 @@ const n2 = (v: number) => {
 };
 export const span = (lo: number, hi: number, unit: string) =>
   n2(lo) === n2(hi) ? `${n2(lo)} ${unit}` : `${n2(lo)} to ${n2(hi)} ${unit}`;
-/** Before and after share one unit, so they can be compared at a glance. */
+/** Before and after share one unit, so they can be compared at a glance. They only look the same when they are. */
 export function energy(v: number, p: Shown) {
-  const top = p.before.middle,
-    two = (x: number) =>
-      x > 0 && x < 1000
-        ? x.toLocaleString('en-US', { minimumSignificantDigits: 2, maximumSignificantDigits: 2 })
-        : n2(x);
-  return p.how === 'estimated'
-    ? `${two(v)} processor seconds`
-    : top < 0.1
-      ? `${two(v * 1000)} millijoules`
-      : top < 1e5
-        ? `${two(v)} joules`
-        : `${two(v / 3.6e6)} kWh`;
+  const [unit, by] =
+      p.how === 'estimated'
+        ? p.before.middle < 0.1
+          ? (['processor milliseconds', 1000] as const)
+          : (['processor seconds', 1] as const)
+        : p.before.middle < 1e-4
+          ? (['microjoules', 1e6] as const)
+          : p.before.middle < 0.1
+            ? (['millijoules', 1000] as const)
+            : p.before.middle < 1e5
+              ? (['joules', 1] as const)
+              : (['kWh', 1 / 3.6e6] as const),
+    a = p.before.middle * by,
+    b = p.after.middle * by,
+    write = (x: number, d: number) =>
+      x.toLocaleString('en-US', { minimumSignificantDigits: x < 1000 ? 2 : 1, maximumSignificantDigits: d });
+  let d = 2;
+  while (d < 4 && a !== b && write(a, d) === write(b, d)) d++;
+  return `${write(v * by, d)} ${unit}`;
 }
-export const kwhWords = (lo: number, hi: number) => (hi < 0.1 ? span(lo * 1000, hi * 1000, 'Wh') : span(lo, hi, 'kWh'));
+export const kwhWords = (lo: number, hi: number) =>
+  hi < 1e-5 ? 'less than 0.01 Wh' : hi < 0.1 ? span(lo * 1000, hi * 1000, 'Wh') : span(lo, hi, 'kWh');
 export const gramWords = (lo: number, hi: number) =>
   hi >= 1000 ? span(lo / 1000, hi / 1000, 'kg') : hi < 1 ? 'less than a gram' : span(lo, hi, 'g');
 export const less = (p: Shown) => {
   const x = p.before.middle / Math.max(1e-12, p.after.middle);
   return x >= 2 ? `${n2(x)} times less work` : `${Math.round(p.percent.middle)}% less work`;
 };
+/** Something that still ran didn't save everything, so 99.7 isn't 100. */
+const whole = (v: number) => (v > 99.5 && v < 100 ? Math.min(99.9, Math.round(v * 10) / 10) : Math.round(v));
 /** "74% to 76%", or just "72%" when both ends round to the same. */
 export const pct = (p: { low: number; high: number }) =>
-  Math.round(p.low) === Math.round(p.high)
-    ? `${Math.round(p.low)}%`
-    : `${Math.round(p.low)}% to ${Math.round(p.high)}%`;
+  whole(p.low) === whole(p.high) ? `${whole(p.low)}%` : `${whole(p.low)}% to ${whole(p.high)}%`;
 /** The same as a saving, or "1% more to 1% less" when the range crosses zero. */
 export const change = (p: { low: number; high: number }) =>
   Math.round(p.low) < 0 && p.high >= 0

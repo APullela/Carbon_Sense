@@ -250,7 +250,10 @@ export function ProofTicket({
               Copy the ticket code
             </button>
           </div>
-          <p aria-live="polite">{said || 'The ticket code adds this proof to a club or the front page.'}</p>
+          <p aria-live="polite">
+            {said ||
+              'With the ticket code you can add this proof to a club, or show it to everybody on the Clubs page.'}
+          </p>
         </div>
       )}
     </div>

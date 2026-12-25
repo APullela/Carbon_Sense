@@ -66,6 +66,8 @@ describe('reading a ticket', () => {
     ['words where the computer goes', code({ m: 'call me at 555' })],
     ['a rule we don’t have', code({ r: 'constructor' })],
     ['a date in the future', code({ a: '2099-01-01T00:00:00.000Z' })],
+    ['more work than a script does', code({ h: 'estimated', p: good.map(([a, b]) => [a! * 1e5, b! * 1e5]) })],
+    ['more than a computer can do in a year', code({ u: 'constantly', p: good.map(([a, b]) => [a! * 5e4, b! * 5e4]) })],
     ['zero energy', code({ p: good.map(([a]) => [a, 0]) })],
   ])('refuses %s', (_, c) => {
     expect(() => readTicket(c)).toThrow();

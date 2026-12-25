@@ -90,8 +90,11 @@ export function readTicket(code: string, now = Date.now()): Proved {
     throw new Refused(400, 'Only proved fixes count, and these runs don’t show a clear saving.');
   const { low, middle, high } = c.percent;
   // We can't see the computer, but we can refuse what no script does.
-  if (middle > 99.9 || (t.h === 'measured' && c.before > 1e6))
+  if (middle > 99.9 || c.before > (t.h === 'measured' ? 1e6 : 1e5))
     throw new Refused(400, 'Those numbers are too big to be one run of a script.');
+  // Ten watts for a busy core is the most we count. No computer here uses more than a kilowatt all year.
+  const watts = (c.before * (t.h === 'measured' ? 1 : 10) * RUNS[t.u as Runs].year) / (365 * 24 * 3600);
+  if (watts > 1000) throw new Refused(400, 'One computer can’t run something that big that often.');
   return {
     rule: t.r as RuleId,
     runs: t.u as Runs,

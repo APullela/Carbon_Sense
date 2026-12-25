@@ -235,15 +235,22 @@ function Shared() {
 }
 function Front() {
   const [t, setT] = useState(''),
-    [said, say] = useState('');
+    [said, say] = useState(''),
+    busy = useRef(false);
   return (
     <form
       className="stack"
       style={{ gap: 14 }}
       onSubmit={async (e) => {
         e.preventDefault();
-        if (!t.trim()) return;
+        if (busy.current) return;
+        if (!t.trim()) {
+          say('Paste a ticket code first.');
+          return;
+        }
+        busy.current = true;
         const r = await ask('/api/tickets', { ticket: t.trim() });
+        busy.current = false;
         say(r.ok ? 'Thanks. Somebody checks it first, and then it shows on this page.' : r.words);
         if (r.ok) setT('');
       }}
@@ -350,8 +357,8 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
             'No proved fixes yet. The first one is still free.'
           ) : (
             <>
-              {n} proved {n === 1 ? 'fix' : 'fixes'}. Together they save {kwhWords(total.kl, total.kh)} a year. That’s{' '}
-              {gramWords(total.gl, total.gh)} of CO₂.
+              {n} proved {n === 1 ? 'fix' : 'fixes'}. {n === 1 ? 'It saves' : 'Together they save'}{' '}
+              {kwhWords(total.kl, total.kh)} a year. That’s {gramWords(total.gl, total.gh)} of CO₂.
             </>
           )}
         </p>
@@ -442,8 +449,8 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
             className="box fillc stack"
             onSubmit={async (e) => {
               e.preventDefault();
-              if (ticket.trim() && (await change({ do: 'add', key: mine.key, ticket: ticket.trim() }, 'Added.')))
-                setTicket('');
+              if (!ticket.trim()) say('Paste a ticket code first.');
+              else if (await change({ do: 'add', key: mine.key, ticket: ticket.trim() }, 'Added.')) setTicket('');
             }}
           >
             <h2 id="addticket" tabIndex={-1}>
@@ -521,8 +528,8 @@ function Row({ t, by, remove }: { t: ClubTicket; by: Who | null; remove?: () => 
       <div>
         <h3>{ruleName(t.rule)}</h3>
         <p className="num">
-          {less(s.proof)}. {pct(t.percent)} saved in each run, on {t.machine}. That’s{' '}
-          {gramWords(y.grams.low, y.grams.high)} of CO₂ a year.{' '}
+          {t.percent.middle >= 50 ? `${less(s.proof)}, ${pct(t.percent)} saved` : `${pct(t.percent)} less work`} in each
+          run, on {t.machine}. That’s {gramWords(y.grams.low, y.grams.high)} of CO₂ a year.{' '}
           <span className="tag">{t.how === 'measured' ? 'Measured' : 'Estimated'}</span>
         </p>
       </div>
