@@ -466,7 +466,7 @@ export function Scanner() {
                       id="repo"
                       name="repo"
                       className="text"
-                      placeholder="owner/name"
+                      placeholder="owner/project"
                       value={repo}
                       onChange={(e) => setRepo(e.target.value)}
                       spellCheck={false}

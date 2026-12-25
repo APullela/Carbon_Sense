@@ -93,7 +93,7 @@ export function repeats(all: Run[]): Found {
 /** "owner/name" from what somebody typed or pasted. */
 export function projectOf(text: string): string | null {
   const m =
-    /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([a-z\d](?:[a-z\d-]{0,38}))\/([\w.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/i.exec(
+    /^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])?([a-z\d](?:[a-z\d-]{0,38}))\/([\w.-]{1,100}?)(?:\.git)?(?:[/?#].*)?$/i.exec(
       text.trim(),
     );
   return m && m[2] !== '.' && m[2] !== '..' ? `${m[1]}/${m[2]}` : null;

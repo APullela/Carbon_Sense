@@ -12,6 +12,7 @@ test('any address GitHub shows for a project works', async () => {
   for (const typed of [
     'owner/name',
     ' https://github.com/owner/name ',
+    'git@github.com:owner/name.git',
     'github.com/owner/name.git',
     'https://github.com/owner/name?tab=readme-ov-file',
     'https://github.com/owner/name#readme',
@@ -23,7 +24,7 @@ test('any address GitHub shows for a project works', async () => {
     expect(got.name).toBe('name');
     expect(got.files).toHaveLength(1);
   }
-  await expect(fromGitHub('name', new AbortController().signal, () => {})).rejects.toThrow('owner/name');
+  await expect(fromGitHub('name', new AbortController().signal, () => {})).rejects.toThrow('owner/project');
 });
 test('one file that can’t be read doesn’t stop the others', async () => {
   const bad = new File(['x'], 'bad.py');

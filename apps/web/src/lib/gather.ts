@@ -1,3 +1,4 @@
+import { projectOf } from '@cs/repeats';
 import { isLock, wanted, type SourceFile } from '@cs/scan';
 import { askGitHub, NoAnswer } from './github';
 export type Got = {
@@ -92,11 +93,8 @@ export async function fromDrop(data: DataTransfer) {
 }
 /** Reads a public repo straight from GitHub to this browser. Our server never sees it. */
 export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: string) => void): Promise<Got> {
-  const m = /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?(?:[/?#].*)?$/.exec(
-    typed.trim(),
-  );
-  if (!m) throw new Error('Type it like owner/name, or paste the address from GitHub.');
-  const repo = `${m[1]}/${m[2]}`;
+  const repo = projectOf(typed);
+  if (!repo) throw new Error('Type it like owner/project, or paste the address from GitHub.');
   const t = await askGitHub<{ tree: { path: string; type: string; size?: number }[]; truncated?: boolean }>(
       `${repo}/git/trees/HEAD?recursive=1`,
       signal,
@@ -139,7 +137,7 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
     .filter(Boolean)
     .join(' ');
   return {
-    name: m[2]!,
+    name: repo.split('/')[1]!,
     files: files.sort((a, b) => a.path.localeCompare(b.path)),
     all: blobs.length,
     locks: blobs.map((x) => x.path).filter(isLock),
