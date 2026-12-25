@@ -2,14 +2,47 @@
 import { useEffect, useRef, useState } from 'react';
 import { clamp } from '@/lib/env';
 import { PROJECTS } from '@/lib/lights/data';
-import { deepGroups, galaxy, view } from '@/lib/lights/shapes';
-import { drawnCell, show, stage, type Scene } from '@/lib/lights/stage';
+import { eyeAt, sight, under } from '@/lib/lights/floor';
+import { map, mapped, ORDER, view } from '@/lib/lights/shapes';
+import { drawnCell, show, stage, type Eye, type Scene } from '@/lib/lights/stage';
 import { useCell } from '@/lib/use';
 import { share } from '../RepeatFinder';
-const DEEP: Scene = { shape: galaxy, fly: 5 };
-/** How far away you start. */
-const HOME = 11.5;
-/** The lights with the whole window to themselves. Drag to go round them, wheel or pinch to fly to what you point at, or press a ball. */
+const MAP: Scene = { shape: map };
+/** How far the floor tilts when you see all of it. In front of one circle it is level. */
+const TILT = (26 * Math.PI) / 180;
+/** How near you can come. */
+const NEAR = 0.2;
+/** The map in pixels, and the place of the camera from which you see it. */
+function plan() {
+  const v = view(innerWidth, innerHeight),
+    m = mapped(v),
+    px = innerHeight / 2 / v.h,
+    wide = -m.grid[0] * px,
+    tall = -m.grid[1] * px,
+    home: Eye = { x: 0, y: 0, high: 1, tilt: TILT },
+    edge = (y: number) => sight(home, 0, y - home.y, 0, innerHeight).y;
+  // All of it between the top of the window and the line at the bottom, and the front row as wide as the window.
+  for (let k = 0; k < 40 && home.high < 1.7; k++) {
+    const top = edge(tall),
+      end = edge(-tall),
+      front = home.high - ((tall + home.y) * Math.sin(TILT)) / eyeAt(innerHeight);
+    if (top - end < innerHeight - 90 && wide / front < innerWidth / 2) break;
+    home.high += 0.02;
+    for (let j = 0; j < 4; j++) home.y += ((edge(tall) + edge(-tall)) / 2 - 28) * home.high;
+  }
+  // On a phone the map is longer than the window, and you drag it.
+  const long = home.high >= 1.7;
+  if (long) Object.assign(home, { high: 1.1, y: tall - innerHeight * 0.46 });
+  return {
+    at: m.at.map((g) => ({ project: g.project, x: g.x * px, y: g.y * px, r: g.r * px })),
+    wide,
+    tall,
+    long,
+    high: home.high,
+    home,
+  };
+}
+/** All the projects on one floor, with the whole window to themselves. Drag to move over it, wheel or pinch to come nearer, or press a circle. */
 export function Explore() {
   const [on, set] = useState(false),
     drawn = useCell(drawnCell),
@@ -26,165 +59,130 @@ export function Explore() {
     el.showModal();
     root.dataset.explore = '';
     stage.story = null;
-    const eye = (stage.eye = { yaw: 0.35, pitch: 0.12, far: HOME, x: 0, y: 0, z: 0, r: 1, solo: 0 });
-    show(DEEP, 1.7);
-    // Names ride along with their clusters.
-    const v = view(innerWidth, innerHeight),
-      at = deepGroups(v),
-      links = [...names.current!.querySelectorAll<HTMLAnchorElement>('a')];
-    const hint = el.querySelector('p')!;
+    let m = plan();
+    const eye: Eye = (stage.eye = { ...m.home });
+    show(MAP, 1.3);
+    // Names ride along with their circles.
+    const links = [...names.current!.querySelectorAll<HTMLAnchorElement>('a')],
+      hint = el.querySelector('p')!;
     let raf = 0,
       wide: number[] = [],
-      high = 0;
-    // Which names are in sight, and whether they stand above their cluster.
-    const shown = new Map<number, boolean>(),
-      gone = at.map(() => 0),
-      born = performance.now();
-    let yaw = eye.yaw,
-      quick = 0;
+      high: number[] = [],
+      shown = new Set<number>();
     const follow = () => {
-      quick = quick * 0.9 + Math.abs(eye.yaw - yaw) * 0.1;
-      yaw = eye.yaw;
+      raf = requestAnimationFrame(follow);
       if (!wide.length) {
-        wide = links.map((a) => a.offsetWidth);
-        high = links[0]!.offsetHeight;
+        // A name of two lines is narrower than its box, so the words themselves are measured.
+        const words = document.createRange();
+        wide = links.map((a) => {
+          words.selectNodeContents(a);
+          return (
+            Math.max(...[...words.getClientRects()].map((q) => q.width).filter((w) => w < a.offsetWidth - 11.9), 40) +
+            12
+          );
+        });
+        high = links.map((a) => a.offsetHeight);
       }
-      const spots = at.map((g, i) => {
-          const q = stage.place?.(g.x, g.y, g.z);
-          if (!q?.near) return null;
-          const px = (q.near * innerHeight) / v.h / 2;
-          return {
-            i,
-            x: q.x,
-            y: q.y,
-            r: px * g.r,
-            heart: px * g.heart,
-            size: px * (g.r + g.heart * 2) * (shown.has(i) ? 3 : 1),
-          };
-        }),
-        // The hint and the button keep their places. After that, near and large groups get their names first, and those with many repeats.
+      const pose = stage.pose,
+        was = shown,
+        // The hint and the button keep their places.
         taken = [
           [0, hint.offsetTop, hint.offsetLeft + hint.offsetWidth, innerHeight],
           [innerWidth - 150, 0, innerWidth, 84],
-        ],
-        top = (s: { y: number; r: number }, above: boolean) => (above ? s.y - s.r - high - 4 : s.y + s.r + 4),
-        fits = (b: number[], own: { i: number; heart: number }, slack: number) =>
-          // Half a name says nothing.
-          b[0]! > 4 &&
-          b[2]! < innerWidth - 4 &&
-          b[1]! > 4 &&
-          b[3]! < innerHeight - 4 &&
-          !taken.some(
+        ];
+      shown = new Set();
+      const spots = m.at.map((g, i) => {
+        if (!pose) return null;
+        const q = sight(pose, g.x - pose.x, g.y - g.r - 5 - pose.y, 0, innerHeight);
+        return q.far < 0.13 ? null : { i, x: innerWidth / 2 + q.x, y: innerHeight / 2 - q.y + 3, far: q.far };
+      });
+      // A name in sight stays, and gives way late. Then the nearest come first.
+      for (const s of spots
+        .filter((s) => !!s)
+        .sort((a, b) => +was.has(b.i) - +was.has(a.i) || Math.round((a.far - b.far) * 50) || a.i - b.i)) {
+        const w = wide[s.i]! / 2,
+          slack = was.has(s.i) ? 3 : 0,
+          b = [s.x - w, s.y, s.x + w, s.y + high[s.i]!];
+        // Half a name says nothing.
+        if (b[0]! < 4 || b[2]! > innerWidth - 4 || b[1]! < 4 || b[3]! > innerHeight - 4) continue;
+        if (
+          taken.some(
             (t) => b[0]! + slack < t[2]! && b[2]! - slack > t[0]! && b[1]! + slack < t[3]! && b[3]! - slack > t[1]!,
-          ) &&
-          // A name on somebody else's repeats would tell the wrong story.
-          (eye.solo > 0.5 ||
-            !spots.some(
-              (h) =>
-                h &&
-                h.i !== own.i &&
-                h.heart > Math.max(9, own.heart * 0.55) &&
-                Math.hypot(h.x - clamp(h.x, b[0]!, b[2]!), h.y - clamp(h.y, b[1]!, b[3]!)) < h.heart - slack * 2,
-            )),
-        was = new Map(shown),
-        now = performance.now();
-      shown.clear();
-      if (now - born > 1100)
-        for (const s of spots
-          // In front of one ball only its own name counts.
-          .filter((s) => !!s && (eye.solo < 0.5 || s.i === goal))
-          .map((s) => s!)
-          .sort((a, b) => b.size - a.size)) {
-          // Names keep calm while you turn: one in sight holds its side and gives way late, and one that left waits before it comes back.
-          const w = wide[s.i]! / 2,
-            old = was.get(s.i);
-          // Its middle is behind larger repeats, so its name would seem to belong to those.
-          if (
-            eye.solo < 0.5 &&
-            spots.some((h) => h && h.heart > s.heart && Math.hypot(h.x - s.x, h.y - s.y) < h.heart)
-          ) {
-            if (old !== undefined) gone[s.i] = now;
-            continue;
-          }
-          if (old === undefined && (quick > 0.006 || now - gone[s.i]! < 600)) continue;
-          for (const above of old === undefined ? [false, true] : [old]) {
-            const y = top(s, above),
-              b = [s.x - w, y, s.x + w, y + high];
-            if (!fits(b, s, old === undefined ? 0 : 6)) continue;
-            taken.push(b);
-            shown.set(s.i, above);
-            break;
-          }
-          if (old !== undefined && !shown.has(s.i)) gone[s.i] = now;
-        }
-      for (const [i, s] of spots.entries()) {
+          )
+        )
+          continue;
+        taken.push(b);
+        shown.add(s.i);
+      }
+      spots.forEach((s, i) => {
         const a = links[i]!;
         a.style.visibility = s ? '' : 'hidden';
-        // A name that fades out does so where it was.
-        const above = shown.get(i) ?? a.dataset.above === '';
-        a.toggleAttribute('data-above', above);
-        if (s) a.style.transform = `translate(${s.x.toFixed(1)}px,${top(s, above).toFixed(1)}px) translate(-50%)`;
+        if (s) a.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%)`;
         a.toggleAttribute('data-far', !shown.has(i));
-      }
-      raf = requestAnimationFrame(follow);
+      });
     };
     raf = requestAnimationFrame(follow);
-    const held = new Map<number, { x: number; y: number }>();
-    let gap = 0,
-      moved = 0,
-      tabbed = false,
-      /** The ball you fly to, or -1. */
-      goal = -1;
-    // From this far away the ball fills a good part of the window, and its name still fits under it.
-    const floor = (i: number) => (i < 0 ? 5 : Math.max(1.4, (at[i]!.r * 10) / (Math.min(v.w, v.h) * 0.5))),
-      under = (x: number, y: number, reach: number) => {
+    /** The place on the floor under this spot of the window. */
+    const place = (x: number, y: number) => {
+        const q = under(eye, x - innerWidth / 2, innerHeight / 2 - y, innerHeight);
+        return { x: q.x + eye.x, y: q.y + eye.y };
+      },
+      /** The circle there. With `reach` a small one is easier to press. */
+      hit = (q: { x: number; y: number }, reach = 0) => {
         let best = -1,
           least = Infinity;
-        for (const [i, g] of at.entries()) {
-          const q = stage.place?.(g.x, g.y, g.z);
-          if (!q?.near) continue;
-          // Between two balls that lie over each other, the one whose middle is nearer.
-          const r = (q.near * innerHeight * g.r) / v.h / 2,
-            d = Math.hypot(q.x - x, q.y - y);
-          if (d < r + reach && d < least) {
+        m.at.forEach((g, i) => {
+          const d = Math.hypot(g.x - q.x, g.y - q.y) - g.r;
+          if (d < 5 + reach * eye.high && d < least) {
             best = i;
             least = d;
           }
-        }
+        });
         return best;
       },
-      /** Nearer or farther, and the middle of the picture moves to the goal on the way. */
-      zoom = (far: number) => {
-        const g = at[goal],
-          low = floor(goal);
-        eye.far = clamp(far, low, 14);
-        const k = g ? clamp(Math.log(HOME / eye.far) / Math.log(HOME / low), 0, 1) : 0;
-        eye.x = (g?.x ?? 0) * k;
-        eye.y = (g?.y ?? 0) * k;
-        eye.z = (g?.z ?? 0) * k;
-        if (g) eye.r = g.r;
-        eye.solo = g ? clamp((k - 0.6) / 0.4, 0, 1) : 0;
-        if (eye.far >= HOME) goal = -1;
-        stand(eye.solo < 0.5 ? -1 : g!.project);
+      settle = () => {
+        eye.x = clamp(eye.x, -m.wide, m.wide);
+        eye.y = clamp(eye.y, -m.tall, m.tall);
+        // The one nearest to the middle, also when you came with the wheel and it isn't quite there.
+        const i = eye.high < 0.62 ? hit(eye, innerHeight * 0.2) : -1;
+        stand(i < 0 ? -1 : m.at[i]!.project);
+        return i;
+      },
+      /** Moves the floor until `q` lies under this spot of the window. */
+      drag = (q: { x: number; y: number }, x: number, y: number) => {
+        const p = place(x, y);
+        eye.x += q.x - p.x;
+        eye.y += q.y - p.y;
+        settle();
+      },
+      /** Nearer or farther. What you point at stays under the pointer, and the nearer you come, the more level the floor. */
+      zoom = (far: number, x = innerWidth / 2, y = innerHeight / 2) => {
+        const q = place(x, y);
+        eye.high = clamp(far, NEAR, m.high * 1.15);
+        const k = clamp((eye.high - 0.35) / (m.high - 0.35));
+        eye.tilt = TILT * k * k * (3 - 2 * k);
+        drag(q, x, y);
       },
       visit = (i: number) => {
-        goal = i;
-        const g = at[i];
-        if (!g) return zoom(HOME);
-        // Go round to its own side, so no other ball is in the way.
-        const turn = Math.atan2(g.x, g.z) - eye.yaw;
-        eye.yaw += Math.atan2(Math.sin(turn), Math.cos(turn));
-        eye.pitch = 0.12;
-        zoom(floor(i));
+        const g = m.at[i]!;
+        eye.high = clamp((g.r * 2) / (Math.min(innerWidth, innerHeight - 160) * 0.66), NEAR, 0.6);
+        eye.tilt = 0;
+        eye.x = g.x;
+        eye.y = g.y - 14 * eye.high;
+        settle();
       },
-      /** Going in picks what you point at. Going out keeps it. */
-      toward = (far: number, x: number, y: number) => {
-        if (far < eye.far && eye.far > floor(goal) * 1.05) {
-          const i = under(x, y, Infinity);
-          if (i >= 0) goal = i;
-        }
-        zoom(far);
+      leave = () => {
+        // On a long map you come out where you were.
+        const y = eye.y;
+        Object.assign(eye, m.home);
+        if (m.long) eye.y = clamp(y, -m.home.y, m.home.y);
+        settle();
       };
+    const held = new Map<number, { x: number; y: number }>();
+    let gap = 0,
+      moved = 0,
+      grip = { x: 0, y: 0 },
+      tabbed = false;
     const spread = () => {
         const [a, b] = [...held.values()];
         return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
@@ -194,38 +192,44 @@ export function Explore() {
         held.set(e.pointerId, { x: e.clientX, y: e.clientY });
         el.setPointerCapture(e.pointerId);
         moved = held.size > 1 ? 99 : 0;
+        grip = place(e.clientX, e.clientY);
         gap = spread();
       },
       move = (e: PointerEvent) => {
         const p = held.get(e.pointerId);
-        if (!p) return;
-        moved += Math.hypot(e.clientX - p.x, e.clientY - p.y);
-        if (held.size === 1) {
-          eye.yaw += (e.clientX - p.x) * 0.005;
-          eye.pitch = clamp(eye.pitch + (e.clientY - p.y) * 0.005, -1.3, 1.3);
+        if (!p) {
+          el.toggleAttribute('data-on', hit(place(e.clientX, e.clientY)) >= 0);
+          return;
         }
+        moved += Math.hypot(e.clientX - p.x, e.clientY - p.y);
         p.x = e.clientX;
         p.y = e.clientY;
+        if (held.size === 1 && moved >= 8) drag(grip, p.x, p.y);
         if (held.size === 2) {
-          const s = spread();
-          const [a, b] = [...held.values()];
-          if (gap && s) toward((eye.far * gap) / s, (a!.x + b!.x) / 2, (a!.y + b!.y) / 2);
+          const s = spread(),
+            [a, b] = [...held.values()];
+          if (gap && s) zoom((eye.high * gap) / s, (a!.x + b!.x) / 2, (a!.y + b!.y) / 2);
           gap = s;
         }
       },
       up = (e: PointerEvent) => {
         if (held.delete(e.pointerId) && !held.size && moved < 8 && e.type === 'pointerup') {
-          const i = under(e.clientX, e.clientY, 12);
-          // In front of a ball, a press beside it goes back, also when it lands on one that has stepped back.
-          if (eye.solo < 0.5 || i !== goal) visit(eye.solo < 0.5 ? i : -1);
+          const i = hit(place(e.clientX, e.clientY), 12);
+          // Near a circle, a press on it or beside it goes back.
+          const g = m.at[i];
+          if (g && (i !== settle() || Math.hypot(g.x - eye.x, g.y - eye.y) > g.r * 0.4)) visit(i);
+          else if (eye.high < 0.62) leave();
         }
+        // One finger of two is gone: the other one goes on from where it is.
+        const [last] = held.values();
+        if (last) grip = place(last.x, last.y);
         gap = spread();
       },
       wheel = (e: WheelEvent) => {
         e.preventDefault();
-        toward(eye.far * Math.exp(e.deltaY * 0.0014), e.clientX, e.clientY);
+        zoom(eye.high * Math.exp(e.deltaY * 0.0014), e.clientX, e.clientY);
       },
-      /** With the Tab key you go from ball to ball. */
+      /** With the Tab key you go from circle to circle. */
       focus = (e: FocusEvent) => {
         el.scrollTo(0, 0);
         const i = links.indexOf(e.target as HTMLAnchorElement);
@@ -234,18 +238,25 @@ export function Explore() {
       key = (e: KeyboardEvent) => {
         tabbed = e.key === 'Tab';
         const k = {
-          ArrowLeft: ['yaw', -0.18],
-          ArrowRight: ['yaw', 0.18],
-          ArrowUp: ['pitch', -0.14],
-          ArrowDown: ['pitch', 0.14],
-          '+': ['far', -1.4],
-          '=': ['far', -1.4],
-          '-': ['far', 1.4],
-        }[e.key] as ['yaw' | 'pitch' | 'far', number] | undefined;
+          ArrowLeft: [-1, 0],
+          ArrowRight: [1, 0],
+          ArrowUp: [0, 1],
+          ArrowDown: [0, -1],
+          '+': 0.8,
+          '=': 0.8,
+          '-': 1.25,
+        }[e.key];
         if (!k) return;
         e.preventDefault();
-        if (k[0] === 'far') zoom(eye.far + k[1]);
-        else eye[k[0]] = k[0] === 'yaw' ? eye.yaw + k[1] : clamp(eye.pitch + k[1], -1.3, 1.3);
+        if (typeof k === 'number') return zoom(eye.high * k);
+        eye.x += k[0]! * 120 * eye.high;
+        eye.y += k[1]! * 120 * eye.high;
+        settle();
+      },
+      size = () => {
+        m = plan();
+        wide = [];
+        leave();
       };
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
@@ -254,8 +265,10 @@ export function Explore() {
     el.addEventListener('wheel', wheel, { passive: false });
     el.addEventListener('keydown', key);
     el.addEventListener('focusin', focus);
+    addEventListener('resize', size);
     return () => {
       cancelAnimationFrame(raf);
+      removeEventListener('resize', size);
       delete root.dataset.explore;
       stage.eye = null;
       stand(-1);
@@ -288,28 +301,29 @@ export function Explore() {
           }}
         >
           <ul ref={names}>
-            {PROJECTS.map((p) => ({ p, r: p.checks }))
-              .sort((a, b) => b.r - a.r)
-              .map(({ p }) => (
-                <li key={p.repo}>
-                  <a href={`/repeats?of=${p.repo}`}>
-                    <b>{p.repo.split('/')[1]}</b>
-                    <span>{p.repeats ? `${share(p.repeats, p.checks)} repeats` : 'no repeats'}</span>
-                  </a>
-                </li>
-              ))}
+            {ORDER.map((i) => PROJECTS[i]!).map((p) => (
+              <li key={p.repo}>
+                <a href={`/repeats?of=${p.repo}`}>
+                  <b>{p.repo.split('/')[1]}</b>
+                  <span>
+                    {p.repeats ? `${share(p.repeats, p.checks).replace('less than', 'under')} repeats` : 'no repeats'}
+                  </span>
+                </a>
+              </li>
+            ))}
           </ul>
           <p role="status">
             {PROJECTS[here] ? (
               <>
-                {PROJECTS[here].repeats} of {PROJECTS[here].checks} checks at {PROJECTS[here].repo.split('/')[1]} were
-                repeats. <span className="mouse">Press</span>
-                <span className="finger">Tap</span> beside the ball to go back.
+                {PROJECTS[here].repeats} of {PROJECTS[here].checks} checks at{' '}
+                <span className="whole">{PROJECTS[here].repo.split('/')[1]}</span> were repeats.{' '}
+                <span className="mouse">Press</span>
+                <span className="finger">Tap</span> beside the circle to go back.
               </>
             ) : (
               <>
-                <span className="mouse">Drag to go round. Press a ball to fly to it. Press a name to open it.</span>
-                <span className="finger">Drag to go round. Tap a ball to fly to it. Tap a name to open it.</span>
+                <span className="mouse">Drag to move. Press a circle to fly to it. Press a name to open it.</span>
+                <span className="finger">Drag to move. Tap a circle to fly to it. Tap a name to open it.</span>
               </>
             )}
           </p>

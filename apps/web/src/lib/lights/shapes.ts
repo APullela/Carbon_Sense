@@ -13,6 +13,12 @@ export type Shape = {
   move: Move;
   /** What it turns around. */ middle?: [number, number];
   /** The low tiles it lies on, on the floor of the first page. */ tiles?: Tile[];
+  /** The lines of its own floor: where one crossing is, and how large a square is. */ grid?: [
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+  ];
   /** Things in it that have a name: the middle and the radius. */ tags?: [
     x: number,
     y: number,
@@ -49,12 +55,12 @@ const STILL: Move = [0, 0],
   part = (x: number) => x - Math.floor(x),
   /** Two numbers from 0 to 1 that fill a square evenly, however many you take. */
   even = (k: number): [number, number] => [part(0.5 + k * 0.7548776662466927), part(0.5 + k * 0.5698402909980532)];
+const share = (p: (typeof PROJECTS)[number]) => p.repeats / p.checks;
+/** The projects, those with the most repeats first. */
+export const ORDER = PROJECTS.map((_, i) => i).sort(
+  (a, b) => share(PROJECTS[b]!) - share(PROJECTS[a]!) || PROJECTS[b]!.checks - PROJECTS[a]!.checks,
+);
 const QUARTER = Math.ceil(N / 4),
-  share = (p: (typeof PROJECTS)[number]) => p.repeats / p.checks,
-  /** The projects, those with the most repeats first. */
-  ORDER = PROJECTS.map((_, i) => i).sort(
-    (a, b) => share(PROJECTS[b]!) - share(PROJECTS[a]!) || PROJECTS[b]!.checks - PROJECTS[a]!.checks,
-  ),
   /** Where each light stands in a row that keeps projects together. Inside a project the repeats are mixed in evenly. */
   PLACE = (() => {
     const at = new Uint16Array(N),
@@ -196,12 +202,6 @@ const NTH = (() => {
   for (let i = 0; i < N; i++) at[i] = LIGHTS[i]!.hot ? hot++ : cold++;
   return at;
 })();
-/** Place `k` of `n` on a ball with radius 1, wound evenly from one end to the other. */
-const onBall = (k: number, n: number): [number, number, number] => {
-  const up = 1 - (2 * (k + 0.5)) / n,
-    q = Math.sqrt(Math.max(0, 1 - up * up));
-  return [Math.cos(k * GOLD) * q, up, Math.sin(k * GOLD) * q];
-};
 /** How far apart the discs of the molecule stand. */
 const APART = 1.3;
 /** The opening: one molecule of CO₂, lying flat. The repeats are its carbon, and every other check is in the two oxygens and the bonds. */
@@ -322,8 +322,9 @@ export function groups(v: View, room = spacious(v)): Group[] {
   }));
 }
 /** 2. One disc for each project, wound like the seeds of a sunflower. Its repeats are the heart. */
-export function clusters(v: View, room?: Room): Shape {
-  const at = groups(v, room).sort((a, b) => a.project - b.project);
+export const clusters = (v: View, room?: Room): Shape => discs(v, groups(v, room));
+function discs(v: View, all: Group[]): Shape {
+  const at = [...all].sort((a, b) => a.project - b.project);
   const s = build(STILL, (i) => {
     const l = LIGHTS[i]!,
       g = at[l.project]!,
@@ -574,40 +575,29 @@ export function own(v: View, mine: Mine[], box: Room, lit = true): Shape {
   }
   return s;
 }
-/** For the big window: the same projects as balls in a deep room. */
-/** `heart` is how far the ball of repeats inside reaches. */
-export function deepGroups(v: View): (Group & { z: number; heart: number })[] {
-  const wide = v.tall ? 3.4 : 6.4;
-  return PROJECTS.map((p, project) => ({ p, project }))
-    .sort((a, b) => b.p.checks - a.p.checks)
-    .map(({ p, project }, k) => {
-      const d = Math.sqrt((k + 0.3) / PROJECTS.length) * wide,
-        a = k * GOLD,
-        r = 0.036 * Math.sqrt(p.checks) * (v.tall ? 0.6 : 0.82);
-      return {
-        project,
-        x: Math.cos(a) * d,
-        y: Math.sin(k * 1.7) * 1.5 * (0.4 + d / wide),
-        z: Math.sin(a) * d,
-        r,
-        heart: p.repeats ? r * Math.max(0.2, Math.cbrt(p.repeats / p.checks) * 0.9) : 0,
-      };
-    });
+/** The map of Explore: every project has its own square of the floor, in the order of the circles on the page. In front of it its name has room. */
+export function mapped(v: View): { at: Group[]; grid: NonNullable<Shape['grid']> } {
+  const vw = typeof innerWidth === 'undefined' ? 1440 : innerWidth,
+    unit = (v.h * 2) / (typeof innerHeight === 'undefined' ? 900 : innerHeight),
+    cols = vw < 600 ? 3 : vw < 1100 ? 6 : 9,
+    rows = Math.ceil(PROJECTS.length / cols),
+    W = (vw * 0.96) / cols,
+    big = W * 0.4,
+    H = big * 2 + (vw < 1800 ? 94 : 116),
+    most = Math.max(...PROJECTS.map((p) => p.checks));
+  return {
+    grid: [(-cols / 2) * W * unit, (-rows / 2) * H * unit, W * unit, H * unit],
+    at: ORDER.map((project, k) => ({
+      project,
+      x: ((k % cols) + 0.5 - cols / 2) * W * unit,
+      y: ((rows / 2 - Math.floor(k / cols)) * H - big - 14) * unit,
+      r: big * Math.sqrt(Math.max(0.035, PROJECTS[project]!.checks / most)) * unit,
+    })),
+  };
 }
-export function galaxy(v: View): Shape {
-  const at = deepGroups(v).sort((a, b) => a.project - b.project);
-  return build(STILL, (i) => {
-    const l = LIGHTS[i]!,
-      g = at[l.project]!,
-      p = PROJECTS[l.project]!,
-      some = v.few ? 4 : 1,
-      // Repeats are a ball inside, and the other checks a thin shell around it.
-      n = Math.ceil((l.hot ? p.repeats : p.checks - p.repeats) / some),
-      k = Math.floor((l.hot ? l.nth : l.nth - p.repeats) / some),
-      [x, y, z] = onBall(k, n),
-      d = l.hot ? g.heart : g.r;
-    return [g.x + x * d, g.y + y * d, g.z + z * d, l.hot ? 0.8 : 0.5, l.hot ? 1 : 0, l.hot ? 1 : 0.6, 0, (k / n) * 0.8];
-  });
+export function map(v: View): Shape {
+  const m = mapped(v);
+  return Object.assign(discs(v, m.at), { grid: m.grid });
 }
 /** The lights of the first quarter in another order, so any few of them come from every project. A picture then fills evenly in flight. */
 const mixed = (i: number) => (i < QUARTER ? (i * 1597) % QUARTER : i);

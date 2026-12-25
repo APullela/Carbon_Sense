@@ -1,8 +1,8 @@
 import { clamp, stillPlease } from '../env';
 import { FEW, N } from './data';
-import { eyeAt, lay, LOOK, sight, stand, thick as thickAt, under, type Pose } from './floor';
+import { eyeAt, lay, LOOK, sight, square, stand, thick as thickAt, under, type Pose } from './floor';
 import { boxIn, view, type Shape, type View } from './shapes';
-import { drawnCell, perCell, stage, type Scene } from './stage';
+import { drawnCell, perCell, stage, type Eye, type Scene } from './stage';
 import { tiler, type Lifted, type Tile } from './tiles';
 /** How many boxes of words the lights know about, and at how many places the stream can bend. */
 const WORDS = 14,
@@ -19,16 +19,15 @@ precision highp float;
 /* One small square for each light. While it travels it stretches along the way it has just come. */
 in vec4 pa; in vec4 ca; in vec4 pb; in vec4 cb;
 /* The floor: how far it tilts, how high the camera is, and how far away the eye. Half the window. How far this section lies below the middle. */
-uniform vec4 tilt; uniform vec2 pane; uniform float off, dim;
+uniform vec4 tilt; uniform vec2 pane; uniform float off, side, dim;
 /* The tiles somebody points at stand a little higher, and so do their lights. */
 uniform vec4 upBox[2]; uniform vec2 upZ;
-uniform float t, was, time, fly, gate, gateOn, pull, few, eyeOn, open, mouseOn, asp, wide, flow, drip, pace;
+uniform float t, was, time, fly, gate, gateOn, pull, few, open, mouseOn, asp, wide, flow, drip, pace;
 /* From where to where the old picture reaches, and how wide that is. */
 uniform vec3 front;
 uniform vec2 win, scale, middleA, middleB, mouse, lift, spin;
 /* Waves, and streaming. */
 uniform vec2 moveA, moveB;
-uniform vec3 eye, aim; uniform vec2 solo;
 /* The words: where no light may be, and around what the travelling lights part. */
 uniform vec4 calm[${WORDS}], part[${WORDS}];
 /* How high the stream runs, at places from the left edge to the right. */
@@ -98,12 +97,9 @@ vec3 spot(float T, float n, float d, out float shade, out float past, out float 
     p.y=mix(p.y,mid+(p.y-mid)*(1.-.5*near*(1.-open)),on);
     p.x+=on*pull*(1.-open)*exp(-d*d*1.4)*.5;
   }
-  if(eyeOn>0.){
-    vec3 q=p-aim; q.xz=turn(q.xz,eye.x); q.yz=turn(q.yz,eye.y); q.z-=eye.z-10.; p=mix(p,q,eyeOn);
-  }
   float far=10.-p.z;
   vec2 s=p.xy*scale/max(far,.3);
-  s.y+=2.*L*(1.-eyeOn);
+  s.y+=2.*L;
   /* On its way a light goes around the words. */
   if(air>0.) for(int i=0;i<${WORDS};i++) if(part[i].z>0.){
     vec2 q=s-part[i].xy; float room=part[i].w+.45, y;
@@ -132,10 +128,8 @@ void main(){
   /* Where the floor is seen: small and far, or near. */
   vec2 there=s.xy*pane; float up=0.;
   for(int j=0;j<2;j++) if(upZ[j]>0.){ vec2 q=abs(there-upBox[j].xy); if(q.x<upBox[j].z&&q.y<upBox[j].w){ up=upZ[j]; there-=upBox[j].xy*up*tilt.x*tilt.x*tilt.x/tilt.w; } }
-  there.y-=off; float deep=tilt.z+(there.y*tilt.y-up*tilt.x)/tilt.w;
+  there-=vec2(side,off); float deep=tilt.z+(there.y*tilt.y-up*tilt.x)/tilt.w;
   if(deep<.12){ gl_Position=vec4(2.,2.,2.,1.); return; }
-  /* In front of one ball, the others step back. */
-  if(solo.y>0.) bright*=mix(1.,.09,solo.y*smoothstep(solo.x*1.03,solo.x*1.12,distance(pb.xyz,aim)));
   if(gateOn>0.&&heat>.5&&past>0.){ float left=max(0.,1.-past), on=gateOn*(1.-air); bright*=mix(1.,left*left,on); size*=1.+on*.9*left; }
   float r=win.y*.029*size*few/far, least=.85*deep, real=max(r,least);
   bright*=min(1.,r/least)*smoothstep(.3,2.2,far)*smoothstep(46.,20.,far)*smoothstep(2.6,1.95,deep)*dim;
@@ -179,7 +173,7 @@ void main(){
 const TEXT = '[data-lights] :is(h1, h2, h3, p, label, .dial)';
 const FLAT = { tilt: 0, high: 1 };
 const U =
-  't was time fly gate gateOn pull few eyeOn open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB eye aim solo calm part river front tilt pane off dim upBox upZ'.split(
+  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front tilt pane off side dim upBox upZ'.split(
     ' ',
   );
 type Now = {
@@ -208,7 +202,8 @@ type Place = {
   /** How far below the middle of the window, in pixels. */ down: number;
   part: HTMLElement | null;
 };
-type Floor = Pose & { at: number; places: Place[]; mine: Place; dim: number };
+/** `map`: the lines on the floor of Explore, which has places of its own. */
+type Floor = Pose & { at: number; side?: number; places: Place[]; mine: Place; dim: number; map?: Shape['grid'] };
 type Front = [left: number, right: number, wide: number];
 /** From where to where the lights of a picture reach that can be seen. */
 const reach = ({ p, c }: Shape): Front => {
@@ -322,7 +317,7 @@ function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front
       // It lay on the tilted floor. Now it leaves from where the window shows it.
       const near = 10 / (10 - z),
         px = innerHeight / 2 / tall,
-        q = sight(floor, x * near * px, y * near * px - floor.mine.down, 0, innerHeight),
+        q = sight(floor, x * near * px - (floor.side ?? 0), y * near * px - floor.mine.down, 0, innerHeight),
         r = q.far > 0.12 ? 1 : 0;
       p[i] = q.x / px;
       p[i + 1] = q.y / px - 2 * lift[1] * tall;
@@ -460,7 +455,8 @@ export function start(canvas: HTMLCanvasElement) {
     /** The timed travel of the pages after the first. */
     trip: Trip | null = null,
     now: Now | null = null,
-    eyeOn = 0,
+    /** Where the camera of Explore has come, and how long it has been on its way. */
+    cam: (Eye & { t: number }) | null = null,
     mouseOn = 0,
     mx = 0,
     my = 0,
@@ -497,8 +493,7 @@ export function start(canvas: HTMLCanvasElement) {
     /** The tiles that stand higher, because somebody points at them or did a moment ago. */
     raised: { scene: Scene; box: Tile; k: number }[] = [],
     away = false;
-  const eye = { yaw: 0, pitch: 0, far: 10, x: 0, y: 0, z: 0, r: 1, solo: 0 },
-    shapeOf = (s: Scene) => {
+  const shapeOf = (s: Scene) => {
       let x = shapes.get(s);
       if (!x) shapes.set(s, (x = s.shape(v)));
       return x;
@@ -551,7 +546,8 @@ export function start(canvas: HTMLCanvasElement) {
         apart = new Float32Array(WORDS * 4);
       let boxes: number[][] = [],
         n = 0;
-      if (eyeOn < 0.5)
+      // In Explore the page's own words are away.
+      if (!stage.eye)
         for (const el of (part ?? document).querySelectorAll<HTMLElement>(
           flows ? `[data-calm], ${TEXT}` : '[data-calm]',
         )) {
@@ -607,7 +603,7 @@ export function start(canvas: HTMLCanvasElement) {
     read = (): Omit<Now, 'was'> | null => {
       const spot = stage.story?.(),
         want = spot ? spot.scene : stage.scene,
-        top = spot ? spot.top : 0;
+        top = spot ? spot.top : stage.eye ? scrollY : 0;
       if (!want) return null;
       // Turning round halfway plays the same trip backwards, so nothing starts again.
       if (trip && spot && turn === stage.turn && trip.last && !trip.mine && trip.k < 1) {
@@ -632,7 +628,7 @@ export function start(canvas: HTMLCanvasElement) {
         };
       } else if (!trip || (trip.to !== want && !back) || turn !== stage.turn) {
         const b = shapeOf(want),
-          there = !now || now.t === 1,
+          there = !now || (now.t === 1 && !now.floor?.map),
           // A shape that has arrived can leave as it is, so nothing jumps.
           a = !now ? (still ? b : distant(b)) : there ? now.b : now.t === 0 ? now.a : freeze(now),
           old = trip;
@@ -807,15 +803,47 @@ export function start(canvas: HTMLCanvasElement) {
         floor: { ...s, places, mine, dim },
       };
     },
+    /** Explore: the lights land on their map, then the floor tilts back and the camera goes where the visitor sends it. */
+    roam = (dt: number): Omit<Now, 'was'> | null => {
+      const want = stage.eye;
+      if (!want || !now || !trip || trip.k < 1 || turn !== stage.turn || trip.to !== stage.scene) {
+        stage.pose = cam = null;
+        return null;
+      }
+      const shape = shapeOf(trip.to),
+        c = (cam ??= { x: 0, y: 0, high: 1, tilt: 0, t: 0 });
+      c.t += dt;
+      // It starts softly, and after that it follows the hand.
+      const ease = 1 - Math.exp(-dt * 9 * clamp(c.t / 0.9));
+      for (const k of ['x', 'y', 'high', 'tilt'] as const) c[k] += (want[k] - c[k]) * ease;
+      stage.pose = c;
+      trip.top = scrollY;
+      const mine: Place = { i: 0, scene: trip.to, shape, down: c.y, part: null };
+      return {
+        ...now,
+        a: shape,
+        b: shape,
+        t: 1,
+        fly: 0,
+        gate: 0,
+        open: 0,
+        spin: [0, 0],
+        lift: [0, 0],
+        time,
+        flow: 0,
+        front: [-1, 1, 2],
+        floor: { tilt: c.tilt, high: c.high, at: c.y, side: c.x, places: [mine], mine, dim: 1, map: shape.grid },
+      };
+    },
     /** The tile under the pointer rises a little, and the one before it goes back. */
     point = (dt: number) => {
       const f = now?.floor;
       let hit: { scene: Scene; box: Tile } | null = null;
-      if (f && stage.mouse.on && !stage.eye) {
+      if (f && stage.mouse.on) {
         const px = innerHeight / 2 / v.h;
         for (const p of f.places) {
           const q = under(f, (stage.mouse.x * innerWidth) / 2, (stage.mouse.y * innerHeight) / 2, innerHeight),
-            x = q.x / px,
+            x = (q.x + (f.side ?? 0)) / px,
             y = (q.y + p.down) / px;
           // Something as wide as the window is the ground of its picture, and stays where it is.
           const box = p.shape.tiles?.find(
@@ -863,7 +891,7 @@ export function start(canvas: HTMLCanvasElement) {
       for (const g of stage.tags) {
         const go = n && along(g.scene, g.top()),
           s = n && (n.floor ? shapes.get(g.scene) : trip!.to === g.scene ? n.b : n.a);
-        if (!go || !s?.tags || eyeOn > 0) {
+        if (!go || !s?.tags || stage.eye) {
           g.go([]);
           continue;
         }
@@ -879,17 +907,6 @@ export function start(canvas: HTMLCanvasElement) {
       }
     },
     project = (x: number, y: number, z: number) => {
-      if (eyeOn > 0) {
-        let X = x - eye.x,
-          Y = y - eye.y,
-          Z = z - eye.z;
-        [X, Z] = [Math.cos(eye.yaw) * X - Math.sin(eye.yaw) * Z, Math.sin(eye.yaw) * X + Math.cos(eye.yaw) * Z];
-        [Y, Z] = [Math.cos(eye.pitch) * Y - Math.sin(eye.pitch) * Z, Math.sin(eye.pitch) * Y + Math.cos(eye.pitch) * Z];
-        Z -= eye.far - 10;
-        x += (X - x) * eyeOn;
-        y += (Y - y) * eyeOn;
-        z += (Z - z) * eyeOn;
-      }
       const far = 10 - z;
       return {
         x: ((((x / v.w) * 10) / far + 1) / 2) * innerWidth,
@@ -937,14 +954,13 @@ export function start(canvas: HTMLCanvasElement) {
     const a = n.a === n.b ? undefined : n.a.tiles,
       b = n.b.tiles,
       px = innerHeight / 2 / v.h,
-      out = 1 - eyeOn,
       lay = (list: Tile[], dim: number, lift: number, moves = false) => {
-        if (list.length && dim * out > 0.004)
+        if (list.length && dim > 0.004)
           lay3!.tiles(
             list,
             FLAT,
             -lift * innerHeight,
-            dim * out,
+            dim,
             [px, px],
             [],
             thickAt(innerWidth, innerHeight),
@@ -984,13 +1000,26 @@ export function start(canvas: HTMLCanvasElement) {
       thick = thickAt(innerWidth, innerHeight),
       few = perCell.get() > 1;
     gl.enable(gl.BLEND);
-    if (floor.tilt > 0.004) lay3!.floor(floor, floor.at, floor.dim, thick);
+    if (floor.tilt > 0.004) {
+      const g = square(innerWidth),
+        m = floor.map;
+      if (m)
+        lay3!.floor(
+          floor,
+          [(floor.side ?? 0) - m[0] * px, floor.at - m[1] * px],
+          [m[2] * px, m[3] * px],
+          floor.dim,
+          thick,
+        );
+      else lay3!.floor(floor, [0, floor.at + innerHeight / 2], [g, g], floor.dim, thick);
+    }
     for (const p of floor.places) {
       // Seen from straight above, height is hard to see, so it comes up further there.
       const up: Lifted[] = raised
         .filter((r) => r.scene === p.scene)
         .map((r) => ({ box: r.box, up: r.k * (LOOK.top - LOOK.low) * (1 + 2 * clamp(1 - floor.tilt * 3)) }));
-      if (p.shape.tiles) lay3!.tiles(p.shape.tiles, floor, p.down, floor.dim, [px, px], up, thick, few);
+      if (p.shape.tiles)
+        lay3!.tiles(p.shape.tiles, floor, p.down, floor.dim, [px, px], up, thick, few, false, floor.side);
       lights(
         {
           ...n,
@@ -1030,7 +1059,6 @@ export function start(canvas: HTMLCanvasElement) {
     f('wide', v.w * 1.04);
     f('few', perCell.get() > 1 ? 1.5 : 1);
     f('lift', ...n.lift);
-    f('eyeOn', eyeOn);
     f('open', n.open);
     f('scale', 10 / v.w, 10 / v.h);
     f('moveA', ...n.a.move);
@@ -1042,9 +1070,6 @@ export function start(canvas: HTMLCanvasElement) {
     f('mouse', mx, my + (p ? (2 * p.down) / innerHeight : 0));
     f('mouseOn', mouseOn * (p ? (p.shape.tiles?.some((x) => x[2] < v.w) ? 0 : clamp(1 - n.floor!.tilt * 8)) : 1));
     f('asp', v.w / v.h);
-    f('eye', eye.yaw, eye.pitch, eye.far);
-    f('aim', eye.x, eye.y, eye.z);
-    f('solo', eye.r, eye.solo * eyeOn);
     f('flow', n.flow);
     f('front', ...n.front);
     f('drip', n.drip);
@@ -1059,6 +1084,7 @@ export function start(canvas: HTMLCanvasElement) {
     );
     f('pane', innerWidth / 2, innerHeight / 2);
     f('off', p?.down ?? 0);
+    f('side', (p && n.floor?.side) || 0);
     f('dim', q ? q.dim : 1);
     gl.uniform4fv(
       at.upBox!,
@@ -1083,12 +1109,6 @@ export function start(canvas: HTMLCanvasElement) {
     time += dt;
     gapNow = dt;
     passed = Math.min(1, gap / 1000 || 0.016);
-    const ease = 1 - Math.exp(-dt * 7);
-    eyeOn = clamp(eyeOn + (stage.eye ? 1 : -1) * dt * 1.6);
-    if (stage.eye)
-      for (const k of ['yaw', 'pitch', 'far', 'x', 'y', 'z', 'r', 'solo'] as const)
-        eye[k] += (stage.eye[k] - eye[k]) * ease;
-    else if (!eyeOn) Object.assign(eye, { yaw: 0, pitch: 0, far: 10, x: 0, y: 0, z: 0, r: 1, solo: 0 });
     mouseOn += ((stage.eye ? 0 : stage.mouse.on) - mouseOn) * (1 - Math.exp(-dt * 5));
     mx += (stage.mouse.x - mx) * (1 - Math.exp(-dt * 14));
     my += (stage.mouse.y - my) * (1 - Math.exp(-dt * 14));
@@ -1096,7 +1116,7 @@ export function start(canvas: HTMLCanvasElement) {
       had = gateAt;
     gateAt = still ? there : had + (there - had) * (1 - Math.exp(-dt * 24));
     pull += (clamp((gateAt - had) / dt / 14, -1, 1) - pull) * (1 - Math.exp(-dt * 7));
-    const next = flight(dt) ?? read();
+    const next = roam(dt) ?? flight(dt) ?? read();
     now = next && { ...next, was: next.t };
     if (now) {
       if (behind.a !== now.a || behind.b !== now.b) behind = { a: now.a, b: now.b, t: now.t };
@@ -1108,7 +1128,7 @@ export function start(canvas: HTMLCanvasElement) {
     if (now) {
       if (still) {
         // Only when there is something else to show. A new scene fades in.
-        const k = `${turn} ${now.t} ${now.lift} ${stage.gate} ${stage.spin.toFixed(2)} ${stage.eye ? JSON.stringify(eye) : ''} ${canvas.width}`,
+        const k = `${turn} ${now.t} ${now.lift} ${stage.gate} ${stage.spin.toFixed(2)} ${canvas.width}`,
           other = now.b !== shown;
         if (k !== key) {
           if (other && key) {
@@ -1171,7 +1191,7 @@ export function start(canvas: HTMLCanvasElement) {
       if (s.c[j + 1]! < 0.1) continue;
       const q = project(s.p[j]!, s.p[j + 1]!, s.p[j + 2]!);
       if (!q.near || q.near > 5) continue;
-      const d = (q.x - x) ** 2 + (q.y - now.lift[now.t < 0.5 ? 0 : 1] * innerHeight * (1 - eyeOn) - y) ** 2;
+      const d = (q.x - x) ** 2 + (q.y - now.lift[now.t < 0.5 ? 0 : 1] * innerHeight - y) ** 2;
       if (d < least) {
         least = d;
         best = i;

@@ -819,6 +819,12 @@ li[data-lit] .stamp {
 [data-explore] :is(.story, .nav) {
   visibility: hidden;
 }
+[data-explore] .nav * {
+  transition: none;
+}
+.explore .whole {
+  white-space: nowrap;
+}
 [data-explore] {
   overflow: hidden;
   scrollbar-gutter: stable;
@@ -841,6 +847,10 @@ li[data-lit] .stamp {
   user-select: none;
   -webkit-user-select: none;
 }
+/* Over a circle you can press it. */
+.explore[data-on] {
+  cursor: pointer;
+}
 .explore:active {
   cursor: grabbing;
 }
@@ -856,15 +866,16 @@ li[data-lit] .stamp {
   position: absolute;
   left: 0;
   top: 0;
-  padding: 5px 10px;
+  padding: 3px 6px;
   text-align: center;
-  white-space: nowrap;
+  /* A long name takes two lines, so it stays in front of its own circle. */
+  width: max-content;
+  max-width: 8.6em;
+  text-wrap: balance;
   text-decoration: none;
   font-size: 17px;
   line-height: 1.2;
   border-radius: 10px;
-  /* Lights pass behind it, and the words stay readable. */
-  background: color-mix(in srgb, var(--color-night) 86%, transparent);
   transition: opacity 0.25s;
 }
 .explore li a span {
@@ -872,6 +883,15 @@ li[data-lit] .stamp {
   font-size: 15px;
   font-weight: 500;
   color: #a9b9c0;
+}
+/* On a small laptop the squares are narrower. */
+@media (min-width: 700px) and (max-width: 1439px) {
+  .explore li a {
+    font-size: 15px;
+  }
+  .explore li a span {
+    font-size: 14px;
+  }
 }
 .explore li a[data-far]:not(:focus-visible) {
   opacity: 0;

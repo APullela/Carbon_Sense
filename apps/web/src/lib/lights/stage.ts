@@ -16,8 +16,8 @@ export type Scene = {
 };
 /** Which picture belongs to the part of the page in the window, and where that part begins, in pixels. */
 export type Spot = { scene: Scene; top: number };
-/** Where the camera is in the big window. `solo` from 0 to 1: how far the lights more than `r` from the middle step back. */
-export type Eye = { yaw: number; pitch: number; far: number; x: number; y: number; z: number; r: number; solo: number };
+/** The camera of Explore: over which place of its map, in pixels from the middle, how high, and how far the floor tilts. */
+export type Eye = Pose & { x: number; y: number };
 /** What the lights should do. Pages write here, and the engine reads it for each picture. So pages work before the lights are loaded, or without them. */
 export const stage = {
   /** The first page: which part is in the window. */
@@ -57,6 +57,8 @@ export const stage = {
   spin: 0,
   /** The camera of Explore, or nothing. */
   eye: null as null | Eye,
+  /** Set by the engine. Where that camera is right now. Nothing: the lights are still on their way to the map. */
+  pose: null as null | Eye,
   /** The pointer, from -1 to 1, and how strongly the lights part for it. */
   mouse: { x: 0, y: 0, on: 0 },
   /** Set by the engine. Which light is under this spot of the window? */

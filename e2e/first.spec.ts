@@ -155,20 +155,55 @@ test('the lights can be explored, and Escape brings you back', async ({ page, br
       }).length,
   );
   expect(cut).toBe(0);
-  // With the Tab key you stand in front of one project: its name, its numbers, and no other names.
+  // With the Tab key you stand in front of one project, with its name and its numbers.
   const says = page.locator('.explore [role=status]');
-  await expect(says).toContainText('Drag to go round');
+  await expect(says).toContainText('Drag to move');
   await seen.filter({ hasText: 'claw-code' }).focus();
   // Safari only goes to links with Option and Tab, unless you change a setting.
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   await expect(says).toContainText(/\d of \d+ checks at \S+ were repeats/);
-  await expect(seen).toHaveCount(1);
-  await expect(seen).toBeInViewport({ ratio: 1 });
-  // Pressing beside the ball goes back out.
-  await page.mouse.click(30, 300);
-  await expect(says).toContainText('Drag to go round');
-  await expect(seen.nth(5)).toBeAttached();
-  await page.mouse.move(700, 450);
+  const name = (await says.locator('.whole').textContent())!;
+  await expect(seen.filter({ has: page.getByText(name, { exact: true }) })).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => seen.count()).toBeLessThan(6);
+  // Pressing beside the circle goes back out.
+  await page.mouse.click(700, 40);
+  await expect(says).toContainText('Drag to move');
+  // Every circle is in sight, and nearly every one has room for its name. No two names touch.
+  await expect.poll(() => seen.count()).toBeGreaterThan(30);
+  const touch = await seen.evaluateAll((all) => {
+    const q = all.map((a) => {
+      const r = document.createRange();
+      r.selectNodeContents(a);
+      return r.getBoundingClientRect();
+    });
+    return q.filter((a, i) =>
+      q.some((b, j) => i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom),
+    ).length;
+  });
+  expect(touch).toBe(0);
+  // The floor goes along with your hand.
+  const one = seen.filter({ hasText: 'langflow' }),
+    rests = async () => {
+      let old = -1;
+      await expect
+        .poll(async () => {
+          const x = (await one.boundingBox())!.x,
+            same = Math.abs(x - old) < 0.2;
+          old = x;
+          return same;
+        })
+        .toBe(true);
+    };
+  await rests();
+  const was = (await one.boundingBox())!;
+  await page.mouse.move(700, 800);
+  await page.mouse.down();
+  await page.mouse.move(760, 740, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await one.boundingBox())!.x - was.x).toBeGreaterThan(30);
+  await rests();
+  const goal = (await seen.filter({ hasText: 'cc-switch' }).boundingBox())!;
+  await page.mouse.move(goal.x + goal.width / 2, goal.y - 20);
   await page.mouse.wheel(0, -900);
   await page.mouse.wheel(0, -900);
   await expect(says).toContainText('were repeats');

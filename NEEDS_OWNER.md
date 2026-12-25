@@ -2,7 +2,7 @@
 
 Nothing here is urgent, and the site works on your computer without any of it.
 
-**Where things stand, December 24, 2026:** every step of `SPEC.md` that doesn't need you is built, tested and on GitHub. The two things that help most now:
+**Where things stand, December 25, 2026:** every step of `SPEC.md` that doesn't need you is built, tested and on GitHub. The two things that help most now:
 
 1. [Try the AI](#try-the-ai-your-key-is-in-place) once with your key, and score it.
 2. Show it to people. No outside person has used it yet, and nothing Claude does can replace that.
@@ -10,7 +10,7 @@ Nothing here is urgent, and the site works on your computer without any of it.
 ## Before anybody else sees it
 
 - [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
-- [ ] **Say if the new design is what you meant.** On December 24 you asked for a site as simple as your AI receptionist one, with calmer colors, and later for lights that fly from picture to picture. The old designs are still in the project's history on GitHub, so nothing is lost.
+- [ ] **Say if the new design is what you meant.** On December 24 you asked for a site as simple as your AI receptionist one, with calmer colors, and later for one flat floor with low raised tiles that tilts while you scroll. The old designs are still in the project's history on GitHub, so nothing is lost.
 - [ ] **Ask one person with a GitHub project to put the gate in it.** So far only this project uses it. The finder on `/repeats` shows what the gate stopped.
 - [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone. Do this at home, not on a public Wi-Fi:
   1. Start the site with `npm run dev`. It prints a line that starts with **Network:** and an address made of numbers.

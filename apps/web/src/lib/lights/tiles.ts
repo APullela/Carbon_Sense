@@ -1,16 +1,16 @@
 /** The floor and the low tiles the pictures lie on. Drawn before the lights, by the same graphics chip. */
-import { eyeAt, LOOK, square, type Pose } from './floor';
+import { eyeAt, LOOK, type Pose } from './floor';
 /** A tile, in the units of its picture: middle, half its width and height, how round its corners are, the hole in it, and its color: 0 grey, 1 orange, 2 green. */
 export type Tile = [x: number, y: number, w: number, h: number, round: number, hole: number, tint: number];
 const HEAD = `#version 300 es
 precision highp float;
 uniform vec4 tilt; uniform vec2 pane; `,
   FLOOR = `${HEAD}
-uniform float at, grid, base, dim; in vec2 s; out vec4 o;
+uniform vec2 at, grid; uniform float base, dim; in vec2 s; out vec4 o;
 void main(){
   /* From the window back to the floor. */
   float y=(s.y*tilt.z+base*(tilt.y+s.y*tilt.x/tilt.w))/max(.02,tilt.x-s.y*tilt.y/tilt.w), far=tilt.z+(y*tilt.y+base*tilt.x)/tilt.w;
-  vec2 q=vec2(s.x*far,y+at)/grid, d=abs(fract(q+vec2(0.,.5)-.5)-.5), w=fwidth(q);
+  vec2 q=(vec2(s.x*far,y)+at)/grid, d=abs(fract(q+vec2(0.,.5)-.5)-.5), w=fwidth(q);
   d=min(abs(fract(q)),1.-abs(fract(q)));
   vec2 l=(1.-smoothstep(w*.4,w*1.4,d))*min(vec2(1.),.045/w);
   float line=max(l.x,l.y), fade=smoothstep(3.2,1.4,far), on=dim*smoothstep(0.,.22,tilt.y);
@@ -20,7 +20,7 @@ void main(){
   FULL = `${HEAD} out vec2 s; void main(){ vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.; s=p*pane; gl_Position=vec4(p,0.,1.); }`,
   TILE_V = `${HEAD}
 in vec4 box; in vec3 more;
-uniform vec4 upBox[2]; uniform vec2 upZ; uniform float off, layer, low; uniform vec2 unit;
+uniform vec4 upBox[2]; uniform vec2 upZ; uniform float off, side, layer, low; uniform vec2 unit;
 out vec2 at; out vec2 half_; out float corner, hole, tint, far, deep;
 void main(){
   vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; float up=0.;
@@ -29,7 +29,7 @@ void main(){
   float z=layer<0.?-low:-low+(low+up)*layer;
   vec2 mid=box.xy*unit, p=mid*(1.-up*tilt.x*tilt.x*tilt.x/tilt.w*max(layer,0.))+at;
   if(layer<0.) p.y-=(low+up)*.5;
-  p.y-=off; far=tilt.z+(p.y*tilt.y-z*tilt.x)/tilt.w;
+  p-=vec2(side,off); far=tilt.z+(p.y*tilt.y-z*tilt.x)/tilt.w;
   gl_Position=vec4(p.x/pane.x,(p.y*tilt.x+z*tilt.y)/pane.y,0.,far);
   if(far<.12) gl_Position=vec4(2.,2.,2.,1.);
 }`,
@@ -102,11 +102,12 @@ export function tiler(gl: WebGL2RenderingContext) {
       gl.uniform1f(q.at('dim'), dim);
     };
   return {
-    floor(pose: Pose, at: number, dim: number, thick: number) {
+    /** The lines on the floor: where the middle of the window stands, counted from a crossing, and how large a square is. */
+    floor(pose: Pose, at: [number, number], grid: [number, number], dim: number, thick: number) {
       common(floor, pose, dim);
       gl.bindVertexArray(empty);
-      gl.uniform1f(floor.at('at'), at + innerHeight / 2);
-      gl.uniform1f(floor.at('grid'), square(innerWidth));
+      gl.uniform2f(floor.at('at'), ...at);
+      gl.uniform2f(floor.at('grid'), ...grid);
       gl.uniform1f(floor.at('base'), LOOK.low * thick);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.bindVertexArray(null);
@@ -121,10 +122,12 @@ export function tiler(gl: WebGL2RenderingContext) {
       thick: number,
       few: boolean,
       moves = false,
+      side = 0,
     ) {
       common(tile, pose, dim);
       gl.bindVertexArray(hold(list, moves));
       gl.uniform1f(tile.at('off'), off);
+      gl.uniform1f(tile.at('side'), side);
       gl.uniform1f(tile.at('low'), LOOK.low * thick);
       gl.uniform1f(tile.at('rest'), Math.min(1, pose.tilt * 4));
       gl.uniform2f(tile.at('unit'), ...unit);
