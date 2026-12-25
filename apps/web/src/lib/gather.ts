@@ -1,5 +1,5 @@
 import { projectOf } from '@cs/repeats';
-import { isLock, wanted, type SourceFile } from '@cs/scan';
+import { isLock, isTest, wanted, type SourceFile } from '@cs/scan';
 import { askGitHub, NoAnswer } from './github';
 export type Got = {
   name: string;
@@ -102,7 +102,10 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
       'Or drop a folder instead.',
     ),
     blobs = t.tree.filter((x) => x.type === 'blob'),
-    keep = blobs.filter((x) => wanted(x.path, x.size ?? 0)),
+    // Only so many are read, and the scanner says nothing about tests. So those come last.
+    keep = blobs
+      .filter((x) => wanted(x.path, x.size ?? 0))
+      .sort((a, b) => Number(isTest(a.path)) - Number(isTest(b.path))),
     most = 400,
     take = keep.slice(0, most),
     files: SourceFile[] = [];
@@ -131,7 +134,9 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
       'GitHub has files for us, but none arrived. Your network may block them. Drop a folder instead.',
     );
   const notes = [
-    keep.length > most || t.truncated ? `This repo is big, so only the first ${most} code files were read.` : '',
+    keep.length > most || t.truncated
+      ? `This repo is big, so only ${most} of its ${keep.length.toLocaleString('en-US')} code files were read.`
+      : '',
     lost ? `${lost} ${lost === 1 ? 'file' : 'files'} didn’t arrive.` : '',
   ]
     .filter(Boolean)

@@ -33,3 +33,19 @@ test('one file that can’t be read doesn’t stop the others', async () => {
   expect(got.files.map((f) => f.path)).toEqual(['good.py']);
   expect(got.note).toBe('1 file couldn’t be read.');
 });
+test('from a big project the tests are read last', async () => {
+  const asked: string[] = [],
+    tree = [
+      ...Array.from({ length: 390 }, (_, i) => `a/tests/test_${i}.py`),
+      ...Array.from({ length: 50 }, (_, i) => `src/${i}.py`),
+    ].map((path) => ({ path, type: 'blob', size: 5 }));
+  vi.stubGlobal('fetch', async (url: string) => {
+    if (url.includes('/git/trees/')) return Response.json({ tree });
+    asked.push(url);
+    return new Response('x = 1');
+  });
+  const got = await fromGitHub('owner/name', new AbortController().signal, () => {});
+  expect(got.files).toHaveLength(400);
+  expect(asked.filter((u) => u.includes('/src/'))).toHaveLength(50);
+  expect(got.note).toContain('400 of its 440');
+});
