@@ -321,3 +321,16 @@ test('on short phones and in small windows, nothing on the first page lies on to
     expect(free).toBeGreaterThan(190);
   }
 });
+
+test('the menu brings you exactly to a part of the first page', async ({ page }) => {
+  const top = (id: string) => page.locator(id).evaluate((e) => Math.abs(Math.round(e.getBoundingClientRect().top)));
+  await page.goto('/#clean');
+  await expect.poll(() => top('#clean')).toBeLessThan(3);
+  await page.goto('/about');
+  await page.locator('.nav').getByRole('link', { name: 'Proof' }).first().click();
+  await expect(page).toHaveURL(/#proof$/);
+  await expect.poll(() => top('#proof')).toBeLessThan(3);
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await page.locator('.nav').getByRole('link', { name: 'Problem' }).first().click();
+  await expect.poll(() => top('#reveal')).toBeLessThan(3);
+});
