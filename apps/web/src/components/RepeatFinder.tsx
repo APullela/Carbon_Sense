@@ -42,6 +42,8 @@ const seen = new Map<string, { at: number; a: Answer }>(),
   PAGES = 5;
 const dayOf = (d: string) =>
   new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+/** The day of the oldest check we read, so a number never stands there without its stretch of time. */
+const since = (at: string) => new Date(at).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 /** On a small window somebody has scrolled down to the box or the button, and what happens next is above it. */
 const toTop = () => {
   const lights = document.querySelector('.look-field');
@@ -325,7 +327,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
             <>
               <h1>Nothing repeated in what we read.</h1>
               <p>
-                {n} checks of {a!.repo}, and every one had something new to look at.
+                {n} checks of {a!.repo} since {since(a!.checks[0]!.at)}, and every one had something new to look at.
               </p>
             </>
           ) : gate === 2 ? (
@@ -356,7 +358,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
               <p>
                 {k
                   ? `This project has the gate, and it stopped ${k === m ? (k === 1 ? 'it' : `all ${k}`) : `${k} of them`}.`
-                  : `They ran for ${long(secs)} on files that had already passed.`}
+                  : `Since ${since(a!.checks[0]!.at)} they ran for ${long(secs)} on files that had already passed.`}
               </p>
             </>
           )}
