@@ -179,6 +179,11 @@ test('the meter counts, and the lever wastes power on purpose and always stops',
   });
   const count = async () => Number((await box.locator('.gauge-count').innerText()).replace(/\D/g, '')),
     before = await count();
+  // Its number stands above the button. It once lay over the words, in the color of the page.
+  const number = (await page.locator('.gauge-count').boundingBox())!,
+    lever = (await page.getByRole('button', { name: 'Pull the lever' }).boundingBox())!;
+  expect(number.height).toBeGreaterThan(40);
+  expect(number.y + number.height).toBeLessThanOrEqual(lever.y);
   await page.getByRole('button', { name: 'Pull the lever' }).click();
   await expect(page.getByRole('button', { name: 'Let it rest' })).toBeVisible();
   await expect.poll(count, { timeout: 6000 }).toBeGreaterThan(before + 5);

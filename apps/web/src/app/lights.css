@@ -1457,6 +1457,10 @@ main:has(> .sky) > .sheetpage,
   max-width: 44em;
   min-width: 0;
 }
+/* About 70 letters on a line. */
+.fact-in > :is(p, ul, ol) {
+  max-width: 35em;
+}
 .fact-in > :is(ul, ol) {
   padding-left: 1.2em;
   list-style: disc;
@@ -2284,6 +2288,16 @@ html:has(.learn) {
   }
 }
 @media (max-width: 699px) {
+  /* Without this the first column gets one word a line. */
+  .plain :is(th, td):first-child {
+    min-width: min(7em, 28vw);
+  }
+  .fact-in .plain :is(th, td) {
+    font-size: clamp(15px, 4.6vw, 18px);
+  }
+  .fact-in .plain td.num {
+    white-space: normal;
+  }
   .clock-say {
     min-height: 226px;
   }
