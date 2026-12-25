@@ -33,10 +33,19 @@ const help = () => `CarbonSense
 It only listens on this computer. It refuses commands that say sudo.`;
 const print = (s = '') => process.stdout.write(`${s}\n`);
 /** One word stays as typed, so "a && b" in quotes works. Many words are quoted again, so spaces in file names survive. */
-export const oneLine = (words: string[]) =>
+export const oneLine = (words: string[], windows = process.platform === 'win32') =>
   words.length === 1
     ? words[0]!
-    : words.map((x) => (/^[\w@%+=:,./-]+$/.test(x) ? x : `'${x.replace(/'/g, `'\\''`)}'`)).join(' ');
+    : words
+        .map((x) =>
+          /^[\w@%+=:,./-]+$/.test(x)
+            ? x
+            : // Windows knows only the double ones.
+              windows
+              ? `"${x.replace(/"/g, '""')}"`
+              : `'${x.replace(/'/g, `'\\''`)}'`,
+        )
+        .join(' ');
 /** The folder after `--in`, seen from where the person typed it. Says what is wrong if it can't be used. */
 export function folderAt(v: string): { folder: string } | { error: string } {
   if (!v) return { error: 'Say which folder, like --in ~/my-project' };
@@ -191,10 +200,13 @@ async function open(args: string[]) {
     `CarbonSense is open for this folder:\n  ${process.cwd()}\n\nIf your browser didn’t open, go to:\n  ${s.url}\n\nOnly this computer can reach it. Press Ctrl+C to stop.`,
   );
   if (!args.includes('--no-open')) {
-    const b = spawn(process.platform === 'darwin' ? '/usr/bin/open' : 'xdg-open', [s.url], {
-      stdio: 'ignore',
-      detached: true,
-    });
+    const [open, ...first] =
+        process.platform === 'darwin'
+          ? ['/usr/bin/open']
+          : process.platform === 'win32'
+            ? ['rundll32', 'url.dll,FileProtocolHandler']
+            : ['xdg-open'],
+      b = spawn(open!, [...first, s.url], { stdio: 'ignore', detached: true });
     b.on('error', () => {});
     b.unref();
   }

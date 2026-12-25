@@ -311,8 +311,8 @@ export function CleanTool() {
             <div>
               <h3>Let your computer wait</h3>
               <p>
-                It waits for the cleanest hours, keeps your Mac awake, runs the job, and tells you what it used. If now
-                is about as good, it starts right away.
+                It waits for the cleanest hours and runs the job. If now is about as good, it starts right away. A Mac
+                stays awake for it, and tells you what the job used. On another computer, turn sleep off first.
               </p>
               <Command text={`${RUN}${by} --for ${len}h -- npm run build`} />
               {far && (

@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Grid } from '@cs/grid';
 import { putOnBranch } from './branch.ts';
 import { checkFolder, inside, twoCopies } from './copies.ts';
-import { main, readRun } from './main.ts';
+import { main, oneLine, readRun } from './main.ts';
 import { measure, type Run } from './measure.ts';
 import { prove, refuse, summary, type Step } from './prove.ts';
 import { serve } from './server.ts';
@@ -124,6 +124,10 @@ describe('commands', () => {
       expect(readRun(a)).toHaveProperty('error');
   });
 });
+it('quotes words the way each computer reads them', () => {
+  expect(oneLine(['echo', 'a b'], false)).toBe("echo 'a b'");
+  expect(oneLine(['echo', 'a b', 'c'], true)).toBe('echo "a b" c');
+});
 describe('measuring', () => {
   it('counts real work, and catches programs that programs start', async () => {
     const [busy, idle, tree] = await Promise.all([
@@ -148,6 +152,18 @@ describe('measuring', () => {
     const c = new AbortController();
     setTimeout(() => c.abort(), 150);
     await expect(measure('sleep 9', lemonade, { signal: c.signal })).rejects.toThrow('Stopped');
+  });
+  it('still runs the job where nothing can be measured, as on Windows', async () => {
+    const o = { python: '', show: true };
+    expect(await measure('exit 0', lemonade, o)).toMatchObject({ code: 0, joules: null, covered: 0 });
+    expect(await measure('test -f busy_day.py && exit 3', lemonade, o)).toMatchObject({ code: 3 });
+    const c = new AbortController();
+    setTimeout(() => c.abort(), 150);
+    await expect(measure('sleep 9', lemonade, { ...o, signal: c.signal })).rejects.toThrow('Stopped');
+    expect(await measure('exit 4', lemonade, { python: '/usr/bin/false', show: true })).toMatchObject({ code: 4 });
+    expect(await measure('exit 4', lemonade, { python: '/no/python3', show: true })).toMatchObject({ code: 4 });
+    // A proof without numbers is no proof.
+    await expect(measure('exit 0', lemonade, { python: '' })).rejects.toThrow('Measuring');
   });
 });
 describe('proving', () => {

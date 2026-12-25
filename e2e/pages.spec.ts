@@ -815,6 +815,7 @@ test('a scrollbar that takes up room, as on Windows, doesn’t push the lights a
   test.skip(project.name !== 'chrome', 'Only Chrome can be asked to show its scrollbar here.');
   const b = await playwright.chromium.launch({
       ...project.use.launchOptions,
+      channel: project.use.channel,
       ignoreDefaultArgs: ['--hide-scrollbars'],
     }),
     page = await b.newPage({ viewport: { width: 1366, height: 768 } });
