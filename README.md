@@ -8,7 +8,7 @@
 
 Somebody changes a project. The checks run and pass. Then the change is merged, nothing in it is different, and a computer runs the same checks again.
 
-We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub. Of 14,303 code checks, 1,076 ran again on files that had already passed. That's **1 in 13**. Only 8 of those ended differently the second time. One project made 424 of the repeats, and without it the count is 1 in 21. [How we counted](docs/problem.md)
+We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub. Of 14,303 code checks, 1,076 ran again on files that had already passed. That's **1 in 13**. Only 8 of those ended differently the second time. One project made 424 of the repeats, and without it the count is 1 in 21. On December 25 we counted 177 small projects the same way, and there it was **1 in 7**. [How we counted](docs/problem.md)
 
 ## What already exists
 
@@ -20,7 +20,7 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Find**             | Type a public project and see its repeats, one light for each check.                                                                                                                                            |
 | **Stop**             | A gate for GitHub Actions. If the check already passed on exactly these files, it's skipped. If anything is unclear, it runs.                                                                                   |
-| **AI, for one step** | Is this job safe to skip, or does it also send or publish something? Our plain rules couldn't decide 475 of 568 real jobs, so a language model reads the file. Our code checks its answer and writes the lines. |
+| **AI, for one step** | Is this job safe to skip, or does it also send or publish something? Our plain rules couldn't decide 474 of 568 real jobs, so a language model reads the file. Our code checks its answer and writes the lines. |
 | **Lighten**          | For the work that's left: a scanner for 13 kinds of waste, and a measured before and after. It says so when nothing changed.                                                                                    |
 | **Wait**             | The best time in the next 24 hours for a heavy job.                                                                                                                                                             |
 

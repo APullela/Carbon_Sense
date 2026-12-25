@@ -104,6 +104,12 @@ describe('who may be skipped', () => {
       'java -version\nuv run pytest -x -v',
       'cd ./backend/\nnpm ci\nnpm run lint',
       'python -m py_compile main.py',
+      'python -m ruff check .\nblack --check .',
+      'npm ci\nnpx prisma generate\nnpm test',
+      'pnpm format:check',
+      'flutter pub get\nflutter analyze',
+      'composer install\nvendor/bin/phpunit',
+      'dotnet restore\ndotnet test --no-restore',
     ])
       expect(only(r), r).toBe('only-checks');
     for (const r of [
