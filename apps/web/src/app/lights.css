@@ -260,7 +260,8 @@ html:has(.story, .look) {
   left: var(--side);
   right: var(--side);
   width: fit-content;
-  top: calc(clamp(84px, 11svh, 116px) + clamp(44px, 4.3vw, 70px));
+  /* `--after` is where the headline really ends. A translated one can be longer. */
+  top: max(calc(clamp(84px, 11svh, 116px) + clamp(44px, 4.3vw, 70px)), var(--after, 0px));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -859,7 +860,7 @@ li[data-lit] .stamp {
     font-size: 26vw;
   }
   .names-say {
-    top: clamp(182px, 88px + 24.5vw, 194px);
+    top: max(clamp(182px, 88px + 24.5vw, 194px), var(--after, 0px));
     font-size: 18px;
     line-height: 1.35;
     gap: 10px 16px;
@@ -2107,7 +2108,7 @@ html:has(.learn) {
     top: 30px;
   }
   .names-say {
-    top: 138px;
+    top: max(138px, var(--after, 0px));
   }
   .hours-words h2 {
     font-size: 24px;
@@ -2165,7 +2166,7 @@ html:has(.learn) {
     font-size: min(25px, 3.3vw);
   }
   .names-say {
-    top: 58px;
+    top: max(58px, var(--after, 0px));
     flex-wrap: nowrap;
     font-size: 16px;
   }

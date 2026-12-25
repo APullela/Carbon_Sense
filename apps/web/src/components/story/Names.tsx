@@ -16,7 +16,10 @@ export function Names({ scene }: { scene: Scene }) {
     touch = useRef(false),
     p = PROJECTS[at]!;
   useEffect(() => {
+    const part = box.current!.closest('section')!,
+      title = part.querySelector('h2')!;
     const size = () => {
+      part.style.setProperty('--after', `${title.offsetTop + title.offsetHeight + 6}px`);
       const v = view(innerWidth, innerHeight),
         g = groups(v),
         px = innerHeight / 2 / v.h,
@@ -37,8 +40,17 @@ export function Names({ scene }: { scene: Scene }) {
     };
     size();
     addEventListener('resize', size);
-    return () => removeEventListener('resize', size);
-  }, []);
+    // A browser that translates the page changes the headline without a new window size.
+    const longer = new ResizeObserver(() => {
+      stage.forget?.(scene);
+      size();
+    });
+    longer.observe(title);
+    return () => {
+      removeEventListener('resize', size);
+      longer.disconnect();
+    };
+  }, [scene]);
   // The rings and names fly in with their lights, and leave with them.
   useEffect(() => {
     const el = box.current!,

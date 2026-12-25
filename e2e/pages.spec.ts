@@ -545,3 +545,18 @@ test.describe('without JavaScript', () => {
     await expect(page.getByText('A repeat is a check that starts after')).toBeVisible();
   });
 });
+
+test('a longer headline, as in a translated page, pushes the button down', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.names a')).toHaveCount(41);
+  const title = page.locator('#projects h2'),
+    gap = () =>
+      page.evaluate(() => {
+        const h = document.querySelector<HTMLElement>('#projects h2')!,
+          say = document.querySelector<HTMLElement>('.names-say')!;
+        return say.offsetTop - h.offsetTop - h.offsetHeight;
+      });
+  expect(await gap()).toBeGreaterThanOrEqual(5);
+  await title.evaluate((h) => (h.textContent = `${h.textContent} ${h.textContent}`));
+  await expect.poll(gap).toBeGreaterThanOrEqual(5);
+});
