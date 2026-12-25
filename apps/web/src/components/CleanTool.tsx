@@ -9,6 +9,7 @@ import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Command } from './Copy';
 import { Dial } from './Dial';
+import { Away } from './Away';
 import { GridTable, GridWhy } from './GridWhy';
 import { Each, Pile, usePiles } from './Pile';
 import { Segment } from './Segment';
@@ -184,10 +185,11 @@ export function CleanTool() {
               </Said>
             </h2>
             <p className="num">
-              Starting now averages {Math.round(nowAvg)}&nbsp;g per kWh.{' '}
+              Starting now averages {Math.round(nowAvg)}&nbsp;g per kWh in Virginia.{' '}
               {best && start > 0
                 ? `The cleanest start for ${jobOf(len)}, ${when.replace(' ', '\u00a0')}, averages ${Math.round(best.average)}.`
                 : 'Nothing you allowed beats it.'}{' '}
+              <Away />
               <span className="tag">{tag}</span> <GridWhy />
             </p>
           </div>

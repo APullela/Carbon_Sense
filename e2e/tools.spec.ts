@@ -370,3 +370,21 @@ test('in a low window the circles on the finder are still large enough to press'
     .evaluateAll((l) => Math.max(...l.map((e) => (e as HTMLElement).offsetWidth)));
   expect(wide).toBeGreaterThan(30);
 });
+
+test('whoever is somewhere else reads that the hours are Virginia’s', async ({ browser }) => {
+  for (const [timezoneId, says] of [
+    ['Asia/Kolkata', /The hours are Virginia time, (9\.5|10\.5) hours behind yours\./],
+    ['America/Los_Angeles', /The hours are Virginia time, 3 hours ahead of yours\./],
+    ['America/New_York', null],
+  ] as const) {
+    const c = await browser.newContext({ timezoneId }),
+      page = await c.newPage();
+    for (const at of ['/clean-hours', '/home']) {
+      await page.goto(at);
+      await expect(page.locator('main')).toContainText('in Virginia');
+      if (says) await expect(page.locator('main')).toContainText(says);
+      else await expect(page.locator('main')).not.toContainText('Virginia time');
+    }
+    await c.close();
+  }
+});

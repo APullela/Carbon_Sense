@@ -20,3 +20,17 @@ export function hoursUntil(from: string | Date, hour: number, max = 72): number 
   for (let i = 1; i <= max; i++) if (hourOf(new Date(t0 + i * 3600e3)) === hour) return i;
   return max;
 }
+const PARTS = f({
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  hourCycle: 'h23',
+});
+/** How many minutes the clock in Virginia is ahead of a clock that is `offset` minutes behind UTC, as `getTimezoneOffset` gives it. */
+export function virginiaAhead(at: Date, offset: number) {
+  const p = Object.fromEntries(PARTS.formatToParts(at).map((x) => [x.type, Number(x.value)])),
+    there = Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!);
+  return Math.round((there - Math.floor(at.getTime() / 60e3) * 60e3) / 60e3) + offset;
+}

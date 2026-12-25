@@ -8,6 +8,7 @@ import { noAdvice, WORTH, aheadLabel, gridCell } from '@/lib/grid';
 import { tick } from '@/lib/sound';
 import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
+import { Away } from './Away';
 import { HowWeKnow } from './HowWeKnow';
 import { Each, Pile, usePiles } from './Pile';
 import { Segment } from './Segment';
@@ -113,7 +114,7 @@ export function HomeTool() {
         </div>
         <div className="home-say">
           <p className="home-big">
-            <b className="num">{here.toLocaleString('en-US')}</b> grams of CO₂ if you start at{' '}
+            <b className="num">{here.toLocaleString('en-US')}</b> grams of CO₂ in Virginia if you start at{' '}
             {pick ? clock(h[pick]!.at) : 'this hour'}
           </p>
           <div aria-live="polite">
@@ -148,6 +149,7 @@ export function HomeTool() {
                 {miles(save) < 0.1 ? 'less than a tenth of a mile' : `${twoDigits(miles(save))} miles`}.{' '}
               </>
             )}
+            <Away />
             <span className="tag">{aheadLabel(s)}</span>{' '}
             {ok && best.start >= 0 && (
               <HowWeKnow title="The saving, step by step">

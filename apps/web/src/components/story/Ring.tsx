@@ -8,6 +8,7 @@ import { cloth, ring } from '@/lib/lights/shapes';
 import { stage, type Scene } from '@/lib/lights/stage';
 import { tick } from '@/lib/sound';
 import { useCell } from '@/lib/use';
+import { Away } from '../Away';
 /** One job length for every "best hour" on the first page, and it's always said next to the hour. */
 const JOB = 3,
   STEP = (Math.PI * 2) / 24;
@@ -146,7 +147,8 @@ export function Ring() {
           {!s.asking && <span className="tag">{aheadLabel(s)}</span>}
         </p>
         <p className="lightkey">
-          Longer bars are cleaner hours, on the same scale every day. <b>Green</b> is the cleanest {JOB} in a row.
+          Longer bars are cleaner hours in Virginia, on the same scale every day. <b>Green</b> is the cleanest {JOB} in
+          a row. <Away />
         </p>
         <Link href="/clean-hours" className="btn">
           Plan a job

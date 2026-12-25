@@ -1,6 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bestWindow, cabins, clock, gramsFromMix, hoursUntil, lbPerMwhToGrams, EPA_LB_PER_MWH } from './index.ts';
+import {
+  bestWindow,
+  cabins,
+  clock,
+  gramsFromMix,
+  hoursUntil,
+  lbPerMwhToGrams,
+  virginiaAhead,
+  EPA_LB_PER_MWH,
+} from './index.ts';
 import { fromTeam, labelFor, laterFromTeam, toHours } from './team.ts';
 const H = [
   312, 326, 341, 352, 349, 338, 322, 301, 276, 251, 243, 246, 258, 269, 281, 296, 318, 336, 330, 309, 291, 280, 284,
@@ -97,4 +106,15 @@ describe('three days ahead', () => {
       laterFromTeam(p.map((x, i) => (i > 100 && i < 120 ? { ...x, carbon_intensity_g_per_kwh: 5 } : x))),
     ).toThrow();
   });
+});
+it('knows how far the clock in Virginia is ahead, also when only one side has changed its clocks', () => {
+  const winter = new Date('2026-12-25T18:30:20Z'),
+    summer = new Date('2026-07-01T03:00:00Z');
+  expect(virginiaAhead(winter, 300)).toBe(0);
+  expect(virginiaAhead(winter, 480)).toBe(180);
+  expect(virginiaAhead(winter, -330)).toBe(-630);
+  expect(virginiaAhead(summer, 240)).toBe(0);
+  expect(virginiaAhead(summer, 420)).toBe(180);
+  // In the middle of March the USA has changed already, and Europe hasn't.
+  expect(virginiaAhead(new Date('2026-03-15T12:00:00Z'), 0)).toBe(-240);
 });
