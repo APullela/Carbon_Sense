@@ -138,7 +138,9 @@ void main(){
   for(int i=0;i<${WORDS};i++) if(calm[i].z>0.){ vec2 q=abs(s.xy-calm[i].xy); if(q.x<calm[i].z&&q.y<calm[i].w) words=true; }
   /* Words of both sections stay free, and lights go out softly before they reach them. */
   if(trek>0.){ words=false; for(int i=0;i<${WORDS};i++){
-    vec2 q=abs(s.xy+vec2(0.,downs.y)-calm[i].xy)-calm[i].zw, r=abs(s.xy+vec2(0.,downs.x)-part[i].xy)-part[i].zw;
+    /* It flies a little above the floor, so it hides a place a little behind it. */
+    float lie=trek*sin(3.14159*k)*tilt.y/tilt.x/pane.y;
+    vec2 q=abs(s.xy+vec2(0.,downs.y+lie)-calm[i].xy)-calm[i].zw, r=abs(s.xy+vec2(0.,downs.x+lie)-part[i].xy)-part[i].zw;
     if(calm[i].z>0.) bright*=mix(1.,smoothstep(0.,.09,max(q.x/asp,q.y)),sin(3.14159*min(k,.999)));
     if(part[i].z>0.) bright*=mix(1.,smoothstep(0.,.09,max(r.x/asp,r.y)),sin(3.14159*min(k,.999)));
     if(calm[i].z>0.&&max(q.x,q.y)<0.||part[i].z>0.&&max(r.x,r.y)<0.) words=true;
@@ -190,7 +192,8 @@ void main(){
   o=vec4(col*much,a*much);
 }`;
 /** On a change of page the lights fly around the new page's words, also where nobody marked them. At rest none of these has a light behind it. */
-const TEXT = '[data-lights] :is(h1, h2, h3, p, label, .dial)';
+const WORD = ':is(h1, h2, h3, p, label, .dial)',
+  TEXT = `[data-lights] ${WORD}`;
 const FLAT = { tilt: 0, high: 1 };
 const U =
   't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl trek downs tilt pane off side dim upBox upZ'.split(
@@ -606,9 +609,13 @@ export function start(canvas: HTMLCanvasElement) {
         n = 0;
       // In Explore the page's own words are away.
       if (!stage.eye)
-        for (const el of (part ?? document).querySelectorAll<HTMLElement>(
-          flows ? `[data-calm], ${TEXT}` : '[data-calm]',
-        )) {
+        for (const el of part && flows
+          ? // Those that have to stay free most come first, in case there are too many.
+            [
+              ...part.querySelectorAll<HTMLElement>('[data-calm]'),
+              ...[...part.querySelectorAll<HTMLElement>(WORD)].filter((e) => !e.closest('[data-calm]')),
+            ]
+          : (part ?? document).querySelectorAll<HTMLElement>(flows ? `[data-calm], ${TEXT}` : '[data-calm]')) {
           // On the floor of the first page a section doesn't change, wherever the camera is.
           const [left, top, right, bottom] = part ? boxIn(el, part) : [0, 0, 0, 0],
             q = part ? { left, top, right, bottom, width: right } : el.getBoundingClientRect();
@@ -1195,10 +1202,10 @@ export function start(canvas: HTMLCanvasElement) {
       [0, 1].flatMap((k) => up[k]?.box.slice(0, 4).map((x) => x * px) ?? [0, 0, 0, 0]),
     );
     f('upZ', (up[0]?.up ?? 0) * thick, (up[1]?.up ?? 0) * thick);
-    const w = words(p?.part, !!n.flow && n.t < 1);
+    const w = words(p?.part, !!last || (!!n.flow && n.t < 1));
     if (n.flow && n.t < 1) bend(w.boxes, gapNow);
     gl.uniform4fv(at.calm!, w.calm);
-    gl.uniform4fv(at.part!, last ? words(last.part).calm : w.apart);
+    gl.uniform4fv(at.part!, last ? words(last.part, true).calm : w.apart);
     gl.uniform1fv(at.river!, river);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.ceil(N / perCell.get()));
   };
