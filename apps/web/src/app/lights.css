@@ -1373,6 +1373,12 @@ main:has(> .sky) > .sheetpage,
   align-items: center;
   justify-content: space-between;
 }
+.clock-foot > [role='status'] {
+  flex: 1 0 100%;
+}
+.clock-foot > [role='status']:empty {
+  position: absolute;
+}
 /* at home */
 .sky-home {
   display: grid;
@@ -1531,6 +1537,12 @@ main:has(> .sky) > .sheetpage,
 .fact[data-wide] {
   grid-column: span 7;
 }
+.fact[data-wide]:last-child {
+  grid-column: 1 / -1;
+}
+.fact > summary > span {
+  text-wrap: balance;
+}
 .fact[open] {
   grid-column: 1 / -1;
 }
@@ -1634,6 +1646,7 @@ main:has(> .sky) > .sheetpage,
   height: clamp(240px, calc(42 * var(--vh, 1svh)), 420px);
 }
 .sky-about figcaption {
+  padding-top: 10px;
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;
@@ -1770,6 +1783,7 @@ main:has(> .sky) > .sheetpage,
   column-gap: 32px;
 }
 .scan-test figcaption {
+  padding-top: 6px;
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: subgrid;

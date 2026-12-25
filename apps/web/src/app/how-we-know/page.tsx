@@ -215,7 +215,7 @@ export default function How() {
             <a href={`${REPO}/blob/main/tools/ai.mjs`}>See the test</a>
           </p>
         </Fact>
-        <Fact id="github" big={ALL.tonnes} says="tonnes of CO₂ for the checks of all public projects in 2024">
+        <Fact id="github" wide big={ALL.tonnes} says="tonnes of CO₂ for the checks of all public projects in 2024">
           <p>
             Researchers estimate it, and it could be anything from {ALL.low} to {ALL.high}, because GitHub doesn’t say
             where its computers stand: <a href={ALL.url}>{ALL.name}</a>. That’s like{' '}
@@ -292,6 +292,7 @@ export default function How() {
           </p>
         </Fact>
         <Fact
+          wide
           id="programs"
           big={`${real.programs.broke} of ${real.programs.tried}`}
           says="test programs broke when we first tried the scanner’s fixes"

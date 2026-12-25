@@ -327,7 +327,7 @@ export function CleanTool() {
                 {start > 0 ? (
                   <>
                     <p style={{ marginBottom: 12 }}>
-                      {day(at)}, {clock(at)} to {clock(end)}, with a reminder.
+                      The cleanest hours, {day(at)}, {clock(at)} to {clock(end)}, with a reminder.
                     </p>
                     <button type="button" className="btn small" onClick={file}>
                       Get the calendar file
