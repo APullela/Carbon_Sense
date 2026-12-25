@@ -122,9 +122,46 @@ Wrong:
 
 Too small: 16 loops in Celery that wait for something in a test or at the end, `prefork.py:237` among them. pandas `clipboard/__init__.py:457`, `pandas_website.py:146`, `unassign_inactive.py:136`, `base_parser.py:772`, `html.py:646`, `managers.py:381`, `style.py:1292` and `validate_min_versions_in_sync.py:214`. pytest `pytester.py:1661`, `monkeypatch.py:73` and `raises.py:1378`.
 
-We fixed what caused the nine, and test files are left out completely now, because in ten projects not one find in a test was worth a look. The same five projects give 25 finds, and the 13 good ones are all still there. That number is kind, as always, because we tuned on these files.
+We fixed what caused the nine, and test files are left out completely now, because in ten projects not one find in a test was worth a look. The same five projects give 23 finds today, and the 13 good ones are all still there. That number is kind, as always, because we tuned on these files.
 
-**The honest guess for your code: about one in five is wrong**, 9 of 49, and more than half are too small to matter. Express and Flask had no finds at all, and we can't tell whether they are clean or the scanner missed something. Claude sorted all of these, and no person has checked it.
+Express and Flask had no finds at all, and we can't tell whether they are clean or the scanner missed something.
+
+## Then the kind of project we made it for
+
+All of those are careful, old projects. A school project looks different, so on December 25, 2026 we tried some. We wrote down how to pick before looking: on GitHub, the 12 projects with the most stars for each of the topics `school-project` and `student-project`, in Python, JavaScript and TypeScript, up to 30 MB. That makes 63 projects, 5,126 files and 1,899,611 lines. We don't name them, because they belong to people who are learning.
+
+| Answer                                | How many of 117 |
+| ------------------------------------- | --------------- |
+| Worth a look                          | 41              |
+| Really there, but too small to matter | 24              |
+| Wrong                                 | 52              |
+
+**Nearly half were wrong, much worse than on the large projects.** Why:
+
+- 23 were in copies of libraries, such as jQuery UI, in folders called `static` or `plugins`. 1,398 of the 5,126 files were copies like that, with 72% of all lines. You can't tidy those, because the next update undoes it.
+- 8 were in loops that ask a person to type something. Such a loop is as slow as the person.
+- 7 waited for something, but gave up by themselves after some seconds.
+- 14 had other causes: addresses that each have to be asked, two log settings that change nothing, two checks that read the README too, and a few more.
+
+20 of the 41 good ones came from one project. It asks its database again for every student, teacher and subject.
+
+We fixed what caused 46 of the 52. The other 6 still show. The same projects give 71 finds now, and all 41 good ones are still there.
+
+## And once more, on hackathon projects
+
+We froze the rules again at commit `1c791d5`, picked in the same way for the topic `hackathon-project`, the 20 with the most stars for each language, and ran it **once**: 45 projects, 2,363 files, 252,102 lines.
+
+| Answer                                | How many of 28 |
+| ------------------------------------- | -------------- |
+| Worth a look                          | 9              |
+| Really there, but too small to matter | 13             |
+| Wrong                                 | 6              |
+
+Worth a look: seven settings for automatic checks in three projects, one shop that asks its database once for every item in an order, and one server that writes every debug message to a file.
+
+Wrong: six times the same thing, in two projects. Each picture lives at an address of its own, and the program has to ask for that address first. We fixed that too, so 22 are left.
+
+**The honest guess for your code: about one in five is wrong**, 6 of 28, and nearly half are too small to matter. In most of the 45 projects it found nothing, and we don't know what it missed there. Claude sorted all of these, and no person has checked it.
 
 ## Do its fixes break the file?
 
@@ -154,6 +191,5 @@ We thought of the 80 ourselves, so there are surely shapes we didn't think of. T
 - We don't know how much waste it missed. Nobody has a full list of what's in those files.
 - We fixed the scanner on the same code we counted here, so on other code it will do worse.
 - We didn't measure whether any of these fixes would save energy.
-- These are careful, old projects. A school project looks different.
 
 To do it again: `node tools/real.mjs python=/your/python/library npm=/your/npm/folder`

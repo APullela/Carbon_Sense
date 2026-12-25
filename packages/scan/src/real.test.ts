@@ -115,6 +115,11 @@ it.each([
     'async function f(servers) {\n  for (const s of servers) await fetch(new URL("/api/fresh", s), { method: "POST" });\n}\n',
   ],
   [
+    'asks where each picture is, and then gets it there',
+    'a.js',
+    'async function f(ids) {\n  return Promise.all(\n    ids.map(async (i) => {\n      const at = await contract.tokenURI(i);\n      return axios.get(at);\n    }),\n  );\n}\n',
+  ],
+  [
     'lets a handler pass on whatever the logger lets through',
     'a.py',
     'import logging\nfh = logging.FileHandler("a.log")\nfh.setLevel(logging.DEBUG)\n',

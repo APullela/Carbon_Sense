@@ -30,7 +30,7 @@
     "wrong": 15,
     "after": 12
   },
-  "fresh": {
+  "thirdFresh": {
     "date": "2026-12-24",
     "projects": 5,
     "files": 8472,
@@ -39,7 +39,31 @@
     "worth": 13,
     "small": 27,
     "wrong": 9,
-    "after": 25
+    "after": 23
+  },
+  "students": {
+    "date": "2026-12-25",
+    "projects": 63,
+    "files": 5126,
+    "lines": 1899611,
+    "found": 117,
+    "worth": 41,
+    "small": 24,
+    "wrong": 52,
+    "copies": 23,
+    "typed": 8,
+    "after": 71
+  },
+  "fresh": {
+    "date": "2026-12-25",
+    "projects": 45,
+    "files": 2363,
+    "lines": 252102,
+    "found": 28,
+    "worth": 9,
+    "small": 13,
+    "wrong": 6,
+    "after": 22
   },
   "programs": {
     "date": "2026-12-24",

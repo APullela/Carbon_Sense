@@ -853,7 +853,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     if ((py ? NET_PY : NET_JS).test(f) && !batched && !tries) {
       const to = a[0];
       // The picture or sound is already in the address, or every trip asks another computer.
-      if (to && (/data_?ur[li]/i.test(to.text) || elsewhere(to, L))) return;
+      if (to && (/data_?ur[li]/i.test(to.text) || elsewhere(to, L) || lookedUp(to, L))) return;
       if (typed(M) || untilOne(n, M)) return;
       if (!FN.has(M.node.type)) {
         const m = moving(M);
@@ -1007,6 +1007,16 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         return true;
     }
     return false;
+  };
+  /** `const at = await place(id); await fetch(at)`: every thing lives somewhere else, so nobody can hand them all over at once. */
+  const lookedUp = (n: Node, l: Loop) => {
+    const s = names(n);
+    let yes = false;
+    all(l.node, (x) => {
+      if (!ASSIGN.has(x.type) && x.type !== 'variable_declarator') return;
+      if (/^await/.test(right(x)?.type ?? '') && x.endIndex < n.startIndex && s.has(left(x)?.text ?? '')) yes = true;
+    });
+    return yes;
   };
   const elsewhere = (n: Node, l: Loop) =>
     n.type === 'new_expression' &&

@@ -234,12 +234,17 @@ export default function How() {
             your code.
           </p>
           <p>
-            So we ran it on projects it had never seen, five at a time, and fixed what went wrong after each round.
-            First {real.firstFresh.wrong} of {real.firstFresh.found} finds were wrong, then {real.secondFresh.wrong} of{' '}
-            {real.secondFresh.found}, and the last time {real.fresh.wrong} of {real.fresh.found}. That time{' '}
-            {real.fresh.worth} were worth a look, and {real.fresh.small} were real but too small to matter. Expect about
-            the same on yours. Claude read and sorted them, and no person has checked that yet. Nobody knows how much it
-            missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
+            So we ran it on projects it had never seen, and fixed what went wrong after each round. On large, well-known
+            ones {real.firstFresh.wrong} of {real.firstFresh.found} finds were wrong, then {real.secondFresh.wrong} of{' '}
+            {real.secondFresh.found}, then {real.thirdFresh.wrong} of {real.thirdFresh.found}. On{' '}
+            {real.students.projects} school and student projects it did much worse: {real.students.wrong} of{' '}
+            {real.students.found}, mostly in libraries that somebody had copied in. It leaves those out now.
+          </p>
+          <p>
+            The last round was {real.fresh.projects} hackathon projects, with {real.fresh.wrong} of {real.fresh.found}{' '}
+            wrong. {real.fresh.worth} were worth a look, and {real.fresh.small} were real but too small to matter.
+            Expect about the same on yours. Claude read and sorted them, and no person has checked that yet. Nobody
+            knows how much it missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
           </p>
           <p>
             On {n(real.lines)} lines of Python’s own library and npm it found {real.found}. {real.worth} are worth a
