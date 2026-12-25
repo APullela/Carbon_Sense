@@ -333,6 +333,53 @@ p > code {
 .nav-track[data-bones='fill'] > .nav-face li::after {
   opacity: 0;
 }
+/* If our code never arrives, the words of the menu come by themselves. */
+.nav-track:not([data-bones='fill']) > .nav-face li a {
+  animation: come 0.24s 4s both;
+}
+.nav-track:not([data-bones='fill']) > .nav-face li::after {
+  animation: come 0.24s 4s reverse both;
+}
+@keyframes come {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (scripting: none) {
+  .nav-track > .nav-face li a {
+    opacity: 1;
+    animation: none !important;
+  }
+  .nav-track > .nav-face li::after {
+    display: none;
+  }
+  .segment [aria-current] {
+    background: #12181b;
+    border-radius: 99px;
+  }
+  /* These two need our code. */
+  .nav :is(.bell, .menu-btn) {
+    display: none;
+  }
+}
+.no-code {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 60;
+  margin: 0;
+  padding: 14px 40px;
+  background: #f3f5f4;
+  color: #12181b;
+  font-size: 17px;
+}
+@media (max-width: 699px) {
+  .no-code {
+    padding: 12px 20px;
+  }
+}
 .nav-face li:nth-child(2) {
   --n: 1;
 }

@@ -28,6 +28,11 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Rims />
         <Offline />
         {children}
+        <noscript>
+          <p className="no-code">
+            JavaScript is off in this browser. You can read the pages, but the tools and the lights need it.
+          </p>
+        </noscript>
       </body>
     </html>
   );

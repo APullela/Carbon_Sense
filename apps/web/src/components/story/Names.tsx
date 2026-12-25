@@ -44,17 +44,22 @@ export function Names({ scene }: { scene: Scene }) {
     const el = box.current!,
       part = el.closest('section')!,
       now = spots.map(() => [0, 0, -1] as [number, number, number]);
-    let rest = '';
+    let rest = '',
+      then = 0;
     const ride = {
       scene,
       top: () => part.offsetTop,
       go: (at: null | ((x: number, y: number, late: number) => [number, number, number])) => {
         const links = el.children as HTMLCollectionOf<HTMLElement>;
+        // By the clock, not by the picture, so a slow computer isn't left waiting.
+        const t = performance.now(),
+          near = 1 - Math.exp((then - t) / 33);
+        then = t;
         let sum = '';
         spots.forEach((s, i) => {
           const to = at?.(s.x, s.y, (s.x / innerWidth + 0.15) / 1.3) ?? [0, 0, 0],
             q = now[i]!;
-          for (let k = 0; k < 3; k++) q[k] = q[2] < 0 ? to[k]! : q[k]! + (to[k]! - q[k]!) * 0.4;
+          for (let k = 0; k < 3; k++) q[k] = q[2] < 0 ? to[k]! : q[k]! + (to[k]! - q[k]!) * near;
           if (Math.abs(q[2] - to[2]!) < 0.004 && Math.abs(q[0] - to[0]!) + Math.abs(q[1] - to[1]!) < 0.4)
             now[i] = [to[0]!, to[1]!, to[2]!];
           // Not rounded: rounding hid the last step, and a name could stay a hair too small.

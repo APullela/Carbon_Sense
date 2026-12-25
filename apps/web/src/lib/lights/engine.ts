@@ -801,7 +801,7 @@ export function start(canvas: HTMLCanvasElement) {
     const dt = Math.min(0.05, gap / 1000 || 0.016);
     time += dt;
     gapNow = dt;
-    passed = Math.min(0.25, gap / 1000 || 0.016);
+    passed = Math.min(1, gap / 1000 || 0.016);
     const ease = 1 - Math.exp(-dt * 7);
     eyeOn = clamp(eyeOn + (stage.eye ? 1 : -1) * dt * 1.6);
     if (stage.eye) for (const k of ['yaw', 'pitch', 'far', 'x', 'y'] as const) eye[k] += (stage.eye[k] - eye[k]) * ease;

@@ -534,3 +534,14 @@ test('on paper the words are black and every answer is open', async ({ page, bro
     await expect(page.getByRole('heading', { name: words })).toBeVisible();
   await expect(page.locator('.race')).toBeHidden();
 });
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the menu can be read, and the page says what does not work', async ({ page }) => {
+    await page.goto('/how-we-know');
+    await expect(page.locator('.no-code')).toBeVisible();
+    await expect(page.locator('.nav-track > .nav-face a').first()).toHaveCSS('opacity', '1');
+    await page.locator('#count summary').first().click();
+    await expect(page.getByText('A repeat is a check that starts after')).toBeVisible();
+  });
+});
