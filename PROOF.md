@@ -228,7 +228,7 @@ After the first round we started again, as a judge, a first visitor, a phone use
 ## What we couldn't test
 
 - A real phone, a real Windows computer, and Safari itself. Only its engine ran.
-- How the tilted words look in Safari while the first page moves. The test program's pictures of Safari's engine leave out all perspective, even for a page with only black stripes. The engine says that every word is in the same place as in Chrome, and that's as far as we could check.
+- How the tilted words look in Safari while the first page moves. Pictures of Safari's engine leave out all perspective, even for a page with only black stripes. We tried it with the test program and with the Mac's own web view. The engine says that every word is in the same place as in Chrome, and that's as far as we could check.
 - An ordinary or old laptop. The slow phone was pretended on a fast Mac.
 - A person who uses a screen reader.
 - A real printer, Windows' own high contrast, and a browser that really translates the page. We used print previews, forced colors in Chrome and longer words.

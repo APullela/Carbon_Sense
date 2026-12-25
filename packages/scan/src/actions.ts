@@ -3,6 +3,9 @@ import type { Fix, RuleId } from './types.ts';
 export type RawLine = { rule: RuleId; line: number; sure: 'high' | 'medium'; fix: Fix | null };
 const INSTALL =
     /\b(npm (?:ci|install|i)|yarn(?: install)?|pnpm (?:i|install)|pip3? install|poetry install|bundle install)\b(.*)/g,
+  /** Maven and Gradle bring in the packages by themselves, before they do anything else. Asking for the version doesn't. */
+  JAVA =
+    /(?:^|[\s;&|])(?:\.\/)?(mvnw?|gradlew?)(?:\.cmd|\.bat)?[ \t]+(?!(?:-v|--version|-version|wrapper|--stop)\b)[\w:-]/m,
   /** Which file remembers the exact packages. Without one there is nothing to tell an old package store from a new one. */
   LOCKS: Record<string, RegExp> = {
     npm: /(^|\/)(package-lock|npm-shrinkwrap)\.json$/,
@@ -48,6 +51,9 @@ function install(run: string) {
     if (/^(npm|pnpm)$/.test(kind) && /^\s+[^-\s#]/.test(end)) continue;
     return { kind, word, sure: SURE.test(`${word}${end}`), file: null };
   }
+  const java = JAVA.exec(run.replace(/^\s*#.*$/gm, ''))?.[1];
+  // Their own files name the packages, so no lock file is needed.
+  if (java) return { kind: java[0] === 'm' ? 'maven' : 'gradle', word: java, sure: true, file: null };
   return null;
 }
 /**
@@ -103,7 +109,7 @@ export function readActions(text: string, path: string, size: number, locks?: st
     if (
       steps.some(
         (s) =>
-          /cache|setup-uv/i.test(s.uses) ||
+          /cache|setup-uv|setup-gradle|gradle-build-action/i.test(s.uses) ||
           s.with.cache ||
           s.with['enable-cache'] ||
           s.with['bundler-cache'] ||
@@ -113,6 +119,7 @@ export function readActions(text: string, path: string, size: number, locks?: st
       continue;
     const bad = steps[n]!,
       { kind, word, sure, file } = install(bad.run)!,
+      java = kind === 'maven' || kind === 'gradle',
       own = (locks ?? []).filter((p) => LOCKS[kind]?.test(p));
     if (!sure && !own.length) continue;
     const from = (isMap(bad.node) && place(bad.node, 'run')?.line) || 1,
@@ -120,7 +127,12 @@ export function readActions(text: string, path: string, size: number, locks?: st
       ready = steps
         .slice(0, n)
         .findLastIndex((s) =>
-          (kind === 'pip' || kind === 'poetry' ? /^actions\/setup-python@/ : /^actions\/setup-node@/).test(s.uses),
+          (kind === 'pip' || kind === 'poetry'
+            ? /^actions\/setup-python@/
+            : java
+              ? /^actions\/setup-java@(?!v1\b)/
+              : /^actions\/setup-node@/
+          ).test(s.uses),
         ),
       setup = steps[ready]?.node,
       // The setup step looks in the top folder by itself. Anywhere else it has to be told.
@@ -132,8 +144,12 @@ export function readActions(text: string, path: string, size: number, locks?: st
             : own.length === 1
               ? own[0]!
               : null,
-      // pnpm has to be there before its store can be found.
-      able = kind !== 'pnpm' || steps.slice(0, Math.max(0, ready)).some((s) => /^pnpm\/action-setup@/.test(s.uses));
+      before = steps.slice(0, Math.max(0, ready)),
+      // pnpm has to be there before its store can be found, and Java's setup stops when the project's files aren't there yet.
+      able =
+        kind === 'pnpm'
+          ? before.some((s) => /^pnpm\/action-setup@/.test(s.uses))
+          : !java || before.some((s) => /^actions\/checkout@/.test(s.uses));
     let fix: Fix | null = null;
     if (isMap(setup) && where !== null && able && kind !== 'bundle') {
       const add = [`cache: ${kind}`, ...(where ? [`cache-dependency-path: ${where}`] : [])],

@@ -164,7 +164,7 @@ Wrong: six times the same thing, in two projects. Each picture lives at an addre
 
 ## Java
 
-Many school projects are written in Java, and until December 25, 2026 the scanner couldn't read a line of it. Now it knows 5 of its 13 patterns there: loops that never rest, questions to the web or a database for each row, search patterns made again on every trip, and text built piece by piece while a file is read. It doesn't write fixes for Java.
+Many school projects are written in Java, and until December 25, 2026 the scanner couldn't read a line of it. Now it knows 5 of its 13 patterns there: loops that never rest, questions to the web or a database for each row, search patterns made again on every trip, and text built piece by piece while a file is read. It doesn't write fixes for Java. In workflow files it also sees Maven and Gradle download everything again, and there it has a fix.
 
 We wrote the Java rules before looking at any project, and then ran them **once** on small Java projects from GitHub: seven searches such as "school project", "apcsa" and "hackathon", and from each up to 14 of those changed last. That's 93 projects, 7,927 files and 794,046 lines.
 

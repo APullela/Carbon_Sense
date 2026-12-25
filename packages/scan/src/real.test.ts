@@ -384,6 +384,31 @@ describe('GitHub Actions files', () => {
       '        with:\n          cache: npm\n          cache-dependency-path: web/package-lock.json\n          node-version: 24\n',
     );
   });
+  it.each([
+    ['mvn', '      - run: mvn -B package --file pom.xml\n', 'maven'],
+    ['the wrapper of Gradle', '      - run: chmod +x gradlew\n      - run: ./gradlew build\n', 'gradle'],
+  ])('keeps the packages of Java: %s', async (_, run, kind) => {
+    const { text, found } = await flow(
+      TIMED,
+      `      - uses: actions/checkout@v6\n      - uses: actions/setup-java@v5\n        with:\n          distribution: temurin\n${run}`,
+    );
+    expect(found.map((f) => f.rule)).toEqual(['ci-no-cache']);
+    expect(apply(text, found[0]!.fix!.edits)).toContain(
+      `        with:\n          cache: ${kind}\n          distribution`,
+    );
+  });
+  it.each([
+    ['the version', '      - run: mvn --version\n'],
+    ['a comment', '      - run: |\n          # mvn package\n          echo hi\n'],
+    ['a step that keeps them itself', '      - uses: gradle/actions/setup-gradle@v6\n      - run: ./gradlew build\n'],
+    ['a file with that name', '      - run: chmod +x gradlew\n'],
+  ])('doesn’t take this for bringing in packages: %s', async (_, steps) => {
+    expect((await flow(TIMED, steps)).rules).toEqual([]);
+  });
+  it('has no fix when Java is set up before the project is there', async () => {
+    const { found } = await flow(TIMED, '      - uses: actions/setup-java@v5\n      - run: mvn test\n');
+    expect(found.map((f) => f.fix)).toEqual([null]);
+  });
   it('adds `with` where there was none', async () => {
     const { text, found } = await flow(
       TIMED,

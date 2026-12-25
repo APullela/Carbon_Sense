@@ -134,7 +134,7 @@ export function Ring() {
           ) : now ? (
             <>
               {flat ? 'Today is flat, so waiting changes almost nothing.' : 'Now is about as clean as it gets today.'}{' '}
-              <b>Run it now.</b>
+              <b style={{ whiteSpace: 'nowrap' }}>Run it now.</b>
             </>
           ) : (
             <>
