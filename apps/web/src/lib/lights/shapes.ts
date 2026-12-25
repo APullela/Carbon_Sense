@@ -537,10 +537,24 @@ export function word(
   size = v.few ? 0.38 : 0.44,
   /** Half of the height it may take. */
   most = 1.2,
+  id = '',
 ): Shape {
-  const w = Math.min(v.w * 0.88, ink.ratio * Math.min(1.2, most)),
-    h = w / ink.ratio,
-    n = Math.max(1, ink.dots.length);
+  let w = Math.min(v.w * 0.88, ink.ratio * Math.min(1.2, most)),
+    h = w / ink.ratio;
+  const below = v.tall ? [] : wordsOf(id).map((q) => q[1]!);
+  if (below.length) {
+    // In a low window it has to fit between the menu and the first words below it.
+    const unit = (v.h * 2) / innerHeight,
+      end = v.h - (Math.min(...below) - 26) * unit,
+      top = v.h - 40 * unit,
+      TILE = 1.15;
+    if (up - h * TILE < end) {
+      h = Math.max(0.1, Math.min(h, (top - end) / 2 / TILE));
+      w = h * ink.ratio;
+      up = end + h * TILE;
+    }
+  }
+  const n = Math.max(1, ink.dots.length);
   const s = build(STILL, (i) => {
     const k = mixed(i),
       [a, b] = ink.dots[k % n] ?? [0.5, 0.5];

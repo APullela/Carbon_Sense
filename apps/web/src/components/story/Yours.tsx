@@ -11,7 +11,7 @@ const nameNow = () => lastCell.get().split('/')[1]?.slice(0, 24) || 'CarbonSense
 export const NAME: Scene = {
   shape: (v) => {
     const ink = inkOf(nameNow(), v.tall, Math.floor(N / perCell.get()));
-    return ink.dots.length ? word(v, ink) : cloth(v);
+    return ink.dots.length ? word(v, ink, undefined, undefined, undefined, 'yours') : cloth(v);
   },
 };
 /** The end: the lights write the name of the project you looked up. */

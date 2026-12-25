@@ -702,3 +702,32 @@ test('the lights of the gate are there, on a phone too', async ({ page }) => {
     expect(orange, `${width} wide`).toBeGreaterThan(100);
   }
 });
+
+test('in a low window the last lights stay clear of the words below them', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto('/');
+  await page.waitForTimeout(2500);
+  await page.locator('#yours').evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
+  await page.waitForTimeout(2500);
+  const [near, all] = await page.evaluate(
+    () =>
+      new Promise<[number, number]>((ok) => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        requestAnimationFrame(() => {
+          const from = document.querySelector<HTMLCanvasElement>('.lights')!,
+            box = from.getBoundingClientRect(),
+            words = document.querySelector('.yours h2')!.getBoundingClientRect(),
+            c = document.createElement('canvas');
+          c.width = innerWidth;
+          c.height = innerHeight;
+          const x = c.getContext('2d')!;
+          x.drawImage(from, box.left, box.top, box.width, box.height);
+          const lit = (top: number, high: number) =>
+            x.getImageData(0, top, innerWidth, high).data.filter((v, i) => i % 4 === 0 && v > 110).length;
+          ok([lit(words.top - 24, 20), lit(0, words.top)]);
+        });
+      }),
+  );
+  expect(all).toBeGreaterThan(2000);
+  expect(near).toBe(0);
+});
