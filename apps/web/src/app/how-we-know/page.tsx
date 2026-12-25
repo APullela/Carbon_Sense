@@ -238,13 +238,14 @@ export default function How() {
             ones {real.firstFresh.wrong} of {real.firstFresh.found} finds were wrong, then {real.secondFresh.wrong} of{' '}
             {real.secondFresh.found}, then {real.thirdFresh.wrong} of {real.thirdFresh.found}. On{' '}
             {real.students.projects} school and student projects it did much worse: {real.students.wrong} of{' '}
-            {real.students.found}, mostly in libraries that somebody had copied in. It leaves those out now.
+            {real.students.found}. The most common cause was libraries that somebody had copied in, and it leaves those
+            out now.
           </p>
           <p>
             The last round was {real.fresh.projects} hackathon projects, with {real.fresh.wrong} of {real.fresh.found}{' '}
             wrong. {real.fresh.worth} were worth a look, and {real.fresh.small} were real but too small to matter.
             Expect about the same on yours. Claude read and sorted them, and no person has checked that yet. Nobody
-            knows how much it missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
+            knows how much it missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See how we counted</a>
           </p>
           <p>
             On {n(real.lines)} lines of Python’s own library and npm it found {real.found}. {real.worth} are worth a

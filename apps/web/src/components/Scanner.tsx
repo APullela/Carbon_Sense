@@ -1,7 +1,8 @@
 'use client';
 import { apply, askClaude, rank, RULES, toPatch, type Edit, type Finding } from '@cs/scan';
 import { RUNS, type Runs } from '@cs/energy';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import real from '@data/scan-real.json';
 import score from '@data/scan-score.json';
 import lemonade from '@/content/lemonade.json';
@@ -288,7 +289,7 @@ export function Scanner() {
     pile =
       state.kind === 'done' && got
         ? {
-            n: byLine ? total : Math.min(N, got.files.length),
+            n: byLine ? total : Math.min(N, got.files.length - state.skipped.length),
             hot: wide(live.filter((f) => !ok[f.id])),
             mint: wide(live.filter((f) => ok[f.id])),
           }
@@ -497,17 +498,26 @@ export function Scanner() {
         </div>
       </>
     );
+  const seen = got.files.length - state.skipped.length;
   const title = (
     <>
       <div style={{ minWidth: 0 }}>
-        <h1 className="repo">{got.name}</h1>
+        {/* A long name breaks after a line or a dot, and only then in the middle of a word. */}
+        <h1 className="repo">
+          {got.name.split(/(?<=[_\-./])/).map((x, i) => (
+            <Fragment key={i}>
+              {i > 0 && <wbr />}
+              {x}
+            </Fragment>
+          ))}
+        </h1>
         <p className="num" style={{ marginTop: 12 }} aria-live="polite">
           {live.length === 0
             ? 'Nothing here wastes work, as far as we can tell.'
             : open === 0
               ? 'Every fix is in, and nothing is orange any more.'
               : `${open} ${open === 1 ? 'thing wastes' : 'things waste'} work.`}{' '}
-          We read {got.files.length} {got.files.length === 1 ? 'file' : 'files'} in{' '}
+          We read {seen.toLocaleString('en-US')} {seen === 1 ? 'file' : 'files'} in{' '}
           {state.ms < 100 ? 'less than a tenth of a second' : `${(state.ms / 1000).toFixed(1)} seconds`}.{' '}
           {got.from === 'sample' && <span className="tag">Sample</span>} {got.note}
         </p>
@@ -547,6 +557,35 @@ export function Scanner() {
   );
   const rest = (
     <>
+      {found.length === 0 && (
+        <div className="two">
+          <section className="stack">
+            <h2>Did a check run twice?</h2>
+            <p>
+              Code can’t show that. If this project has automatic checks on GitHub, the finder looks at the latest runs
+              and counts those that checked the same files again.
+            </p>
+            <p>
+              <Link className="btn" prefetch={false} href={got.repo ? `/repeats?of=${got.repo}` : '/repeats'}>
+                {got.repo ? 'Find its repeats' : 'Find repeats'}
+              </Link>
+            </p>
+          </section>
+          <section className="stack">
+            <h2>Is nothing normal?</h2>
+            <p>
+              Yes. We tried the scanner on {real.students.projects + real.fresh.projects} school and hackathon projects,
+              and in {real.students.none + real.fresh.none} it finds nothing. It only knows {Object.keys(RULES).length}{' '}
+              patterns, in Python, JavaScript, TypeScript and GitHub’s check files, so it can miss things.
+            </p>
+            <p>
+              <Link href="/how-we-know#scanner" prefetch={false}>
+                How often it’s wrong
+              </Link>
+            </p>
+          </section>
+        </div>
+      )}
       {list.length > 0 && (
         <div className="bench">
           <nav aria-label="Findings">

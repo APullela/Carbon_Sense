@@ -8,6 +8,7 @@ export type Got = {
   /** Paths of the lock files, so we know whether packages can be kept. */ locks?: string[];
   from: 'files' | 'github' | 'sample' | 'helper';
   note?: string;
+  /** owner/name, when it came from GitHub. */ repo?: string;
 };
 const MOST = 3000;
 async function read(
@@ -143,6 +144,7 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
     .join(' ');
   return {
     name: repo.split('/')[1]!,
+    repo,
     files: files.sort((a, b) => a.path.localeCompare(b.path)),
     all: blobs.length,
     locks: blobs.map((x) => x.path).filter(isLock),

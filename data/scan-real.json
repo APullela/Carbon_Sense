@@ -52,7 +52,8 @@
     "wrong": 52,
     "copies": 23,
     "typed": 8,
-    "after": 71
+    "after": 71,
+    "none": 39
   },
   "fresh": {
     "date": "2026-12-25",
@@ -63,7 +64,8 @@
     "worth": 9,
     "small": 13,
     "wrong": 6,
-    "after": 22
+    "after": 22,
+    "none": 33
   },
   "programs": {
     "date": "2026-12-24",

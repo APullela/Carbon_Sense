@@ -102,6 +102,18 @@ test('says so when there is nothing to read', async ({ page }) => {
   await expect(page.locator('.askbox-bad[role=alert]')).toContainText('found none here');
 });
 
+test('a project where it finds nothing still has a next step', async ({ page }) => {
+  await page.goto('/scan');
+  await page
+    .locator('input[type=file]')
+    .last()
+    .setInputFiles([{ name: 'sum.js', mimeType: 'text/plain', buffer: Buffer.from('export const a = 1 + 1;\n') }]);
+  await expect(page.getByText('Nothing here wastes work')).toContainText('We read 1 file');
+  await expect(page.getByRole('heading', { name: 'Did a check run twice?' })).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Find repeats' }).click();
+  await expect(page).toHaveURL(/\/repeats$/);
+});
+
 test('says so when GitHub doesn’t answer', async ({ page }) => {
   await page.route('https://api.github.com/**', (r) => r.abort());
   await page.goto('/scan');
