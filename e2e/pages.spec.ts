@@ -518,3 +518,19 @@ test('on every phone the circles begin below the words', async ({ page }) => {
     expect(gap, `${width} by ${height}`).toBeLessThan(60);
   }
 });
+
+test('on paper the words are black and every answer is open', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
+  await page.goto('/how-we-know');
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('h1')).toHaveCSS('color', 'rgb(0, 0, 0)');
+  await expect(page.locator('.lights')).toBeHidden();
+  const closed = await page
+    .locator('.fact')
+    .evaluateAll((all) => all.filter((d) => d.querySelector('.fact-in')!.getBoundingClientRect().height < 20).length);
+  expect(closed).toBe(0);
+  await page.goto('/');
+  for (const words of ['Stop testing the', 'We read 14,303 checks', 'Stop them with'])
+    await expect(page.getByRole('heading', { name: words })).toBeVisible();
+  await expect(page.locator('.race')).toBeHidden();
+});

@@ -1863,6 +1863,84 @@ main [id]:not([data-stop]) {
   .thing[aria-pressed='true'] {
     forced-color-adjust: none;
   }
+  :is(.askbox-form, .segment, .file) {
+    border: 1px solid;
+  }
+  /* What is chosen was only a color. */
+  :is(button[aria-pressed='true'], .segment [aria-current], label:has(> input[type='radio']:checked)) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  label:has(> input[type='radio']:checked) {
+    border-radius: 24px;
+  }
+  .nav-track [aria-current] {
+    text-decoration: underline 2px;
+    text-underline-offset: 4px;
+  }
+  /* The browser paints a plate behind every line. Lines this close would cover each other's tails. */
+  :is(h1, h2, h3, .num) {
+    line-height: 1.25 !important;
+  }
+}
+/* Paper is white. The lights and the bar stay on the screen, and every word is black. */
+@media print {
+  *,
+  *::before,
+  *::after {
+    color: #000 !important;
+    background: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    transition: none !important;
+    animation: none !important;
+  }
+  /* Buttons do nothing on paper, and the race would still say 0. */
+  :is(.lights, .nav, .foot, .explore-btn, .askbox, .pile, .wall, .look-field, .names, .tags, .race, .hourring),
+  :is(.gate-line, .btn, .go, dialog) {
+    display: none !important;
+  }
+  .scene,
+  .scene :not(.vh),
+  :is(.sky, .look, section) {
+    position: static !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+  :is(.scene, .sky, .look) {
+    padding-block: 18px !important;
+  }
+  .scene {
+    padding-inline: 40px !important;
+  }
+  h1 {
+    font-size: 52px !important;
+  }
+  .lightkey {
+    display: none !important;
+  }
+  .scene-projects {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  .scene-yours {
+    display: none;
+  }
+  /* Every closed answer is open on paper. */
+  details::details-content {
+    content-visibility: visible !important;
+    display: block !important;
+    height: auto !important;
+    opacity: 1 !important;
+  }
+  :is(h1, h2, h3, li, tr) {
+    break-inside: avoid;
+  }
+  :is(h1, h2, h3, summary) {
+    break-after: avoid;
+  }
 }
 
 /* A finger needs 44 dots. */

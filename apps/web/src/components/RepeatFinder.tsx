@@ -59,6 +59,8 @@ const theirs = (mine: Mine[], lit: boolean, gate = false): Scene => ({
   once: true,
   gate,
 });
+/** The project in the address bar. */
+const asked = () => new URLSearchParams(location.search).get('of');
 /** Before anybody has asked: all the projects we read, waiting above the box. */
 const IDLE: Scene = {
   shape: (v) => {
@@ -83,6 +85,8 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
     drawn = useCell(drawnCell),
     stop = useRef<AbortController | null>(null),
     asking = useRef(''),
+    /** The project on the page now. */
+    shown = useRef<string | null>(null),
     raf = useRef(0);
   useEffect(() => {
     stage.gate = 0;
@@ -124,7 +128,9 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
       return;
     }
     type(repo);
-    history.replaceState(history.state, '', `?of=${repo}`);
+    // Every project gets its own step, so the browser's Back button shows the one before.
+    if (projectOf(asked() ?? '') !== repo) history.pushState(null, '', `?of=${repo}`);
+    shown.current = repo;
     const c = (stop.current = new AbortController());
     set('busy');
     say(`Reading the newest checks of ${repo}`);
@@ -203,7 +209,25 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
   useEffect(() => {
     const of = projectOf(new URLSearchParams(location.search).get('of') ?? '');
     if (of) void first.current(of);
-  }, []);
+    const back = () => {
+      const to = projectOf(asked() ?? '');
+      if (location.pathname !== '/repeats' || to === shown.current) return;
+      if (to) return void first.current(to);
+      stop.current?.abort();
+      cancelAnimationFrame(raf.current);
+      asking.current = '';
+      shown.current = null;
+      answer(null);
+      onAnswer(null);
+      type('');
+      setGate(0);
+      stage.gate = 0;
+      set('idle');
+      show(IDLE);
+    };
+    addEventListener('popstate', back);
+    return () => removeEventListener('popstate', back);
+  }, [onAnswer]);
   const n = a?.checks.length ?? 0,
     m = a?.repeats.length ?? 0,
     k = a?.stopped.size ?? 0,

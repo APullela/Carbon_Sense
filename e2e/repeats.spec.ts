@@ -267,3 +267,23 @@ test('on a phone held sideways, the lights and the button are in sight together'
   await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(25);
   await expect(stop).toBeInViewport({ ratio: 1 });
 });
+
+test('the Back button shows the search before, and then the empty page', async ({ page }) => {
+  await github(page);
+  await page.goto('/repeats');
+  const box = page.getByLabel('A public project on GitHub').first(),
+    said = page.locator('.look-answer');
+  for (const name of ['a/b', 'c/d']) {
+    await box.fill(name);
+    await box.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`of=${name}$`));
+    await expect(said).toContainText('2 of 4 checks were repeats');
+  }
+  await page.goBack();
+  await expect(page).toHaveURL(/of=a\/b$/);
+  await expect(box).toHaveValue('a/b');
+  await expect(said).toContainText('2 of 4 checks were repeats');
+  await page.goBack();
+  await expect(page).toHaveURL(/\/repeats$/);
+  await expect(page.getByRole('heading', { name: 'Which checks ran twice?' })).toBeVisible();
+});
