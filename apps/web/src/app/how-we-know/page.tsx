@@ -257,7 +257,7 @@ export default function How() {
             out now.
           </p>
           <p>
-            On {real.fresh.projects} hackathon projects it was {real.fresh.wrong} of {real.fresh.found}. The last two
+            On {real.fresh.projects} hackathon projects it was {real.fresh.wrong} of {real.fresh.found}. The last three
             rounds were {real.newest.projects} small projects with {n(real.newest.files)} files. They gave{' '}
             {real.newest.all} finds, most of them in four projects, so we picked up to five from each by chance. Of
             those {real.newest.found}, {real.newest.wrong} were wrong, {real.newest.worth} were worth a look, and{' '}

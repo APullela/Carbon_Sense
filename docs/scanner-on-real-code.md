@@ -247,7 +247,7 @@ The 13 had 12 causes: a program that tries again after a mistake, the best partn
 
 Then it learned to follow an `import` line to a function in another file of the same project. In the 374 projects we had tried by then, that gave 76 more finds. Claude read all of them. 70 really ask once for each row, though many only have a few rows to go through. Six were wrong to show: one waited for somebody to press a button, and five sent messages or fetched files one at a time, which can't be done together. Those six are gone. The 60 projects give 478 finds now.
 
-## 60 more, the newest round
+## 60 more
 
 All of that was new code, so on the same day we froze the rules at commit `7075a2b` and did it again, with 60 other projects picked by chance out of 489, from eight topics such as `flask`, `expense tracker` and `chat app`. They have 5,145 files with 815,166 lines. It ran **once** and gave 264 finds. Up to five from each project makes 91, and Claude read each one.
 
@@ -257,11 +257,25 @@ All of that was new code, so on the same day we froze the rules at commit `7075a
 | Really there, but too small to matter | 58             |
 | Wrong                                 | 17             |
 
-That isn't better than the round before, and both are small samples. **Together they say: 30 of 184 finds are wrong, about one in six, and most of the others are too small to matter.** That's the honest guess for your code. In 32 of the 60 projects it found nothing.
+That isn't better than the round before, and both are small samples. In 32 of the 60 projects it found nothing.
 
 What was wrong this time: pictures that are all fetched at once, a copy made for each listener, a message to each webhook or phone, a wait that gives up, a clock that only runs next to some work, reading page after page, work that is already in groups of fifty, a list of two known things, a prompt that gets one more line for each new try, and a comparison that needs every pair. We fixed 16 of the 17, and each cause has a test. The one that's left sends a message to one phone at a time. None of the 16 that are worth a look was lost.
 
 It also showed how to sort the list. 13 of the 58 small finds were in files that somebody starts by hand now and then, such as `seed.ts` or `scripts/`, and none of the 16 good ones was. So those files move down until you say how often they run. A check on GitHub that keeps old runs going was worth fixing all 9 times, so it moves up. Of the 7 database finds that were worth a look 6 only read, and about half of the small ones write, which often has to happen row by row. So reading comes first. And the first ten are no longer ten of the same kind when there are others.
+
+## A third 60, the newest round
+
+In the afternoon of the same day we froze the rules at commit `1b70801` and took 60 other projects by chance out of 665, from eight topics such as `habit tracker`, `bookstore` and `django`. They have 3,666 files with 423,243 lines. It ran **once** and gave 74 finds, 30 of them in one project. Up to five from each makes 47.
+
+| Answer                                | How many of 47 |
+| ------------------------------------- | -------------- |
+| Worth a look                          | 18             |
+| Really there, but too small to matter | 17             |
+| Wrong                                 | 12             |
+
+More of them are worth a look than before, and more are wrong too. **The three rounds together say: 42 of 231 finds are wrong, about one in five or six, and more than half are too small to matter.** That's the honest guess for your code. In 40 of the 60 projects it found nothing.
+
+Seven of the 12 are fixed, each with a test: a job that has to be claimed before somebody else takes it (twice), the lines of a conversation, a map service that wants one question at a time, a class out of a package that looks like a table, a list that is shuffled anew each time, and a file that somebody picked on their phone. The other five are in scripts that somebody starts by hand: they fetch many different pages or files, empty one table after another, or test how much a server can take. A rule for those would only fit those five. None of the 18 was lost, and in the 434 small projects from before no find changed.
 
 ## What this doesn't tell
 

@@ -1009,6 +1009,62 @@ describe('things that looked like waste in 60 more projects', () => {
   });
 });
 
+// From the third round of 60 projects.
+describe('not waste, third round', () => {
+  it.each([
+    [
+      'a job that is claimed first',
+      'a.py',
+      'for r in due():\n    if not Reminder.objects.filter(pk=r.pk, sent=None).update(sent=now()):\n        continue\n    send(r)\n',
+    ],
+    [
+      'a job that is claimed first, in Prisma',
+      'a.ts',
+      'for (const { id } of jobs) {\n  const claim = await prisma.job.updateMany({ where: { id, free: true }, data: { free: false } });\n  if (!claim.count) continue;\n  const job = await prisma.job.findFirst({ where: { id } });\n  await run(job);\n}\n',
+    ],
+    [
+      'the lines of a conversation',
+      'a.py',
+      'import httpx\nfor role, text in turns:\n    httpx.post(f"{SHOP}/message", json={"role": role, "text": text})\n',
+    ],
+    [
+      'a map that wants one question at a time',
+      'a.js',
+      'for (const place of places) {\n  const r = await fetch(`https://nominatim.openstreetmap.org/search?q=${place}`);\n  show(await r.json());\n}\n',
+    ],
+    [
+      'a class out of a package',
+      'a.ts',
+      'import { PDFDocument } from "pdf-lib";\nfor (const page of pages) {\n  const pdf = await PDFDocument.create();\n  save(pdf, page);\n}\n',
+    ],
+    [
+      'a list that is shuffled anew',
+      'a.js',
+      'for (const day of days) {\n  const picked = [...symptoms].sort(() => random() - 0.5).slice(0, 3);\n  save(day, picked);\n}\n',
+    ],
+    [
+      'a file somebody picked on a phone',
+      'a.ts',
+      'for (const file of files) {\n  const blob = await (await fetch(file.uri)).blob();\n  form.append("file", blob);\n}\n',
+    ],
+  ])('leaves %s alone', async (_, path, code) => {
+    expect((await look(path, code)).rules).toEqual([]);
+  });
+});
+
+describe('still waste, third round', () => {
+  it.each([
+    [
+      'a table of the project',
+      'a.ts',
+      'import { Pupil } from "./models/pupil";\nfor (const p of people) {\n  await Pupil.create({ name: p });\n}\n',
+    ],
+    ['the same shuffled list', 'a.js', 'for (const day of days) {\n  const s = [...all].sort();\n  save(day, s);\n}\n'],
+  ])('finds %s', async (_, path, code) => {
+    expect((await look(path, code)).rules).toHaveLength(1);
+  });
+});
+
 describe('the line where the loop begins', () => {
   it.each([
     ['a.py', 'import requests\nfor i in ids:\n    a = 1\n    b = 2\n    r = requests.get(URL + i)\n    show(r)\n', 2],

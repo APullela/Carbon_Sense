@@ -569,7 +569,25 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       ? !/^f?["']https?:/.test(args(n)[0]?.text ?? '') &&
         !/\b(requests|httpx|aiohttp|cloudscraper|curl_cffi)\b/.test(text)
       : /(^|\.)client\./.test(f) && /django\.test|TestClient|test_client/.test(text);
+  /** `PDFDocument.create()` comes from a package. The tables of a project are written in the project. */
+  const packaged = (f: string) => {
+    const name = /^([A-Z]\w*)\./.exec(f)?.[1];
+    return (
+      !py &&
+      !!name &&
+      new RegExp(
+        `\\bimport\\s[^;'"]*\\b${name}\\b[^;'"]*\\sfrom\\s*['"][a-z][\\w.-]*['"]|\\b${name}\\b[^;=]*=\\s*require\\(['"][a-z][\\w.-]*['"]\\)`,
+      ).test(text)
+    );
+  };
+  /** `if (!claimed.count) continue`: takes a job before somebody else does. That has to go one at a time. */
+  const claims = (l: Node) =>
+    (py
+      ? /\bif not [^\n]*\.update\([^\n]*:\s*\n\s*continue\b/
+      : /\b(\w+)\s*=\s*await\s[^;]*?\.updateMany\([\s\S]*?\bif\s*\(\s*(!\s*\1\.count|\1\.count\s*===?\s*0)\b/
+    ).test(l.text);
   const asksData = (n: Node, f: string) => {
+    if (packaged(f)) return false;
     if (DB.test(f)) return true;
     // SQLAlchemy: `session.get(User, id)`. A web address doesn't look like a name with a capital.
     if (py && /(^|\.)session\.get$/.test(f) && stays(f, n) && /^[A-Z]\w*$/.test(args(n)[0]?.text ?? '')) return true;
@@ -1342,6 +1360,11 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       const to = a[0];
       // Each of these is another computer, or a message for somebody else.
       if ([...M.vars].some((v) => OWN_WAY.test(v))) return;
+      // The lines of a conversation go one after the other, and OpenStreetMap wants one question at a time.
+      if (/^\w*(turns|conversation|dialog(ue)?)$/i.test(M.over?.text ?? '') || /nominatim/i.test(to?.text ?? ''))
+        return;
+      // What somebody picked on their own phone is read from there.
+      if (/\buri$/.test(to?.text ?? '') && /\.blob\(\)/.test(n.parent?.parent?.parent?.parent?.text ?? '')) return;
       // Pictures that are all fetched at once can't be fetched better.
       if (to && M.node.type === 'arrow_function' && isAddress(to, M.vars)) return;
       // `session.get("started_at")` looks something up in a dictionary.
@@ -1370,7 +1393,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       M.kind === 'for' &&
       !/^(Object|String|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f)
     ) {
-      if (notData(f)) return;
+      if (notData(f) || claims(M.node)) return;
       if ((a[0] && separate(a[0], M)) || typed(M) || afterMistake(n, M)) return;
       // `for _ in range(limit)` takes the next one from a queue each time.
       if (py && M.vars.has('_') && M.vars.size === 1 && !/\binsert\b/i.test(a[0]?.text ?? '')) return;
@@ -1478,6 +1501,8 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       // The bigger of two numbers is nothing to save. Listing a thing right before going through it costs no more than going through it.
       if (/^(Math\.)?(max|min)$/.test(f) && a.filter((x) => x.type !== 'keyword_argument').length > 1) return;
       if (/^Object\./.test(f) && gone(n)) return;
+      // Shuffled anew on every trip, which is the point.
+      if (/\b\w*(random|shuffle)\w*\(/i.test(n.text) || /^\s*\.sort\([^)]*\)\s*=>[^)]*random/i.test(n.text)) return;
       // `while True: count = sum(... ask() ...)` only ends when the answer is another one.
       if (L.kind === 'while' && asksOther(n)) return;
       if (once(n, L) || (pauses(L) && (asksOther(n) || /readFileSync|open|read_text/.test(f)))) return;
