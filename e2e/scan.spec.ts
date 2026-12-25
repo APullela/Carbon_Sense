@@ -199,6 +199,16 @@ test('half a name is enough here too, on a phone', async ({ browser }) => {
   await page.context().close();
 });
 
+test('the keyboard keeps its place when the scanner changes the page', async ({ page }) => {
+  await page.goto('/scan');
+  await page.getByRole('button', { name: 'Scan Lemonade' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Lemonade' })).toBeFocused();
+  await page.getByRole('button', { name: 'Scan something else' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+});
+
 test('a browser from 2023 can read a project from GitHub too', async ({ page }) => {
   await page.addInitScript(() => Reflect.deleteProperty(AbortSignal, 'any'));
   await page.route('https://api.github.com/**', (r) =>

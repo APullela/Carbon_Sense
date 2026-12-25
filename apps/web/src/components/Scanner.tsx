@@ -118,7 +118,8 @@ export function Scanner() {
     detail = useRef<HTMLElement>(null),
     folder = useRef<HTMLInputElement>(null),
     file = useRef<HTMLInputElement>(null),
-    top = useRef<HTMLDivElement>(null);
+    top = useRef<HTMLDivElement>(null),
+    before = useRef('empty');
   useEffect(() => {
     void hello().then(setHelper);
     return () => {
@@ -128,9 +129,15 @@ export function Scanner() {
   }, []);
   // On a wide window the box for a project's name is further down, and the answer to it comes up here.
   useEffect(() => {
-    const h = top.current?.querySelector('h1');
-    if (!h || state.kind === 'empty') return;
-    if (state.kind === 'which') h.focus({ preventScroll: true });
+    const h = top.current?.querySelector('h1'),
+      was = before.current;
+    before.current = state.kind;
+    if (!h) return;
+    // The button that was pressed is gone, and the keyboard would start again at the top of the page.
+    const lost = was !== state.kind && document.activeElement === document.body;
+    if (state.kind === 'which' || (lost && (state.kind === 'done' || state.kind === 'empty')))
+      h.focus({ preventScroll: true });
+    if (state.kind === 'empty') return;
     if (h.getBoundingClientRect().top < 0)
       scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [state.kind]);
@@ -608,7 +615,7 @@ export function Scanner() {
     <>
       <div style={{ minWidth: 0 }}>
         {/* A long name breaks after a line or a dot, and only then in the middle of a word. */}
-        <h1 className="repo">
+        <h1 className="repo" tabIndex={-1}>
           <span
             style={{ '--fit': Math.min(1, 11.5 / Math.max(...pieces(got.name).map((x) => x.length))) } as CSSProperties}
           >
