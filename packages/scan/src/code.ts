@@ -876,7 +876,9 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
         if (/^(break|return|raise|throw|continue)_statement$/.test(y.type)) ends = true;
       });
     });
-    const move = moving(l);
+    const move = moving(l),
+      // One thing from a list each time round: the pause sets how fast the list gets shorter, so five times longer isn't the same.
+      queue = /\.(pop|popleft|shift|get_nowait)\(\s*0?\s*\)/.test(body.text);
     let hit: Raw | null = null;
     const seek = (n: Node, first = false) => {
       if (!first && (WHILE.has(n.type) || FOR.has(n.type))) return;
@@ -899,7 +901,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
               node: n,
               sure: 'high',
               fix:
-                arg.type === 'identifier' || afterWork(n, body) || sameNumber(arg, l.node)
+                arg.type === 'identifier' || queue || afterWork(n, body) || sameNumber(arg, l.node)
                   ? null
                   : calmer(arg, s, ' Waiting for a signal would be better still.'),
             };

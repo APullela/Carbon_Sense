@@ -1224,6 +1224,14 @@ describe('mistakes from the fourth round of 60', () => {
     const { rules } = await look('.github/workflows/a.yml', code);
     expect(rules.filter((r) => r === 'ci-no-cache')).toHaveLength(n);
   });
+  it('offers no longer pause where the pause sets how fast a list gets shorter', async () => {
+    const code = (work: string) =>
+        `async def loop():\n    while True:\n        if waiting:\n            ${work}\n        await asyncio.sleep(0.2)\n`,
+      fixes = async (work: string) =>
+        (await scan([{ path: 'a.py', text: code(work) }], tools)).map((x) => [x.rule, !!x.fix]);
+    expect(await fixes('await look_up(waiting.pop())')).toEqual([['busy-polling', false]]);
+    expect(await fixes('show(waiting)')).toEqual([['busy-polling', true]]);
+  });
   it('knows a smoke test by its name', () => {
     expect([isTest('scripts/smoke-test.js'), isTest('scripts/smoke_tests.py'), isTest('src/smoke.js')]).toEqual([
       true,
