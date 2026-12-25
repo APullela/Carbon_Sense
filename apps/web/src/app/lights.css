@@ -994,7 +994,7 @@ li[data-lit] .stamp {
   .hourring {
     --r: 25vw;
     left: 50%;
-    top: 38.74%;
+    top: 36.05%;
   }
   .hourring > span {
     transform: rotate(var(--a)) translateY(calc(var(--r) * -1.58));
@@ -2157,7 +2157,7 @@ html:has(.learn) {
 /* The molecule and the name need room beside the words. So on a short phone these two parts are taller than the window. */
 @media (max-aspect-ratio: 19/20) {
   .deck .hourring {
-    top: 38.74svh;
+    top: 36.05svh;
   }
   .scene-start {
     min-height: max(100svh, 850px);

@@ -663,12 +663,14 @@ test('zoomed in to 400%, no words of the first page lie on others', async ({ pag
   expect(seen).toEqual({ wide: 0, over: [] });
 });
 
-test('in a nearly square window the hours of the ring stay off the words', async ({ page }) => {
+test('on phones and in a nearly square window the hours of the ring stay off the words', async ({ page }) => {
   for (const [width, height] of [
     [800, 900],
     [700, 760],
     [610, 700],
     [900, 960],
+    [390, 844],
+    [320, 568],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/#clean');

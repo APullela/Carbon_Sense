@@ -440,7 +440,7 @@ export function ring(v: View, clean: number[], best: number, length: number): Sh
   const x = v.tall ? 0 : v.w * 0.42,
     // A phone held sideways. The same as in the styles, like `--r` below.
     low = !v.tall && innerHeight <= 520,
-    y = v.tall ? 1.05 : low ? 0 : -0.35,
+    y = v.tall ? 1.3 : low ? 0 : -0.35,
     inner = v.tall
       ? // In a window that is nearly square, the hours below the ring need room above the words.
         Math.min(v.w * 0.5, innerWidth < 600 ? 99 : ((0.562 * innerHeight - 258) / 1.58) * ((v.h * 2) / innerHeight))
