@@ -1,7 +1,7 @@
 import { clamp, stillPlease } from '../env';
 import { FEW, N } from './data';
 import { eyeAt, lay, LOOK, sight, square, stand, thick as thickAt, under, type Pose } from './floor';
-import { boxIn, view, type Shape, type View } from './shapes';
+import { boxIn, remeasure, view, type Shape, type View } from './shapes';
 import { drawnCell, perCell, stage, type Eye, type Scene } from './stage';
 import { tiler, type Lifted, type Tile } from './tiles';
 /** How many boxes of words the lights know about, and at how many places the stream can bend. */
@@ -571,6 +571,7 @@ export function start(canvas: HTMLCanvasElement) {
       });
     },
     size = () => {
+      remeasure();
       const w = innerWidth,
         h = innerHeight,
         // Never more dots than this, however large the window is.

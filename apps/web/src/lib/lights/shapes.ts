@@ -99,13 +99,26 @@ const partOf = (id: string) =>
   typeof document === 'undefined' ? null : (document.getElementById(id)?.querySelector<HTMLElement>('.scene') ?? null);
 /** On a big screen parts of a page are drawn larger, and these numbers don't know that. */
 const grown = (e: HTMLElement) => (e as { currentCSSZoom?: number }).currentCSSZoom ?? 1;
+/** Something centered with `translate: -50%` lies that much of its own size away from where the layout says. */
+let halves = new WeakMap<HTMLElement, [number, number]>();
+export const remeasure = () => void (halves = new WeakMap());
+const half = (e: HTMLElement) => {
+  let q = halves.get(e);
+  if (!q) {
+    const [x = '', y = ''] = getComputedStyle(e).translate.split(' '),
+      of = (s: string) => (s.endsWith('%') ? parseFloat(s) / 100 : 0);
+    halves.set(e, (q = [of(x), of(y)]));
+  }
+  return q;
+};
 /** Where something lies in its section, in pixels: left, top, right, bottom. Also while that section lies tilted on the floor. */
 export const boxIn = (el: HTMLElement, root: HTMLElement): [number, number, number, number] => {
   let x = 0,
     y = 0;
   for (let e: HTMLElement | null = el; e && e !== root && root.contains(e); e = e.offsetParent as HTMLElement | null) {
-    x += e.offsetLeft * grown(e);
-    y += e.offsetTop * grown(e);
+    const [across, down] = half(e);
+    x += (e.offsetLeft + across * e.offsetWidth) * grown(e);
+    y += (e.offsetTop + down * e.offsetHeight) * grown(e);
   }
   return [x, y, x + el.offsetWidth * grown(el), y + el.offsetHeight * grown(el)];
 };
