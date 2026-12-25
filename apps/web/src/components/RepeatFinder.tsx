@@ -91,7 +91,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
     raf = useRef(0);
   useEffect(() => {
     stage.gate = 0;
-    if (!new URLSearchParams(location.search).get('of')) show(IDLE);
+    if (!asked()) show(IDLE);
     return () => {
       stop.current?.abort();
       asking.current = '';
@@ -124,6 +124,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
     stage.gate = 0;
     toTop();
     if (!repo) {
+      type(text);
       set('error');
       say('Type it like owner/project, or paste the address from GitHub.');
       return;
@@ -208,8 +209,9 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
   };
   const first = useRef(look);
   useEffect(() => {
-    const of = projectOf(new URLSearchParams(location.search).get('of') ?? '');
-    if (of) void first.current(of);
+    // If it isn't a project, the page says so.
+    const of = asked();
+    if (of) void first.current(projectOf(of) ?? of);
     const back = () => {
       const to = projectOf(asked() ?? '');
       if (location.pathname !== '/repeats' || to === shown.current) return;

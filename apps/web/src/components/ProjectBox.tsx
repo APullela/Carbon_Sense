@@ -35,16 +35,22 @@ export function ProjectBox({
   return (
     <div className="askbox" data-calm="12">
       <label htmlFor={id}>A public project on GitHub</label>
+      {/* A plain form and plain links, so they work before the code has arrived on a slow phone. */}
       <form
         className="askbox-form"
+        action="/repeats"
         onSubmit={(e) => {
           e.preventDefault();
-          look(typed);
+          // What somebody typed before the code was there is only in the field itself.
+          const text = String(new FormData(e.currentTarget).get('of') ?? '');
+          type(text);
+          look(text);
         }}
       >
         <input
           id={id}
           type="text"
+          name="of"
           value={typed}
           placeholder="owner/project"
           autoCapitalize="none"
@@ -61,16 +67,19 @@ export function ProjectBox({
       <p className="askbox-try">
         <span>Or try</span>
         {[...TRY, ...more].map((t) => (
-          <button
+          <a
             key={t}
-            type="button"
-            onClick={() => {
+            href={`/repeats?of=${t}`}
+            onClick={(e) => {
+              // A new tab stays a new tab.
+              if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
               type(t);
               look(t);
             }}
           >
             {t.split('/')[1]}
-          </button>
+          </a>
         ))}
       </p>
       {bad && (

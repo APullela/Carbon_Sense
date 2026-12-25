@@ -88,8 +88,10 @@ test('a link opens with its project already looked up', async ({ page, context, 
     expect(note).toContain('2 of the newest 4 code checks of a/b');
     expect(note).toContain('https://github.com/a/b/actions/runs/4');
   }
+  // Nonsense gets an answer, and it's only ever text.
   await page.goto('/repeats?of=<script>');
-  await expect(page.getByRole('heading', { name: 'Which checks ran twice?' })).toBeVisible();
+  await expect(page.locator('.look-answer')).toContainText('Type it like owner/project');
+  await expect(page.locator('.askbox input')).toHaveValue('<script>');
 });
 test('finds repeats, and writes a gate only for the job that is safe', async ({ page }) => {
   await github(page);
@@ -172,7 +174,7 @@ test('says what went wrong', async ({ page }) => {
 test('when GitHub is silent, the suggested projects show what we read earlier, with its date', async ({ page }) => {
   await page.route('https://api.github.com/**', (r) => r.abort());
   await page.goto('/repeats');
-  await page.getByRole('button', { name: 'bootstrap' }).click();
+  await page.getByRole('link', { name: 'bootstrap' }).click();
   await expect(page.getByText('GitHub didn’t answer just now, so this is what we read on December')).toBeVisible();
   await expect(page.locator('.look-answer')).toContainText('checks were repeats');
   await expect(page.locator('.replist li')).toHaveCount(4);
@@ -288,4 +290,22 @@ test('the Back button shows the search before, and then the empty page', async (
   await page.goBack();
   await expect(page).toHaveURL(/\/repeats$/);
   await expect(page.getByRole('heading', { name: 'Which checks ran twice?' })).toBeVisible();
+});
+
+test('the box works before the code has arrived, and a wrong name gets an answer', async ({ browser }) => {
+  const early = await browser.newContext({ javaScriptEnabled: false }),
+    p = await early.newPage();
+  await p.goto('/');
+  await p.locator('.askbox input').first().fill('twbs/bootstrap');
+  await p.getByRole('button', { name: 'Find repeats' }).first().click();
+  await expect(p).toHaveURL(/\/repeats\?of=twbs%2Fbootstrap$/);
+  await p.goto('/');
+  await p.getByRole('link', { name: 'vscode', exact: true }).first().click();
+  await expect(p).toHaveURL(/\/repeats\?of=microsoft\/vscode$/);
+  await early.close();
+  const later = await browser.newPage();
+  await later.goto('/repeats?of=hello');
+  await expect(later.locator('.look-answer')).toContainText('Type it like owner/project');
+  await expect(later.locator('.askbox input')).toHaveValue('hello');
+  await later.close();
 });
