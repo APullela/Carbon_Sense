@@ -824,7 +824,8 @@ p > code {
   min-height: 150px;
   font: 400 16px/1.5 var(--font-code);
 }
-.field select {
+/* Written twice so it wins from the general padding above, or the words run under the arrow. */
+.field.field select {
   appearance: none;
   padding-right: 36px;
   text-overflow: ellipsis;

@@ -41,6 +41,12 @@ const seen = new Map<string, { at: number; a: Answer }>(),
   PAGES = 5;
 const dayOf = (d: string) =>
   new Date(`${d}T12:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+/** On a small window somebody has scrolled down to the box or the button, and what happens next is above it. */
+const toTop = () => {
+  const lights = document.querySelector('.look-field');
+  if (lights && lights.getBoundingClientRect().top < -24)
+    window.scrollTo({ top: 0, behavior: stillPlease() ? 'instant' : 'smooth' });
+};
 /** The part of the window that belongs to the visitor's lights: from the menu down to the words. */
 const field = () => {
   const end = (document.querySelector<HTMLElement>('.look-field')?.offsetHeight ?? innerHeight * 0.48) - 26,
@@ -111,6 +117,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
     setUp(0);
     setCame(0);
     stage.gate = 0;
+    toTop();
     if (!repo) {
       set('error');
       say('Type it like owner/project, or paste the address from GitHub.');
@@ -208,6 +215,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
   const close = () => {
     if (!a || gate) return;
     setGate(1);
+    toTop();
     show(
       theirs(
         a.checks.map((r) => ({ hot: hot.has(r.id) && !a.stopped.has(r.id), mint: a.stopped.has(r.id) })),

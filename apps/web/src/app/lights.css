@@ -2171,6 +2171,27 @@ html:has(.learn) {
     font-size: 54px;
     margin-bottom: 10px;
   }
+  /* The lights, the answer and the button have to fit together, or nobody sees the gate go through. */
+  .look {
+    grid-template-rows: 204px auto;
+  }
+  .look h1 b {
+    display: inline;
+    font-size: 58px;
+  }
+  .look[data-state='idle'] h1 {
+    font-size: 40px;
+  }
+  .look-words {
+    row-gap: 12px;
+  }
+  .look-answer p {
+    margin-top: 4px;
+    font-size: 18px;
+  }
+  .look-do .btn:first-child {
+    flex: 1;
+  }
   /* `ring()` in shapes.ts uses the same numbers. */
   .hourring,
   .deck .hourring {

@@ -255,3 +255,15 @@ test('copying works where the browser hides the clipboard, as on a phone over Wi
     'APullela/Carbon_Sense/gate@',
   );
 });
+test('on a phone held sideways, the lights and the button are in sight together', async ({ page }) => {
+  await github(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/repeats');
+  await page.evaluate(() => window.scrollTo(0, 160));
+  await page.getByRole('textbox', { name: 'A public project on GitHub' }).fill('a/b');
+  await page.keyboard.press('Enter');
+  const stop = page.getByRole('button', { name: 'Stop these' });
+  await expect(stop).toBeVisible();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(25);
+  await expect(stop).toBeInViewport({ ratio: 1 });
+});
