@@ -100,7 +100,7 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
       `${repo}/git/trees/HEAD?recursive=1`,
       signal,
       (v) => Array.isArray(v?.tree),
-      'Or drop a folder instead.',
+      'Until then you can scan your own files.',
     ),
     blobs = t.tree.filter((x) => x.type === 'blob'),
     // Only so many are read, and the scanner says nothing about tests. So those come last.
@@ -132,7 +132,7 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
   );
   if (take.length && !files.length)
     throw new NoAnswer(
-      'GitHub has files for us, but none arrived. Your network may block them. Drop a folder instead.',
+      'GitHub has files for us, but none arrived. Your network may block them. You can scan your own files instead.',
     );
   const notes = [
     keep.length > most || t.truncated

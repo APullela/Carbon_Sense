@@ -92,6 +92,8 @@ export const OLD = 'We only have old grid numbers right now, so we can’t say w
 export const noAdvice = (s: GridState) => (s.asking ? 'Reading the forecast.' : tooOld(s) ? OLD : null);
 /** One rule for the whole site: under 5% cleaner isn't worth waiting for, because the forecast itself is less sure than that. */
 export const WORTH = 5;
+/** Every hour is within that of the first one. A day that gets dirtier later isn't flat, even when now is its best hour. */
+export const isFlat = (grams: number[]) => grams.every((g) => Math.abs(g / grams[0]! - 1) * 100 < WORTH);
 /** Three days ahead. Only asked for when somebody wants it. */
 export type LaterState = { is: 'off' | 'asking' | 'gone' } | { is: 'here'; hours: Hour[]; label: string };
 export const laterCell = cell<LaterState>({ is: 'off' });

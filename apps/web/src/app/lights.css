@@ -1807,12 +1807,29 @@ main:has(> .sky) > .sheetpage,
   border-color: var(--color-peach);
   background: #1b272e;
 }
+.sky-scan .drop > :is(.look-which, .finger) {
+  justify-self: stretch;
+}
+.sky-scan .drop > .finger p {
+  margin-top: 12px;
+}
 .sky-scan .drop h1 {
   font-size: clamp(38px, 4.6vw, 76px);
 }
 /* Three in a row from a 1366 window up, with a little to spare, so they never jump to a second row while the letters load. */
 .sky-scan .drop .btn {
   padding-inline: 20px;
+}
+/* Nobody drops a folder on a phone, so there it has no edge. */
+@media (pointer: coarse) {
+  .sky-scan .drop {
+    padding: 0;
+    border: 0;
+    outline: 0;
+  }
+  .sky-scan .drop .mouse {
+    display: none;
+  }
 }
 .scan-test {
   margin: 0;

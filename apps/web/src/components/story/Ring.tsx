@@ -3,7 +3,7 @@ import { bestWindow, clock } from '@cs/grid';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
-import { aheadLabel, gridCell, noAdvice, WORTH } from '@/lib/grid';
+import { aheadLabel, gridCell, isFlat, noAdvice, WORTH } from '@/lib/grid';
 import { cloth, ring } from '@/lib/lights/shapes';
 import { stage, type Scene } from '@/lib/lights/stage';
 import { tick } from '@/lib/sound';
@@ -50,7 +50,8 @@ export function Ring() {
     goal = useRef(0),
     raf = useRef(0),
     none = noAdvice(s),
-    flat = b.cleanerBy < WORTH,
+    now = b.cleanerBy < WORTH,
+    flat = isFlat(h.map((x) => x.grams)),
     i = ((Math.round(turn) % 24) + 24) % 24,
     here = h[i]!;
   const spin = (to: number) => {
@@ -130,10 +131,10 @@ export function Ring() {
             <>
               Now is the cleanest start for a {JOB}-hour job. <b>Run it now.</b>
             </>
-          ) : flat ? (
+          ) : now ? (
             <>
-              Today is flat. Waiting until {clock(h[b.start]!.at)} would only be about {Math.round(b.cleanerBy)}%
-              cleaner, so <b>run it now.</b>
+              {flat ? 'Today is flat, so waiting changes almost nothing.' : 'Now is about as clean as it gets today.'}{' '}
+              <b>Run it now.</b>
             </>
           ) : (
             <>

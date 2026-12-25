@@ -167,3 +167,34 @@ test('the same file can be chosen again', async ({ page }) => {
   // A browser says nothing when the same file is chosen twice, unless the first choice was cleared.
   expect(await input.evaluate((i: HTMLInputElement) => i.value)).toBe('');
 });
+
+test('half a name is enough here too, on a phone', async ({ browser }) => {
+  const page = await (await browser.newContext({ hasTouch: true, viewport: { width: 390, height: 844 } })).newPage();
+  await page.route('https://api.github.com/**', (r) => {
+    const u = r.request().url();
+    if (u.includes('/search/')) return r.fulfill({ json: { items: [{ full_name: 'someone/rockets' }] } });
+    if (u.includes('/users/')) return r.fulfill({ json: [] });
+    return r.fulfill({ json: { tree: [{ path: 'wait.py', type: 'blob', size: 60 }] } });
+  });
+  await page.route('https://raw.githubusercontent.com/**', (r) => {
+    expect(r.request().url()).toContain('/someone/rockets/');
+    return r.fulfill({ body: 'import time\nwhile not ready():\n    time.sleep(0.01)\n' });
+  });
+  await page.goto('/scan');
+  // Only Chrome and Safari's engine can pretend to be a finger.
+  const finger = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  if (finger) {
+    await expect(page.getByRole('heading', { name: 'Name a project.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Choose a folder' })).toBeHidden();
+    await page.getByLabel('A public project on GitHub').fill('rockets');
+    await page.getByRole('button', { name: 'Scan it' }).click();
+  } else {
+    await page.getByLabel('Or read a public GitHub repo').fill('rockets');
+    await page.getByRole('button', { name: 'Read it' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Which one is it?' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Which one is it?' })).toBeInViewport();
+  await page.getByRole('link', { name: 'someone/rockets' }).click();
+  await expect(page.locator('nav .finds li')).toHaveCount(1);
+  await page.context().close();
+});

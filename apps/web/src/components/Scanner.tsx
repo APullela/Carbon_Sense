@@ -9,6 +9,8 @@ import score from '@data/scan-score.json';
 import lemonade from '@/content/lemonade.json';
 import { N } from '@/lib/lights/data';
 import { store } from '@/lib/env';
+import { guesses } from '@/lib/names';
+import { projectOf, wordOf } from '@cs/repeats';
 import { fromDrop, fromGitHub, fromInput, type Got } from '@/lib/gather';
 import { branch, files as helperFiles, hello, type Hello } from '@/lib/local';
 import type { Say } from '@/lib/scan.worker';
@@ -18,6 +20,7 @@ import { AskClaude } from './AskClaude';
 import { Code, Diff } from './Diff';
 import { Hold } from './Hold';
 import { Pile, usePiles } from './Pile';
+import { ProjectBox } from './ProjectBox';
 import { HowToHelper, Prove, type Chosen } from './Prove';
 import { Said } from './Said';
 type State =
@@ -25,6 +28,8 @@ type State =
   | { kind: 'reading'; words: string }
   | { kind: 'scanning'; done: number; all: number; path: string }
   | { kind: 'done'; ms: number; skipped: { path: string; why: string }[] }
+  /** What half a name could mean. */
+  | { kind: 'which'; list: string[] }
   | { kind: 'error'; words: string };
 const SAMPLE: Got = { name: 'Lemonade', files: lemonade, all: lemonade.length, from: 'sample' },
   WHYS = ['It rarely runs', 'The list is always short', 'It has to work this way'];
@@ -103,6 +108,14 @@ export function Scanner() {
       stop.current?.abort();
     };
   }, []);
+  // On a wide window the box for a project's name is further down, and the answer to it comes up here.
+  useEffect(() => {
+    const h = top.current?.querySelector('h1');
+    if (!h || state.kind === 'empty') return;
+    if (state.kind === 'which') h.focus({ preventScroll: true });
+    if (h.getBoundingClientRect().top < 0)
+      scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [state.kind]);
   const cancel = useCallback(() => {
     turn.current++;
     worker.current?.terminate();
@@ -181,7 +194,31 @@ export function Scanner() {
   };
   const github = (typed: string) => {
     setRepo(typed);
-    const c = (stop.current = new AbortController());
+    stop.current?.abort();
+    const c = (stop.current = new AbortController()),
+      half = projectOf(typed) ? null : wordOf(typed);
+    if (half) {
+      const mine = ++turn.current,
+        to = (s: State) => void (mine === turn.current && set(s));
+      set({ kind: 'reading', words: `Looking for ${half.word} on GitHub` });
+      guesses(half, c.signal).then(
+        (list) =>
+          to(
+            list.length
+              ? { kind: 'which', list }
+              : {
+                  kind: 'error',
+                  words: `We found no public project for ${half.word}. Type it like owner/project, or paste the address from GitHub.`,
+                },
+          ),
+        (e: unknown) =>
+          to({
+            kind: 'error',
+            words: `${e instanceof Error ? e.message : 'GitHub didn’t answer.'} With the whole name, like owner/project, it may work.`,
+          }),
+      );
+      return;
+    }
     void from((tell) => fromGitHub(typed, c.signal, tell), 'Asking GitHub');
   };
   /** The finder sends people here with the name of their project in the address. */
@@ -326,14 +363,27 @@ export function Scanner() {
               void from(() => fromDrop(d), 'Opening the folder');
             }}
           >
-            <h1>
+            <h1 tabIndex={-1}>
               <Said>
                 {busy
                   ? state.kind === 'reading'
                     ? state.words
                     : 'Reading your code'
-                  : 'Drop a folder. Its waste lights up.'}
+                  : state.kind === 'which'
+                    ? 'Which one is it?'
+                    : ''}
               </Said>
+              {!busy && state.kind !== 'which' && (
+                <>
+                  <span className="mouse">
+                    <Said>Drop a folder. Its waste lights up.</Said>
+                  </span>
+                  {/* A phone has no folder of code to drop. */}
+                  <span className="finger">
+                    <Said>Name a project. Its waste lights up.</Said>
+                  </span>
+                </>
+              )}
             </h1>
             {busy ? (
               <>
@@ -359,11 +409,43 @@ export function Scanner() {
                   Cancel
                 </button>
               </>
+            ) : state.kind === 'which' ? (
+              <>
+                <ul className="look-which">
+                  {state.list.map((r) => (
+                    <li key={r}>
+                      <a
+                        href={`/scan?of=${r}`}
+                        onClick={(e) => {
+                          if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                          e.preventDefault();
+                          github(r);
+                        }}
+                      >
+                        {r.split('/')[0]}/<wbr />
+                        <b>{r.split('/')[1]}</b>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="btn small" data-kind="line" onClick={cancel}>
+                  Something else
+                </button>
+              </>
             ) : (
               <>
-                <p className="big">Your files stay on this computer. The scanner runs here, in your browser.</p>
+                <p className="big mouse">Your files stay on this computer. The scanner runs here, in your browser.</p>
+                <div className="finger drop-name">
+                  <ProjectBox onLook={github} value={repo} go="Scan it" />
+                  <p>Your browser reads the code straight from GitHub, and the scanner runs right here.</p>
+                </div>
+                {state.kind === 'error' && (
+                  <p className="askbox-bad" role="alert">
+                    {state.words}
+                  </p>
+                )}
                 <div className="line">
-                  <button type="button" className="btn" onClick={() => folder.current?.click()}>
+                  <button type="button" className="btn mouse" onClick={() => folder.current?.click()}>
                     Choose a folder
                   </button>
                   <button type="button" className="btn" data-kind="line" onClick={() => file.current?.click()}>
@@ -377,11 +459,6 @@ export function Scanner() {
                   Python, JavaScript, TypeScript, Java and GitHub Actions. Lemonade is a small made-up app.{' '}
                   <span className="tag">Sample</span>
                 </p>
-                {state.kind === 'error' && (
-                  <p className="askbox-bad" role="alert">
-                    {state.words}
-                  </p>
-                )}
               </>
             )}
             <input
@@ -460,7 +537,7 @@ export function Scanner() {
               )}
               {!helper && (
                 <form
-                  className="stack"
+                  className="stack mouse"
                   style={{ gap: 12 }}
                   onSubmit={(e) => {
                     e.preventDefault();

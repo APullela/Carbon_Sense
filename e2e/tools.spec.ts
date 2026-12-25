@@ -50,6 +50,21 @@ test('on a flat day your job is green from now on, as long as the dial says', as
   await expect.poll(green).toEqual([0, 1, 2, 3]);
 });
 
+test('a day that gets dirtier later isn’t called flat', async ({ page }) => {
+  const at = Math.floor(Date.now() / 3600e3) * 3600e3,
+    next24 = Array.from({ length: 24 }, (_, i) => ({
+      at: new Date(at + i * 3600e3).toISOString(),
+      grams: i < 5 ? 300 : 420,
+    }));
+  await page.route('**/api/grid', async (r) => {
+    const real = (await (await r.fetch()).json()) as { grid: object };
+    await r.fulfill({ json: { fresh: true, grid: { ...real.grid, madeAt: new Date().toISOString(), next24 } } });
+  });
+  await page.goto('/clean-hours');
+  await expect(page.getByText('Now is about as clean as it gets. Run it now.').first()).toBeAttached();
+  await expect(page.getByText('is flat')).toHaveCount(0);
+});
+
 test('a job that runs every day shows its whole sum, and the parts multiply to it', async ({ page }) => {
   const at = Math.floor(Date.now() / 3600e3) * 3600e3,
     next24 = Array.from({ length: 24 }, (_, i) => ({

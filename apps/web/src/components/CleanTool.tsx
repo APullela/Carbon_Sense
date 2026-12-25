@@ -3,7 +3,7 @@ import { bestWindow, clock, day, weekday } from '@cs/grid';
 import { useEffect, useMemo, useState } from 'react';
 import { PUBLISHED, RUN } from '@/content/helper';
 import { store } from '@/lib/env';
-import { noAdvice, WORTH, aheadLabel, askLater, gridCell, laterCell, threeDays } from '@/lib/grid';
+import { isFlat, noAdvice, WORTH, aheadLabel, askLater, gridCell, laterCell, threeDays } from '@/lib/grid';
 import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Command } from './Copy';
@@ -177,7 +177,9 @@ export function CleanTool() {
                       ? cleaner < -5
                         ? `Start at ${when}. It’s the cleanest time you allowed, but now is cleaner.`
                         : `Start at ${when}. It’s about as good as now.`
-                      : 'Today is flat. Run it now.'}
+                      : isFlat(v.slice(0, to))
+                        ? `${long ? 'These days are' : 'Today is'} flat. Run it now.`
+                        : 'Now is about as clean as it gets. Run it now.'}
               </Said>
             </h2>
             <p className="num">
