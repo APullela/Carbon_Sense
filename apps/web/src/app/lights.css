@@ -5,7 +5,8 @@
 .lights {
   position: fixed;
   inset: 0;
-  width: 100%;
+  /* With the scrollbar, because every place is worked out from the whole window. On Windows a scrollbar is 17 pixels wide. */
+  width: 100vw;
   height: 100%;
   z-index: -1;
   pointer-events: none;

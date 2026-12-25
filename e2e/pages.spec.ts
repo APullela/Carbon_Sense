@@ -807,3 +807,33 @@ test('on a big screen the lights fill their whole place', async ({ page, browser
     )
     .toBeGreaterThan(0.1);
 });
+
+test('a scrollbar that takes up room, as on Windows, doesn’t push the lights away from their names', async ({
+  playwright,
+  baseURL,
+}, { project }) => {
+  test.skip(project.name !== 'chrome', 'Only Chrome can be asked to show its scrollbar here.');
+  const b = await playwright.chromium.launch({
+      ...project.use.launchOptions,
+      ignoreDefaultArgs: ['--hide-scrollbars'],
+    }),
+    page = await b.newPage({ viewport: { width: 1366, height: 768 } });
+  await page.addInitScript(() =>
+    addEventListener('DOMContentLoaded', () => {
+      const s = document.createElement('style');
+      s.textContent = '::-webkit-scrollbar { width: 17px; background: #ddd }';
+      document.head.append(s);
+    }),
+  );
+  await page.goto(`${baseURL}/repeats`);
+  const [bar, off] = await page.evaluate(() => [
+    innerWidth - document.documentElement.clientWidth,
+    document.querySelector('.lights')!.getBoundingClientRect().width - innerWidth,
+  ]);
+  expect(bar).toBe(17);
+  expect(off).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(
+    0,
+  );
+  await b.close();
+});

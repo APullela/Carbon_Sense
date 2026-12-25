@@ -180,7 +180,7 @@ export function Story() {
             left: '0',
             top: '0',
             width: `${parts[i]!.clientWidth}px`,
-            transformOrigin: `50% ${vh / 2}px`,
+            transformOrigin: `${innerWidth / 2}px ${vh / 2}px`,
             willChange: 'transform',
           });
           flown.add(i);
