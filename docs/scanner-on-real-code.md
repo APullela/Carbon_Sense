@@ -145,7 +145,7 @@ All of those are careful, old projects. A school project looks different, so on 
 
 20 of the 41 good ones came from one project. It asks its database again for every student, teacher and subject.
 
-We fixed what caused 46 of the 52. The other 6 still show. The same projects give 71 finds now, and all 41 good ones are still there.
+We fixed what caused 46 of the 52. The other 6 still show. Without those, the same projects give 70 finds, and all 41 good ones are still there.
 
 ## And once more, on hackathon projects
 
@@ -186,9 +186,15 @@ On the 16,417 real files from the part above, none of the 19 fixes was lost. Fou
 
 We thought of the 80 ourselves, so there are surely shapes we didn't think of. That's why the last step is always the same: run your project's own tests, and prove the fix.
 
+## What it missed
+
+We can't know everything it misses. But on December 25, 2026 we looked for one kind. In the 108 student and hackathon projects, a plain word search for questions to a database or a server inside a loop gave 143 lines that the scanner had said nothing about. Claude read them. Most were fine, such as a search in the program's own list. **13 were real misses**, nearly all of them questions to a database, written in a way that the scanner didn't know.
+
+It knows most of those ways now, and finds 10 more in two of the projects. It still misses a loop that saves things one by one in Django, and a question that hides in a function of its own.
+
 ## What this doesn't tell
 
-- We don't know how much waste it missed. Nobody has a full list of what's in those files.
+- We only looked for one kind of miss. Nobody has a full list of what's in those files.
 - We fixed the scanner on the same code we counted here, so on other code it will do worse.
 - We didn't measure whether any of these fixes would save energy.
 

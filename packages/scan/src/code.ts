@@ -466,6 +466,20 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     ? /(^|\.)(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalar|fetchrow|fetch_one)$|\.objects\.(get|filter)$/
     : /(^|\.)(db|pool|client|conn|connection|knex|prisma(\.\w+)?|\w*Model|[A-Z]\w+)\.(query|execute|findOne|findById|findUnique|findFirst|get|raw)$/;
 
+  const MORE =
+      /(^|\.)prisma\.\w+\.(findMany|findFirstOrThrow|findUniqueOrThrow|count|aggregate|create|update|upsert|delete)$/,
+    /** `Pupil.find()` can be a list as well. With `await` in front it's a database. */
+    MODEL = /^[A-Z]\w*[a-z]\w*\.(find|create|updateOne|deleteOne|countDocuments|findByIdAndUpdate|findOneAndUpdate)$/;
+  const asksData = (n: Node, f: string) => {
+    if (DB.test(f)) return true;
+    if (py) return false;
+    // `prisma.$transaction(rows.map(...))` hands them over together.
+    if (MORE.test(f)) {
+      for (let p = n.parent; p; p = p.parent) if (p.type === CALL && /\$transaction$/.test(fn(p))) return false;
+      return true;
+    }
+    return MODEL.test(f) && n.parent?.type === 'await_expression';
+  };
   const visit = (n: Node, loops: Loop[]) => {
     const loop = loopOf(n);
     if (FN.has(n.type)) {
@@ -801,6 +815,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       /(^|\.)setInterval$/.test(f) &&
       num(value(a[1])) < 250 &&
       !stops(value(a[0]) ?? a[0]) &&
+      !shows((value(a[0]) ?? a[0])?.text ?? '') &&
       !/(requestAnimationFrame|clock|frame|draw|render|tick|animat|progress|percent)/i.test(
         `${a[0]?.text} ${value(a[0])?.text}`,
       )
@@ -870,7 +885,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       return;
     }
     if (
-      DB.test(f) &&
+      asksData(n, f) &&
       !batched &&
       !tries &&
       M.kind === 'for' &&
@@ -937,6 +952,10 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       }
     }
   };
+  /** A clock or a meter on the page has to move as often as it does. Asking a server that often is something else. */
+  const shows = (t: string) =>
+    /(^|[^.\w])set(?!Timeout|Interval|Immediate)[A-Z]\w*\(|\.(textContent|innerText|innerHTML)\s*=[^=]/.test(t) &&
+    !/\b(fetch|axios|XMLHttpRequest|await)\b/.test(t);
   /** `if (++tries >= 20) clearInterval(timer)` gives up by itself. */
   const stops = (n: Node | undefined) => {
     const t = n?.text ?? '';

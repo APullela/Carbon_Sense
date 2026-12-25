@@ -244,8 +244,10 @@ export default function How() {
           <p>
             The last round was {real.fresh.projects} hackathon projects, with {real.fresh.wrong} of {real.fresh.found}{' '}
             wrong. {real.fresh.worth} were worth a look, and {real.fresh.small} were real but too small to matter.
-            Expect about the same on yours. Claude read and sorted them, and no person has checked that yet. Nobody
-            knows how much it missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See how we counted</a>
+            Expect about the same on yours. Claude read and sorted them, and no person has checked that yet. We also
+            looked for one kind of waste it had missed, found {real.missed.real} cases, and taught it most of them.
+            Nobody knows about the rest.{' '}
+            <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See how we counted</a>
           </p>
           <p>
             On {n(real.lines)} lines of Python’s own library and npm it found {real.found}. {real.worth} are worth a

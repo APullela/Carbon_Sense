@@ -90,6 +90,13 @@ it.each([
     'let tries = 0;\nconst t = setInterval(() => {\n  tries++;\n  if (isOpen() || tries >= 20) clearInterval(t);\n}, 100);\n',
   ],
   [
+    'hands its questions over together',
+    'a.ts',
+    'const f = (rows) => prisma.$transaction(rows.map((r) => prisma.pupil.update({ where: { id: r.id }, data: r })));\n',
+  ],
+  ['looks something up in its own list', 'a.js', 'for (const r of rows) use(Colors.find((c) => c.id === r.color));\n'],
+  ['moves a meter on the page', 'a.jsx', 'setInterval(() => {\n  setLevel(mic.volume());\n}, 100);\n'],
+  [
     'saves what a person types, one by one',
     'a.py',
     'for i in range(count):\n    name = input("Name: ")\n    cursor.execute("INSERT INTO pupils VALUES (?)", (name,))\n',
@@ -168,6 +175,24 @@ it.each([
   ['a question named is_ready', 'a.py', 'while not box.is_ready():\n    pass\n', 'busy-polling'],
   ['a question named ready', 'a.py', 'while not box.ready():\n    pass\n', 'busy-polling'],
   ['a file that isn’t there yet', 'a.js', 'while (!fs.existsSync(p)) {}\n', 'busy-polling'],
+  [
+    'a database behind another name',
+    'a.ts',
+    'async function f(ctx, pupils) {\n  for (const p of pupils) await ctx.prisma.lesson.findMany({ where: { pupil: p.id } });\n}\n',
+    'n-plus-one-query',
+  ],
+  [
+    'a model that saves one by one',
+    'a.js',
+    'async function f(rows) {\n  for (const r of rows) await Pupil.updateOne({ id: r.id }, r);\n}\n',
+    'n-plus-one-query',
+  ],
+  [
+    'a server, ten times a second',
+    'a.jsx',
+    'setInterval(async () => setNews(await fetch("/news")), 100);\n',
+    'busy-polling',
+  ],
   ['the clock', 'a.js', 'while (Date.now() < end) {}\n', 'busy-polling'],
   [
     'two numbers that add up',

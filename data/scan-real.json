@@ -52,7 +52,7 @@
     "wrong": 52,
     "copies": 23,
     "typed": 8,
-    "after": 71,
+    "after": 80,
     "none": 39
   },
   "fresh": {
@@ -72,5 +72,10 @@
     "tried": 80,
     "broke": 41,
     "left": 1
+  },
+  "missed": {
+    "date": "2026-12-25",
+    "lines": 143,
+    "real": 13
   }
 }
