@@ -4,6 +4,8 @@ export type Lesson = {
   words: string;
   try: { label: string; href: string };
   sources: { name: string; url: string }[];
+  /** When somebody last looked at the sources, if it wasn't on the day below. */
+  checked?: string;
 };
 /** Every lesson is three sentences or fewer. All sources opened and read December 23, 2026. */
 export const CHECKED = 'December 23, 2026';
@@ -64,7 +66,11 @@ export const LESSONS: Lesson[] = [
     words:
       'Every line of code runs on a chip, and the chip runs on electricity. In well-known projects, 1 in 13 checks looked at files that had already passed. In small ones it was 1 in 7.',
     try: { label: 'Find the repeats in a project', href: '/repeats' },
-    sources: [{ name: 'Our two counts', url: '/how-we-know#count' }],
+    sources: [
+      { name: 'Our count of 44 projects', url: '/how-we-know#count' },
+      { name: 'our count of small ones', url: '/how-we-know#small' },
+    ],
+    checked: 'December 25, 2026',
   },
   {
     id: 'helps',

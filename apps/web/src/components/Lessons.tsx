@@ -21,7 +21,7 @@ function Card({ l, play, children }: { l: Lesson; play: ReactNode; children: Rea
           <Link href={l.try.href}>{l.try.label}</Link>
         </p>
         <p className="quiet lesson-src">
-          Checked {CHECKED}.{' '}
+          Checked {l.checked ?? CHECKED}.{' '}
           {l.sources.map((s, k) => (
             <span key={s.url}>
               {k > 0 && ' and '}
