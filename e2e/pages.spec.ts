@@ -635,3 +635,30 @@ test('the menu opens before the code has arrived', async ({ browser, browserName
   await expect(page).toHaveURL(/\/scan$/);
   await page.close();
 });
+
+test('zoomed in to 400%, no words of the first page lie on others', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto('/');
+  await expect(page.locator('.lights')).toBeHidden();
+  const seen = await page.evaluate(() => {
+    const all = [...document.querySelectorAll<HTMLElement>('.story :is(h1, h2, p, input, .btn, .go, pre, figcaption)')]
+      .filter((e) => e.checkVisibility() && !e.closest('.vh'))
+      .map((e) => ({ e, r: e.getBoundingClientRect() }));
+    return {
+      wide: document.documentElement.scrollWidth - innerWidth,
+      over: all.flatMap((a, i) =>
+        all
+          .slice(i + 1)
+          .filter(
+            (b) =>
+              !a.e.contains(b.e) &&
+              !b.e.contains(a.e) &&
+              Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top) > 3 &&
+              Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left) > 3,
+          )
+          .map((b) => `${a.e.innerText.slice(0, 25)} / ${b.e.innerText.slice(0, 25)}`),
+      ),
+    };
+  });
+  expect(seen).toEqual({ wide: 0, over: [] });
+});

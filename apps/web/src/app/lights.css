@@ -2504,3 +2504,97 @@ html:has(.learn) {
     --z: 1.28;
   }
 }
+/*
+ * Someone who zooms in to 400% has a window of about 320 by 256. There the pictures of the first page can't stand beside or behind the words,
+ * so the page becomes plain text in one column, with every link and the box. Any phone, also held sideways, is bigger than this,
+ * but a phone's keyboard can take half of the window. So it's only for a mouse.
+ */
+@media (max-width: 520px) and (max-height: 420px) and (pointer: fine) {
+  body:has(.story) :is(.lights, .tags, .names, .names-say, .start-key, .explore-btn, .hourring, .race-bar, .lightkey),
+  .story :is(.gate-line, .gate-count, .gate-words p, .pile),
+  .deck-bar small {
+    display: none;
+  }
+  .story .scene,
+  .deck .scene {
+    display: block;
+    position: static;
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    padding: 34px var(--side);
+    overflow: visible;
+  }
+  .story .scene-start {
+    padding-top: 88px;
+  }
+  .story
+    :is(
+      .start-in,
+      .scene > h2,
+      .reveal-in,
+      .gate,
+      .gate-words,
+      .gate-code,
+      .reads,
+      .hours,
+      .hours-words,
+      .picks,
+      .picks ol li,
+      .yours
+    ) {
+    display: block;
+    position: static;
+    width: auto;
+    max-width: none;
+    height: auto;
+    margin: 0;
+    padding-inline: 0;
+    translate: none;
+  }
+  .story .scene .gate .gate-code {
+    margin-top: 18px;
+    padding: 14px;
+  }
+  .story .gate-code :is(pre, code) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: visible;
+  }
+  .story .gate-code button {
+    margin-top: 14px;
+  }
+  .story .picks ol li {
+    padding-block: 16px;
+  }
+  .story .file {
+    margin-top: 26px;
+  }
+  .story .file li {
+    flex-wrap: wrap;
+  }
+  .story .file code {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: visible;
+  }
+  .of-lights {
+    display: none;
+  }
+  .story :is(h1, .scene > h2, .reads-words h2, .hours-words h2, .gate-words h2, .race h2, .picks h2, .yours h2) {
+    font-size: 29px;
+    text-align: left;
+    white-space: normal;
+  }
+  .story .start-in .big {
+    max-width: none;
+    font-size: 18px;
+  }
+  .story .askbox {
+    max-width: none;
+  }
+  .deck-bar {
+    position: static;
+    flex-wrap: wrap;
+  }
+}

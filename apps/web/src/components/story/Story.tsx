@@ -156,8 +156,10 @@ export function Story() {
             <span className="reveal-n">1 in {ONE_IN}</span> had already passed on the same files.
           </h2>
           <p>
-            {n(study.repeats)} of {n(study.checks)} checks told nobody anything new. Every ball holds as many checks as
-            the orange one. <Each />.{' '}
+            {n(study.repeats)} of {n(study.checks)} checks told nobody anything new.{' '}
+            <span className="of-lights">
+              Every ball holds as many checks as the orange one. <Each />.
+            </span>{' '}
             <a href="/how-we-know#count" style={{ whiteSpace: 'nowrap' }}>
               How we counted
             </a>

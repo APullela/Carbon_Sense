@@ -74,7 +74,7 @@ The site was built from a clean copy, starting in `apps/web`, the way Vercel doe
 
 ## Check a few of the scanner's finds
 
-Claude sorted 80 finds in well-known code into worth a look, too small and wrong. A person should check some of them, because the site says nobody has yet. The list is in `docs/scanner-on-real-code.md`.
+Claude sorted all the finds in well-known code into worth a look, too small and wrong. A person should check some of them, because the site says nobody has yet. The list is in `docs/scanner-on-real-code.md`.
 
 ## Looking at shared tickets
 
