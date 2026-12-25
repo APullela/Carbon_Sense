@@ -1169,9 +1169,43 @@ describe('mistakes from the fourth round of 60', () => {
     ],
     ['one table asked for every row', 'for i in ids:\n    row = Book.objects.get(pk=i)\n    show(row)\n'],
     ['a long text, joined piece by piece', 'text = ""\nfor r in rows:\n    text += "x" + r\nprint(text)\n'],
+    [
+      'a private connection that is asked for every row',
+      'for r in rows:\n    n = self._db.execute("SELECT COUNT(*) FROM b WHERE id=?", (r,)).fetchone()\n    show(n)\n',
+    ],
     ['a job that is looked at all the time', 'while not job.done:\n    time.sleep(0.1)\n'],
   ])('still finds %s', async (_, code) => {
     expect((await look('a.py', `import hashlib, time\n${code}`)).rules).toHaveLength(1);
+  });
+  it.each([
+    [
+      'a question inside a transaction',
+      'await prisma.$transaction(async (tx) => {\n  for (const i of items) {\n    const p = await tx.product.findFirst({ where: { code: i.code } });\n    show(p);\n  }\n});\n',
+      1,
+    ],
+    [
+      'rows handed to a transaction together',
+      'await prisma.$transaction(rows.map((r) => prisma.row.update({ where: { id: r.id }, data: r })));\n',
+      0,
+    ],
+    [
+      'a question with more words behind it',
+      "import { User } from './user.js';\nfor (const p of places) {\n  const u = await User.find({ place: p }).select('_id').lean();\n  show(u);\n}\n",
+      1,
+    ],
+    [
+      'a list that is only searched',
+      'for (const p of places) {\n  const u = Users.find((x) => x.place === p);\n  show(u);\n}\n',
+      0,
+    ],
+  ])('%s', async (_, code, n) => {
+    expect((await look('a.js', code)).rules).toHaveLength(n);
+  });
+  it('says nothing about a function that looks after one table', async () => {
+    const code = (v: string) =>
+      `def there(name):\n    return db.execute("SELECT 1 FROM t WHERE n=?", (name,)).fetchone()\n\nfor ${v} in ALL:\n    if there(${v}):\n        tidy(${v})\n`;
+    expect((await look('a.py', code('table'))).rules).toEqual([]);
+    expect((await look('a.py', code('row'))).rules).toHaveLength(1);
   });
   const flow = (cron: string, more = '') =>
     `on:\n  schedule:\n    - cron: '${cron}'\n  workflow_dispatch:\n${more}jobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-python@v5\n      - run: pip install -r requirements.txt\n`;

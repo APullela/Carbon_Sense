@@ -561,11 +561,11 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       /^(requests|httpx|session|client|http|self\.(session|client|http)|urllib\.request|aiohttp)\.(get|post|put|patch|delete|request|urlopen|head)$/,
     NET_JS = /^(fetch|axios|got|ky|(axios|got|ky|http|https|client|api)\.(get|post|put|patch|delete|request))$/;
   const DB = py
-    ? /(^|\.)(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalar|fetchrow|fetch_one)$|(?<!^self)\.objects(\.(select_for_update|select_related|prefetch_related|only|defer)\([^()]*\))*\.(get|filter)$/
+    ? /(^|\.)_{0,2}(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalar|fetchrow|fetch_one)$|(?<!^self)\.objects(\.(select_for_update|select_related|prefetch_related|only|defer)\([^()]*\))*\.(get|filter)$/
     : /(^|\.)(db|pool|client|conn|connection|knex|prisma(\.\w+)?|\w*Model|[A-Z]\w+)\.(query|execute|findOne|findById|findUnique|findFirst|get|raw)$/;
 
   const MORE =
-      /(^|\.)prisma\.\w+\.(findMany|findFirstOrThrow|findUniqueOrThrow|count|aggregate|create|update|upsert|delete)$/,
+      /(^|\.)prisma\.\w+\.(findMany|findUnique|findFirst|findFirstOrThrow|findUniqueOrThrow|count|aggregate|create|update|upsert|delete)$/,
     /** `Pupil.find()` can be a list as well. With `await` in front it's a database. */
     MODEL = /^[A-Z]\w*[a-z]\w*\.(find|create|updateOne|deleteOne|countDocuments|findByIdAndUpdate|findOneAndUpdate)$/;
   /** `session` can be SQLAlchemy's, and Django and Flask have a pretend `client` for tests. Neither goes out to the web. */
@@ -599,6 +599,14 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
   const asksData = (n: Node, f: string) => {
     if (packaged(f)) return false;
     if (DB.test(f)) return true;
+    // Inside `prisma.$transaction(async (tx) => …)` every question is still one of its own.
+    if (
+      !py &&
+      /^(tx|trx)\.\w+\.\w+$/.test(f) &&
+      /\$transaction\b/.test(text) &&
+      MORE.test(`prisma${f.slice(f.indexOf('.'))}`)
+    )
+      return n.parent?.type === 'await_expression';
     // SQLAlchemy: `session.get(User, id)`. A web address doesn't look like a name with a capital.
     if (py && /(^|\.)session\.get$/.test(f) && stays(f, n) && /^[A-Z]\w*$/.test(args(n)[0]?.text ?? '')) return true;
     // Flask's `Post.query.filter_by(...).all()`, a Firestore `.document(id).get()`, and Supabase's `.table("posts")….execute()`.
@@ -621,7 +629,11 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       for (let p = n.parent; p; p = p.parent) if (p.type === CALL && /\$transaction$/.test(fn(p))) return false;
       return true;
     }
-    return MODEL.test(f) && n.parent?.type === 'await_expression';
+    // `await User.find(…).select('name').lean()`
+    let whole: Node = n;
+    while (whole.parent?.type === 'member_expression' && whole.parent.parent?.type === CALL)
+      whole = whole.parent.parent;
+    return MODEL.test(f) && whole.parent?.type === 'await_expression';
   };
   const visit = (n: Node, loops: Loop[]) => {
     const loop = loopOf(n);
@@ -1154,6 +1166,8 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     (!py && /\.get$/.test(f) && !/^(db|knex)/.test(f));
   /** What a loop goes through when every trip has to be a request of its own. */
   const OWN_WAY = /^(web_?hook|hook|peer|mirror|server|host|target|site|tok|token|device|subscription|subscriber)s?$/i;
+  /** A list of tables is short, and each of them is a question of its own. */
+  const TABLES = /^_?(table|tbl|collection)_?(name)?$/i;
   /** `url` or `picture.url`, and nothing around it. */
   const isAddress = (n: Node, of: Set<string>) =>
     /^(identifier|member_expression|attribute)$/.test(n.type) &&
@@ -1422,10 +1436,11 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     const own = /^(?:(?:self|this)\.)?(\w+)$/.exec(f)?.[1];
     // Handed an address, it asks another computer each time.
     const alone = [...M.vars].some((v) => OWN_WAY.test(v)),
+      tables = [...M.vars].some((v) => TABLES.test(v)),
       address = a.some((x) => some(names(x), M.vars) && /(url|uri|href|link|feed|endpoint|host)s?\b/i.test(x.text));
     if (own && M.kind === 'for' && !batched && !tries && !address && a.some((x) => some(names(x), M.vars))) {
       const there = (asking ??= askers()).get(own);
-      if (there?.rule === 'network-in-loop' && alone) return;
+      if ((there?.rule === 'network-in-loop' && alone) || (there?.rule === 'n-plus-one-query' && tables)) return;
       if (there && !told.has(own) && !typed(M) && !untilOne(n, M, true) && !once(n, M) && !inside(n, there.node)) {
         told.add(own);
         inLoop(
