@@ -220,7 +220,8 @@ html:has(.story, .look) {
   background: none;
   outline: none;
   box-shadow: none;
-  padding: 0 18px;
+  /* The letters stand a little high in their line, and the button beside them shows it. */
+  padding: 4px 18px 0;
   height: 56px;
   font-size: clamp(18px, 1.6vw, 22px);
 }
@@ -1311,8 +1312,12 @@ li[data-lit] .stamp {
     flex: 1;
     padding-inline: 12px;
   }
-  .look-do .btn:first-child {
+  .look-do .btn.large:first-child {
     flex: 1 0 100%;
+  }
+  /* What it says after a press takes no room before. */
+  .look-do [role='status']:empty {
+    position: absolute;
   }
 }
 .after {
