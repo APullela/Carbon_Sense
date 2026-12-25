@@ -368,7 +368,7 @@ test('every page tells a shared link what it is, and no two say the same', async
   expect(new Set(said).size).toBe(all.length);
 });
 
-test('on a phone, what you touch in a lesson and its answer are on one screen', async ({ page }) => {
+test('on a phone, what you touch and its answer are on one screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.goto('/learn');
   await expect(page.locator('.lesson')).toHaveCount(5);
@@ -381,6 +381,12 @@ test('on a phone, what you touch in a lesson and its answer are on one screen', 
     }),
   );
   for (const px of far) expect(px).toBeLessThan(500);
+  await page.goto('/home');
+  const big = (await page.locator('.home-big').boundingBox())!,
+    slider = (await page.locator('.home-hour input').boundingBox())!,
+    lights = (await page.locator('.home-pile').boundingBox())!;
+  expect(slider.y).toBeGreaterThan(big.y);
+  expect(lights.y + 100 - big.y).toBeLessThan(500);
 });
 
 test('every lesson leads to a place that exists', async ({ page, browserName }) => {

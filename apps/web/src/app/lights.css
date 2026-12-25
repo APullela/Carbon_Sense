@@ -1414,14 +1414,32 @@ main:has(> .sky) > .sheetpage,
   .clock-top,
   .sky-home {
     grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 20px;
+  }
+  .home-hour,
+  .home-pile {
+    justify-self: stretch;
   }
   .clock-long .dial {
     width: 118px;
   }
-  /* The slider stands right above the lights it moves, so a thumb sees both. */
-  .home-pile {
+  /* The number, the slider that changes it and the lights stand together, so a thumb sees all three. */
+  .home-say {
+    display: contents;
+  }
+  .home-say > * {
+    order: 3;
+  }
+  .home-say > .home-big {
+    order: 0;
+  }
+  .home-hour {
     order: 1;
-    height: 320px;
+  }
+  .home-pile {
+    order: 2;
+    height: 230px;
   }
   .columns {
     height: 270px;
