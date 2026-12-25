@@ -128,7 +128,7 @@ void main(){
   vec4 c=mix(ca,cb,k);
   heat=c.x; bright=c.y; mint=c.z;
   float size=mix(mix(pa.w,pb.w,k),.43+heat*.3,air*.8), far=s.z;
-  bool words=s.y>.875&&eyeOn<.5;
+  bool words=false;
   for(int i=0;i<${WORDS};i++) if(calm[i].z>0.){ vec2 q=abs(s.xy-calm[i].xy); if(q.x<calm[i].z&&q.y<calm[i].w) words=true; }
   if(words||far<.3||bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
   bright*=solid.x!=0.||solid.y!=0.?shade:mix(shade,1.,heat*.6);
@@ -718,7 +718,7 @@ export function start(canvas: HTMLCanvasElement) {
       const heat = s.c[j]!,
         X = (q.x / innerWidth) * 2 - 1,
         Y = 1 - (q.y / innerHeight) * 2 + 2 * lift;
-      let bright = Y > 0.875 ? 0 : s.c[j + 1]!;
+      let bright = s.c[j + 1]!;
       for (let k = 0; k < WORDS; k++)
         if (Math.abs(X - holes[k * 4]!) < holes[k * 4 + 2]! && Math.abs(Y - holes[k * 4 + 1]!) < holes[k * 4 + 3]!)
           bright = 0;
