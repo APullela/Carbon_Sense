@@ -631,7 +631,12 @@ export function piles(v: View, inside: ParentNode = document, down = 0): Shape {
     const gap = e.points ? Math.min(e.w, e.h) / 34 : gaps.get(e.group)!,
       cols = e.cols || Math.max(1, Math.floor(e.w / gap)),
       x0 = e.x + (e.w - (cols - 1) * gap) / 2,
-      size = (gap * 0.34) / (0.0029 * innerHeight) / (v.few ? 1.5 : 1);
+      // On a drawing the lights are as large as the space to the next one allows, so you can count them.
+      next = (e.points ?? [])
+        .slice(1)
+        .map((q, k) => Math.hypot((q[0] - e.points![k]![0]) * e.w, (q[1] - e.points![k]![1]) * e.h)),
+      near = next.length ? Math.min(gap, next.sort((a, b) => a - b)[next.length >> 1]! * 1.35) : gap,
+      size = (near * 0.34) / (0.0029 * innerHeight) / (v.few ? 1.5 : 1);
     for (let k = 0; k < e.n && at.length < N; k++) {
       const row = Math.floor(k / cols),
         q = e.points?.[k],
@@ -707,20 +712,22 @@ export function tree(v: View, id = ''): Shape {
   let sum = 0;
   // As many lights on every branch as it has bark.
   for (const { from, to, wide } of TWIGS)
-    sums.push((sum += Math.hypot(...to.map((x, k) => x - from[k]!)) * Math.max(wide, 0.013)));
+    sums.push((sum += Math.hypot(...to.map((x, k) => x - from[k]!)) * Math.max(wide, v.few ? 0.006 : 0.013)));
   return build(
     [0, 0, 0.16, 0],
     (i) => {
       const k = NTH[i]!,
-        [a, b] = even(k),
         hot = LIGHTS[i]!.hot;
-      let t: Twig, q: number;
+      let t: Twig, q: number, turn: number;
       if (hot) {
         t = ends[Math.floor(part(k * 0.6180339887) * ends.length)]!;
+        const [a] = even(k);
         q = 0.35 + a * 0.65;
+        turn = a * TAU;
       } else {
         // A phone draws the first quarter of the lights, and that has to be a whole tree too.
-        const at = (v.few ? part(k * 0.6180339887) : (k + 0.5) / (N - HOT.length)) * sum;
+        const all = Math.ceil((N - HOT.length) / (v.few ? 4 : 1)),
+          at = (((k % all) + 0.5) / all) * sum;
         let low = 0,
           high = sums.length - 1;
         while (low < high) {
@@ -729,17 +736,21 @@ export function tree(v: View, id = ''): Shape {
           else high = m;
         }
         t = TWIGS[low]!;
-        q = b;
+        // Wound evenly up the branch.
+        const below = low ? sums[low - 1]! : 0;
+        q = (at - below) / (sums[low]! - below);
+        turn = k * GOLD;
       }
-      const round = hot ? 0.02 : t.wide * (1 - q * 0.38),
+      const round = hot ? 0.045 : t.wide * (1 - q * 0.38),
         [x, y, z] = t.from.map((p, m) => p + (t.to[m]! - p) * q) as [number, number, number];
       return [
-        r.x + (x + Math.cos(a * TAU) * round) * u,
+        r.x + (x + Math.cos(turn) * round) * u,
         r.y + y * u,
-        (z + Math.sin(a * TAU) * round) * u,
+        (z + Math.sin(turn) * round) * u,
         (hot ? 1.3 : 0.52) * dot,
         0,
-        hot ? 1 : 0.72,
+        // Thin twigs are darker, so the leaves stand out.
+        hot ? 1 : t.wide < 0.012 ? 0.45 : 0.72,
         hot ? 1 : 0,
         // It grows from the ground up.
         clamp((y + 1.1) / 2.3),
