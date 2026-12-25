@@ -1,7 +1,8 @@
 'use client';
-import { apply, askClaude, rank, RULES, toPatch, type Edit, type Finding } from '@cs/scan';
+import { apply, askClaude, JAVA, rank, RULES, toPatch, type Edit, type Finding } from '@cs/scan';
+import { Name } from './Name';
 import { RUNS, type Runs } from '@cs/energy';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import real from '@data/scan-real.json';
 import score from '@data/scan-score.json';
@@ -114,7 +115,7 @@ export function Scanner() {
       if (!g.files.length) {
         set({
           kind: 'error',
-          words: 'We read Python, JavaScript, TypeScript and GitHub Actions files, and found none here.',
+          words: 'We read Python, JavaScript, TypeScript, Java and GitHub Actions files, and found none here.',
         });
         return;
       }
@@ -373,7 +374,7 @@ export function Scanner() {
                   </button>
                 </div>
                 <p className="quiet">
-                  Python, JavaScript, TypeScript and GitHub Actions. Lemonade is a small made-up app.{' '}
+                  Python, JavaScript, TypeScript, Java and GitHub Actions. Lemonade is a small made-up app.{' '}
                   <span className="tag">Sample</span>
                 </p>
                 {state.kind === 'error' && (
@@ -513,12 +514,7 @@ export function Scanner() {
       <div style={{ minWidth: 0 }}>
         {/* A long name breaks after a line or a dot, and only then in the middle of a word. */}
         <h1 className="repo">
-          {got.name.split(/(?<=[_\-./])/).map((x, i) => (
-            <Fragment key={i}>
-              {i > 0 && <wbr />}
-              {x}
-            </Fragment>
-          ))}
+          <Name of={got.name} />
         </h1>
         <p className="num" style={{ marginTop: 12 }} aria-live="polite">
           {live.length === 0
@@ -584,9 +580,10 @@ export function Scanner() {
           <section className="stack">
             <h2>Is nothing normal?</h2>
             <p>
-              Yes. We tried the scanner on {real.students.projects + real.fresh.projects} school and hackathon projects,
-              and in {real.students.none + real.fresh.none} it finds nothing. It only knows {Object.keys(RULES).length}{' '}
-              patterns, in Python, JavaScript, TypeScript and GitHub’s check files, so it can miss things.
+              Yes. We tried the scanner on {real.students.projects + real.fresh.projects + real.java.projects} school
+              and hackathon projects, and in {real.students.none + real.fresh.none + real.java.none} it finds nothing.
+              It only knows {Object.keys(RULES).length} patterns, and only {JAVA.length} of them in Java, so it can miss
+              things.
             </p>
             <p>
               <Link href="/how-we-know#scanner" prefetch={false}>

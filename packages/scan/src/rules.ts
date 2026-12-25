@@ -80,3 +80,11 @@ export const RULES: Record<RuleId, Rule> = {
     weight: 4,
   },
 };
+/** The patterns we look for in Java. The others were never tried there. */
+export const JAVA: RuleId[] = [
+  'busy-polling',
+  'network-in-loop',
+  'n-plus-one-query',
+  'regex-in-loop',
+  'string-concat-loop',
+];

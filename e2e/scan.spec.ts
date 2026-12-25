@@ -54,6 +54,25 @@ test('a keyboard keeps its place when a button changes', async ({ page }) => {
   await expect(page.locator('.bench article h2')).toBeInViewport();
 });
 
+test('reads Java, and fetches only the language it needs', async ({ page }) => {
+  const got: string[] = [];
+  page.on('request', (r) => void (/\/ts\/(?!web)/.test(r.url()) && got.push(r.url().split('/').pop()!)));
+  await page.goto('/scan');
+  await page
+    .locator('input[type=file]')
+    .last()
+    .setInputFiles({
+      name: 'Game.java',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('class Game {\n  void ask() {\n    while (!clicked) { }\n  }\n}\n'),
+    });
+  await expect(page.locator('nav .finds li')).toHaveCount(1);
+  await expect(page.locator('.bench article h2')).toHaveText('This loop never rests');
+  await expect(page.getByText('Game.java, line 3').first()).toBeVisible();
+  // Firefox doesn't tell us about what a worker fetches.
+  expect(got.every((x) => x === 'java.wasm')).toBe(true);
+});
+
 test('remembers what you said is fine', async ({ page }) => {
   await page.goto('/scan');
   await page.getByRole('button', { name: 'Scan Lemonade' }).click();

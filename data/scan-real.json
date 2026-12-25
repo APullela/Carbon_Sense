@@ -77,5 +77,16 @@
     "date": "2026-12-25",
     "lines": 143,
     "real": 13
+  },
+  "java": {
+    "date": "2026-12-25",
+    "projects": 93,
+    "files": 7927,
+    "lines": 794046,
+    "found": 32,
+    "worth": 16,
+    "small": 14,
+    "wrong": 2,
+    "none": 81
   }
 }

@@ -16,7 +16,7 @@ Nothing here is urgent, and the site works on your computer without any of it.
   1. Start the site with `npm run dev`. It prints a line that starts with **Network:** and an address made of numbers.
   2. Put your phone on the same Wi-Fi, and type that whole address into its browser.
   3. If nothing opens, your Mac may ask whether **node** may accept connections. Press **Allow**.
-- [ ] **Open the site once in Safari on your Mac.** The tests run it in Safari's engine and everything works there, but nobody has looked at it in the real Safari.
+- [ ] **Open the site once in Safari on your Mac.** The tests run it in Safari's engine and everything works there, but nobody has looked at it in the real Safari. Scroll slowly down the first page. While the floor tilts, the names have to stay under their circles.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
 
 ## The page on GitHub

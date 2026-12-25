@@ -13,7 +13,9 @@ export function langOf(path: string): Lang | null {
         ? 'typescript'
         : e === 'tsx'
           ? 'tsx'
-          : null;
+          : e === 'java'
+            ? 'java'
+            : null;
 }
 /** Files that remember the exact packages of a project. We only need to know that they're there. */
 export const isLock = (path: string) =>
@@ -21,7 +23,7 @@ export const isLock = (path: string) =>
   /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|Gemfile\.lock)$/.test(path);
 /** Tests ask a server or build text in loops on purpose, and only now and then. */
 export const isTest = (path: string) =>
-  /(^|\/)(tests?|__tests__|specs?|e2e|cypress|bench(marks?)?)\/|(^|\/)(test_\w+|\w+_test|conftest)\.py$|\.(test|spec|bench)\.[cm]?[jt]sx?$/.test(
+  /(^|\/)(tests?|__tests__|specs?|e2e|cypress|bench(marks?)?)\/|(^|\/)(test_\w+|\w+_test|conftest)\.py$|\.(test|spec|bench)\.[cm]?[jt]sx?$|(^|\/)(Test[A-Z]\w*|\w+(Test|Tests|IT))\.java$/.test(
     path,
   );
 export const wanted = (path: string, size: number) => !SKIP.test(path) && size <= MB && langOf(path) !== null;

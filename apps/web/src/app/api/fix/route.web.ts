@@ -10,7 +10,7 @@ const on = () => !!process.env.ANTHROPIC_API_KEY,
   Ask = z.object({
     rule: z.string().refine((r) => Object.hasOwn(RULES, r)),
     path: z.string().max(200),
-    language: z.enum(['python', 'javascript', 'typescript', 'tsx', 'actions']),
+    language: z.enum(['python', 'javascript', 'typescript', 'tsx', 'java', 'actions']),
     snippet: z.string().min(1).max(8000),
     line: z.number().int().min(1),
     yes: z.literal(true),

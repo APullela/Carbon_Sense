@@ -163,6 +163,24 @@ Wrong: six times the same thing, in two projects. Each picture lives at an addre
 
 **The honest guess for your code: about one in five is wrong**, 6 of 28, and nearly half are too small to matter. In most of the 45 projects it found nothing, and we don't know what it missed there. Claude sorted all of these, and no person has checked it.
 
+## Java
+
+Many school projects are written in Java, and until December 25, 2026 the scanner couldn't read a line of it. Now it knows 5 of its 13 patterns there: loops that never rest, questions to the web or a database for each row, search patterns made again on every trip, and text built piece by piece while a file is read. It doesn't write fixes for Java.
+
+We wrote the Java rules before looking at any project, and then ran them **once** on small Java projects from GitHub: seven searches such as "school project", "apcsa" and "hackathon", and from each up to 14 of those changed last. That's 93 projects, 7,927 files and 794,046 lines.
+
+| Answer                                | How many of 32 |
+| ------------------------------------- | -------------- |
+| Worth a look                          | 16             |
+| Really there, but too small to matter | 14             |
+| Wrong                                 | 2              |
+
+Worth a look: a game that asks 200 times a second whether somebody has clicked, mail programs that build a whole message line by line, and school apps that ask their database again for every teacher, driver or trip.
+
+Wrong: an example that shows on purpose how a waiting loop works, and a reminder that is saved right after its own message goes out.
+
+14 of the 32 came from two projects. In 81 of the 93 it found nothing, and we don't know what it missed there. Claude sorted these too, and no person has checked it.
+
 ## Do its fixes break the file?
 
 On December 24, 2026 we let it write every fix it could in 13,674 files: the workflow files of the 44 projects we counted, Python's library, a few Python packages, and everything in this site's own `node_modules`. It wrote 122 fixes, 103 of them for workflow files. **All of them could still be read as code afterwards, and the find was gone.** For the 103 workflow files we also asked [actionlint](https://github.com/rhysd/actionlint), a free tool that knows GitHub's own rules, before and after each fix. It found nothing new. We didn't run any of that code, so this doesn't say that it still does the right thing.

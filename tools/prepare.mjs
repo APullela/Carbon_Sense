@@ -12,6 +12,7 @@ for (const [from, name] of [
   ['tree-sitter-javascript/tree-sitter-javascript.wasm', 'javascript.wasm'],
   ['tree-sitter-typescript/tree-sitter-typescript.wasm', 'typescript.wasm'],
   ['tree-sitter-typescript/tree-sitter-tsx.wasm', 'tsx.wasm'],
+  ['tree-sitter-java/tree-sitter-java.wasm', 'java.wasm'],
 ])
   copyFileSync(req.resolve(from), join(to, name));
 const base = join(root, 'sample/lemonade'),

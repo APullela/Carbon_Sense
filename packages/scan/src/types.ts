@@ -13,7 +13,7 @@ export type RuleId =
   | 'ci-no-cache'
   | 'ci-no-path-filter'
   | 'ci-no-cancel';
-export type Lang = 'python' | 'javascript' | 'typescript' | 'tsx' | 'actions';
+export type Lang = 'python' | 'javascript' | 'typescript' | 'tsx' | 'java' | 'actions';
 /** Take away `remove` lines starting at `line` (counted from 1), and put `add` there. */
 export type Edit = { line: number; remove: number; add: string[] };
 export type Fix = { edits: Edit[]; changed: string; careful: string };

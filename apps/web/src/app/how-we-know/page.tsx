@@ -5,6 +5,7 @@ import { EPA_LB_PER_MWH, FACTOR_SOURCE, FACTORS, gramsFromMix, lbPerMwhToGrams }
 import judged from '@data/ai-score.json';
 import reads from '@data/reads.json';
 import students from '@data/students.json';
+import { JAVA, RULES } from '@cs/scan/rules';
 import study from '@data/repeats.json';
 import proofs from '@data/sample-proofs.json';
 import real from '@data/scan-real.json';
@@ -253,6 +254,11 @@ export default function How() {
             looked for one kind of waste it had missed, found {real.missed.real} cases, and taught it most of them.
             Nobody knows about the rest.{' '}
             <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See how we counted</a>
+          </p>
+          <p>
+            Java came last, with {JAVA.length} of the {Object.keys(RULES).length} patterns. On {real.java.projects}{' '}
+            small Java projects {real.java.wrong} of {real.java.found} finds were wrong. In {real.java.none} projects it
+            found nothing, and we don’t know what it missed.
           </p>
           <p>
             On {n(real.lines)} lines of Python’s own library and npm it found {real.found}. {real.worth} are worth a

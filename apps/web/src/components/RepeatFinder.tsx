@@ -1,5 +1,6 @@
 'use client';
 import { projectOf, repeats, wordOf, type Found } from '@cs/repeats';
+import { Name } from './Name';
 import students from '@data/students.json';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -386,7 +387,9 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
             </>
           ) : !a!.read ? (
             <>
-              <h1>{a!.repo} has no automatic checks on GitHub.</h1>
+              <h1>
+                <Name of={a!.repo} /> has no automatic checks on GitHub.
+              </h1>
               <p>So nothing runs twice there. Its code can still do work for nothing.</p>
             </>
           ) : !n ? (

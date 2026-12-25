@@ -2,6 +2,7 @@ import type { Language, Parser } from 'web-tree-sitter';
 import { RUNS, type Runs } from '@cs/energy';
 import { readActions } from './actions.ts';
 import { bigUses, readCode } from './code.ts';
+import { readJava } from './java.ts';
 import { copied, isTest, langOf, minified } from './files.ts';
 import { RULES } from './rules.ts';
 import type { Finding, Lang, SourceFile } from './types.ts';
@@ -9,7 +10,8 @@ export * from './types.ts';
 export * from './files.ts';
 export * from './rules.ts';
 export * from './patch.ts';
-export type Tools = { parser: Parser; langs: Record<Exclude<Lang, 'actions'>, Language> };
+/** The site only fetches the languages a project has, so some may be missing. */
+export type Tools = { parser: Parser; langs: Partial<Record<Exclude<Lang, 'actions'>, Language>> };
 export type Progress = (done: number, all: number, path: string) => void;
 /** Files longer than this are nearly always made by a machine. */
 const BIG = 500_000;
@@ -83,11 +85,18 @@ export async function scan(
       o.skip?.(f.path, 'it’s a copy of somebody else’s library');
       continue;
     }
-    tools.parser.setLanguage(tools.langs[f.lang]);
+    const known = tools.langs[f.lang];
+    if (!known) {
+      o.skip?.(f.path, 'we couldn’t load what reads this language');
+      continue;
+    }
+    tools.parser.setLanguage(known);
     const tree = tools.parser.parse(f.text);
     if (!tree) continue;
     try {
-      for (const r of readCode(tree.rootNode, f.lang, f.text, uses))
+      for (const r of f.lang === 'java'
+        ? readJava(tree.rootNode, f.text)
+        : readCode(tree.rootNode, f.lang, f.text, uses))
         // Tests hold odd loops on purpose and run now and then. In ten projects, no find in a test was worth a look.
         if (!isTest(f.path))
           add(
