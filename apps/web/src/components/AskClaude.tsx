@@ -104,7 +104,7 @@ export function AskClaude({ finding: f, text, onFix }: { finding: Finding; text:
               </p>
             )}
             <div style={{ margin: '14px 0', maxHeight: '40vh', overflow: 'auto' }}>
-              <Code text={part} line={from} />
+              <Code text={text} parts={[[from, to]]} hot={[f.line, ...(f.also ?? [])]} />
             </div>
             <p aria-live="polite">{state === 'wait' ? 'Claude is reading. This can take a minute.' : words}</p>
             <div className="line" style={{ marginTop: 14 }}>

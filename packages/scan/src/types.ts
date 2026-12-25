@@ -34,4 +34,5 @@ export type Finding = {
   fix: Fix | null;
 };
 export type SourceFile = { path: string; text: string };
-export type Rule = { name: string; why: string; fineWhen: string; weight: number };
+/** `todo` is what a person can do about it. Words between backticks are code. */
+export type Rule = { name: string; why: string; fineWhen: string; todo: string; weight: number };

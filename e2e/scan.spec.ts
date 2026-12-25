@@ -198,3 +198,19 @@ test('half a name is enough here too, on a phone', async ({ browser }) => {
   await expect(page.locator('nav .finds li')).toHaveCount(1);
   await page.context().close();
 });
+
+test('a find without a fix shows the loop, the function that asks, and what to do', async ({ page }) => {
+  await page.goto('/scan');
+  await page.locator('input[type=file][multiple]:not([webkitdirectory])').setInputFiles({
+    name: 'w.py',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(
+      'import requests\ndef weather(city):\n    return requests.get(URL + city).json()\n\nfor city in open("c.txt"):\n    print(weather(city))\n',
+    ),
+  });
+  await expect(page.getByText('The loop calls weather, and that does it on line 3.')).toBeVisible();
+  const code = page.getByRole('group', { name: 'The code' });
+  await expect(code).toContainText('for city in open');
+  await expect(code.locator('[data-kind=here]')).toHaveCount(2);
+  await expect(page.getByRole('heading', { name: 'What you can do' })).toBeVisible();
+});

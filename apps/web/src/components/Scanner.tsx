@@ -35,6 +35,14 @@ const SAMPLE: Got = { name: 'Lemonade', files: lemonade, all: lemonade.length, f
   WHYS = ['It rarely runs', 'The list is always short', 'It has to work this way'];
 type Fine = Record<string, string>;
 const memo = (name: string) => `cs-fine:${name}`,
+  /** The lines of a find with two before them, so you see the loop. If a function does the asking, a piece of that one too. */
+  around = (f: Finding) => {
+    const main: [number, number] = [Math.max(1, f.line - 2), f.line + f.code.split('\n').length - 1],
+      at = f.inside?.line ?? 0,
+      parts: [number, number][] =
+        at && (at < main[0] || at > main[1]) ? [main, [Math.max(at > main[1] ? main[1] + 1 : 1, at - 2), at]] : [main];
+    return { parts: parts.sort((a, b) => a[0] - b[0]), hot: [f.line, ...(f.also ?? []), at] };
+  },
   mark = (f: Finding) => `${f.rule}:${f.file}:${f.code.split('\n')[0]!.trim()}`;
 /** Everything the scanner knows, in its own words, so nobody has to guess what it looks for. */
 function Looks() {
@@ -740,7 +748,7 @@ export function Scanner() {
               <p style={{ fontSize: 21 }}>
                 {now.why} <b>It’s fine when:</b> {now.fineWhen.charAt(0).toLowerCase() + now.fineWhen.slice(1)}
               </p>
-              {!fix && <Code text={now.code} line={now.line} also={now.also} />}
+              {!fix && <Code text={text} {...around(now)} />}
               <fieldset className="pills">
                 <legend>
                   <h3>
@@ -794,10 +802,9 @@ export function Scanner() {
                 </>
               ) : (
                 <div className="good">
-                  <p>
-                    We don’t have a careful fix for this one, because it depends on the code around it. Your own Claude
-                    Code can read the rest.
-                  </p>
+                  <h3>What you can do</h3>
+                  <p>{RULES[now.rule].todo.split('`').map((x, i) => (i % 2 ? <code key={i}>{x}</code> : x))}</p>
+                  <p>We can’t write this one for you, because it depends on the code around it.</p>
                 </div>
               )}
               <div className="line">
