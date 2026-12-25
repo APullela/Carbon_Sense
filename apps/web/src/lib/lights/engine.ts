@@ -18,6 +18,10 @@ const VERT = `#version 300 es
 precision highp float;
 /* One small square for each light. While it travels it stretches along the way it has just come. */
 in vec4 pa; in vec4 ca; in vec4 pb; in vec4 cb;
+/* The disc it turns with: middle, how fast, and how far out it is. */
+in vec4 wa; in vec4 wb;
+/* The clock of the discs, and how far below the middle the old and the new section lie while lights travel over the floor. */
+uniform float whirl, trek; uniform vec2 downs;
 /* The floor: how far it tilts, how high the camera is, and how far away the eye. Half the window. How far this section lies below the middle. */
 uniform vec4 tilt; uniform vec2 pane; uniform float off, side, dim;
 /* The tiles somebody points at stand a little higher, and so do their lights. */
@@ -37,6 +41,9 @@ const float HALO=3.4;
 /* Leaves softly, and takes its time to settle. */
 float land(float k){ k=k*k*(3.-2.*k); return 1.-pow(1.-k,1.7); }
 vec2 turn(vec2 p,float a){ float c=cos(a), s=sin(a); return vec2(c*p.x-s*p.y,s*p.x+c*p.y); }
+/* A disc turns by itself. Where lights come or go it is wound up, the heart more than the edge, like a galaxy. */
+vec3 disc(vec3 p, vec4 w, float n, float coil){ if(w.z!=0.) p.xy=turn(p.xy-w.xy,w.z*n+sign(w.z)*coil*(1.25-w.w)*4.2)+w.xy; return p; }
+float arms(vec2 p, vec4 w, float n){ if(w.z==0.) return 1.; p-=w.xy; return .86+.3*cos(2.*(atan(p.y,p.x)+w.z*n)+sign(w.z)*w.w*5.); }
 vec3 alive(vec3 p, float late, vec2 m, vec2 mid, float turned, float n, float d, out float crest){
   crest=1.;
   /* This light waits beside the window, and flies in so that it lands at its own moment. */
@@ -59,12 +66,14 @@ float high(float x){
 /* How far this light is on its way, from 0 to 1. In a stream, those at the front leave first. */
 float gone(float T){
   float late=cb.w>=2.?fract(cb.w*6.18):cb.w;
+  /* Into a stream, those next to each other arrive together, wherever it has run to by now. */
+  if(trek>0.&&moveB.y!=0.) late=mod(pb.x+wide+moveB.y*time,2.*wide)/wide*.3;
   if(flow!=0.){ float from=${LEAVE}*clamp(flow>0.?(front.y-pa.x)/front.z:(pa.x-front.x)/front.z,0.,1.), till=1.-${ARRIVE}*(1.-late); return clamp((T-from)/(till-from),0.,1.); }
   return clamp(T*1.55-late*.55,0.,1.);
 }
-vec3 spot(float T, float n, float d, out float shade, out float past, out float air){
+vec3 spot(float T, float n, float n2, float d, out float shade, out float past, out float air){
   float k=gone(T), ha, hb, L;
-  vec3 a=alive(pa.xyz,ca.w,moveA,middleA,spin.x,n,d,ha), b=alive(pb.xyz,cb.w,moveB,middleB,spin.y,n,d,hb), p;
+  vec3 a=alive(disc(pa.xyz,wa,n2,k),ca.w,moveA,middleA,spin.x,n,d,ha), b=alive(disc(pb.xyz,wb,n2,1.-k),cb.w,moveB,middleB,spin.y,n,d,hb), p;
   if(flow==0.){
     k=land(k);
     /* What was here comes past the camera, and what is next comes from far away. */
@@ -73,7 +82,7 @@ vec3 spot(float T, float n, float d, out float shade, out float past, out float 
     /* Not in a straight line: neighbours fly in one wide curve, a little towards us. */
     float arc=sin(3.14159*k); vec2 way=b.xy-a.xy;
     /* One that stays where it is keeps still. */
-    float trip=length(way); p.z+=arc*(1.1*smoothstep(0.,.6,trip)+min(1.6,trip*.22)); p.xy+=vec2(-way.y,way.x)*arc*.17;
+    float trip=length(way); if(trek==0.) p.z+=arc*(1.1*smoothstep(0.,.6,trip)+min(1.6,trip*.22)); p.xy+=vec2(-way.y,way.x)*arc*.17;
     L=mix(lift.x,lift.y,k); air=0.;
   } else {
     /* Up from the old picture, along one twisting ribbon across the window, and down into the new picture. */
@@ -87,6 +96,8 @@ vec3 spot(float T, float n, float d, out float shade, out float past, out float 
     L=mix(lift.x*(1.-up),lift.y,down);
     air=smoothstep(0.,.3,up)*(1.-smoothstep(.7,1.,down)); k=smoothstep(.3,.8,k);
   }
+  /* Two soft arms of light turn with each disc, or you would hardly see it move. */
+  ha*=arms(pa.xy,wa,n2); hb*=arms(pb.xy,wb,n2);
   shade=mix(ha,hb,k);
   past=0.;
   if(gateOn>0.){
@@ -116,17 +127,26 @@ vec3 spot(float T, float n, float d, out float shade, out float past, out float 
 void main(){
   float shade, past, air, a0, a1, a2;
   vec3 s, old;
-  s=spot(t,time,drip,shade,past,air); old=spot(was,time-.05,drip-.06*pace,a0,a1,a2);
+  s=spot(t,time,whirl,drip,shade,past,air); old=spot(was,time-.05,whirl,drip-.06*pace,a0,a1,a2);
   float k=gone(t); k=flow==0.?land(k):smoothstep(.3,.85,k);
   vec4 c=mix(ca,cb,k);
+  /* One that wasn't in the last picture comes up near its new place, and not on the way. */
+  if(trek>0.&&ca.y<.01) c=vec4(cb.x,cb.y*k*k*k*k,cb.z,c.w);
   heat=c.x; bright=c.y; mint=c.z;
   float size=mix(mix(pa.w,pb.w,k),.43+heat*.3,air*.8), far=s.z;
   bool words=false;
   for(int i=0;i<${WORDS};i++) if(calm[i].z>0.){ vec2 q=abs(s.xy-calm[i].xy); if(q.x<calm[i].z&&q.y<calm[i].w) words=true; }
+  /* Words of both sections stay free, and lights go out softly before they reach them. */
+  if(trek>0.){ words=false; for(int i=0;i<${WORDS};i++){
+    vec2 q=abs(s.xy+vec2(0.,downs.y)-calm[i].xy)-calm[i].zw, r=abs(s.xy+vec2(0.,downs.x)-part[i].xy)-part[i].zw;
+    if(calm[i].z>0.) bright*=mix(1.,smoothstep(0.,.09,max(q.x/asp,q.y)),sin(3.14159*min(k,.999)));
+    if(part[i].z>0.) bright*=mix(1.,smoothstep(0.,.09,max(r.x/asp,r.y)),sin(3.14159*min(k,.999)));
+    if(calm[i].z>0.&&max(q.x,q.y)<0.||part[i].z>0.&&max(r.x,r.y)<0.) words=true;
+  } }
   if(words||far<.3||bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
   bright*=mix(shade,1.,heat*.6);
   /* Where the floor is seen: small and far, or near. */
-  vec2 there=s.xy*pane; float up=0.;
+  vec2 there=s.xy*pane; float up=trek*sin(3.14159*k);
   for(int j=0;j<2;j++) if(upZ[j]>0.){ vec2 q=abs(there-upBox[j].xy); if(q.x<upBox[j].z&&q.y<upBox[j].w){ up=upZ[j]; there-=upBox[j].xy*up*tilt.x*tilt.x*tilt.x/tilt.w; } }
   there-=vec2(side,off); float deep=tilt.z+(there.y*tilt.y-up*tilt.x)/tilt.w;
   if(deep<.12){ gl_Position=vec4(2.,2.,2.,1.); return; }
@@ -173,7 +193,7 @@ void main(){
 const TEXT = '[data-lights] :is(h1, h2, h3, p, label, .dial)';
 const FLAT = { tilt: 0, high: 1 };
 const U =
-  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front tilt pane off side dim upBox upZ'.split(
+  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl trek downs tilt pane off side dim upBox upZ'.split(
     ' ',
   );
 type Now = {
@@ -189,6 +209,7 @@ type Now = {
   time: number;
   wide: number;
   /** Half the height of the picture. */ tall: number;
+  /** The clock of the turning discs, in seconds. */ whirl: number;
   /** Which way the stream runs: 1 to the right, -1 to the left, 0 when the lights fly straight to their places. */ flow: number;
   /** How high the stream runs. */ river: Float32Array;
   front: Front;
@@ -203,7 +224,15 @@ type Place = {
   part: HTMLElement | null;
 };
 /** `map`: the lines on the floor of Explore, which has places of its own. */
-type Floor = Pose & { at: number; side?: number; places: Place[]; mine: Place; dim: number; map?: Shape['grid'] };
+type Floor = Pose & {
+  at: number;
+  side?: number;
+  places: Place[];
+  mine: Place;
+  dim: number;
+  /** The lights are on their way from this section to `mine`. */ last?: Place;
+  map?: Shape['grid'];
+};
 type Front = [left: number, right: number, wide: number];
 /** From where to where the lights of a picture reach that can be seen. */
 const reach = ({ p, c }: Shape): Front => {
@@ -235,11 +264,11 @@ const way = (flow: number, front: Front, t: number, late: number, ax: number) =>
   return { raw, k, up: step(0, 0.34, k), down: step(0.6, 1, k) };
 };
 /** Where every light is right now, so it can leave from there. The same sums as in the shader. It hangs on the part of the page that `b` belongs to. */
-function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front, drip, floor }: Now): Shape {
+function freeze({ a, b, t, fly, spin, lift, time, whirl, wide, tall, flow, river, front, drip, floor }: Now): Shape {
   const p = new Float32Array(N * 4),
     c = new Float32Array(N * 4),
     LATE = 0.55,
-    alive = (s: Shape, i: number, turned: number): [number, number, number] => {
+    alive = (s: Shape, i: number, turned: number, coil: number): [number, number, number] => {
       let x = s.p[i]!,
         y = s.p[i + 1]!,
         z = s.p[i + 2]!;
@@ -251,6 +280,12 @@ function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front
             S = Math.sin(r);
           return [C * u - S * w, S * u + C * w];
         };
+      if (s.whirl?.[i + 2]) {
+        const [cx, cy, quick, out] = s.whirl.subarray(i, i + 4) as unknown as [number, number, number, number],
+          [u, w] = turn(x - cx, y - cy, quick * whirl + Math.sign(quick) * coil * (1.25 - out) * 4.2);
+        x = u + cx;
+        y = w + cy;
+      }
       if (late >= 2) {
         const k = land(clamp((drip - late + 2) / (+FALL * stage.pace) + 1)),
           odd = part(late * 6.18),
@@ -276,9 +311,15 @@ function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front
     };
   for (let i = 0; i < N * 4; i += 4) {
     const own = b.c[i + 3]!,
-      late = own >= 2 ? part(own * 6.18) : own,
-      [ax, ay, z0] = alive(a, i, spin[0]),
-      [bx, by, z1] = alive(b, i, spin[1]);
+      late =
+        floor && b.move[1]
+          ? part((b.p[i]! + wide + b.move[1] * time) / (2 * wide)) * 0.6
+          : own >= 2
+            ? part(own * 6.18)
+            : own,
+      far0 = flow ? way(flow, front, t, late, a.p[i]!).raw : clamp(t * (1 + LATE) - late * LATE),
+      [ax, ay, z0] = alive(a, i, spin[0], far0),
+      [bx, by, z1] = alive(b, i, spin[1], 1 - far0);
     let x, y, z, L, k;
     if (flow) {
       const w = way(flow, front, t, late, a.p[i]!),
@@ -302,7 +343,7 @@ function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front
         wy = by - ay;
       z =
         mix(az, bz, k) +
-        arc * (1.1 * smooth(clamp(Math.hypot(wx, wy) / 0.6)) + Math.min(1.6, Math.hypot(wx, wy) * 0.22));
+        (floor ? 0 : arc) * (1.1 * smooth(clamp(Math.hypot(wx, wy) / 0.6)) + Math.min(1.6, Math.hypot(wx, wy) * 0.22));
       x = ax + wx * k - wy * arc * 0.17;
       y = ay + wy * k + wx * arc * 0.17;
       L = mix(lift[0], lift[1], k);
@@ -338,8 +379,10 @@ function distant(b: Shape): Shape {
     p[i + 2] = p[i + 2]! - 24;
     c[i + 1] = 0;
   }
-  return { p, c, move: b.move, middle: b.middle };
+  return { p, c, move: b.move, middle: b.middle, whirl: b.whirl };
 }
+/** The discs turn this long after somebody last did something, in milliseconds. */
+const REST = 45_000;
 /** A stream takes this long, in seconds. */
 const LONG = 1.55;
 type Trip = {
@@ -369,7 +412,7 @@ export function start(canvas: HTMLCanvasElement) {
     prog: WebGLProgram,
     at: Record<string, WebGLUniformLocation | null> = {},
     spots: number[] = [],
-    buffers = new WeakMap<Shape, [WebGLBuffer, WebGLBuffer]>(),
+    buffers = new WeakMap<Shape, WebGLBuffer[]>(),
     bound: [Shape | null, Shape | null] = [null, null],
     lay3: ReturnType<typeof tiler> | null = null,
     /** The places of the lights' own numbers. */
@@ -404,7 +447,7 @@ export function start(canvas: HTMLCanvasElement) {
     set = gl.createVertexArray();
     gl.bindVertexArray(set);
     gl.useProgram(prog);
-    spots = ['pa', 'ca', 'pb', 'cb'].map((n) => gl!.getAttribLocation(prog, n));
+    spots = ['pa', 'ca', 'wa', 'pb', 'cb', 'wb'].map((n) => gl!.getAttribLocation(prog, n));
     spots.forEach((x) => {
       gl!.enableVertexAttribArray(x);
       gl!.vertexAttribDivisor(x, 1);
@@ -418,8 +461,9 @@ export function start(canvas: HTMLCanvasElement) {
   const held = (s: Shape) => {
       let b = buffers.get(s);
       if (!b) {
-        b = [gl!.createBuffer()!, gl!.createBuffer()!];
-        [s.p, s.c].forEach((d, i) => {
+        const all = [s.p, s.c, ...(s.whirl ? [s.whirl] : [])];
+        b = all.map(() => gl!.createBuffer()!);
+        all.forEach((d, i) => {
           gl!.bindBuffer(gl!.ARRAY_BUFFER, b![i]!);
           gl!.bufferData(gl!.ARRAY_BUFFER, d, gl!.STATIC_DRAW);
         });
@@ -439,8 +483,14 @@ export function start(canvas: HTMLCanvasElement) {
       if (bound[side] === s) return;
       held(s).forEach((b, i) => {
         gl!.bindBuffer(gl!.ARRAY_BUFFER, b);
-        gl!.vertexAttribPointer(spots[side * 2 + i]!, 4, gl!.FLOAT, false, 0, 0);
+        gl!.vertexAttribPointer(spots[side * 3 + i]!, 4, gl!.FLOAT, false, 0, 0);
       });
+      const w = spots[side * 3 + 2]!;
+      if (s.whirl) gl!.enableVertexAttribArray(w);
+      else {
+        gl!.disableVertexAttribArray(w);
+        gl!.vertexAttrib4f(w, 0, 0, 0, 0);
+      }
       bound[side] = s;
     };
   let v: View = view(innerWidth, innerHeight, perCell.get() > 1),
@@ -450,6 +500,10 @@ export function start(canvas: HTMLCanvasElement) {
     shapes = new WeakMap<Scene, Shape>(),
     raf = 0,
     time = 0,
+    /** The clock of the turning discs, and how fast it goes. Nobody there for a while: they come to rest, and nothing is drawn. */
+    whirl = 0,
+    brisk = 1,
+    touched = performance.now(),
     last = 0,
     turn = -1,
     /** The timed travel of the pages after the first. */
@@ -679,6 +733,7 @@ export function start(canvas: HTMLCanvasElement) {
         spin: [trip.turned ? stage.spin : 0, trip.to.turns ? stage.spin : 0],
         lift: [lift(trip.from), lift(trip.top)],
         time,
+        whirl,
         wide: v.w * 1.04,
         tall: v.h,
         flow: trip.flow,
@@ -746,7 +801,7 @@ export function start(canvas: HTMLCanvasElement) {
           : stand(stops, up, y),
         near = !plain && s.way > 0.5 ? s.from + 1 : s.from,
         parts = document.querySelectorAll<HTMLElement>('.story .scene'),
-        places = (plain ? [home] : [s.from + 2, s.from + 1, s.from].filter((i) => i < stops.length)).map(
+        places = (plain ? [home] : [s.from - 1, s.from, s.from + 1].filter((i) => i >= 0 && i < stops.length)).map(
           (i): Place => ({
             i,
             scene: stops[i]!.scene,
@@ -756,7 +811,12 @@ export function start(canvas: HTMLCanvasElement) {
           }),
         ),
         mine = places.find((p) => p.i === near)!,
-        top = stops[near]!;
+        top = stops[near]!,
+        // On the way the lights leave one picture and fly over the floor to the next, tied to the scrolling.
+        gone = plain ? 0 : clamp((s.way - 0.06) / 0.86),
+        old = gone > 0 && gone < 1 ? places.find((p) => p.i === s.from) : undefined,
+        next = old && places.find((p) => p.i === s.from + 1),
+        turned = (p: Place) => (p.scene.turns ? stage.spin : 0);
       if (plain) {
         if (flying) stage.floor?.(s, null);
         flying = false;
@@ -788,23 +848,26 @@ export function start(canvas: HTMLCanvasElement) {
         turned: !!top.scene.turns,
       };
       turn = stage.turn;
+      const from = old && next ? old : mine,
+        to = next ?? mine;
       return {
-        a: mine.shape,
-        b: mine.shape,
-        t: 1,
+        a: from.shape,
+        b: to.shape,
+        t: next ? gone : 1,
         fly: 0,
-        gate: top.scene.gate ? 1 : 0,
+        gate: next ? (from.scene.gate ? 1 - gone : to.scene.gate ? gone : 0) : mine.scene.gate ? 1 : 0,
         open: 0,
-        spin: [0, top.scene.turns ? stage.spin : 0],
-        lift: [0, -mine.down / innerHeight],
+        spin: [next ? turned(from) : 0, turned(to)],
+        lift: [next ? -from.down / innerHeight : 0, -to.down / innerHeight],
         time,
+        whirl,
         wide: v.w * 1.04,
         tall: v.h,
         flow: 0,
         river,
         front: [-1, 1, 2],
         drip: stage.drip,
-        floor: { ...s, places, mine, dim },
+        floor: { ...s, places, mine: to, dim, last: next && from },
       };
     },
     /** Explore: the lights land on their map, then the floor tilts back and the camera goes where the visitor sends it. */
@@ -834,6 +897,7 @@ export function start(canvas: HTMLCanvasElement) {
         spin: [0, 0],
         lift: [0, 0],
         time,
+        whirl,
         flow: 0,
         front: [-1, 1, 2],
         floor: { tilt: c.tilt, high: c.high, at: c.y, side: c.x, places: [mine], mine, dim: 1, map: shape.grid },
@@ -992,11 +1056,12 @@ export function start(canvas: HTMLCanvasElement) {
   const same = () => {
     const n = now!,
       f = n.floor,
-      moves = n.t < 1 || n.a.move.some(Boolean) || n.b.move.some(Boolean),
+      moves = (n.t < 1 && !f) || n.a.move.some(Boolean) || n.b.move.some(Boolean),
       of: unknown[] = [n.a, n.b, ...(f?.places.map((p) => p.shape) ?? []), ...raised.map((r) => r.box)],
       round = (x: number) => Math.round(x * 5000),
       sum = [
         ...[n.t, n.was, n.fly, n.gate, n.open, ...n.spin, ...n.lift, n.wide, n.tall, n.flow, n.drip, stage.pace],
+        n.a.whirl || n.b.whirl ? whirl : 0,
         ...[gateAt, pull, mouseOn, mouseOn < 1e-3 ? 0 : mx, mouseOn < 1e-3 ? 0 : my, moves ? time : 0],
         ...[canvas.width, canvas.height, innerWidth, innerHeight, perCell.get()],
         ...(f ? [f.tilt, f.high, f.at, f.side ?? 0, f.dim, ...f.places.flatMap((p) => [p.i, p.down])] : []),
@@ -1048,6 +1113,8 @@ export function start(canvas: HTMLCanvasElement) {
         .map((r) => ({ box: r.box, up: r.k * (LOOK.top - LOOK.low) * (1 + 2 * clamp(1 - floor.tilt * 3)) }));
       if (p.shape.tiles)
         lay3!.tiles(p.shape.tiles, floor, p.down, floor.dim, [px, px], up, thick, few, false, floor.side);
+      // There is one light for each check. Those that travel are drawn at the end, over all tiles.
+      if (floor.last || p !== floor.mine) continue;
       lights(
         {
           ...n,
@@ -1061,6 +1128,7 @@ export function start(canvas: HTMLCanvasElement) {
         up,
       );
     }
+    if (floor.last) lights(n, floor.mine, []);
   };
   const lights = (n: Now, p: Place | null, up: Lifted[] = []) => {
     if (!gl) return;
@@ -1076,7 +1144,11 @@ export function start(canvas: HTMLCanvasElement) {
           ? gl!.uniform2f(at[k]!, a[0]!, a[1]!)
           : gl!.uniform3f(at[k]!, a[0]!, a[1]!, a[2]!);
     f('t', n.t);
+    const last = p && n.floor!.last;
     f('time', still ? 20 : time);
+    f('whirl', still ? 0 : whirl);
+    f('trek', last ? 46 * thickAt(innerWidth, innerHeight) : 0);
+    f('downs', last ? (2 * last.down) / innerHeight : 0, last ? (2 * p.down) / innerHeight : 0);
     // A tail shows where a light was a moment ago, also when it was the scrolling that moved it.
     f('was', still ? n.t : n.was);
     f('fly', n.fly);
@@ -1096,7 +1168,10 @@ export function start(canvas: HTMLCanvasElement) {
     f('middleB', ...(n.b.middle ?? [0, 0]));
     // Lights part for the pointer only while you look straight down on them. A tile rises instead, and keeps its picture whole.
     f('mouse', mx, my + (p ? (2 * p.down) / innerHeight : 0));
-    f('mouseOn', mouseOn * (p ? (p.shape.tiles?.some((x) => x[2] < v.w) ? 0 : clamp(1 - n.floor!.tilt * 8)) : 1));
+    f(
+      'mouseOn',
+      mouseOn * (last ? 0 : p ? (p.shape.tiles?.some((x) => x[2] < v.w) ? 0 : clamp(1 - n.floor!.tilt * 8)) : 1),
+    );
     f('asp', v.w / v.h);
     f('flow', n.flow);
     f('front', ...n.front);
@@ -1111,7 +1186,8 @@ export function start(canvas: HTMLCanvasElement) {
       eyeAt(innerHeight),
     );
     f('pane', innerWidth / 2, innerHeight / 2);
-    f('off', p?.down ?? 0);
+    // Lights on their way know where both sections lie.
+    f('off', last ? 0 : (p?.down ?? 0));
     f('side', (p && n.floor?.side) || 0);
     f('dim', q ? q.dim : 1);
     gl.uniform4fv(
@@ -1122,7 +1198,7 @@ export function start(canvas: HTMLCanvasElement) {
     const w = words(p?.part, !!n.flow && n.t < 1);
     if (n.flow && n.t < 1) bend(w.boxes, gapNow);
     gl.uniform4fv(at.calm!, w.calm);
-    gl.uniform4fv(at.part!, w.apart);
+    gl.uniform4fv(at.part!, last ? words(last.part).calm : w.apart);
     gl.uniform1fv(at.river!, river);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.ceil(N / perCell.get()));
   };
@@ -1139,6 +1215,8 @@ export function start(canvas: HTMLCanvasElement) {
     // The first picture can be dated a little before the clock was started.
     const dt = clamp(gap / 1000 || 0.016, 0.001, 0.05);
     time += dt;
+    brisk += ((t - touched < REST ? 1 : 0) - brisk) * (1 - Math.exp(-dt * 1.6));
+    if (brisk > 0.003) whirl += dt * brisk;
     gapNow = dt;
     passed = Math.min(1, gap / 1000 || 0.016);
     mouseOn += ((stage.eye ? 0 : stage.mouse.on) - mouseOn) * (1 - Math.exp(-dt * 5));
@@ -1246,6 +1324,7 @@ export function start(canvas: HTMLCanvasElement) {
       ready();
       wake();
     },
+    here = () => void (touched = performance.now()),
     hidden = () => {
       drawn.of = [];
       last = performance.now();
@@ -1274,6 +1353,8 @@ export function start(canvas: HTMLCanvasElement) {
   canvas.addEventListener('webglcontextrestored', back);
   document.addEventListener('visibilitychange', hidden);
   addEventListener('resize', size);
+  for (const e of ['pointermove', 'pointerdown', 'scroll', 'keydown', 'focus'])
+    addEventListener(e, here, { passive: true });
   look();
   ahead();
   drawnCell.set(still ? 'still' : 'live');

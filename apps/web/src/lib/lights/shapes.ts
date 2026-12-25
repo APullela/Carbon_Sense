@@ -11,6 +11,7 @@ export type Shape = {
   p: Float32Array;
   c: Float32Array;
   move: Move;
+  /** The disc a light turns with, slowly and by itself: its middle, how fast, and how far out the light is, from 0 to 1. */ whirl?: Float32Array;
   /** What it turns around. */ middle?: [number, number];
   /** The low tiles it lies on, on the floor of the first page. */ tiles?: Tile[];
   /** The lines of its own floor: where one crossing is, and how large a square is. */ grid?: [
@@ -38,6 +39,19 @@ export const view = (width: number, height: number, few = false): View => {
   const h = 4.663;
   return { w: (h * width) / Math.max(1, height), h, tall: width < height * 0.95, few };
 };
+/** How fast a disc turns, in radians a second. Neighbours turn against each other, and small ones are quicker. */
+const speed = (k: number, r: number) => ((k & 1 ? -1 : 1) * 0.26) / Math.sqrt(Math.max(0.12, r));
+/** `f`: which disc a light belongs to. Nothing: it stays where it is. */
+function whirls(s: Shape, f: (i: number) => { x: number; y: number; r: number; k: number } | null): Shape {
+  const w = (s.whirl = new Float32Array(N * 4));
+  for (let i = 0; i < N; i++) {
+    const g = f(i);
+    if (!g) continue;
+    const far = Math.hypot(s.p[i * 4]! - g.x, s.p[i * 4 + 1]! - g.y);
+    w.set([g.x, g.y, speed(g.k, g.r), Math.min(1, far / g.r)], i * 4);
+  }
+  return s;
+}
 type One = [x: number, y: number, z: number, size: number, heat: number, bright: number, mint: number, late: number];
 function build(move: Move, f: (i: number) => One, middle?: [number, number]): Shape {
   const p = new Float32Array(N * 4),
@@ -264,6 +278,12 @@ export function molecule(v: View, id = ''): Shape {
       0.5 + side * 0.34 + x * 0.15,
     ];
   });
+  whirls(s, (i) => {
+    if (LIGHTS[i]!.hot) return { x: r.x, y: r.y, r: C, k: 1 };
+    // The bonds lie between the discs, and stay.
+    const x = (s.p[i * 4]! - r.x) / u;
+    return Math.abs(x) < APART - 0.64 ? null : { x: r.x + Math.sign(x) * APART * u, y: r.y, r: O, k: 0 };
+  });
   s.tags = [
     [r.x - APART * u, r.y, 0, O],
     // All three names stand on one line.
@@ -346,6 +366,8 @@ function discs(v: View, all: Group[]): Shape {
       ((g.x / v.w + 1) * 0.5 + d * 0.3) / 1.3,
     ];
   });
+  const turn = new Map(all.map((g, k) => [g.project, k]));
+  whirls(s, (i) => ({ ...at[LIGHTS[i]!.project]!, k: turn.get(LIGHTS[i]!.project)! }));
   const edge = rimOf(v);
   s.tiles = at.map((g) => [g.x, g.y, g.r + edge, g.r + edge, g.r + edge, 0, 0]);
   return s;
@@ -381,6 +403,11 @@ export function thirteen(v: View, id = 'reveal'): Shape {
       0,
       hot ? 0.4 : (cx / 8 + 0.5) * 0.7,
     ];
+  });
+  whirls(s, (i) => {
+    const k = LIGHTS[i]!.hot ? mid : spots.indexOf(rest[NTH[i]! % rest.length]!),
+      [x, y] = spots[k]!;
+    return { x: r.x + x * u, y: r.y + y * u, r: big, k };
   });
   s.tiles = spots.map(([x, y], k) => [r.x + x * u, r.y + y * u, big, big, big, 0, k === mid ? 1 : 0]);
   return s;

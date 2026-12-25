@@ -173,10 +173,13 @@ test('going back through a page with the keyboard, what you are on is never unde
     for (let i = 0; i < 45; i++) {
       await page.keyboard.press('Shift+Tab');
       const under = await page.evaluate(async () => {
+        // On the first page the camera glides there too, and lays the floor level again.
+        const tilted = () =>
+          [...document.querySelectorAll<HTMLElement>('.story .scene')].some((s) => s.style.transform);
         // The page glides to what you're on. Look once it has stood still for four pictures.
         for (let y = -1, same = 0; same < 4;) {
           await new Promise(requestAnimationFrame);
-          same = scrollY === y ? same + 1 : 0;
+          same = scrollY === y && !tilted() ? same + 1 : 0;
           y = scrollY;
         }
         const e = document.activeElement as HTMLElement;

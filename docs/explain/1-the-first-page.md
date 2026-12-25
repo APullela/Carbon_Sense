@@ -23,13 +23,17 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 
 Each picture is a list of 14,303 places (`shapes.ts`). A small program on the graphics chip moves every light from its old place to its new one (`engine.ts`). All lights are drawn with one command, and that's why it stays quick.
 
-Your scrolling is the camera. All parts of the page lie on one flat floor, each one ahead of the last. When you scroll on, the floor tilts back, and the camera glides forward over it to the next part. There the floor is level again, so the words face you. Stop, and it stops. Scroll up, and you glide back.
+Your scrolling is the camera. All parts of the page lie on one flat floor, each one below the last, as on any page. When you scroll on, the floor tilts back. What you have read moves away and disappears above, and the next part comes from below. There the floor is level again, so the words face you. Stop, and it stops. Scroll up, and you glide back.
 
 The words are tilted by the browser, and the lights by the graphics chip. Both use the same few sums (`floor.ts`), so they stay together. In front of a part, the page is an ordinary page and nothing is tilted, which keeps the words sharp.
 
 Circles, bars and cards are low tiles, like thick tiles on a table (`tiles.ts`). There are only three heights: pictures are lowest, cards are higher, and the one you point at is highest. Each tile is drawn as a pile of thin layers. The lights lie on top.
 
 A part stays in front of you for a while before the floor moves. The 44 projects stay longest, because there is the most to look at.
+
+The lights come along. On the way they leave one picture, fly over the floor and swirl into the next, so there's never more than one light for a check. The picture they left stays behind as an empty tile. The scrolling decides how far they are.
+
+Circles turn slowly by themselves, each one against its neighbors. When nobody has done anything for 45 seconds, they come to rest and nothing is drawn any more.
 
 Going to another page of the site is different: there the lights fly over by themselves in one stream.
 

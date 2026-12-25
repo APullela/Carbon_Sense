@@ -1,7 +1,8 @@
 import { clamp } from '../env';
 /**
- * The first page is one flat floor. Every section lies on it, the next one always straight ahead. Standing in front of a section you look
- * straight down on it, so its words are flat. On the way to the next the floor tilts back, and the camera glides forward over it.
+ * The first page is one flat floor. Every section lies on it, the next one below the last, as on any page. Standing in front of a section you
+ * look straight down on it, so its words are flat. On the way to the next the floor tilts back: what you have read moves up and away and
+ * disappears above, and the next section comes from below.
  * The browser tilts the words and the graphics chip tilts the lights, both with the sums in here.
  */
 export type Pose = {
@@ -22,13 +23,13 @@ export const eyeAt = (vh: number) => vh * 1.4,
   thick = (vw: number, vh: number) => Math.min(vh / 900, 0.42 + vw / 1800),
   square = (vw: number) => (vw < 700 ? vw / 4 : vw / 12);
 const smooth = (x: number) => x * x * (3 - 2 * x);
-/** How far up the floor each section lies. They all stand on the lines of the same squares. */
+/** How far up the floor each section lies: the first at 0, and every other one below it. They all stand on the lines of the same squares. */
 export function lay(stops: Stop<unknown>[], vw: number, vh: number): number[] {
   const g = square(vw),
     up = [0];
-  stops.slice(1).forEach((s, k) => {
+  stops.slice(0, -1).forEach((s, k) => {
     const tall = vh + s.end - s.top;
-    up.push(up[k]! + Math.ceil((tall + vh * 0.12) / g) * g);
+    up.push(up[k]! - Math.ceil((tall + vh * 0.12) / g) * g);
   });
   return up;
 }

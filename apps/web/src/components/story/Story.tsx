@@ -174,7 +174,7 @@ export function Story() {
         }
         if (!flown.has(i)) {
           // It leaves its place in the page, and that place stays as large as it was.
-          parts[i]!.style.height = `${parts[i]!.offsetHeight}px`;
+          parts[i]!.style.height = `${parts[i]!.getBoundingClientRect().height}px`;
           Object.assign(el.style, {
             position: 'fixed',
             left: '0',
@@ -199,7 +199,7 @@ export function Story() {
       if (i < 0 || !(e.target as HTMLElement).matches(':focus-visible')) return;
       requestAnimationFrame(() => {
         const s = stops[i]!;
-        if (scrollY < s.top - 2 || scrollY > s.end + s.stay)
+        if (scrollY < s.top - 0.5 || scrollY > s.end + s.stay)
           scrollTo({ top: clamp(scrollY / s.top) < 1 ? s.top : s.end, behavior: 'instant' });
       });
     };

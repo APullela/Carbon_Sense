@@ -68,8 +68,9 @@ test('the picture is only drawn again when something in it changes', async ({ pa
     await page.waitForTimeout(ms);
     return (await n()) - was;
   };
+  // On the first page the discs turn as long as somebody is there, so this begins at a part without any.
   // Not the finder: over its circles the lights stay together, because they are what you point at.
-  for (const path of ['/', '/scan']) {
+  for (const path of ['/#give', '/scan']) {
     await page.goto(path);
     await expect.poll(() => drawn(500), { timeout: 20_000 }).toBe(0);
     await page.mouse.move(500, 300);
@@ -77,6 +78,30 @@ test('the picture is only drawn again when something in it changes', async ({ pa
     expect(await drawn(300), path).toBeGreaterThan(3);
   }
   await expect.poll(() => drawn(500), { timeout: 20_000 }).toBe(0);
+});
+
+test('the discs turn by themselves, and rest when nobody has done anything for a while', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(3500);
+  const look = async (id: string) => {
+    await page.locator(`#${id}`).evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
+    await page.waitForTimeout(1500);
+    const a = await page.screenshot();
+    await page.waitForTimeout(900);
+    return Buffer.compare(a, await page.screenshot()) !== 0;
+  };
+  expect(await look('projects'), 'the 44 projects').toBe(true);
+  expect(await look('give'), 'the tree').toBe(false);
+  // As if the last movement had been a minute earlier.
+  await page.evaluate(() => {
+    const now = performance.now.bind(performance);
+    performance.now = () => now() - 60_000;
+  });
+  await page.locator('#projects').evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
+  await page.waitForTimeout(5000);
+  const a = await page.screenshot();
+  await page.waitForTimeout(900);
+  expect(Buffer.compare(a, await page.screenshot())).toBe(0);
 });
 
 test('the lights are drawn, and every part of the page can be scrolled through', async ({ page }) => {
@@ -574,7 +599,9 @@ test('a section keeps facing you while you look around, and the 44 projects long
   // The last circle can still be pressed there.
   await page.locator('.names a').nth(40).click({ trial: true });
   await at('projects', 1.7);
-  await expect.poll(async () => (await h2.boundingBox())!.y).toBeGreaterThan(there.y + 100);
+  // What you have read leaves at the top, and the next part comes from below.
+  await at('projects', 2.7);
+  await expect.poll(async () => (await h2.boundingBox())!.y).toBeLessThan(0);
 });
 
 test('on the way the page is one tilted floor: words and lights share it, and it is level again at the next section', async ({
