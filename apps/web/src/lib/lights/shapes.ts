@@ -1,3 +1,4 @@
+import { EDGE, spread } from '../even';
 import { cell, clamp } from '../env';
 import { HOT, LIGHTS, N, PROJECTS, random } from './data';
 import type { Tile } from './tiles';
@@ -263,7 +264,8 @@ export function molecule(v: View, id = ''): Shape {
   });
   s.tags = [
     [r.x - APART * u, r.y, 0, O],
-    [r.x, r.y, 0, C],
+    // All three names stand on one line.
+    [r.x, r.y, 0, O],
     [r.x + APART * u, r.y, 0, O],
   ];
   s.tiles = [
@@ -500,7 +502,12 @@ export function word(
       [a, b] = ink.dots[k % n] ?? [0.5, 0.5];
     return [(a * 2 - 1) * w, up - (b * 2 - 1) * h, 0, size, 0, k < n ? 0.95 : 0, 0, a * 0.8 + part(i * 0.618) * 0.2];
   });
-  s.tiles = [[0, up, Math.min(v.w * 0.97, w + h * 0.2), h * 1.02, h * 0.22, 0, 0]];
+  // The same room above the letters as below them, whether or not one hangs down like a p.
+  const b = ink.dots.map((q) => q[1]),
+    [top, low] = b.length ? [Math.min(...b), Math.max(...b)] : [0, 1];
+  s.tiles = [
+    [0, up - (top + low - 1) * h, Math.min(v.w * 0.97, w + h * 0.2), (low - top) * h + h * 0.26, h * 0.22, 0, 0],
+  ];
   return s;
 }
 /** About `count` dots in even rows inside the letters of a word. Needs a browser. */
@@ -535,15 +542,7 @@ export function own(v: View, mine: Mine[], box: Room, lit = true): Shape {
   const n = mine.length,
     W = box.w * v.w * 2,
     H = box.h * v.h * 2,
-    // The tile reaches this far beyond its outer lights, in steps from one light to the next.
-    EDGE = 0.85,
-    most = 0.62,
-    roomy = (cols: number) => Math.min(W / (cols - 1 + 2 * EDGE), H / (Math.ceil(n / cols) - 1 + 2 * EDGE), most);
-  // The widest rows among those where the lights stand furthest apart.
-  let cols = 1;
-  for (let c = 2; c <= n; c++) if (roomy(c) >= roomy(cols) - 1e-6) cols = c;
-  const gap = n ? roomy(cols) : most,
-    rows = Math.ceil(n / cols),
+    { cols, rows, gap } = spread(n, W, H, 0.62),
     // It begins where the words below it begin.
     x0 = box.x * v.w - W / 2 + EDGE * gap,
     y0 = box.y * v.h + ((rows - 1) * gap) / 2,
