@@ -11,6 +11,7 @@ import { Names } from './story/Names';
 import { Ring } from './story/Ring';
 import { Each, Molecule, Part, SCENES } from './story/Story';
 import { Yours } from './story/Yours';
+import { Said } from './Said';
 const n = (x: number) => x.toLocaleString('en-US'),
   LIMIT = 90;
 /** The first page for a talk: seven pictures, one at a time, big enough for the back row. */
@@ -40,7 +41,7 @@ const SLIDES: { id: string; name: string; body: ReactNode }[] = [
       <>
         <Names scene={SCENES.projects!} />
         <h2 data-calm="">
-          We read {n(study.checks)} checks at {study.projects} projects. Orange means repeat.
+          <Said>{`We read ${n(study.checks)} checks at ${study.projects} projects. Orange means repeat.`}</Said>
         </h2>
       </>
     ),

@@ -12,6 +12,7 @@ import { GridTable, GridWhy } from './GridWhy';
 import { Each, Pile, usePiles } from './Pile';
 import { Segment } from './Segment';
 import { TrimRange } from './TrimRange';
+import { Said } from './Said';
 const pad = (n: number) => String(n).padStart(2, '0'),
   stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
 /** The next time the clock says this hour. Our copy of the grid can be from yesterday, and nobody can use a reminder in the past. */
@@ -165,15 +166,17 @@ export function CleanTool() {
           </div>
           <div className="clock-say" aria-live="polite">
             <h2 data-old={tooOld(s) && !long ? '' : undefined}>
-              {tooOld(s) && !long
-                ? OLD
-                : start > 0 && !easy
-                  ? `Start at ${when}. That’s about ${Math.round(cleaner)}% cleaner than now.`
-                  : from > 0
-                    ? cleaner < -5
-                      ? `Start at ${when}. It’s the cleanest time you allowed, but now is cleaner.`
-                      : `Start at ${when}. It’s about as good as now.`
-                    : 'Today is flat. Run it now.'}
+              <Said>
+                {tooOld(s) && !long
+                  ? OLD
+                  : start > 0 && !easy
+                    ? `Start at ${when}. That’s about ${Math.round(cleaner)}% cleaner than now.`
+                    : from > 0
+                      ? cleaner < -5
+                        ? `Start at ${when}. It’s the cleanest time you allowed, but now is cleaner.`
+                        : `Start at ${when}. It’s about as good as now.`
+                      : 'Today is flat. Run it now.'}
+              </Said>
             </h2>
             <p className="num">
               Starting now averages {Math.round(nowAvg)}&nbsp;g per kWh.{' '}

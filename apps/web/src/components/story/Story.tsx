@@ -20,6 +20,7 @@ import { Race } from './Race';
 import { HOURS, Ring } from './Ring';
 import { Tags } from './Tags';
 import { NAME, Yours } from './Yours';
+import { Said } from '../Said';
 /** The parts of the page, from top to bottom. The page scrolls like any other, and whenever a new part comes, the lights fly to its picture. */
 export const SCENES: Record<string, Scene> = {
   start: { shape: (v) => molecule(v, 'start') },
@@ -133,7 +134,7 @@ export function Story() {
       <Part id="projects">
         <Names scene={SCENES.projects!} />
         <h2 data-calm="">
-          We read {n(study.checks)} checks at {study.projects} projects. Orange means repeat.
+          <Said>{`We read ${n(study.checks)} checks at ${study.projects} projects. Orange means repeat.`}</Said>
         </h2>
       </Part>
       <Part id="reveal">

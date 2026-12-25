@@ -9,6 +9,7 @@ import { OWN } from '@/content/gate';
 import { REPO, SETUP } from '@/content/helper';
 import { note } from '@/lib/note';
 import { copyText } from '@/lib/copy';
+import { Said } from './Said';
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 /** The whole prototype on one page: find the repeats, let a gate be written, and stop them on your own computer too. */
 export function Repeats() {
@@ -73,7 +74,9 @@ export function Repeats() {
         )}
         <section className="after-gate" id="gate">
           <div>
-            <h2>Is it safe to skip? Let the AI read the job.</h2>
+            <h2>
+              <Said>Is it safe to skip? Let the AI read the job.</Said>
+            </h2>
             <p>
               The gate asks one thing before a check starts: did this already pass on exactly these files? If anything
               is unclear, the check runs.

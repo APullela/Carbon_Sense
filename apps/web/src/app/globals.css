@@ -73,6 +73,9 @@
   h3 {
     text-wrap: balance;
   }
+  .said {
+    display: inline-block;
+  }
   h3 {
     font-size: 23px;
     font-weight: 600;

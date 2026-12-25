@@ -22,6 +22,7 @@ import { LOUDEST, ONE_IN, ONE_IN_WITHOUT } from '@/content/repeats';
 import { REPO } from '@/content/helper';
 import { WATTS } from '@/lib/watts';
 import { change, ruleName, type Ticket } from '@/lib/ticket';
+import { Said } from '@/components/Said';
 export const metadata: Metadata = {
   title: 'How we know',
   description: 'Every number on CarbonSense, with its source and what could be wrong with it.',
@@ -81,7 +82,7 @@ export default function How() {
         <Sky name="wall">
           <Piles id="wall">
             <h1>
-              All {n(study.checks)} checks we read. The orange ones, {n(study.repeats)}, were repeats.
+              <Said>{`All ${n(study.checks)} checks we read. The orange ones, ${n(study.repeats)}, were repeats.`}</Said>
             </h1>
             <div className="wall">
               <Pile n={study.checks} hot={study.repeats} top />

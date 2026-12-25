@@ -11,6 +11,7 @@ import { useCell } from '@/lib/use';
 import { HowWeKnow } from './HowWeKnow';
 import { Each, Pile, usePiles } from './Pile';
 import { Segment } from './Segment';
+import { Said } from './Said';
 const CROWD = [
   ['A street', 40],
   ['A school’s families', 900],
@@ -120,13 +121,15 @@ export function HomeTool() {
               </p>
             ) : (
               <h2>
-                {tooOld(s)
-                  ? OLD
-                  : best.start === 0 || save <= 0
-                    ? 'Now is the best time.'
-                    : level
-                      ? `Now is about as good as any time. The cleanest start is ${clock(at)}, and it saves about ${twoDigits(save)} g.`
-                      : `Start it at ${clock(at)}. That saves about ${twoDigits(save)} g.`}
+                <Said>
+                  {tooOld(s)
+                    ? OLD
+                    : best.start === 0 || save <= 0
+                      ? 'Now is the best time.'
+                      : level
+                        ? `Now is about as good as any time. The cleanest start is ${clock(at)}, and it saves about ${twoDigits(save)} g.`
+                        : `Start it at ${clock(at)}. That saves about ${twoDigits(save)} g.`}
+                </Said>
               </h2>
             )}
           </div>

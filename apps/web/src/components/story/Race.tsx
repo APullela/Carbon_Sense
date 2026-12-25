@@ -4,6 +4,7 @@ import { OWN } from '@/content/gate';
 import { stillPlease } from '@/lib/env';
 import { stage } from '@/lib/lights/stage';
 import { Pile } from '../Pile';
+import { Said } from '../Said';
 /** Our own check on GitHub, with and without the gate, at the speed it really ran. */
 export function Race() {
   const [t, set] = useState(-1),
@@ -69,7 +70,7 @@ export function Race() {
   return (
     <div ref={box} className="race">
       <h2 data-calm="">
-        We tried it on ourselves. {OWN.full} seconds became {OWN.skipped}.
+        <Said>{`We tried it on ourselves. ${OWN.full} seconds became ${OWN.skipped}.`}</Said>
       </h2>
       <ul>
         {bar('Without the gate', OWN.full, 'heat', OWN.first)}

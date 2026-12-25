@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LEMONADE } from '@/content/gate';
 import { FileRead, useSteps } from '../FileRead';
 import { Pile } from '../Pile';
+import { Said } from '../Said';
 /** A real answer of the AI about a made-up check, saved once. The words it quoted light up in the file, one job after another. */
 export function AiReads() {
   const [seen, setSeen] = useState(false),
@@ -26,7 +27,9 @@ export function AiReads() {
   return (
     <div ref={box} className="reads" data-n={n}>
       <div className="reads-words">
-        <h2 data-calm="">Is it safe to skip? An AI reads the job.</h2>
+        <h2 data-calm="">
+          <Said>Is it safe to skip? An AI reads the job.</Said>
+        </h2>
         <p className="reads-two" data-calm="">
           Then our code looks for every word it quoted. If the words aren’t there, the job runs.
         </p>

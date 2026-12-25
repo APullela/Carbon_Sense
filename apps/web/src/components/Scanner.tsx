@@ -17,6 +17,7 @@ import { Code, Diff } from './Diff';
 import { Hold } from './Hold';
 import { Pile, usePiles } from './Pile';
 import { HowToHelper, Prove, type Chosen } from './Prove';
+import { Said } from './Said';
 type State =
   | { kind: 'empty' }
   | { kind: 'reading'; words: string }
@@ -313,11 +314,13 @@ export function Scanner() {
             }}
           >
             <h1>
-              {busy
-                ? state.kind === 'reading'
-                  ? state.words
-                  : 'Reading your code'
-                : 'Drop a folder. Its waste lights up.'}
+              <Said>
+                {busy
+                  ? state.kind === 'reading'
+                    ? state.words
+                    : 'Reading your code'
+                  : 'Drop a folder. Its waste lights up.'}
+              </Said>
             </h1>
             {busy ? (
               <>
