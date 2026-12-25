@@ -9,6 +9,7 @@ test('before and after share a unit people can read, and look the same only when
   expect(both(proof('measured', 1e-5, 7e-6))).toEqual(['10 microjoules', '7.0 microjoules']);
   expect(both(proof('measured', 0.004, 0.0028))).toEqual(['4.0 millijoules', '2.8 millijoules']);
   expect(both(proof('measured', 20000, 19880))).toEqual(['20,000 joules', '19,900 joules']);
+  expect(both(proof('measured', 0.012, 0.0119))).toEqual(['12.0 millijoules', '11.9 millijoules']);
   expect(both(proof('measured', 3e5, 3e4))).toEqual(['0.083 kWh', '0.0083 kWh']);
   expect(both(proof('estimated', 0.004, 0.0004))).toEqual([
     '4.0 processor milliseconds',

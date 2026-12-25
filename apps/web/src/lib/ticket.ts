@@ -72,7 +72,7 @@ export function energy(v: number, p: Shown) {
     a = p.before.middle * by,
     b = p.after.middle * by,
     write = (x: number, d: number) =>
-      x.toLocaleString('en-US', { minimumSignificantDigits: x < 1000 ? 2 : 1, maximumSignificantDigits: d });
+      x.toLocaleString('en-US', { minimumSignificantDigits: x < 1000 ? d : 1, maximumSignificantDigits: d });
   let d = 2;
   while (d < 4 && a !== b && write(a, d) === write(b, d)) d++;
   return `${write(v * by, d)} ${unit}`;

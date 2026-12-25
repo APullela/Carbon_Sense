@@ -111,7 +111,11 @@ export async function serve(folder: string, site: string, o: { port?: number; pr
             return say(res, 200, {
               folder,
               name: basename(folder),
-              scripts: Object.keys(pkg?.scripts ?? {}).slice(0, 40),
+              // `npm init` writes a test that only says there is none.
+              scripts: Object.entries(pkg?.scripts ?? {})
+                .filter(([, does]) => !/no test specified/.test(does))
+                .map(([name]) => name)
+                .slice(0, 40),
               git: (await about(folder)).git,
               machine: machine(),
               runs: RUNS,

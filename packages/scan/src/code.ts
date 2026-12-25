@@ -820,6 +820,37 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       out.push(r);
     } else if (line !== was.node.startPosition.row + 1 && !was.also?.includes(line)) (was.also ??= []).push(line);
   };
+  const FILE = py
+    ? /^(open|io\.open|(pd|pandas)\.read_(csv|json|excel|table|parquet)|(np|numpy)\.(load|loadtxt|genfromtxt))$/
+    : /^(fs\.)?readFileSync$/;
+  /** The same file, opened and read on every trip. Not when the loop writes a file too, waits for something, or reads it once. */
+  const rereads = (n: Node, f: string, L: Loop) => {
+    const a = args(n),
+      path = a[0];
+    if (!FILE.test(f) || !path || L.kind !== 'for' || (L.few !== null && L.few < 5)) return false;
+    if (path.type === 'string' ? /^\w*['"]+\/(proc|sys|dev)\b/.test(path.text) : path.type !== 'identifier')
+      return false;
+    // `open(name, 'w')` writes, and `mode=how` could.
+    if (
+      /open$/.test(f) &&
+      a.slice(1).some((x) => !/^((mode=)?['"]r[bt]?['"]|(encoding|newline|errors)=.*)$/.test(x.text))
+    )
+      return false;
+    if (!still(n, L) || once(n, L) || only(n, L.node) || pauses(L) || typed(L)) return false;
+    let writes = false;
+    all(L.node, (x) => {
+      if (x.type !== CALL || x.id === n.id) return;
+      if (
+        /(^|\.)(write\w*|to_(csv|json|excel|parquet)|dump|save\w*|truncate|append\w*FileSync|unlink\w*|rename\w*|replace|remove|run|call|check_\w+|Popen|system|exec\w*|spawn\w*)$/.test(
+          fn(x),
+        ) ||
+        (/open$/.test(fn(x)) &&
+          args(x).some((y) => /^(mode=)?['"][^'"]*[wax+]/.test(y.text) && y.id !== args(x)[0]?.id))
+      )
+        writes = true;
+    });
+    return !writes && !last(n, L);
+  };
   const call = (n: Node, L: Loop | undefined, M: Loop | undefined, loops: Loop[]) => {
     const f = fn(n),
       a = args(n);
@@ -922,6 +953,10 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
           sure: 'high',
           fix: only(n, L.node) ? null : hoist(n, L, 'parsed', moving(L)),
         });
+      return;
+    }
+    if (rereads(n, f, L)) {
+      out.push({ rule: 'uncached-recompute', node: n, sure: 'medium', fix: null });
       return;
     }
     if (

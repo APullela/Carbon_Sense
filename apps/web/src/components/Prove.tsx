@@ -4,6 +4,7 @@ import type { Runs } from '@cs/energy';
 import type { RuleId } from '@cs/scan';
 import { useEffect, useRef, useState } from 'react';
 import { OPEN, OPEN_DOES, PUBLISHED, SETUP } from '@/content/helper';
+import { many as count } from '@/lib/count';
 import { prove, type Hello, type Step } from '@/lib/local';
 import { Command } from './Copy';
 import { ProofTicket } from './ProofTicket';
@@ -43,8 +44,7 @@ export function HowToHelper() {
 }
 /** Puts the keyboard on something the moment it appears, because the button before it is gone. */
 const here = (el: HTMLElement | null) => el?.focus();
-const left = (s: number) =>
-  s < 60 ? 'less than a minute left' : `about ${Math.ceil(s / 60)} ${s < 90 ? 'minute' : 'minutes'} left`;
+const left = (s: number) => (s < 60 ? 'less than a minute left' : `about ${count(Math.round(s / 60), 'minute')} left`);
 /** Shows the exact command and folder, waits for a yes, then runs it 12 times each way. */
 export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chosen[]; onUndo: () => void }) {
   const [cmd, setCmd] = useState(
@@ -107,8 +107,9 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
         Prove it
       </h2>
       <p>
-        Which command shows this code working? We run it 12 times as it is and 12 times with your{' '}
-        {all === 1 ? 'fix' : `${all} fixes together`}, on copies. Your project isn’t changed.
+        Which command shows this code working? It has to end by itself, so a web server won’t do. We run it 12 times as
+        it is and 12 times with your {all === 1 ? 'fix' : `${all} fixes together`}, on copies. Your project isn’t
+        changed.
       </p>
       <label className="field">
         The command

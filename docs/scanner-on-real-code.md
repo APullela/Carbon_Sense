@@ -213,6 +213,8 @@ We can't know everything it misses. But on December 25, 2026 we looked for one k
 
 It knows most of those ways now, and finds 10 more in two of the projects. Since the same day, several questions in one loop count as one find. So today it gives 69 for the 63 student projects, where the table above says 117. It still misses a loop that saves things one by one in Django, and a question that hides in a function of its own.
 
+The same day it learned to see a file that is opened and read again on every trip round a loop, like `pd.read_csv("people.csv")` inside `for`. We wrote such pieces ourselves and it finds them. In 14,992 real Python and JavaScript files it finds none. So it gives no false alarms there, but we also haven't seen it help anyone yet.
+
 ## What this doesn't tell
 
 - We only looked for one kind of miss. Nobody has a full list of what's in those files.

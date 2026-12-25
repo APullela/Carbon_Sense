@@ -466,3 +466,44 @@ describe('GitHub Actions files', () => {
     expect((await flow(on, steps, { size: 100, ...o })).rules).toEqual(rules);
   });
 });
+describe('the same file, read on every trip', () => {
+  it.each([
+    [
+      'json',
+      'a.py',
+      'for i in range(n):\n    with open("data.json") as f:\n        data = json.load(f)\n    use(data[i])\n',
+    ],
+    ['pandas', 'a.py', 'for i in ids:\n    df = pd.read_csv("people.csv")\n    out.append(df[df.id == i])\n'],
+    [
+      'a name',
+      'a.py',
+      'def f(rows, path):\n    for r in rows:\n        use(r, open(path, "r", encoding="utf-8").read())\n',
+    ],
+    [
+      'a template',
+      'a.js',
+      'for (const u of users) {\n  const t = fs.readFileSync("mail.html", "utf8");\n  send(u, t);\n}\n',
+    ],
+  ])('finds %s, and leaves the fix to a person', async (_, path, code) => {
+    const found = await scan([{ path, text: code }], tools, { size: 1 }),
+      f = found.find((x) => x.rule === 'uncached-recompute');
+    expect(f).toBeTruthy();
+    expect(f!.fix).toBeNull();
+  });
+  it.each([
+    ['writes', 'for r in rows:\n    with open("log.txt", "a") as f:\n        f.write(r)\n'],
+    ['reads what it wrote', 'for r in rows:\n    save_state(r)\n    s = open("state.txt").read()\n'],
+    ['reads what a program wrote', 'for r in rows:\n    subprocess.run(["make", r])\n    s = open("out.txt").read()\n'],
+    [
+      'reads a meter of the computer',
+      'for i in range(100):\n    t = open("/sys/class/thermal/temp").read()\n    use(t)\n',
+    ],
+    ['reads another file each time', 'for p in paths:\n    use(open(p).read())\n'],
+    ['reads it three times', 'for i in range(3):\n    use(open("a.txt").read())\n'],
+    ['reads it for one of them', 'for r in rows:\n    if r.first:\n        use(open("a.txt").read())\n'],
+    ['waits in between', 'for i in range(100):\n    s = open("a.txt").read()\n    time.sleep(5)\n'],
+    ['stops after the first', 'for r in rows:\n    use(open("a.txt").read())\n    break\n'],
+  ])('says nothing when it %s', async (_, code) => {
+    expect((await look('a.py', code)).rules).toEqual([]);
+  });
+});
