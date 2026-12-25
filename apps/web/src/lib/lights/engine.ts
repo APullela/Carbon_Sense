@@ -54,8 +54,8 @@ vec3 alive(vec3 p, float late, vec4 m, vec2 mid, float turned, float n, float co
     /* What is behind the ball is hidden, so it looks solid. */
     if(core>0.&&q.z<0.) crest=mix(.1,1.,smoothstep(core*.97,core*1.03,length((q.xy+mid)*10./(10.-q.z)-mid)));
     p=vec3(q.xy+mid,q.z);
-    /* Seen by a camera right in front of it. From the middle of the window its balls near the edge would look like eggs. */
-    if(core<0.) p.xy-=mid*p.z*.1;
+    /* Seen by a camera right in front of it. From the middle of the window, what is near the edge would look stretched. */
+    p.xy-=mid*p.z*.1;
   }
   p.xy=turn(p.xy-mid,turned)+mid;
   return p;
@@ -259,7 +259,7 @@ function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front
         [q, z] = turn(q, z, (s.ball ?? 0) < 0 ? Math.sin(time * 0.36) * SWAY + ASIDE : orbit * time);
         [u, z] = turn(u, z, lean);
         [q, u] = turn(q, u, -0.2);
-        const aside = (s.ball ?? 0) < 0 ? 1 - z / 10 : 1;
+        const aside = 1 - z / 10;
         x = q + mx * aside;
         y = u + my * aside;
       }
@@ -685,7 +685,7 @@ export function start(canvas: HTMLCanvasElement) {
             [x, z] = [Math.cos(yaw) * x - Math.sin(yaw) * z, Math.sin(yaw) * x + Math.cos(yaw) * z];
             [y, z] = [Math.cos(tilt) * y - Math.sin(tilt) * z, Math.sin(tilt) * y + Math.cos(tilt) * z];
             [x, y] = [Math.cos(roll) * x - Math.sin(roll) * y, Math.sin(roll) * x + Math.cos(roll) * y];
-            const aside = (s.ball ?? 0) < 0 && !pen ? 1 - z / 10 : 1,
+            const aside = pen ? 1 : 1 - z / 10,
               q = project(x + mx * aside, y + my * aside, z),
               Y = q.y + (r * q.near * innerHeight) / v.h / 2 + 12,
               [dx, dy, size] = still ? [0, 0, 1] : go(q.x, Y, 0.7);

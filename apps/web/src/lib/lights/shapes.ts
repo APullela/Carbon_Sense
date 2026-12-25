@@ -366,9 +366,11 @@ export function thirteen(v: View, id = 'reveal'): Shape {
       y = Math.sin(m * GOLD) * q,
       // Light falls on it from the top left.
       lit = Math.max(0, x * -0.45 + y * 0.6 + out * 0.66);
+    // Each ball is seen from right in front, or those near the edge of the window would look like eggs.
+    const straight = 1 - (out * big) / 10;
     return [
-      r.x + cx * u + x * big,
-      r.y + cy * u + y * big,
+      (r.x + cx * u) * straight + x * big,
+      (r.y + cy * u) * straight + y * big,
       out * big,
       (hot ? 1.05 : 0.68) * dot * (0.75 + 0.4 * lit),
       hot ? 1 : 0,
@@ -705,8 +707,7 @@ const TWIGS = (() => {
 /** Near the end: a tree. Its leaves are the repeats, and they are green, because they never have to run. Every other check is its wood. */
 export function tree(v: View, id = ''): Shape {
   const r = free(v, id),
-    // The camera widens what stands near the edge, and a very wide window shows that most.
-    u = Math.min(r.w * 0.7, r.h * 0.98) * (v.tall ? 1 : Math.min(1, 2.9 / r.w)),
+    u = Math.min(r.w * (v.tall ? 0.7 : 0.75), r.h * 0.98),
     dot = v.few ? 0.95 : Math.min(1, u / 2.2),
     ends = TWIGS.filter((t) => t.wide < 0.012),
     sums: number[] = [];
