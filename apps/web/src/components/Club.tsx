@@ -66,7 +66,11 @@ export function Club() {
       <>
         <Top animal="fox" lit={5} sample>
           <h1>Fix things together.</h1>
-          <p className="big">Clubs aren’t open yet. They need a small database, and this site doesn’t have one yet.</p>
+          <p className="big">
+            {process.env.NEXT_PUBLIC_HELPER
+              ? 'Clubs are on the website. The helper only works with this computer.'
+              : 'Clubs aren’t open yet. They need a small database, and this site doesn’t have one yet.'}
+          </p>
         </Top>
         <div className="sheetpage">
           <section className="two">
@@ -79,13 +83,12 @@ export function Club() {
             </div>
             <div className="stack">
               <h2>What works today</h2>
-              <p>Everything else on this site works without it.</p>
+              <p>Everything else {process.env.NEXT_PUBLIC_HELPER ? 'here' : 'on this site'} works without them.</p>
               <p>
                 <Link href="/scan" className="btn">
                   Find a fix to prove
                 </Link>
               </p>
-              <p>If you opened this from the helper, look at the Clubs page on the website instead.</p>
             </div>
           </section>
         </div>
