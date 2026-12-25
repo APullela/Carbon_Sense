@@ -60,7 +60,7 @@ describe('Lemonade', () => {
         patch = toPatch([{ path: f.file, text, edits: f.fix!.edits }]);
       writeFileSync(join(d, 'fix.patch'), patch);
       execFileSync('git', ['init', '-q'], { cwd: d });
-      execFileSync('git', ['apply', 'fix.patch'], { cwd: d });
+      execFileSync('git', ['-c', 'core.autocrlf=false', 'apply', 'fix.patch'], { cwd: d });
       expect(readFileSync(join(d, f.file), 'utf8')).toBe(apply(text, f.fix!.edits));
       execFileSync('python3', ['-m', 'unittest', 'discover', '-s', 'tests'], { cwd: d, stdio: 'pipe' });
       execFileSync('node', ['--test', 'web/receipt.test.js'], { cwd: d, stdio: 'pipe' });

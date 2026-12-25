@@ -37,11 +37,6 @@ jobs:
         working-directory: my projects/Carbon_Sense
       - run: node tools/newcomer.mjs
         working-directory: my projects/Carbon_Sense
-      - run: npx vitest run packages/scan packages/repeats packages/energy packages/grid
+      - run: npx vitest run packages
         if: always()
-        working-directory: my projects/Carbon_Sense
-      # Measuring needs a Mac or Linux, so on Windows part of these can't pass. They run to show which.
-      - run: npx vitest run packages/helper
-        if: always()
-        continue-on-error: ${{ matrix.os == 'windows-latest' }}
         working-directory: my projects/Carbon_Sense

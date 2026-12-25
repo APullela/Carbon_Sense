@@ -54,6 +54,9 @@ const run = (cpu: number, joules: number | null = cpu * 2): Run => ({
     return out;
   };
 
+/** Measuring needs a Mac or Linux, and only those keep sockets in a folder. */
+const windows = process.platform === 'win32',
+  notWindows = it.skipIf(windows);
 it('no tool of ours breaks in a folder with a space in its name', () => {
   // `.pathname` turns a space into %20, and gives /C:/ on Windows.
   const at = new URL('../../../tools/', import.meta.url),
@@ -84,7 +87,7 @@ describe('copies', () => {
       'UTF-8',
     );
   });
-  it('copies a project while one of its programs is running', async () => {
+  notWindows('copies a project while one of its programs is running', async () => {
     const d = fresh(),
       talk = createServer().listen(join(d, 'talk.sock'));
     await once(talk, 'listening');
@@ -117,7 +120,7 @@ describe('commands', () => {
     expect(readRun(['--for=90m', '--', 'echo', "it's here"])).toMatchObject({
       by: null,
       length: 1.5,
-      command: `echo 'it'\\''s here'`,
+      command: windows ? `echo "it's here"` : `echo 'it'\\''s here'`,
     });
     for (const a of [
       [],
@@ -136,7 +139,7 @@ it('quotes words the way each computer reads them', () => {
   expect(oneLine(['echo', 'a b', 'c'], true)).toBe('echo "a b" c');
 });
 describe('measuring', () => {
-  it('counts real work, and catches programs that programs start', async () => {
+  notWindows('counts real work, and catches programs that programs start', async () => {
     const [busy, idle, tree] = await Promise.all([
       measure("python3 -c 'sum(range(6000000))'", lemonade),
       measure('sleep 0.2', lemonade),
@@ -149,7 +152,7 @@ describe('measuring', () => {
       expect(tree.covered).toBeGreaterThan(0.8);
     }
   });
-  it('says when a command fails, takes too long or is stopped', async () => {
+  notWindows('says when a command fails, takes too long or is stopped', async () => {
     const [bad, slow] = await Promise.all([
       measure('echo oh no; exit 3', lemonade),
       measure('sleep 9', lemonade, { limit: 0.3 }),
@@ -174,16 +177,20 @@ describe('measuring', () => {
   });
 });
 describe('proving', () => {
-  it('proves a real fix on the sample project', async () => {
-    const s = await all(prove(lemonade, 'python3 busy_day.py', FIX, { runs: 6 })),
-      last = s.at(-1)!;
-    expect(last.kind).toBe('done');
-    if (last.kind !== 'done') return;
-    expect(last.proof.pairs).toHaveLength(6);
-    expect(last.proof.before.middle).toBeGreaterThan(0);
-    expect(last.proof.fix).toMatch(/^[0-9a-f]{32}$/);
-  }, 60_000);
-  it('stops when the fixed one fails', async () => {
+  notWindows(
+    'proves a real fix on the sample project',
+    async () => {
+      const s = await all(prove(lemonade, 'python3 busy_day.py', FIX, { runs: 6 })),
+        last = s.at(-1)!;
+      expect(last.kind).toBe('done');
+      if (last.kind !== 'done') return;
+      expect(last.proof.pairs).toHaveLength(6);
+      expect(last.proof.before.middle).toBeGreaterThan(0);
+      expect(last.proof.fix).toMatch(/^[0-9a-f]{32}$/);
+    },
+    60_000,
+  );
+  notWindows('stops when the fixed one fails', async () => {
     const s = await all(
       prove(
         lemonade,
@@ -198,7 +205,7 @@ describe('proving', () => {
     const order: string[] = [],
       fake = (a: number, b: number) =>
         (async (_c: string, dir: string) => {
-          const one = dir.includes('/one/');
+          const one = /[\\/]one[\\/]/.test(dir);
           order.push(one ? 'b' : 'a');
           return run((one ? a : b) * (1 + (order.length % 5) / 500));
         }) as typeof measure;

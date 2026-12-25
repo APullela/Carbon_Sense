@@ -18,7 +18,7 @@ Nothing here is urgent, and the site works on your computer without any of it.
   3. If nothing opens, your Mac may ask whether **node** may accept connections. Press **Allow**.
 - [ ] **Open the site once in Safari on your Mac.** The tests run it in Safari's engine and everything works there, but nobody has looked at it in the real Safari. Scroll slowly down the first page. While the floor tilts, the names have to stay under their circles.
 - [ ] **Translate the site once in Chrome.** Click the page with the right mouse button and pick **Translate**. On December 25 we found that a translated page broke, and fixed it, but only tried it with a script that does the same thing. Look up a project and scan Lemonade while it's translated.
-- [ ] **Open it on a Windows computer**, if somebody you know has one. The names have to stand right under their circles. We only imitated Windows, and nobody has run the helper there.
+- [ ] **Open it on a Windows computer**, if somebody you know has one. The names have to stand right under their circles. GitHub starts the helper on a Windows computer of its own after changes, and that works, except for measuring. But nobody has looked at the page there.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
 
 ## The page on GitHub
