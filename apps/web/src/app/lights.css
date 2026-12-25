@@ -2264,6 +2264,10 @@ html:has(.learn) {
   .lesson :is(.lesson-field, .lesson-words, .lesson-end) {
     grid-area: auto;
   }
+  /* A small project fills only a few rows, and above them would be a big hole. */
+  .scanned-pile[data-few] {
+    height: 170px;
+  }
   .lesson-field .pile {
     height: 250px;
   }

@@ -919,7 +919,9 @@ export function Scanner() {
     <>
       <header className="sky sky-scanned" data-lights="" data-sky="dark" ref={top}>
         <div className="scanned-words">{title}</div>
-        <div className="scanned-pile">{pile && <Pile {...pile} />}</div>
+        <div className="scanned-pile" data-few={pile && pile.n <= 150 ? '' : undefined}>
+          {pile && <Pile {...pile} />}
+        </div>
       </header>
       <div className="sheetpage">{rest}</div>
     </>
