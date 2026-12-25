@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { decide, jobRan } from '../../../gate/gate.mjs';
 import { projectOf, wordOf, repeats, toRun, type Raw, type Run } from './index.ts';
@@ -191,7 +192,7 @@ describe('the gate', () => {
     const d = mkdtempSync(join(tmpdir(), 'cs-gate-')),
       out = join(d, 'out');
     writeFileSync(out, '');
-    const said = execFileSync('node', [new URL('../../../gate/gate.mjs', import.meta.url).pathname], {
+    const said = execFileSync('node', [fileURLToPath(new URL('../../../gate/gate.mjs', import.meta.url))], {
       env: {
         ...process.env,
         ...env,

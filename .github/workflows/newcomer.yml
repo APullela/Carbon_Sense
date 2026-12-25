@@ -1,0 +1,41 @@
+# A fresh copy on Windows and on a Mac, in a folder with a space in its name. Only when something it uses has changed.
+name: Newcomer
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/**'
+      - 'packages/**'
+      - 'package-lock.json'
+      - '.github/workflows/newcomer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  newcomer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          path: my projects/Carbon_Sense
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: my projects/Carbon_Sense/package-lock.json
+      - run: npm ci
+        working-directory: my projects/Carbon_Sense
+      - run: node tools/newcomer.mjs
+        working-directory: my projects/Carbon_Sense
+      - run: npx vitest run packages/scan packages/repeats packages/energy packages/grid
+        if: always()
+        working-directory: my projects/Carbon_Sense

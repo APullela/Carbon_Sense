@@ -1139,6 +1139,11 @@ describe('mistakes from the fourth round of 60', () => {
       'while job is None:\n    try:\n        job = start()\n    except Busy:\n        current().wait(0.5)\n',
     ],
     [
+      'waits for a door to open, but not longer than ten seconds',
+      'a.py',
+      'async def wait(port):\n    end = loop().time() + 10\n    while loop().time() < end:\n        if is_open(port):\n            return\n        await asyncio.sleep(0.15)\n',
+    ],
+    [
       'makes one folder in another',
       'a.py',
       'async def make(path):\n    at = ""\n    for part in path.split("/"):\n        at += "/" + part\n        await make_one(at)\n',

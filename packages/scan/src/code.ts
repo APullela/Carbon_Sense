@@ -858,7 +858,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     });
     if (!asks || givesUp(l, body)) return;
     // `while Date.now() < deadline`, with a pause in it, stops by itself after a few seconds.
-    if (c && CLOCK.test(c.text)) return;
+    if (c && (CLOCK.test(c.text) || /\.(time|mono)\(\)\s*<|<=?\s*\w*(deadline|until)\b/i.test(c.text))) return;
     // The same, said inside: `if now() > deadline: raise`.
     let ends = false;
     all(body, (x) => {

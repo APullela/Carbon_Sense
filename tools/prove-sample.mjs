@@ -1,9 +1,10 @@
 // Measures the sample project's fixes on this computer, one after another, and saves what really happened. Run it with nothing heavy open.
 import { readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { apply, scan } from '../packages/scan/src/index.ts';
 import { nodeTools } from '../packages/scan/src/node.ts';
 import { prove } from '../packages/helper/src/prove.ts';
-const root = new URL('..', import.meta.url).pathname,
+const root = fileURLToPath(new URL('..', import.meta.url)),
   files = JSON.parse(readFileSync(root + 'apps/web/src/content/lemonade.json', 'utf8')),
   found = await scan(files, await nodeTools()),
   out = [];

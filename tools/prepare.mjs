@@ -2,8 +2,9 @@
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 const req = createRequire(import.meta.url),
-  root = new URL('..', import.meta.url).pathname,
+  root = fileURLToPath(new URL('..', import.meta.url)),
   to = join(root, 'apps/web/public/ts');
 mkdirSync(to, { recursive: true });
 for (const [from, name] of [

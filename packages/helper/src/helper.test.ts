@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Grid } from '@cs/grid';
 import { putOnBranch } from './branch.ts';
@@ -13,7 +14,7 @@ import { measure, type Run } from './measure.ts';
 import { prove, refuse, summary, type Step } from './prove.ts';
 import { serve } from './server.ts';
 import { nextTime, parseLength, parseTime, plan } from './wait.ts';
-const lemonade = new URL('../../../sample/lemonade/', import.meta.url).pathname,
+const lemonade = fileURLToPath(new URL('../../../sample/lemonade/', import.meta.url)),
   fresh = () => {
     const d = mkdtempSync(join(tmpdir(), 'cs-test-'));
     cpSync(lemonade, join(d, 'lemonade'), { recursive: true });
@@ -53,6 +54,12 @@ const run = (cpu: number, joules: number | null = cpu * 2): Run => ({
     return out;
   };
 
+it('no tool of ours breaks in a folder with a space in its name', () => {
+  // `.pathname` turns a space into %20, and gives /C:/ on Windows.
+  const at = new URL('../../../tools/', import.meta.url),
+    bad = readdirSync(at).filter((f) => /import\.meta\.url\)\.pathname/.test(readFileSync(new URL(f, at), 'utf8')));
+  expect(bad).toEqual([]);
+});
 describe('copies', () => {
   it('reads the project and never writes to it', async () => {
     const d = fresh(),

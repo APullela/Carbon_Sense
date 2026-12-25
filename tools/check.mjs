@@ -1,6 +1,7 @@
 // npm run check: every test. Parts that don't depend on each other run side by side.
 import { spawn } from 'node:child_process';
-const root = new URL('..', import.meta.url).pathname,
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url)),
   t0 = Date.now();
 const run = (name, cmd, args, env = {}) =>
   new Promise((done) => {

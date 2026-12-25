@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { apply, langOf, rank, scan, toPatch, wanted, type Finding, type Tools } from './index.ts';
 import { nodeTools } from './node.ts';
@@ -10,7 +11,7 @@ let tools: Tools;
 beforeAll(async () => {
   tools = await nodeTools();
 });
-const root = new URL('../../../sample/lemonade/', import.meta.url).pathname;
+const root = fileURLToPath(new URL('../../../sample/lemonade/', import.meta.url));
 const walk = (d: string): string[] =>
   readdirSync(d).flatMap((n) => {
     const p = join(d, n);
