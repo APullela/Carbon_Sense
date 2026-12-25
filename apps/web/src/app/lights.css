@@ -2291,3 +2291,24 @@ html:has(.learn) {
     min-height: 3lh;
   }
 }
+/* On a big screen the reading parts grow, and still begin at the same edge as the dark parts. */
+@media (min-width: 1800px) {
+  :is(.sheetpage, .after, .foot .wrap) {
+    --z: 1.12;
+    zoom: var(--z);
+  }
+  .sheetpage {
+    --side: calc(84px / var(--z));
+  }
+  .after {
+    padding-inline: calc(84px / var(--z));
+  }
+  .foot .wrap {
+    margin-inline: calc(84px / var(--z));
+  }
+}
+@media (min-width: 2300px) {
+  :is(.sheetpage, .after, .foot .wrap) {
+    --z: 1.28;
+  }
+}

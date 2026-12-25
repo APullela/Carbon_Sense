@@ -304,7 +304,7 @@ export default function How() {
             <a href={`${REPO}/blob/main/packages/scan/src/programs.ts`}>See the programs</a>
           </p>
         </Fact>
-        <Fact id="grid" wide big="1 number an hour" says="for the grid Virginia is on, and it’s a model’s guess">
+        <Fact id="grid" wide big="1 number" says="an hour for the grid Virginia is on, and it’s a model’s guess">
           <NowLine />
           <p>
             It comes from an API by the 804 Hacks CarbonSense team. The API says itself that this isn’t a real reading,
