@@ -75,6 +75,7 @@ export function ProjectBox({
           {[...TRY, ...more].map((t) => (
             <a
               key={t}
+              translate="no"
               href={`/repeats?of=${t}`}
               onClick={(e) => {
                 // A new tab stays a new tab.

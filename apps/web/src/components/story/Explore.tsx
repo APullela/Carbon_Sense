@@ -310,7 +310,7 @@ export function Explore() {
             {ORDER.map((i) => PROJECTS[i]!).map((p) => (
               <li key={p.repo}>
                 <Link href={`/repeats?of=${p.repo}`} prefetch={false} draggable={false}>
-                  <b>{p.repo.split('/')[1]}</b>
+                  <b translate="no">{p.repo.split('/')[1]}</b>
                   <span>
                     {p.repeats ? `${share(p.repeats, p.checks).replace('less than', 'under')} repeats` : 'no repeats'}
                   </span>
@@ -322,8 +322,10 @@ export function Explore() {
             {PROJECTS[here] ? (
               <>
                 {PROJECTS[here].repeats} of {PROJECTS[here].checks} checks at{' '}
-                <span className="whole">{PROJECTS[here].repo.split('/')[1]}</span> were repeats.{' '}
-                <span className="mouse">Press</span>
+                <span className="whole" translate="no">
+                  {PROJECTS[here].repo.split('/')[1]}
+                </span>{' '}
+                were repeats. <span className="mouse">Press</span>
                 <span className="finger">Tap</span> beside the circle to go back.
               </>
             ) : (

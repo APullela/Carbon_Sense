@@ -251,7 +251,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
             : 'The AI isn’t switched on here, so our own plain rules read the file. They say “not sure” more often.'}
       </p>
       {pick === 'sample' && !out && (
-        <pre className="diff" aria-label="The sample check" tabIndex={0}>
+        <pre translate="no" className="diff" aria-label="The sample check" tabIndex={0}>
           {LEMONADE.trim()}
         </pre>
       )}
@@ -271,7 +271,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
                     {l ? 'We can’t place a gate here' : mine ? 'You say it’s safe to skip' : SAYS[j.verdict]}
                   </span>
                   <p>
-                    {l ? l.why : sentence(j.because)} {!l && j.quote && <code>{j.quote}</code>}
+                    {l ? l.why : sentence(j.because)} {!l && j.quote && <code translate="no">{j.quote}</code>}
                   </p>
                   {!l && j.was && (
                     <p className="overruled">
@@ -279,7 +279,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
                       {j.was.quote ? (
                         <>
                           {' '}
-                          and quoted <code>{j.was.quote}</code>
+                          and quoted <code translate="no">{j.was.quote}</code>
                         </>
                       ) : null}
                       . Our code didn’t accept that.
@@ -288,7 +288,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
                   {!l && s && (
                     <p>
                       In package.json, “{s.name}” is{' '}
-                      <code>{s.does.length > LIMIT ? `${s.does.slice(0, LIMIT)}…` : s.does}</code>
+                      <code translate="no">{s.does.length > LIMIT ? `${s.does.slice(0, LIMIT)}…` : s.does}</code>
                     </p>
                   )}
                   {j.verdict === 'not-sure' && !l && (

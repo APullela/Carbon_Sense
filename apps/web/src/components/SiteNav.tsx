@@ -180,7 +180,7 @@ export function SiteNav() {
       <a href="#main" className="btn small skip">
         Skip the menu
       </a>
-      <Link href="/" className="brand" prefetch={false} onClick={(e) => follow(e, 'start')}>
+      <Link href="/" className="brand" translate="no" prefetch={false} onClick={(e) => follow(e, 'start')}>
         CarbonSense
       </Link>
       <div ref={track} className="nav-track" data-bones="" onPointerLeave={() => soon(null, 140)}>

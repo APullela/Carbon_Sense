@@ -106,8 +106,8 @@ export function Repeats() {
         <section className="after-once" id="once">
           <h2>On your own computer too</h2>
           <p>
-            Put <code>once</code> in front of a slow command. After it has passed, it only runs again when a file, the
-            command or your computer has changed. Passes count for seven days, and nothing is sent.
+            Put <code translate="no">once</code> in front of a slow command. After it has passed, it only runs again
+            when a file, the command or your computer has changed. Passes count for seven days, and nothing is sent.
           </p>
           <details>
             <summary>Set it up</summary>

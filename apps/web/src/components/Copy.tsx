@@ -5,7 +5,7 @@ export function Command({ text }: { text: string }) {
   const [done, set] = useState('');
   return (
     <div className="cmd">
-      <code>{text}</code>
+      <code translate="no">{text}</code>
       <button
         type="button"
         onClick={() => {

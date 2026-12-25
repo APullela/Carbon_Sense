@@ -10,6 +10,7 @@ import { Lights } from '@/components/Lights';
 import { Offline } from '@/components/Offline';
 import { Rims } from '@/components/Rims';
 import { SiteNav } from '@/components/SiteNav';
+import { Translated } from '@/components/Translated';
 export const metadata: Metadata = {
   title: { default: 'CarbonSense', template: '%s, CarbonSense' },
   description:
@@ -30,6 +31,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <body suppressHydrationWarning>
         {/* These two pages begin with the forecast, so it is asked for before our code has arrived. `refresh()` takes the answer. */}
         <script dangerouslySetInnerHTML={{ __html: EARLY }} />
+        <Translated />
         <Lights />
         <SiteNav />
         <Rims />

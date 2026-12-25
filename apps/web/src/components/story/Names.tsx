@@ -138,14 +138,16 @@ export function Names({ scene }: { scene: Scene }) {
               }}
             >
               <i aria-hidden="true" style={{ width: s.r * 2, height: s.r * 2, top: `calc(var(--up) - ${s.r}px)` }} />
-              <span aria-hidden="true">{short(q.repo)}</span>
+              <span aria-hidden="true" translate="no">
+                {short(q.repo)}
+              </span>
             </Link>
           );
         })}
       </nav>
       <div className="names-say" data-calm="">
         <Link href={`/repeats?of=${p.repo}`} prefetch={false} className="btn small" tabIndex={-1}>
-          Open {short(p.repo)}
+          Open <bdi translate="no">{short(p.repo)}</bdi>
         </Link>
         <p>
           {p.repeats ? (

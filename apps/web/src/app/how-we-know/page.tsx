@@ -302,7 +302,7 @@ export default function How() {
             </tbody>
           </table>
           <p>
-            <span className="tag">Measured</span> The command was <code>npm run busy</code>.
+            <span className="tag">Measured</span> The command was <code translate="no">npm run busy</code>.
           </p>
           <h3>How a proof works</h3>
           <p>

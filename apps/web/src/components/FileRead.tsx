@@ -53,7 +53,7 @@ export function FileRead({
           const m = r.marks[0];
           return (
             <li key={i} data-j={m ? '' : undefined} data-lit={m && n > marks.indexOf(m) ? '' : undefined}>
-              <code style={{ '--in': `${r.text.search(/\S|$/) + 2}ch` } as React.CSSProperties}>
+              <code translate="no" style={{ '--in': `${r.text.search(/\S|$/) + 2}ch` } as React.CSSProperties}>
                 {m ? (
                   <>
                     {r.text.slice(0, m.from)}

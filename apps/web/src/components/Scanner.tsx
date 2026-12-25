@@ -710,7 +710,7 @@ export function Scanner() {
                     <i aria-hidden="true" />
                     <b>{RULES[f.rule].name}</b>
                     <small>
-                      {f.file}, line {f.line}
+                      <bdi translate="no">{f.file}</bdi>, line {f.line}
                       {f.also ? ` and ${f.also.length} more` : ''}
                       {ok[f.id] ? ', accepted' : ''}
                     </small>
@@ -748,7 +748,7 @@ export function Scanner() {
               <header>
                 <h2 tabIndex={-1}>{RULES[now.rule].name}</h2>
                 <p style={{ overflowWrap: 'anywhere' }}>
-                  {now.file}, line {now.line}.{' '}
+                  <bdi translate="no">{now.file}</bdi>, line {now.line}.{' '}
                   {now.also &&
                     `${now.also.length === 1 ? 'Line' : 'Lines'} ${now.also.join(', ')} ${now.also.length === 1 ? 'does' : 'do'} the same in this loop. `}
                   {now.inside &&
@@ -764,7 +764,9 @@ export function Scanner() {
               {!fix && <Code text={text} {...around(now)} />}
               {!fix && now.inside?.file && (
                 <div>
-                  <h3 style={{ overflowWrap: 'anywhere' }}>In {now.inside.file}</h3>
+                  <h3 style={{ overflowWrap: 'anywhere' }}>
+                    In <bdi translate="no">{now.inside.file}</bdi>
+                  </h3>
                   <Code
                     text={got?.files.find((f) => f.path === now.inside?.file)?.text ?? ''}
                     parts={[[Math.max(1, now.inside.line - 3), now.inside.line + 1]]}
@@ -826,7 +828,17 @@ export function Scanner() {
               ) : (
                 <div className="good">
                   <h3>What you can do</h3>
-                  <p>{now.todo.split('`').map((x, i) => (i % 2 ? <code key={i}>{x}</code> : x))}</p>
+                  <p>
+                    {now.todo.split('`').map((x, i) =>
+                      i % 2 ? (
+                        <code translate="no" key={i}>
+                          {x}
+                        </code>
+                      ) : (
+                        x
+                      ),
+                    )}
+                  </p>
                   <p>We can’t write this one for you, because it depends on the code around it.</p>
                 </div>
               )}

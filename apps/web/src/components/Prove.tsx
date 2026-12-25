@@ -165,12 +165,12 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
           <p>
             The command:{' '}
             <b style={{ overflowWrap: 'anywhere' }}>
-              <code>{cmd}</code>
+              <code translate="no">{cmd}</code>
             </b>
             <br />
             The folder it copies:{' '}
             <b style={{ overflowWrap: 'anywhere' }}>
-              <code>{helper.folder}</code>
+              <code translate="no">{helper.folder}</code>
             </b>
           </p>
           <p className="warn">
@@ -219,7 +219,7 @@ export function Prove({ helper, chosen, onUndo }: { helper: Hello; chosen: Chose
               </b>
             </p>
             {step.tail && (
-              <pre className="code" style={{ padding: 14, whiteSpace: 'pre-wrap', fontSize: 16 }}>
+              <pre translate="no" className="code" style={{ padding: 14, whiteSpace: 'pre-wrap', fontSize: 16 }}>
                 {step.tail}
               </pre>
             )}
