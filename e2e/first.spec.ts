@@ -175,10 +175,9 @@ test('the lights can be explored, and Escape brings you back', async ({ page, br
   // With the Tab key you stand in front of one project, with its name and its numbers.
   const says = page.locator('.explore [role=status]');
   await expect(says).toContainText('Drag to move');
-  await seen.filter({ hasText: 'claw-code' }).focus();
   // Safari only goes to links with Option and Tab, unless you change a setting.
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-  await expect(says).toContainText(/\d of \d+ checks at \S+ were repeats/);
+  await expect(says).toContainText('424 of 885 checks at claw-code were repeats');
   const name = (await says.locator('.whole').textContent())!;
   await expect(seen.filter({ has: page.getByText(name, { exact: true }) })).toBeInViewport({ ratio: 1 });
   await expect.poll(() => seen.count()).toBeLessThan(6);

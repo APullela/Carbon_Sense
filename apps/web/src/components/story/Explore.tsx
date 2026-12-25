@@ -58,6 +58,8 @@ export function Explore() {
       root = document.documentElement,
       story = stage.story;
     el.showModal();
+    // The window itself first, and the first Tab goes to the first project.
+    el.focus();
     root.dataset.explore = '';
     stage.story = null;
     let m = plan();
@@ -102,7 +104,7 @@ export function Explore() {
         .filter((s) => !!s)
         .sort((a, b) => +was.has(b.i) - +was.has(a.i) || Math.round((a.far - b.far) * 50) || a.i - b.i)) {
         const w = wide[s.i]! / 2,
-          slack = was.has(s.i) ? 3 : 0,
+          slack = was.has(s.i) ? 1.5 : 0,
           b = [s.x - w, s.y, s.x + w, s.y + high[s.i]!];
         // Half a name says nothing.
         if (b[0]! < 4 || b[2]! > innerWidth - 4 || b[1]! < 4 || b[3]! > innerHeight - 4) continue;
@@ -264,12 +266,13 @@ export function Explore() {
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
     el.addEventListener('wheel', wheel, { passive: false });
-    el.addEventListener('keydown', key);
+    addEventListener('keydown', key);
     el.addEventListener('focusin', focus);
     addEventListener('resize', size);
     return () => {
       cancelAnimationFrame(raf);
       removeEventListener('resize', size);
+      removeEventListener('keydown', key);
       delete root.dataset.explore;
       stage.eye = null;
       stand(-1);
@@ -295,6 +298,7 @@ export function Explore() {
         <dialog
           ref={box}
           className="explore"
+          tabIndex={-1}
           aria-label="All the lights"
           onCancel={(e) => {
             e.preventDefault();

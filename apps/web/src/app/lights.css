@@ -839,6 +839,7 @@ li[data-lit] .stamp {
   margin: 0;
   padding: 0;
   border: 0;
+  outline: none;
   background: none;
   color: var(--color-cream);
   overflow: hidden;
