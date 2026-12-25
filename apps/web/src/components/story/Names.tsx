@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { PROJECTS } from '@/lib/lights/data';
-import { groups, view } from '@/lib/lights/shapes';
+import { groups, hasNames, view } from '@/lib/lights/shapes';
 import { stage, type Scene } from '@/lib/lights/stage';
 import { share } from '../RepeatFinder';
 const FIRST = PROJECTS.reduce((a, x, i) => (x.repeats > PROJECTS[a]!.repeats ? i : a), 0),
@@ -31,7 +31,7 @@ export function Names({ scene }: { scene: Scene }) {
           r: Math.max(q.r * px + 5, 13),
           w,
           h,
-          up: v.tall ? 0.5 : 0.41,
+          up: hasNames() ? 0.41 : 0.5,
         })),
       );
     };

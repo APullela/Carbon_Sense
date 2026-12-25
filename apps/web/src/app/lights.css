@@ -530,7 +530,8 @@ li[data-lit] .stamp {
 }
 /* The same place and size as the ring in shapes.ts. */
 .hourring {
-  --r: 22svh;
+  /* Never wider than the space right of the words, or the hours at the side leave the window. */
+  --r: min(22svh, (29vw - 56px) / 1.54);
   position: absolute;
   left: 71%;
   top: 53.75%;
@@ -602,7 +603,8 @@ li[data-lit] .stamp {
   margin-top: 8px;
 }
 /* ---------- proof and picks ---------- */
-@media (min-width: 940px) {
+/* The tree stands beside the list in every window that isn't tall. */
+@media (min-aspect-ratio: 19/20) {
   .picks {
     max-width: 54vw;
   }
@@ -1934,6 +1936,9 @@ html:has(.learn) {
   margin-left: auto;
   font-size: 17px;
 }
+.deck-bar .deck-out {
+  display: none;
+}
 .deck-bar [data-late] {
   color: #b43705;
   font-weight: 600;
@@ -1971,9 +1976,6 @@ html:has(.learn) {
   .deck,
   .deck .scene {
     padding-bottom: 60px;
-  }
-  .deck .hourring {
-    top: 38.74svh;
   }
   /* A slide is short on a phone, so it keeps only the answer. */
   .deck .hours-words :is(.lightkey, .btn) {
@@ -2037,6 +2039,9 @@ html:has(.learn) {
 }
 /* The molecule and the name need room beside the words. So on a short phone these two parts are taller than the window. */
 @media (max-aspect-ratio: 19/20) {
+  .deck .hourring {
+    top: 38.74svh;
+  }
   .scene-start {
     min-height: max(100svh, 850px);
   }
@@ -2091,6 +2096,20 @@ html:has(.learn) {
     width: 34vw;
   }
 }
+@media (min-aspect-ratio: 19/20) and (max-width: 999px) {
+  .scene-projects h2 {
+    font-size: 3.2vw;
+    white-space: nowrap;
+  }
+  .gate-count {
+    font-size: 18px;
+  }
+  .gate-count b {
+    display: block;
+    font-size: 7.4vw;
+    margin-bottom: 8px;
+  }
+}
 /* A phone on its side is only about 390 dots high. */
 @media (min-aspect-ratio: 19/20) and (max-height: 520px) {
   .scene-start {
@@ -2140,5 +2159,66 @@ html:has(.learn) {
     display: block;
     font-size: 54px;
     margin-bottom: 10px;
+  }
+  /* The talk on a phone held sideways: one low bar, and no menu on top of the words. */
+  body:has(.deck) .nav {
+    display: none;
+  }
+  .deck,
+  .deck .scene {
+    padding-bottom: 52px;
+  }
+  .deck .scene {
+    min-height: 100svh;
+  }
+  .deck-bar {
+    min-height: 52px;
+    padding-block: 4px;
+    flex-wrap: nowrap;
+  }
+  .deck-bar p {
+    order: 0;
+    width: auto;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .deck-bar .how {
+    flex: none;
+  }
+  .deck-bar .deck-out {
+    display: block;
+    margin-left: auto;
+  }
+  .deck .gate-code {
+    bottom: 60px;
+    padding: 6px 14px;
+  }
+  .deck .gate-code pre {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+  .deck .gate-line {
+    bottom: 140px;
+  }
+  .deck .reveal-in,
+  .deck .hours-words {
+    top: 46%;
+  }
+  .deck .scene-reads {
+    padding-top: 20px;
+  }
+  .deck .yours {
+    bottom: 60px;
+  }
+  .deck .yours h2 {
+    font-size: 28px;
+  }
+  .deck .askbox-try {
+    display: none;
+  }
+  /* Still read aloud, but the headline above already asks. */
+  .deck .yours label {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }

@@ -1,5 +1,6 @@
 'use client';
 import study from '@data/repeats.json';
+import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ONE_IN } from '@/content/repeats';
 import { refresh } from '@/lib/grid';
@@ -151,6 +152,10 @@ export function Demo() {
         >
           Start over
         </button>
+        {/* Only on a phone held sideways, where the menu would cover the slide. */}
+        <Link href="/" className="how deck-out" prefetch={false}>
+          Leave
+        </Link>
         <small>
           {kept === 'yes'
             ? 'Saved. This page works with the internet off.'

@@ -281,8 +281,12 @@ const spacious = (v: View): Room => {
   // The bar below the slides of the demo stands in front of the lights.
   const bar = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.deck-bar'),
     up = bar ? (bar.offsetHeight / innerHeight) * v.h : 0;
+  // A tablet has shorter words above them than a phone.
+  if (v.tall && innerWidth >= 700) return { x: 0, y: up - 1.35, w: v.w * 0.9, h: 2.95 - up };
   return v.tall ? { x: 0, y: up - 2, w: v.w * 0.9, h: 2.3 - up } : { x: 0, y: up - 1.5, w: v.w * 0.9, h: 3 - up };
 };
+/** Names are shown from 940 wide, like in the styles, and then one has to fit under each project. */
+export const hasNames = () => typeof innerWidth === 'undefined' || innerWidth >= 940;
 /** Where each project stands: in rows, the most repeats first. Its size is how many checks we read. */
 export function groups(v: View, room = spacious(v)): Group[] {
   const n = PROJECTS.length,
@@ -291,12 +295,12 @@ export function groups(v: View, room = spacious(v)): Group[] {
     W = (room.w * 2) / cols,
     H = (room.h * 2) / rows,
     most = Math.max(...PROJECTS.map((p) => p.checks)),
-    // A name fits under each of them.
-    big = v.tall ? Math.min(W, H) * 0.44 : Math.min(W * 0.46, H * 0.355);
+    named = hasNames(),
+    big = named ? Math.min(W * 0.46, H * 0.355) : Math.min(W, H) * 0.44;
   return ORDER.map((project, k) => ({
     project,
     x: room.x - room.w + ((k % cols) + 0.5) * W,
-    y: room.y + room.h - (Math.floor(k / cols) + (v.tall ? 0.5 : 0.41)) * H,
+    y: room.y + room.h - (Math.floor(k / cols) + (named ? 0.41 : 0.5)) * H,
     r: big * Math.sqrt(Math.max(0.035, PROJECTS[project]!.checks / most)),
   }));
 }
@@ -418,7 +422,8 @@ export const rope = (v: View): Shape => {
 export function ring(v: View, clean: number[], best: number, length: number): Shape {
   const x = v.tall ? 0 : v.w * 0.42,
     y = v.tall ? 1.05 : -0.35,
-    inner = v.tall ? v.w * 0.5 : 2.05,
+    // The same room as `--r` in the styles.
+    inner = v.tall ? v.w * 0.5 : Math.min(2.05, ((0.29 * innerWidth - 56) / 1.54) * ((v.h * 2) / innerHeight)),
     RAYS = 9;
   return build(
     STILL,

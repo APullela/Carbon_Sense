@@ -212,13 +212,17 @@ test('leaving while the lights fly breaks nothing', async ({ page }) => {
   expect(bad).toEqual([]);
 });
 
-test('on short phones, upright or on their side, nothing on the first page lies on top of words', async ({ page }) => {
+test('on short phones and in small windows, nothing on the first page lies on top of words', async ({ page }) => {
   for (const [width, height] of [
     [390, 664],
     [360, 660],
     [320, 568],
     [844, 390],
     [667, 375],
+    [900, 760],
+    [760, 780],
+    [1000, 900],
+    [1000, 1200],
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
@@ -236,6 +240,11 @@ test('on short phones, upright or on their side, nothing on the first page lies 
         gate:
           over('.gate-count', '.gate-code, .gate-words p') || over('.gate-line span', '.gate-code pre, .gate-words'),
         opening: over('.start-key', '.askbox-try'),
+        names: [...document.querySelectorAll('.names a')].some((a) => {
+          const name = a.querySelector('span')!.getBoundingClientRect();
+          return name.height > 0 && a.querySelector('i')!.getBoundingClientRect().bottom > name.top + 4;
+        }),
+        edge: box('.hourring > span i').some((x) => x.width && (x.left + 8 < 0 || x.right - 8 > innerWidth)),
       };
     });
     expect(hit, `${width} by ${height}`).toEqual({
@@ -244,6 +253,8 @@ test('on short phones, upright or on their side, nothing on the first page lies 
       ring: false,
       gate: false,
       opening: false,
+      names: false,
+      edge: false,
     });
     if (width > height) continue;
     // The molecule has room between the words.
