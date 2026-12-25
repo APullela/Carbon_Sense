@@ -22,13 +22,13 @@
   "fresh": {
     "date": "2026-12-24",
     "projects": 5,
-    "files": 1277,
-    "lines": 389111,
-    "found": 17,
-    "worth": 4,
-    "small": 11,
-    "wrong": 2,
-    "after": 11
+    "files": 16198,
+    "lines": 876504,
+    "found": 35,
+    "worth": 5,
+    "small": 15,
+    "wrong": 15,
+    "after": 16
   },
   "programs": {
     "date": "2026-12-24",

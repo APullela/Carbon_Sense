@@ -27,7 +27,10 @@ const some = <T>(a: Iterable<T>, b: Set<T>) => {
 const kids = (n: Node) => n.namedChildren.filter((x): x is Node => !!x && x.type !== 'comment');
 const num = (n: Node | null | undefined) => {
   if (!n) return NaN;
-  const t = n.text.replace(/_/g, '');
+  const t = n.text.replace(/_/g, ''),
+    power = /^([\d.]+)\s*\*\*\s*([\d.]+)$/.exec(t);
+  if (power) return Number(power[1]) ** Number(power[2]);
+  if (t.includes('**')) return NaN;
   return /^[\d.]+(e-?\d+)?$/i.test(t)
     ? Number(t)
     : /^[\d.\s*]+$/.test(t)

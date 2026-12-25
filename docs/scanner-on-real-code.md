@@ -72,23 +72,30 @@ The biggest lesson: most of what was worth a look in good projects wasn't slow c
 
 ## Five more projects, one day later
 
-On December 24, 2026 we froze the rules again, wrote down five other projects before looking, and ran the scanner **once**: Express, Flask, scikit-learn, Black and webpack. Then we noticed that webpack is on the list of code our rules were tuned on. So it doesn't count, and Rollup took its place, picked before looking as well. That makes 1,277 files and 389,111 lines.
+On December 24, 2026 we froze the rules again, wrote down five other projects before looking, and ran the scanner **once**, on every file it would read for a visitor: Express, Flask, scikit-learn, Black and webpack. Then we noticed that webpack is on the list of code our rules were tuned on. So it doesn't count, and Rollup took its place, picked before looking as well. That makes 16,198 files and 876,504 lines.
 
-| Answer                                | How many of 17 |
+| Answer                                | How many of 35 |
 | ------------------------------------- | -------------- |
-| Worth a look                          | 4              |
-| Really there, but too small to matter | 11             |
-| Wrong                                 | 2              |
+| Worth a look                          | 5              |
+| Really there, but too small to matter | 15             |
+| Wrong                                 | 15             |
 
-Worth a look: Black `docs.yml` and `lint.yml`, where an old check keeps running after a newer push. scikit-learn `lint.yml:48`, which downloads the same packages for every change. Rollup `pr-artefacts-build.yml`, which builds everything for a change in the README too.
+**We first counted only 2 wrong ones in 17.** We had left out the test folders, but the scanner on the site doesn't. That number was on our site for a few minutes, and it was too kind.
 
-Wrong: scikit-learn `utils/_testing.py:692`, a line that only runs once. And scikit-learn `cuda-ci.yml`, which only starts when somebody adds a label, so a new push never starts it twice. **Its fix could have stopped a test that somebody wanted.**
+Worth a look: Black `docs.yml` and `lint.yml`, where an old check keeps running after a newer push. scikit-learn `lint.yml:48`, which downloads the same packages for every change, and `unit-tests.yml`, which starts for a change in the README too. So does Rollup `pr-artefacts-build.yml`.
 
-Too small: Black `trans.py:1913`. scikit-learn `plot_out_of_core_classification.py:310`, `plot_quantile_regression.py:124`, `:128`, `:186` and `:190`, `_openml.py:346`, `_validation.py:894`, `_testing.py:704`, `validation.py:2854` and `check-changelog.yml`.
+Wrong:
 
-We then fixed what caused the two wrong ones, and four of the small ones. The same projects give 11 finds now.
+- 12 in test folders. Black keeps odd code there for its own tests, such as `while [1, 2]: pass`, in `fmtskip_header_bracket_5402.py`, `fmtskip_paired_header.py` (2) and `preview_redundant_list_parentheses.py` (2). Rollup does too, in `compact-do-while` (2) and in five folders called `force-exit`. Those five wait for `2 ** 24` milliseconds, more than four hours, and we read that as no time at all.
+- scikit-learn `utils/_testing.py:692`, a line that only runs once.
+- scikit-learn `cuda-ci.yml`, which only starts when somebody adds a label, so a new push never starts it twice. **Our fix could have stopped a test that somebody wanted.**
+- scikit-learn `check-changelog.yml`, which looks at the changed files by itself.
 
-**What this says about your code:** 2 of 17 is better than 12 of 48, but 17 is few, so the next project can easily do worse. Two in three were real and too small to matter. Express and Flask had nothing at all, and we can't tell whether that means they are clean or that the scanner missed something. Claude sorted these too, and no person has checked it.
+Too small: Black `trans.py:1913`. Rollup `test/watch/index.js:309`, `:3557` and `:3640`. scikit-learn `plot_out_of_core_classification.py:310`, `plot_quantile_regression.py:124`, `:128`, `:186` and `:190`, `_openml.py:346`, `_validation.py:894`, `_testing.py:704`, `validation.py:2854`, `check-changelog.yml` (it keeps old runs going) and `lint.yml:7`.
+
+We then fixed what caused the 15, and four of the small ones. The same projects give 16 finds now, and none of those is wrong. That number is kind again, because we tuned on these files.
+
+**The honest guess for your code:** 27 of the 83 finds in the ten projects were wrong, about one in three. We fixed all of the causes we saw, so it should be fewer now, but nobody has measured that. Express and Flask had no finds at all, and we can't tell whether they are clean or the scanner missed something. Claude sorted these too, and no person has checked it.
 
 ## Do its fixes break the file?
 

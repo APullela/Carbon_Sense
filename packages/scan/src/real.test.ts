@@ -51,6 +51,8 @@ it.each([
     'a.py',
     'q = [1, 2, 3]\nfor x in q:\n    if x == min(q):\n        use(x)\nq = [1, 5, 9]\nfor x in q:\n    if x == min(q):\n        use(x)\n',
   ],
+  ['wakes up every four hours', 'a.js', 'setInterval(() => {}, 2 ** 24);\n'],
+  ['is test data for a tool that tidies code', 'tests/data/cases/a.py', 'while (\n    cond\n):\n    pass\n'],
   ['counts commas', 'a.py', 'n = 0\nfor v in rows:\n    n += 1 + v.count(",")\n'],
   [
     'adds a piece once and stops',
@@ -260,6 +262,13 @@ describe('GitHub Actions files', () => {
       TEST,
       {},
       ['ci-no-cancel', 'ci-no-path-filter'],
+    ],
+    [
+      'a check that looks at the changed files by itself',
+      PR,
+      `      - run: git diff --name-only origin/main | grep src\n${TEST}`,
+      {},
+      ['ci-no-cancel'],
     ],
     ['a job that only adds a label', PR, '      - uses: actions/labeler@v6\n', {}, []],
     ['a run that sends something away', PR, '      - run: make test && git push\n', {}, []],

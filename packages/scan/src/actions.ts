@@ -200,7 +200,9 @@ export function readActions(text: string, path: string, size: number, locks?: st
     // Jobs with a question of their own, such as a label, already don't run every time.
     !Object.values(y.jobs).every((j) => j?.if) &&
     !['push', 'pull_request'].some((e) => conf[e]?.paths || conf[e]?.['paths-ignore']) &&
-    !uses.some((u) => /paths-filter|changed-files/i.test(u))
+    !uses.some((u) => /paths-filter|changed-files/i.test(u)) &&
+    // It looks at what has changed by itself.
+    !/git diff [^\n]*--name-(only|status)/.test(all)
   )
     out.push({ rule: 'ci-no-path-filter', line: at(/^['"]?on['"]?:/), sure: 'medium', fix: null });
   return out;

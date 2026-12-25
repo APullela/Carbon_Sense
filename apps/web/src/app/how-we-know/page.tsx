@@ -226,7 +226,7 @@ export default function How() {
         <Fact
           id="scanner"
           big={`${real.fresh.wrong} of ${real.fresh.found}`}
-          says="things our scanner found in new projects were wrong"
+          says="things our scanner found in new projects were wrong, before we fixed why"
         >
           <p>
             On our own test it finds {score.found} of {score.waste} wasteful pieces, and is fooled by {score.fooled} of{' '}
@@ -236,10 +236,10 @@ export default function How() {
           <p>
             So we ran it once on five projects it had never seen, and {real.firstFresh.wrong} of {real.firstFresh.found}{' '}
             finds were wrong. We fixed what caused those, and ran it once on five others: Express, Flask, scikit-learn,
-            Black and Rollup. This time {real.fresh.wrong} of {real.fresh.found} were wrong, and {real.fresh.small} were
-            too small to matter. That’s few finds to count, so yours may do worse. Claude read and sorted them, and no
-            person has checked that yet. Nobody knows how much it missed.{' '}
-            <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
+            Black and Rollup. {real.fresh.wrong} of {real.fresh.found} were wrong, most of them in test folders, and{' '}
+            {real.fresh.small} were too small to matter. We fixed what caused those too, so it should be fewer now, but
+            that isn’t measured. Claude read and sorted them, and no person has checked that yet. Nobody knows how much
+            it missed. <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See every one</a>
           </p>
           <p>
             On {n(real.lines)} lines of Python’s own library and npm it found {real.found}. {real.worth} are worth a

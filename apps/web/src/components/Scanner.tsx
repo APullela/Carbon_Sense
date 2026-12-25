@@ -415,8 +415,8 @@ export function Scanner() {
               </span>
             </figcaption>
             <p className="quiet">
-              We wrote that test ourselves. On new projects, {real.fresh.wrong} of {real.fresh.found} finds were wrong.{' '}
-              <a href="/how-we-know#scanner">How we know</a>
+              We wrote that test ourselves. On new projects, {real.fresh.wrong} of {real.fresh.found} finds were wrong.
+              Since then we fixed why. <a href="/how-we-know#scanner">How we know</a>
             </p>
           </figure>
         </header>

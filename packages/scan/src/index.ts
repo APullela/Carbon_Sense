@@ -76,7 +76,8 @@ export async function scan(
     if (!tree) continue;
     try {
       for (const r of readCode(tree.rootNode, f.lang, f.text, uses))
-        if (r.rule === 'busy-polling' || !isTest(f.path))
+        // Test folders hold broken and endless loops on purpose. There, only a wait that we know how to make calmer counts.
+        if (!isTest(f.path) || (r.rule === 'busy-polling' && r.fix))
           add(r.rule, r.node.startPosition.row + 1, r.node.endPosition.row + 1, r.sure, r.fix ?? null);
     } catch {
       o.skip?.(f.path, 'its code is nested too deep for us');
