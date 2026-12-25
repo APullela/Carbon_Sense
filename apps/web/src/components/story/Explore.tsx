@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { clamp } from '@/lib/env';
 import { PROJECTS } from '@/lib/lights/data';
@@ -303,12 +304,12 @@ export function Explore() {
           <ul ref={names}>
             {ORDER.map((i) => PROJECTS[i]!).map((p) => (
               <li key={p.repo}>
-                <a href={`/repeats?of=${p.repo}`}>
+                <Link href={`/repeats?of=${p.repo}`} prefetch={false} draggable={false}>
                   <b>{p.repo.split('/')[1]}</b>
                   <span>
                     {p.repeats ? `${share(p.repeats, p.checks).replace('less than', 'under')} repeats` : 'no repeats'}
                   </span>
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

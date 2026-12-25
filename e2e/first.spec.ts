@@ -107,6 +107,9 @@ test('our own check is shown quickly, then at its real speed for whoever asks, a
   await page.goto('/');
   const race = page.locator('.race');
   await race.evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  // The 39 is there before the code has arrived, so first the quick show has to begin and end.
+  await expect(race).toContainText('This is ten times the real speed', { timeout: 15_000 });
+  await expect(race).toContainText('Same files both times', { timeout: 12_000 });
   await expect(race.locator('b').nth(0)).toContainText('39', { timeout: 9_000 });
   await expect(race.locator('b').nth(1)).toContainText('6');
   await race.getByRole('button', { name: 'Watch it at the real speed' }).click();
@@ -134,6 +137,20 @@ test('the ring of hours turns by hand and by keyboard', async ({ page }) => {
   await page.mouse.up();
   // A quarter of the way round is six hours.
   await expect.poll(async () => Math.abs((((await now()) - was - 1 - 18 + 60) % 24) - 12)).toBeLessThan(2);
+});
+
+test('a name on the map opens its project without loading the site again', async ({ page }) => {
+  await page.route('https://api.github.com/**', () => {
+    /* never answers */
+  });
+  await page.goto('/');
+  await page.evaluate(() => (document.documentElement.dataset.same = 'yes'));
+  await page.getByRole('button', { name: 'Explore the lights' }).click();
+  await page.locator('.explore li a:not([data-far])', { hasText: 'claw-code' }).click();
+  await expect(page).toHaveURL(/\/repeats\?of=.*claw-code/);
+  await expect(page.getByText('Reading the newest checks of')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-same', 'yes');
+  await expect(page.locator('html')).not.toHaveAttribute('data-explore');
 });
 
 test('the lights can be explored, and Escape brings you back', async ({ page, browserName }) => {

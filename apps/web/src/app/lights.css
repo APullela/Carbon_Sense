@@ -2141,7 +2141,19 @@ html:has(.learn) {
   color: #b43705;
   font-weight: 600;
 }
+@media (min-width: 600px) and (max-width: 939px) {
+  .scan-test > div,
+  .sky-about figure > div {
+    height: 170px;
+  }
+}
 @media (max-width: 939px) {
+  /* One column: its two parts follow each other, without a hole in between on a tall tablet. */
+  .sky-scan,
+  .sky-about {
+    min-height: 0;
+    padding-bottom: 72px;
+  }
   .sky-scan,
   .sky-scanned,
   .sky-club,

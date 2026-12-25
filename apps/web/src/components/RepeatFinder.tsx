@@ -178,7 +178,8 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
       result(had.a);
       return;
     }
-    show(theirs([], false), 0.9);
+    // The projects we read wait there until the first checks arrive, so the window is never empty.
+    if (stage.scene !== IDLE) show(IDLE, 0.9);
     // Nobody should wonder whether the page is stuck.
     const slow = setTimeout(() => say(`GitHub is slow just now. Still reading ${repo}`), 5000);
     try {
