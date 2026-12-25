@@ -160,10 +160,25 @@ async function contrast(width, height, path = '/') {
   }
   for (const id of SCENES) {
     await p.evaluate((id) => scrollTo({ top: document.getElementById(id).offsetTop, behavior: 'instant' }), id);
-    await wait(350);
-    await look(`${id}, flying`);
     await wait(2600);
     await look(id);
+    // Eight places on the way to the next part, while the camera is still moving.
+    for (const far of [0.05, 0.1, 0.17, 0.26, 0.38, 0.52, 0.68, 0.85]) {
+      const there = await p.evaluate(
+        ([id, far]) => {
+          const a = document.getElementById(id),
+            all = [...document.querySelectorAll('.scene')],
+            next = all[all.indexOf(a) + 1],
+            end = a.offsetTop + Math.max(0, a.offsetHeight - innerHeight);
+          if (next) scrollTo({ top: end + (next.offsetTop - end) * far, behavior: 'instant' });
+          return !!next;
+        },
+        [id, far],
+      );
+      if (!there) break;
+      await wait(120);
+      await look(`${id}, flying ${far}`);
+    }
   }
   await c.close();
   const say = (still) => {

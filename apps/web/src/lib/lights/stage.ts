@@ -21,6 +21,8 @@ export type Eye = { yaw: number; pitch: number; far: number; x: number; y: numbe
 export const stage = {
   /** The first page: which part is in the window. */
   story: null as null | (() => Spot),
+  /** The first page: where every picture is at rest, from `top` to `end` in pixels. In between, the scrolling moves the camera to the next. */
+  flight: null as null | (() => { scene: Scene; top: number; end: number }[]),
   /** Every other page: one scene, and the lights travel there by themselves. */
   scene: null as null | Scene,
   /** Scenes that will be needed. The engine works them out in quiet moments, so scrolling never has to wait. */

@@ -80,7 +80,7 @@ Do these in order. Tick them off here as they are finished.
 
 - [x] Draw them on the graphics chip in one canvas behind the page: one draw call, positions worked out in the shader.
 - [x] Use exact counts from `data/repeats.json`: right number per project, right number of repeats. The file has totals, not single runs, so never give a point a made-up date or name. Say "grouped by project".
-- [x] Make each shape a target the points travel to. Scrolling controls the travel, forward and backward, and stopping halfway looks good. _The owner later asked for ordinary scrolling and one quick flight, so scrolling now chooses the next picture and turning round plays the flight backwards._
+- [x] Make each shape a target the points travel to. Scrolling controls the travel, forward and backward, and stopping halfway looks good. _The owner asked for one quick flight in between, and then for this again as a real 3D flight. Now scrolling moves the camera._
 - [x] Give it real depth: near points large and soft, far points small, a slow camera drift, glow on the hot ones. _The slow camera drift is small, because the owner wanted ordered lights._
 - [x] Mouse: lights part around the pointer and flow back. Finger: the same on a tap, without blocking scrolling.
 - [x] Add **Explore**. It opens the lights full screen: drag to orbit, wheel or pinch to fly in, click a cluster to open that project, Escape to leave. This replaces the 3D button and the tilted page.

@@ -65,6 +65,7 @@ export function Story() {
     const box = main.current!,
       parts = [...box.querySelectorAll<HTMLElement>('.scene')];
     let marks: { id: string; top: number }[] = [],
+      stops: { scene: Scene; top: number; end: number }[] = [],
       vh = innerHeight,
       wide = document.documentElement.clientWidth,
       // The part somebody is looking at, and how far into it they are.
@@ -72,6 +73,12 @@ export function Story() {
     const measure = () => {
         vh = innerHeight;
         marks = parts.map((p) => ({ id: p.id, top: p.offsetTop }));
+        // A part that is taller than the window is read to its end before the camera leaves.
+        stops = parts.map((p) => ({
+          scene: SCENES[p.id]!,
+          top: p.offsetTop,
+          end: p.offsetTop + Math.max(0, p.offsetHeight - vh),
+        }));
         // Turning a phone makes every part another height. You stay with the one you were looking at.
         const now = document.documentElement.clientWidth;
         if (now !== wide) {
@@ -90,7 +97,7 @@ export function Story() {
         kept = { part, into: (scrollY - part.offsetTop) / part.offsetHeight };
       };
     stage.soon = Object.values(SCENES);
-    // The scrolling only says which part comes next. The lights leave while the old picture is still in the window, and fly in their own time.
+    // Which part the lights belong to when the camera isn't flying: right after another page, or without a graphics chip.
     let here = 0,
       was = scrollY,
       way = 0;
@@ -111,6 +118,7 @@ export function Story() {
       const m = marks[here];
       return { scene: SCENES[m?.id ?? 'start']!, top: m?.top ?? 0 };
     };
+    stage.flight = () => stops;
     const size = new ResizeObserver(measure);
     size.observe(box);
     addEventListener('scroll', look, { passive: true });
@@ -121,6 +129,7 @@ export function Story() {
       removeEventListener('scroll', look);
       removeEventListener('resize', measure);
       stage.story = null;
+      stage.flight = null;
       stopCell.set('start');
     };
   }, []);

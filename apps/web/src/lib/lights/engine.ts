@@ -1,9 +1,9 @@
 import { clamp, stillPlease } from '../env';
 import { FEW, N } from './data';
-import { APART, ASIDE, SWAY, view, type Shape, type View } from './shapes';
+import { APART, ASIDE, between, SWAY, view, type Shape, type View } from './shapes';
 import { drawnCell, perCell, stage, type Scene } from './stage';
 /** How many boxes of words the lights know about, and at how many places the stream can bend. */
-const WORDS = 10,
+const WORDS = 14,
   BENDS = 17,
   /** Half the width of the stream, as a part of half the window. */
   BAND = 0.12,
@@ -15,7 +15,9 @@ const WORDS = 10,
 const VERT = `#version 300 es
 precision highp float;
 /* One small square for each light. While it travels it stretches along the way it has just come. */
-in vec4 pa; in vec4 ca; in vec4 pb; in vec4 cb;
+in vec4 pa; in vec4 ca; in vec4 pb; in vec4 cb; in vec4 tu;
+/* The flight from one picture to the next: on or off, how far, how long the way is. */
+uniform vec3 trek; uniform vec2 path; uniform vec3 goal; uniform float dim;
 uniform float t, was, time, fly, gate, gateOn, pull, few, eyeOn, open, mouseOn, asp, wide, flow, drip, pace;
 /* From where to where the old picture reaches, and how wide that is. */
 uniform vec3 front;
@@ -69,6 +71,36 @@ float gone(float T){
   float late=cb.w>=2.?fract(cb.w*6.18):cb.w;
   if(flow!=0.){ float from=${LEAVE}*clamp(flow>0.?(front.y-pa.x)/front.z:(pa.x-front.x)/front.z,0.,1.), till=1.-${ARRIVE}*(1.-late); return clamp((T-from)/(till-from),0.,1.); }
   return clamp(T*1.55-late*.55,0.,1.);
+}
+/* The way swings through the middle of the old picture. */
+vec2 swing(float s){ return path*smoothstep(0.,.2,s)*(1.-smoothstep(.2,.6,s)); }
+vec4 paint; float grow, went;
+/* The camera flies forward. What it has passed comes back far ahead, in the next picture. */
+vec3 cruise(float T, float n, float d, out float shade, out float lit){
+  float ha, hb, e=mix(T,T*T*(3.-2.*T),.5), cam=e*trek.z, h=floor(tu.w*.5)*.1, hot=mod(tu.w,2.), deep=1.+(goal.y>0.?1.-tu.z:tu.z)*(trek.z*.95-11.);
+  vec3 a=alive(pa.xyz,ca.w,moveA,middleA,spin.x,n,solid.x,d,ha), b=alive(pb.xyz,cb.w,moveB,middleB,spin.y,n,solid.y,d,hb);
+  a.y+=lift.x*20./scale.y;
+  bool stay=h>0.&&ca.y>.05;
+  float u=smoothstep(0.,1.,clamp((T-.01-deep/trek.z*.09)/.1,0.,1.));
+  vec3 to=stay?vec3(a.xy,a.z-h*2.):vec3(tu.x*(goal.z>.5&&goal.z<1.5||goal.z>2.5?-1.:1.),tu.y*(goal.z>1.5?-1.:1.),0.)+vec3(swing((deep+10.)/trek.z),-deep), q=mix(a,to,u);
+  float far=10.-q.z-cam;
+  lit=1.; shade=mix(ha,1.,u);
+  paint=mix(ca,vec4(stay?ca.x:hot,stay?ca.y:.62+hot*.38,stay?ca.z:0.,0.),u);
+  grow=mix(pa.w,stay?pa.w:.5+hot*.4,u);
+  if(far<.3){
+    lit=smoothstep(0.,2.5,.3-far); q=vec3(b.xy,b.z-trek.z); shade=hb; paint=cb; grow=pb.w; far=10.-q.z-cam;
+    /* The next picture waits on its own side of the window, and comes up with its words. */
+    float off=trek.z-cam; q.x+=goal.x*off*.1; q.y+=lift.y*2.*far/scale.y;
+    if(cb.w>=2.&&d<cb.w-2.) lit=0.;
+  }
+  q.xy-=swing(e); went=0.;
+  if(gateOn>0.){
+    float w=q.x-gate, mid=middleB.y+middleA.y; went=-w/.5;
+    q.y=mix(q.y,mid+(q.y-mid)*(1.-.5*exp(-w*w*.55)*(1.-open)),gateOn); q.x+=gateOn*pull*(1.-open)*exp(-w*w*1.4)*.5;
+  }
+  vec2 s=q.xy*scale/max(far,.3);
+  if(mouseOn>0.){ vec2 w=(s-mouse)*vec2(asp,1.); float r=length(w)/.3; if(r<1.&&r>1e-3) s+=mouseOn*(w/length(w))/vec2(asp,1.)*.075*sin(3.14159*sqrt(r))*(1.-r); }
+  return vec3(s,far);
 }
 vec3 spot(float T, float n, float d, out float shade, out float past, out float air){
   float k=gone(T), ha, hb, L;
@@ -126,20 +158,27 @@ vec3 spot(float T, float n, float d, out float shade, out float past, out float 
 }
 void main(){
   float shade, past, air, a0, a1, a2;
-  vec3 s=spot(t,time,drip,shade,past,air), old=spot(was,time-.05,drip-.06*pace,a0,a1,a2);
+  vec3 s, old; float lit=1.;
+  if(trek.x<=0.){ s=spot(t,time,drip,shade,past,air); old=spot(was,time-.05,drip-.06*pace,a0,a1,a2); }
   float k=gone(t); k=flow==0.?land(k):smoothstep(.3,.85,k);
   vec4 c=mix(ca,cb,k);
+  if(trek.x>0.){
+    s=cruise(t,time,drip,shade,lit); c=paint; past=went; air=0.;
+    /* No tail from the old place to the new one. */
+    float g=grow; old=cruise(was,time-.05,drip-.06*pace,a0,a1); if(abs(old.z-s.z)>6.) old=s; paint=c; grow=g;
+  }
   heat=c.x; bright=c.y; mint=c.z;
-  float size=mix(mix(pa.w,pb.w,k),.43+heat*.3,air*.8), far=s.z;
-  bool words=false;
-  for(int i=0;i<${WORDS};i++) if(calm[i].z>0.){ vec2 q=abs(s.xy-calm[i].xy); if(q.x<calm[i].z&&q.y<calm[i].w) words=true; }
+  float size=trek.x>0.?grow:mix(mix(pa.w,pb.w,k),.43+heat*.3,air*.8), far=s.z;
+  bool words=false; float calmly=1.;
+  for(int i=0;i<${WORDS};i++) if(calm[i].z>0.){ vec2 q=abs(s.xy-calm[i].xy); vec2 near=calm[i].zw+(trek.x>0.?win.y*.029*size*few/max(far,.3)*2./win:vec2(0.)); if(q.x<near.x&&q.y<near.y) words=true; if(trek.x>0.) calmly=min(calmly,mix(1.,smoothstep(0.,60.,length(max(q-near,0.)*win*.5/max(1.,win.y/900.))),smoothstep(0.,.08,t)*smoothstep(1.,.92,t))); }
   if(words||far<.3||bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
   bright*=solid.x!=0.||solid.y!=0.?shade:mix(shade,1.,heat*.6);
   /* In front of one ball, the others step back. */
   if(solo.y>0.) bright*=mix(1.,.09,solo.y*smoothstep(solo.x*1.03,solo.x*1.12,distance(pb.xyz,aim)));
   if(gateOn>0.&&heat>.5&&past>0.){ float left=max(0.,1.-past), on=gateOn*(1.-air); bright*=mix(1.,left*left,on); size*=1.+on*.9*left; }
-  float r=win.y*.029*size*few/far, real=max(r,.85);
-  bright*=min(1.,r/.85)*smoothstep(.3,2.2,far)*smoothstep(46.,20.,far);
+  float r=win.y*.029*size*few/far; if(trek.x>0.) r=min(r,win.y*.0125);
+  float real=max(r,.85);
+  bright*=min(1.,r/.85)*smoothstep(.3,2.2,far)*(trek.x>0.?smoothstep(trek.z+4.,trek.z*.3,far)*smoothstep(1.,3.2,far)*lit*dim*calmly:smoothstep(46.,20.,far));
   vec2 tail=(old.xy-s.xy)*win*.5;
   float quick=length(tail), most=mix(min(win.y*.045,real*5.),min(win.y*.085,real*20.),air);
   tail*=old.z<.3?0.:min(1.,most/max(quick,1e-3));
@@ -169,7 +208,7 @@ void main(){
   o=vec4(col*much,a*much);
 }`;
 const U =
-  't was time fly gate gateOn pull few eyeOn open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB solid eye aim solo calm part river front'.split(
+  't was time fly gate gateOn pull few eyeOn open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB solid eye aim solo calm part river front trek path goal dim'.split(
     ' ',
   );
 type Now = {
@@ -189,7 +228,21 @@ type Now = {
   /** How high the stream runs. */ river: Float32Array;
   front: Front;
   drip: number;
+  /** The flight of the first page. */ trek?: Trek;
 };
+type Trek = {
+  long: number;
+  path: [number, number];
+  goal: [x: number, flip: number, side: number];
+  dim: number;
+};
+/** How much a picture still moves with the page before the camera takes over, in windows. */
+const SOFT = 0.14,
+  hang = (x: number) => SOFT * (1 - Math.exp(-Math.max(0, x) / SOFT)),
+  swing = ([x, y]: [number, number], s: number): [number, number] => {
+    const k = step(0, 0.2, s) * (1 - step(0.2, 0.6, s));
+    return [x * k, y * k];
+  };
 type Front = [left: number, right: number, wide: number];
 /** From where to where the lights of a picture reach that can be seen. */
 const reach = ({ p, c }: Shape): Front => {
@@ -221,7 +274,10 @@ const way = (flow: number, front: Front, t: number, late: number, ax: number) =>
   return { raw, k, up: step(0, 0.34, k), down: step(0.6, 1, k) };
 };
 /** Where every light is right now, so it can leave from there. The same sums as in the shader. It hangs on the part of the page that `b` belongs to. */
-function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front, drip }: Now): Shape {
+function freeze(
+  { a, b, t, fly, spin, lift, time, wide, tall, flow, river, front, drip, trek }: Now,
+  tu: Float32Array,
+): Shape {
   const p = new Float32Array(N * 4),
     c = new Float32Array(N * 4),
     LATE = 0.55,
@@ -270,6 +326,45 @@ function freeze({ a, b, t, fly, spin, lift, time, wide, tall, flow, river, front
       }
       return [x, y, z];
     };
+  if (trek) {
+    // In the middle of the flight: every light where the window shows it now. The same sums as `cruise` in the shader.
+    const e = mix(t, smooth(t), 0.5),
+      cam = e * trek.long,
+      [sx, sy] = swing(trek.path, e);
+    for (let i = 0; i < N * 4; i += 4) {
+      const h = Math.floor(tu[i + 3]! / 2) * 0.1,
+        hot = tu[i + 3]! % 2,
+        d = 1 + (trek.goal[1] ? 1 - tu[i + 2]! : tu[i + 2]!) * (trek.long * 0.95 - 11),
+        stays = h > 0 && a.c[i + 1]! > 0.05,
+        u = step(0, 1, (t - 0.01 - (d / trek.long) * 0.09) / 0.1),
+        [ax, ay, az] = alive(a, i, spin[0]),
+        [wx, wy] = swing(trek.path, (d + 10) / trek.long),
+        up = ay + 2 * lift[0] * tall;
+      let x = stays ? ax : mix(ax, tu[i]! * (trek.goal[2] % 2 ? -1 : 1) + wx, u),
+        y = stays ? up : mix(up, tu[i + 1]! * (trek.goal[2] > 1 ? -1 : 1) + wy, u),
+        z = mix(az, stays ? az - h * 2 : -d, u) + cam,
+        lit = 1;
+      const col = [stays ? a.c[i]! : hot, stays ? a.c[i + 1]! : 0.62 + hot * 0.38, stays ? a.c[i + 2]! : 0];
+      for (let j = 0; j < 3; j++) c[i + j] = mix(a.c[i + j]!, col[j]!, u);
+      p[i + 3] = mix(a.p[i + 3]!, stays ? a.p[i + 3]! : 0.5 + hot * 0.4, u);
+      if (10 - z < 0.3) {
+        lit = step(0, 2.5, 0.3 - (10 - z));
+        const [bx, by, bz] = alive(b, i, spin[1]);
+        x = bx;
+        z = bz - trek.long + cam;
+        x += (trek.goal[0] * (trek.long - cam)) / 10;
+        y = by + (2 * lift[1] * tall * (10 - z)) / 10;
+        for (let j = 0; j < 3; j++) c[i + j] = b.c[i + j]!;
+        p[i + 3] = b.p[i + 3]!;
+      }
+      p[i] = x - sx;
+      p[i + 1] = y - sy;
+      p[i + 2] = z;
+      c[i + 1] = c[i + 1]! * lit;
+      c[i + 3] = part((i / 4) * 0.618);
+    }
+    return { p, c, move: [0, 0, 0, 0] };
+  }
   for (let i = 0; i < N * 4; i += 4) {
     const own = b.c[i + 3]!,
       late = own >= 2 ? part(own * 6.18) : own,
@@ -354,7 +449,9 @@ export function start(canvas: HTMLCanvasElement) {
     at: Record<string, WebGLUniformLocation | null> = {},
     spots: number[] = [],
     buffers = new WeakMap<Shape, [WebGLBuffer, WebGLBuffer]>(),
-    bound: [Shape | null, Shape | null] = [null, null];
+    bound: [Shape | null, Shape | null] = [null, null],
+    /** The memory of the room between the pictures. */
+    deepAt: WebGLBuffer | null = null;
   /** Shapes nobody needs any more. Their memory is given back once something else is drawn. */
   const stale = new Set<Shape>();
   const still = stillPlease() || !gl;
@@ -381,7 +478,7 @@ export function start(canvas: HTMLCanvasElement) {
       throw new Error(gl.getProgramInfoLog(prog) ?? 'program');
     gl.useProgram(prog);
     at = Object.fromEntries(U.map((u) => [u, gl!.getUniformLocation(prog, u)]));
-    spots = ['pa', 'ca', 'pb', 'cb'].map((n) => gl!.getAttribLocation(prog, n));
+    spots = ['pa', 'ca', 'pb', 'cb', 'tu'].map((n) => gl!.getAttribLocation(prog, n));
     spots.forEach((x) => {
       gl!.enableVertexAttribArray(x);
       gl!.vertexAttribDivisor(x, 1);
@@ -390,6 +487,7 @@ export function start(canvas: HTMLCanvasElement) {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     buffers = new WeakMap();
     bound = [null, null];
+    deepAt = null;
   };
   ready();
   const held = (s: Shape) => {
@@ -453,7 +551,36 @@ export function start(canvas: HTMLCanvasElement) {
     key = '',
     /** The shape on a still picture. */
     shown: Shape | null = null,
-    seen = true;
+    seen = true,
+    /** The room between the pictures. */
+    deep: Float32Array | null = null,
+    /** Where the camera is on the first page: 0 is the first picture, 1 the second. */
+    cam: number | null = null,
+    /** It arrives from this much further back, and lights up on the way. */
+    behindBy = 0,
+    dim = 1,
+    away = false,
+    /** Right after another kind of trip the picture still hangs on the page. */
+    hand = 0;
+  const middles = new WeakMap<Shape, [number, number]>(),
+    /** The middle of what can be seen of a picture. */
+    heart = (s: Shape): [number, number] => {
+      let m = middles.get(s);
+      if (!m) {
+        let x = 0,
+          y = 0,
+          n = 0;
+        for (let i = 0; i < N * 4; i += 16)
+          if (s.c[i + 1]! > 0.05 && Math.abs(s.p[i]!) < v.w) {
+            x += s.p[i]!;
+            y += s.p[i + 1]!;
+            n++;
+          }
+        middles.set(s, (m = n ? [(x / n) * 0.8, clamp(y / n, -2, 2) * 0.8] : [0, 0]));
+      }
+      return m;
+    },
+    room = () => (deep ??= between(v));
   const eye = { yaw: 0, pitch: 0, far: 10, x: 0, y: 0, z: 0, r: 1, solo: 0 },
     shapeOf = (s: Scene) => {
       let x = shapes.get(s);
@@ -488,6 +615,7 @@ export function start(canvas: HTMLCanvasElement) {
       if (Math.abs(n.w / v.w - 1) > 0.12 || n.tall !== v.tall || n.few !== v.few || Math.abs(n.w - v.w) > 0.4) {
         v = n;
         shapes = new WeakMap();
+        deep = null;
         ahead();
         if (trip) {
           // The old picture belongs to another window size.
@@ -585,7 +713,7 @@ export function start(canvas: HTMLCanvasElement) {
         const b = shapeOf(want),
           there = !now || now.t === 1,
           // A shape that has arrived can leave as it is, so nothing jumps.
-          a = !now ? (still ? b : distant(b)) : there ? now.b : now.t === 0 ? now.a : freeze(now),
+          a = !now ? (still ? b : distant(b)) : there ? now.b : now.t === 0 ? now.a : freeze(now, room()),
           old = trip;
         if (old) {
           if (old.mine && old.a !== a) stale.add(old.a);
@@ -638,10 +766,137 @@ export function start(canvas: HTMLCanvasElement) {
         drip: still ? 1e4 : stage.drip,
       };
     },
+    /**
+     * The first page. The scrolling is the camera: at rest it stands in front of a picture, and between two it flies through the room of
+     * lights to the next. It only follows softly, so the clicks of a mouse wheel become one movement, and it stops when the scrolling stops.
+     */
+    flight = (dt: number): Omit<Now, 'was'> | null => {
+      const stops = !still && !pen && stage.story && stage.flight?.();
+      if (
+        !stops ||
+        stops.length < 2 ||
+        (trip && (trip.k < 1 || turn !== stage.turn || !stops.some((s) => s.scene === trip!.to)))
+      ) {
+        cam = null;
+        return null;
+      }
+      const y = scrollY + drift,
+        i = Math.max(
+          0,
+          stops.findLastIndex((s) => s.top <= y),
+        ),
+        s = stops[i]!,
+        next = stops[i + 1],
+        goal = next && y > s.end ? i + clamp((y - s.end) / Math.max(1, next.top - s.end)) : i;
+      if (cam === null) {
+        if (trip) {
+          cam = stops.findIndex((q) => q.scene === trip!.to);
+          hand = 1;
+        } else {
+          cam = goal;
+          behindBy = -0.5;
+          dim = 0;
+        }
+      }
+      // Somebody jumped with the menu. Flying past every picture would only be a blur, so the lights go out and come up just before the goal.
+      if (Math.abs(goal - cam) > 1.4) away = true;
+      dim = clamp(dim + (away ? -dt / 0.14 : dt / 0.45));
+      if (away && !dim) {
+        behindBy = goal > cam ? -0.5 : 0.5;
+        cam = goal;
+        away = false;
+      }
+      if (!away) {
+        cam += (goal - cam) * (1 - Math.exp(-dt * 11));
+        if (Math.abs(goal - cam) < 0.0005) cam = goal;
+      }
+      behindBy *= Math.exp(-dt * 4);
+      if (Math.abs(behindBy) < 0.002) behindBy = 0;
+      hand = Math.max(0, hand - dt / 0.4);
+      const at = Math.min(cam + behindBy, stops.length - 1),
+        a = clamp(Math.floor(at), 0, stops.length - 2),
+        t = at < 0 ? at + 1 : at - a,
+        A = stops[a]!,
+        B = at < 0 ? A : stops[a + 1]!,
+        near = at < 0 || t < 0.5 ? A : B,
+        far = Math.max(1, B.top - A.end) / innerHeight,
+        page = (q: number) => (y - q) / innerHeight,
+        first = shapeOf(A.scene),
+        second = shapeOf(B.scene);
+      let up = t ? Math.min(page(A.top), (A.end - A.top) / innerHeight) + hang(t * far) : page(A.top),
+        down = at < 0 ? page(A.top) : Math.max(0, page(B.top)) - clamp(a + 1 - cam) * far * step(0.42, 0.74, t);
+      if (hand) {
+        const h = smooth(hand);
+        if (near === A) up = mix(up, page(A.top), h);
+        else down = mix(down, page(B.top), h);
+      }
+      trip = {
+        a: first,
+        mine: false,
+        to: near.scene,
+        last: null,
+        flow: 0,
+        front: [-1, 1, 2],
+        k: 1,
+        way: 1,
+        secs: 1,
+        from: near.top,
+        top: near.top,
+        gate: 0,
+        open: 0,
+        turned: !!near.scene.turns,
+      };
+      turn = stage.turn;
+      const gate = Math.max(A.scene.gate ? 1 - step(0, 0.08, t) : 0, at >= 0 && B.scene.gate ? step(0.92, 1, t) : 0);
+      return {
+        a: first,
+        b: second,
+        t,
+        fly: 0,
+        gate,
+        open: 0,
+        spin: [A.scene.turns ? stage.spin : 0, B.scene.turns ? stage.spin : 0],
+        lift: [up, down],
+        time,
+        wide: v.w * 1.04,
+        tall: v.h,
+        flow: 0,
+        river,
+        front: [-1, 1, 2],
+        drip: stage.drip,
+        trek: {
+          long: v.few ? 44 : 56,
+          path: heart(first),
+          goal: [heart(second)[0] / 0.8, a & 4 ? 1 : 0, a % 4],
+          dim,
+        },
+      };
+    },
     /** Things on the page that travel with the lights of a scene. For a place in pixels: how far it is from there, and how large, from 0 to 1. */
     along = (scene: Scene, top: number) => {
-      const n = now,
-        came = trip?.to === scene,
+      const n = now;
+      if (n?.trek) {
+        // In flight they stay with their picture for the first bit of the way, and are there again for the last.
+        const own = shapes.get(scene),
+          old = n.a === own,
+          size = old ? 1 - step(0.01, v.tall ? 0.035 : 0.09, n.t) : n.b === own ? step(0.95, 1, n.t) : 0;
+        if (!size) return null;
+        // The same place as in the shader: nearer than at rest in the old picture, and further away in the new one.
+        const { long, path, goal } = n.trek,
+          e = mix(n.t, smooth(n.t), 0.5),
+          off = (1 - e) * long,
+          k = 10 / (old ? 10 - e * long : 10 + off),
+          push = (old ? -swing(path, e)[0] : (goal[0] * off) / 10) / v.w,
+          up = 2 * n.lift[old ? 0 : 1],
+          dy = scrollY + drift - top;
+        return (x: number, y: number): [number, number, number] => {
+          const X = (x / innerWidth) * 2 - 1,
+            Y = 1 - (y / innerHeight) * 2,
+            there = old ? (Y + up) * k : Y * k + up;
+          return [(((X + push) * k - X) / 2) * innerWidth, dy - ((there - Y) / 2) * innerHeight, size];
+        };
+      }
+      const came = trip?.to === scene,
         left = trip?.last === scene && !came;
       if (!n || (!came && !left)) return null;
       return (x: number, y: number, late: number): [number, number, number] => {
@@ -668,7 +923,7 @@ export function start(canvas: HTMLCanvasElement) {
       if (n && trip && !still) for (const r of stage.rides) r.go(along(r.scene, r.top()));
       for (const g of stage.tags) {
         const go = n && along(g.scene, g.top()),
-          s = n && (trip!.to === g.scene ? n.b : n.a);
+          s = n && (n.trek ? shapes.get(g.scene) : trip!.to === g.scene ? n.b : n.a);
         if (!go || !s?.tags || eyeOn > 0) {
           g.go([]);
           continue;
@@ -690,7 +945,7 @@ export function start(canvas: HTMLCanvasElement) {
               Y = q.y + (r * q.near * innerHeight) / v.h / 2 + 12,
               [dx, dy, size] = still ? [0, 0, 1] : go(q.x, Y, 0.7);
             // Words fill a narrow window from side to side, so there a name shrinks where it stands and never crosses them.
-            return v.tall ? { x: q.x, y: Y, size } : { x: q.x + dx, y: Y + dy, size };
+            return v.tall && !n.trek ? { x: q.x, y: Y, size } : { x: q.x + dx, y: Y + dy, size };
           }),
         );
       }
@@ -796,6 +1051,17 @@ export function start(canvas: HTMLCanvasElement) {
     f('front', ...n.front);
     f('drip', n.drip);
     f('pace', stage.pace);
+    f('trek', n.trek ? 1 : 0, n.t, n.trek?.long ?? 0);
+    f('path', ...(n.trek?.path ?? [0, 0]));
+    f('goal', ...(n.trek?.goal ?? ([0, 0, 0] as const)));
+    f('dim', n.trek?.dim ?? 1);
+    if (n.trek && !deep) deepAt = null;
+    if (!deepAt && spots[4]! >= 0) {
+      deepAt = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, deepAt);
+      gl.bufferData(gl.ARRAY_BUFFER, room(), gl.STATIC_DRAW);
+      gl.vertexAttribPointer(spots[4]!, 4, gl.FLOAT, false, 0, 0);
+    }
     const w = words();
     if (n.flow && n.t < 1) bend(w.boxes, gapNow);
     gl.uniform4fv(at.calm!, w.calm);
@@ -826,7 +1092,7 @@ export function start(canvas: HTMLCanvasElement) {
       had = gateAt;
     gateAt = still ? there : had + (there - had) * (1 - Math.exp(-dt * 24));
     pull += (clamp((gateAt - had) / dt / 14, -1, 1) - pull) * (1 - Math.exp(-dt * 7));
-    const next = read();
+    const next = flight(dt) ?? read();
     now = next && { ...next, was: next.t };
     if (now) {
       if (behind.a !== now.a || behind.b !== now.b) behind = { a: now.a, b: now.b, t: now.t };

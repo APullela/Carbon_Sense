@@ -23,7 +23,9 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 
 Each picture is a list of 14,303 places (`shapes.ts`). A small program on the graphics chip moves every light from its old place to its new one (`engine.ts`). All lights are drawn with one command, and that's why it stays quick.
 
-When the next part comes into the window, the lights lift off, run across in one stream, and land. If you turn round halfway, the same flight plays backwards.
+Your scrolling is the camera. As you leave a picture it opens, and you fly forward past the projects: each one is a ball with its orange repeats inside. Near balls rush by, and far ones are small. The next picture is already there, tiny, and grows until you stand in front of it. Each light you have passed goes on to a place in that picture, so there are never more than 14,303. Stop, and everything stops. Scroll up, and you fly backwards.
+
+The camera is one number: 0 is the first picture, 1 is the second, and 1.5 is halfway to the third. The page works it out from how far you have scrolled. Going to another page of the site is different: there the lights fly over by themselves in one stream.
 
 Words are ordinary text on the page. The program knows where they are and draws no light there.
 
@@ -35,4 +37,4 @@ Words are ordinary text on the page. The program knows where they are and draws 
 
 1. Why does the page say "each light is 4 checks" on a phone?
 2. What does the molecule show, and what doesn't it show?
-3. What happens when you turn round while the lights are flying?
+3. What does the camera do at 2.5, and what happens when you scroll up from there?

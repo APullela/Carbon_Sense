@@ -9,9 +9,12 @@
 - **The headline says what the site does:** "Stop testing the same code twice." It was "Stop doing it twice", and "it" could be anything. The box has a label, and its button says "Find repeats" and not "Look".
 - **Colors: cool grays, orange and green.** Orange is a repeat or waste. Green is saved or clean. A test fails if another color slips in. Purple, peach and yellow are gone.
 - **Geist is the font**, with Geist Mono for code. The heavy Archivo didn't look professional to the owner.
-- **Scrolling is ordinary.** An earlier version held the page still while a picture played, and the owner didn't like it. Now the scrolling only says which picture comes next.
-- **Between two pictures the lights fly in one stream.** It takes about a second and a half. It took 2.8 seconds before, and the owner found that too long. A sudden change was wrong too.
-- **Stopping halfway changes nothing.** Before, the page changed its mind after 0.9 seconds, and the lights turned round by themselves. Now only a real move of about 110 dots turns them round, and then the same flight plays backwards.
+- **On the first page, scrolling is the camera.** Late on December 24 the owner asked for a real 3D flight again, tied to their own scrolling, calm, and without the road or the coaster. Scrolling moves the camera forward through the lights, past one picture and on to the next. It never scrolls by itself, never holds the page still, and stops when you stop. The words scroll like on any page.
+- **Between two pictures you fly past the projects, 41 of the 44, because three had no checks.** Each one is a ball with its repeats glowing inside, and none stands in the way. We compared this with a tunnel of 44 lanes, which looked like a road again, and with lights scattered evenly, which looked like dust. Only the balls look finished when you stop halfway. Between other pages, and into Explore, the lights still fly in one quick stream.
+- **The same place always shows the same picture**, from above or from below. The first version of tonight's page chose the next picture by itself, and changed its mind halfway.
+- **A jump with the menu doesn't fly past everything.** That would be a blur. The lights go out for a moment, and you arrive over the last half of the way.
+- **Between two parts there is a bit more than half a window of empty page**, so the flight has room and words don't crowd it. Whoever asks for less movement gets still pictures and no empty room.
+- **Phones fly a shorter way with a quarter of the lights.**
 - **No light is drawn behind words.** There are no dark patches or see-through covers.
 - **Buttons are dark with a streak of colored light on the edge.** It turns towards the mouse, is stronger when you point, and tighter when you press. On white buttons nobody could see it. The model is the free Specular Button from React Bits. We wrote our own in CSS, because one graphics program for each button is too much for a page.
 - **The best hour is always for a three hour job on the first page**, and the page says so. When the hours are nearly equal it says how little waiting would help, and to run it now.

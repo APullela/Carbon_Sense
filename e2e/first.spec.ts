@@ -334,3 +334,83 @@ test('the menu brings you exactly to a part of the first page', async ({ page })
   await page.locator('.nav').getByRole('link', { name: 'Problem' }).first().click();
   await expect.poll(() => top('#reveal')).toBeLessThan(3);
 });
+
+test('the scrolling is the camera: the same place shows the same picture, and nothing moves by itself', async ({
+  page,
+}) => {
+  const bad = listen(page);
+  await page.goto('/');
+  await page.waitForTimeout(2600);
+  const to = (part: number, far: number) =>
+      page.evaluate(
+        ([i, x]) => {
+          const all = document.querySelectorAll<HTMLElement>('.scene'),
+            a = all[i!]!,
+            end = a.offsetTop + Math.max(0, a.offsetHeight - innerHeight);
+          scrollTo({ top: end + (all[i! + 1]!.offsetTop - end) * x!, behavior: 'instant' });
+        },
+        [part, far],
+      ),
+    look = async (part: number, far: number) => {
+      await to(part, far);
+      await page.waitForTimeout(2200);
+      return (await page.screenshot()).toString('base64');
+    },
+    /** How much two pictures differ below the menu, from 0 to 255 for each dot on average, and how much light is in the first. */
+    differ = (a: string, b: string) =>
+      page.evaluate(
+        async (both) => {
+          const [p, q] = await Promise.all(
+            both.map(async (x) => {
+              const raw = Uint8Array.from(atob(x), (c) => c.charCodeAt(0)),
+                img = await createImageBitmap(new Blob([raw], { type: 'image/png' })),
+                pen = new OffscreenCanvas(360, 225).getContext('2d')!;
+              pen.drawImage(img, 0, 0, 360, 225);
+              return pen.getImageData(0, 25, 360, 200).data;
+            }),
+          );
+          let sum = 0,
+            light = 0;
+          for (let i = 0; i < p!.length; i += 4) {
+            sum += Math.abs(p![i]! - q![i]!);
+            light += p![i]! - 13;
+          }
+          return { sum: sum / (p!.length / 4), light: light / (p!.length / 4) };
+        },
+        [a, b],
+      );
+  const down = await look(1, 0.4),
+    further = await look(1, 0.6);
+  await to(2, 0.2);
+  await page.waitForTimeout(500);
+  const up = await look(1, 0.4),
+    y = await page.evaluate(() => scrollY);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => scrollY), 'the page never scrolls by itself').toBe(y);
+  const later = (await page.screenshot()).toString('base64'),
+    same = await differ(down, up),
+    waited = await differ(up, later),
+    moved = await differ(down, further);
+  expect(same.light, 'halfway there is something to see').toBeGreaterThan(1.5);
+  expect(moved.sum, 'scrolling on moves the camera').toBeGreaterThan(2);
+  expect(same.sum, 'from above and from below').toBeLessThan(moved.sum / 4);
+  expect(waited.sum, 'stopping halfway').toBeLessThan(moved.sum / 4);
+  expect(bad).toEqual([]);
+});
+
+test('with less movement asked for, there is no flight and no empty room for one', async ({ browser }) => {
+  const gaps = async (reducedMotion: 'reduce' | 'no-preference') => {
+    const c = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } }),
+      p = await c.newPage();
+    await p.goto('/');
+    await p.waitForTimeout(900);
+    const gap = await p.evaluate(() => {
+      const [a, b] = document.querySelectorAll<HTMLElement>('.scene');
+      return b!.offsetTop - a!.offsetTop - a!.offsetHeight;
+    });
+    await c.close();
+    return gap;
+  };
+  expect(await gaps('reduce')).toBe(0);
+  expect(await gaps('no-preference')).toBeGreaterThan(300);
+});

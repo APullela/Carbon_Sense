@@ -485,8 +485,9 @@ export function word(
     h = w / ink.ratio,
     n = Math.max(1, ink.dots.length);
   return build(STILL, (i) => {
-    const [a, b] = ink.dots[i % n] ?? [0.5, 0.5];
-    return [(a * 2 - 1) * w, up - (b * 2 - 1) * h, 0, size, 0, i < n ? 0.95 : 0, 0, a * 0.8 + part(i * 0.618) * 0.2];
+    const k = mixed(i),
+      [a, b] = ink.dots[k % n] ?? [0.5, 0.5];
+    return [(a * 2 - 1) * w, up - (b * 2 - 1) * h, 0, size, 0, k < n ? 0.95 : 0, 0, a * 0.8 + part(i * 0.618) * 0.2];
   });
 }
 /** About `count` dots in even rows inside the letters of a word. Needs a browser. */
@@ -582,6 +583,45 @@ export function galaxy(v: View): Shape {
     return [g.x + x * d, g.y + y * d, g.z + z * d, l.hot ? 0.8 : 0.5, l.hot ? 1 : 0, l.hot ? 1 : 0.6, 0, (k / n) * 0.8];
   });
 }
+/**
+ * The room between two pictures, which the camera flies through. Every project is one ball with its repeats inside, and none stands on the
+ * way itself. For every light: its place beside the way, how deep it stands from 0 to 1, and its heat. From 2 on, its project stays in the
+ * old picture and the camera flies past it there.
+ */
+export function between(v: View): Float32Array {
+  const out = new Float32Array(N * 4),
+    some = v.few ? 4 : 1,
+    n = PROJECTS.length,
+    place = new Map(
+      PROJECTS.map((_, i) => i)
+        .sort((a, b) => part(a * 0.6180339887) - part(b * 0.6180339887))
+        .map((p, k) => [p, k]),
+    );
+  for (let i = 0; i < N; i++) {
+    const l = LIGHTS[i]!,
+      p = PROJECTS[l.project]!,
+      k = place.get(l.project)!,
+      r = 0.036 * Math.sqrt(p.checks) * (v.tall ? 0.7 : 1),
+      heart = p.repeats ? r * Math.max(0.2, Math.cbrt(p.repeats / p.checks) * 0.9) : 0,
+      all = Math.ceil((l.hot ? p.repeats : p.checks - p.repeats) / some),
+      [x, y, z] = onBall(Math.floor((l.hot ? l.nth : l.nth - p.repeats) / some), all),
+      d = l.hot ? heart : r,
+      a = k * GOLD,
+      aside = r + (v.tall ? 0.9 : 1.5) + part(k * 0.7548776662) * (v.tall ? 1.4 : 3);
+    out.set(
+      [
+        Math.cos(a) * aside * (v.tall ? 0.8 : 1.35) + x * d,
+        Math.sin(a) * aside + y * d,
+        ((k + 0.5) / n) ** 0.72 + (z * d) / 43,
+        (l.hot ? 1 : 0) + (k % 4 === 2 ? 2 * (1 + ((k >> 2) % 9)) : 0),
+      ],
+      i * 4,
+    );
+  }
+  return out;
+}
+/** The lights of the first quarter in another order, so any few of them come from every project. A picture then fills evenly in flight. */
+const mixed = (i: number) => (i < QUARTER ? (i * 1597) % QUARTER : i);
 /** How many things one light of a pile stands for on this screen. */
 export const pileCell = cell(1);
 /**
@@ -667,7 +707,7 @@ export function piles(v: View, inside: ParentNode = document, down = 0): Shape {
       ]);
     }
   }
-  return build(STILL, (i) => at[i] ?? gone(v, i));
+  return build(STILL, (i) => at[inside === document ? i : mixed(i)] ?? gone(v, i));
 }
 /** The same, for one part of the first page. Its top is the top of the picture, because the picture scrolls with it. */
 export const pilesOf =
