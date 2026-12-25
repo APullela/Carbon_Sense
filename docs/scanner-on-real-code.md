@@ -190,7 +190,7 @@ We thought of the 80 ourselves, so there are surely shapes we didn't think of. T
 
 We can't know everything it misses. But on December 25, 2026 we looked for one kind. In the 108 student and hackathon projects, a plain word search for questions to a database or a server inside a loop gave 143 lines that the scanner had said nothing about. Claude read them. Most were fine, such as a search in the program's own list. **13 were real misses**, nearly all of them questions to a database, written in a way that the scanner didn't know.
 
-It knows most of those ways now, and finds 10 more in two of the projects. It still misses a loop that saves things one by one in Django, and a question that hides in a function of its own.
+It knows most of those ways now, and finds 10 more in two of the projects. Since the same day, several questions in one loop count as one find. So today it gives 69 for the 63 student projects, where the table above says 117. It still misses a loop that saves things one by one in Django, and a question that hides in a function of its own.
 
 ## What this doesn't tell
 

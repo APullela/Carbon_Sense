@@ -38,7 +38,14 @@ export async function scan(
     if (i % 8 === 7) await new Promise((r) => setTimeout(r, 0));
     const lines = f.text.split('\n'),
       seen = new Set<string>();
-    const add = (rule: Finding['rule'], line: number, end: number, sure: Finding['sure'], fix: Finding['fix']) => {
+    const add = (
+      rule: Finding['rule'],
+      line: number,
+      end: number,
+      sure: Finding['sure'],
+      fix: Finding['fix'],
+      also?: number[],
+    ) => {
       const id = `${f.path}:${line}:${rule}`;
       if (seen.has(id)) return;
       seen.add(id);
@@ -50,6 +57,7 @@ export async function scan(
         rule,
         file: f.path,
         line,
+        ...(also && { also }),
         code: lines.slice(from, to).join('\n'),
         why: R.why,
         fineWhen: R.fineWhen,
@@ -82,7 +90,14 @@ export async function scan(
       for (const r of readCode(tree.rootNode, f.lang, f.text, uses))
         // Tests hold odd loops on purpose and run now and then. In ten projects, no find in a test was worth a look.
         if (!isTest(f.path))
-          add(r.rule, r.node.startPosition.row + 1, r.node.endPosition.row + 1, r.sure, r.fix ?? null);
+          add(
+            r.rule,
+            r.node.startPosition.row + 1,
+            Math.max(r.node.endPosition.row + 1, ...(r.also ?? [])),
+            r.sure,
+            r.fix ?? null,
+            r.also,
+          );
     } catch {
       o.skip?.(f.path, 'its code is nested too deep for us');
     } finally {

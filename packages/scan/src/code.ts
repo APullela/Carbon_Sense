@@ -1,7 +1,7 @@
 /** Reads the shape of Python, JavaScript and TypeScript with tree-sitter, and looks for the patterns in rules.ts. */
 import type { Node } from 'web-tree-sitter';
 import type { Edit, Fix, Lang, RuleId } from './types.ts';
-export type Raw = { rule: RuleId; node: Node; sure: 'high' | 'medium'; fix?: Fix | null };
+export type Raw = { rule: RuleId; node: Node; sure: 'high' | 'medium'; fix?: Fix | null; also?: number[] };
 type Loop = { node: Node; vars: Set<string>; kind: 'for' | 'while'; few: number | null; over: Node | null };
 /** Every piece of code under `n`, in reading order. It keeps its own list, because very deep code would run out of room otherwise. */
 const all = (n: Node, f: (x: Node) => void) => {
@@ -808,6 +808,17 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     });
     return is;
   };
+  /** Three questions in one loop are one thing to look at, not three. */
+  const firsts = new Map<string, Raw>();
+  const inLoop = (r: Raw, l: Loop) => {
+    const id = `${r.rule} ${l.node.id}`,
+      was = firsts.get(id),
+      line = r.node.startPosition.row + 1;
+    if (!was) {
+      firsts.set(id, r);
+      out.push(r);
+    } else if (line !== was.node.startPosition.row + 1 && !was.also?.includes(line)) (was.also ??= []).push(line);
+  };
   const call = (n: Node, L: Loop | undefined, M: Loop | undefined, loops: Loop[]) => {
     const f = fn(n),
       a = args(n);
@@ -881,7 +892,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         if (M.kind === 'while' ? rests || other : rests && !other) return;
       }
       // Sent all at once, they at least don't wait for each other.
-      out.push({ rule: 'network-in-loop', node: n, sure: M.node.type === 'arrow_function' ? 'medium' : 'high' });
+      inLoop({ rule: 'network-in-loop', node: n, sure: M.node.type === 'arrow_function' ? 'medium' : 'high' }, M);
       return;
     }
     if (
@@ -893,7 +904,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     ) {
       if (!py && /\.get$/.test(f) && !/^(db|knex)/.test(f)) return;
       if ((a[0] && separate(a[0], M)) || typed(M)) return;
-      out.push({ rule: 'n-plus-one-query', node: n, sure: 'high' });
+      inLoop({ rule: 'n-plus-one-query', node: n, sure: 'high' }, M);
       return;
     }
     if (n.type === 'new_expression' ? f === 'RegExp' : /^(re|regex)\.compile$/.test(f)) {

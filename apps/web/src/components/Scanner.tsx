@@ -604,6 +604,7 @@ export function Scanner() {
                     <b>{RULES[f.rule].name}</b>
                     <small>
                       {f.file}, line {f.line}
+                      {f.also ? ` and ${f.also.length} more` : ''}
                       {ok[f.id] ? ', accepted' : ''}
                     </small>
                   </button>
@@ -641,6 +642,8 @@ export function Scanner() {
                 <h2 tabIndex={-1}>{RULES[now.rule].name}</h2>
                 <p style={{ overflowWrap: 'anywhere' }}>
                   {now.file}, line {now.line}.{' '}
+                  {now.also &&
+                    `${now.also.length === 1 ? 'Line' : 'Lines'} ${now.also.join(', ')} ${now.also.length === 1 ? 'does' : 'do'} the same in this loop. `}
                   {now.sure === 'high'
                     ? 'We’re sure about the pattern.'
                     : 'We’re fairly sure. You know this code better than we do.'}
@@ -649,7 +652,7 @@ export function Scanner() {
               <p style={{ fontSize: 21 }}>
                 {now.why} <b>It’s fine when:</b> {now.fineWhen.charAt(0).toLowerCase() + now.fineWhen.slice(1)}
               </p>
-              {!fix && <Code text={now.code} line={now.line} />}
+              {!fix && <Code text={now.code} line={now.line} also={now.also} />}
               <fieldset className="pills">
                 <legend>
                   <h3>

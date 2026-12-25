@@ -22,6 +22,8 @@ export type Finding = {
   rule: RuleId;
   file: string;
   line: number;
+  /** Other lines in the same loop that do the same. Hand over all of a row together, and they all go. */
+  also?: number[];
   code: string;
   why: string;
   fineWhen: string;

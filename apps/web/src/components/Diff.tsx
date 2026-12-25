@@ -19,12 +19,12 @@ export function Diff({ text, edits, around = 2 }: { text: string; edits: Edit[];
     </div>
   );
 }
-export function Code({ text, line }: { text: string; line: number }) {
+export function Code({ text, line, also = [] }: { text: string; line: number; also?: number[] }) {
   return (
     <div className="code" role="group" aria-label="The code" tabIndex={0}>
       <pre>
         {text.split('\n').map((l, i) => (
-          <span key={i} data-kind={i ? 'same' : 'here'}>
+          <span key={i} data-kind={i && !also.includes(line + i) ? 'same' : 'here'}>
             <i aria-hidden="true">{line + i}</i>
             <b> </b>
             {l || ' '}

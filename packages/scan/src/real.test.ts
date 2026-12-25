@@ -214,6 +214,16 @@ it.each([
 ])('still reads a file with %s', async (_, path, note) => {
   expect(await look(path, `${note}while (!ready) {}\n`)).toEqual({ rules: ['busy-polling'], skipped: [] });
 });
+it('counts three questions in one loop as one thing', async () => {
+  const code =
+      'def f(staff):\n    for s in staff:\n        a = Day.objects.filter(who=s)\n        b = Leave.objects.filter(who=s)\n        use(a, b)\n        c = Room.objects.filter(who=s)\n    for s in staff:\n        Desk.objects.get(who=s)\n',
+    f = await scan([{ path: 'a.py', text: code }], tools, { size: 1 });
+  expect(f.map((x) => [x.line, x.also])).toEqual([
+    [3, [4, 6]],
+    [8, undefined],
+  ]);
+  expect(f[0]!.code.split('\n')).toHaveLength(4);
+});
 it('gives no fix for the pause after a pressed key', async () => {
   const code =
       'while True:\n    if pressed("e"):\n        spots.append(where())\n        sleep(0.25)\n    elif pressed("q"):\n        break\n',

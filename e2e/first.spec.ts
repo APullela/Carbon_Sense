@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { IDS, listen } from './help';
 
@@ -172,6 +173,11 @@ test('the lights can be explored, and Escape brings you back', async ({ page, br
       }).length,
   );
   expect(cut).toBe(0);
+  // Names fade in while the camera arrives. Once it stands still they have to be easy to read.
+  await expect(async () => {
+    const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+    expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+  }).toPass({ timeout: 15_000 });
   // With the Tab key you stand in front of one project, with its name and its numbers.
   const says = page.locator('.explore [role=status]');
   await expect(says).toContainText('Drag to move');
