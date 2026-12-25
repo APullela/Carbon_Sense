@@ -360,3 +360,13 @@ test('nobody is told to start a dryer while people sleep, however clean that hou
   ).toBeVisible();
   await expect(page.getByText('Most people sleep then')).toBeVisible();
 });
+
+test('in a low window the circles on the finder are still large enough to press', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto('/repeats');
+  await expect(page.locator('.circles a').first()).toBeAttached();
+  const wide = await page
+    .locator('.circles i')
+    .evaluateAll((l) => Math.max(...l.map((e) => (e as HTMLElement).offsetWidth)));
+  expect(wide).toBeGreaterThan(30);
+});

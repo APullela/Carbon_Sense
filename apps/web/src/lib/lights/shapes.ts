@@ -334,6 +334,8 @@ export const hasNames = () => typeof innerWidth === 'undefined' || innerWidth >=
 /** How far the tile of a project reaches beyond its lights: 5 pixels. */
 const rimOf = (v: View) => (v.h * 2 * 5) / (typeof innerHeight === 'undefined' ? 800 : innerHeight);
 /** Where each project stands: in rows, the most repeats first. Its size is how many checks we read. */
+/** In a lower row a name would leave no room for its circle. In pixels. */
+export const NAMED = 50;
 export function groups(v: View, room = spacious(v)): Group[] {
   const n = PROJECTS.length,
     cols = room.w / room.h < 1.1 ? 6 : room.w / room.h < 1.9 ? 9 : 11,
@@ -341,7 +343,7 @@ export function groups(v: View, room = spacious(v)): Group[] {
     W = (room.w * 2) / cols,
     H = (room.h * 2) / rows,
     most = Math.max(...PROJECTS.map((p) => p.checks)),
-    named = hasNames(),
+    named = hasNames() && (H * innerHeight) / 2 / v.h >= NAMED,
     // Never so large that two tiles touch.
     big = Math.min(
       // A name is 17 pixels high, and stands under the tile, not on it.

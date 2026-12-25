@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { PROJECTS } from '@/lib/lights/data';
-import { groups, view, type Room, type View } from '@/lib/lights/shapes';
+import { groups, NAMED, view, type Room, type View } from '@/lib/lights/shapes';
 /** The projects we read, waiting above the box: every circle of lights is a link that looks its project up. */
 export function Circles({ room, go }: { room: (v: View) => Room; go: (repo: string) => void }) {
   const [spots, set] = useState<{ project: number; x: number; y: number; r: number; w: number; h: number }[]>([]),
@@ -65,9 +65,11 @@ export function Circles({ room, go }: { room: (v: View) => Room; go: (repo: stri
           >
             <i aria-hidden="true" style={{ width: s.r * 2, height: s.r * 2 }} />
             {/* A circle stands a little above the middle of its place, so its name has room. */}
-            <em aria-hidden="true" style={{ top: s.h * 1.09 - 17 }}>
-              {p.repo.split('/')[1]}
-            </em>
+            {s.h >= NAMED && (
+              <em aria-hidden="true" style={{ top: s.h * 1.09 - 17 }}>
+                {p.repo.split('/')[1]}
+              </em>
+            )}
             {/* Opens toward the middle, so it never leaves the window. */}
             <span aria-hidden="true" style={{ top: s.h / 2 + s.r + 6, [s.x < half ? 'left' : 'right']: s.w / 2 - s.r }}>
               <b>{p.repo.split('/')[1]}</b> {p.repeats} of {p.checks} were repeats

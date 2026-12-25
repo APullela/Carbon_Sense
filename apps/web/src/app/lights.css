@@ -1281,6 +1281,18 @@ li[data-lit] .stamp {
   gap: 12px;
   align-items: center;
 }
+/* A low laptop window: smaller words, so the circles stay large enough to press. */
+@media (min-width: 940px) and (min-height: 521px) and (max-height: 700px) {
+  .look {
+    grid-template-rows: max(300px, 100svh - 350px) auto;
+  }
+  .look h1 b {
+    font-size: min(8.6vw, 13svh);
+  }
+  .look[data-state='idle'] h1 {
+    font-size: min(6vw, 8svh);
+  }
+}
 @media (max-width: 939px) {
   .look-words {
     grid-template-columns: minmax(0, 1fr);
@@ -2898,5 +2910,25 @@ h1.repo > span {
   }
   .hours .btn {
     margin-top: 20px;
+  }
+}
+
+/* The talk on a low laptop window: the two numbers have to stay above the bar. */
+@media (min-width: 940px) and (min-height: 521px) and (max-height: 720px) {
+  .deck .reads-words h2 {
+    font-size: min(3.4vw, 6.2svh);
+  }
+  .deck .reads-piles {
+    margin-top: 12px;
+  }
+  .deck .reads-piles .pile {
+    height: 12svh;
+  }
+  .deck .reads-piles figcaption {
+    margin-top: 8px;
+    font-size: 16px;
+  }
+  .deck .reads-piles b {
+    font-size: 30px;
   }
 }
