@@ -17,13 +17,14 @@ const CROWD = [
   ['A school’s families', 900],
   ['A town', 15000],
 ] as const;
+/** Would it run while people sleep? */
+const atNight = (at: string, hours: number) => hourOf(at) < 8 || hourOf(at) + hours > 22;
 /** The cleanest start that keeps people safe: things that shouldn't run while you sleep only get daytime hours. */
 export function bestStart(h: readonly { at: string; grams: number }[], hours: number, awake: boolean) {
   const v = h.map((x) => x.grams);
   let best = { start: -1, average: Infinity };
   for (let i = 0; i + hours <= h.length; i++) {
-    const t = hourOf(h[i]!.at);
-    if (awake && (t < 8 || t + hours > 22)) continue;
+    if (awake && atNight(h[i]!.at, hours)) continue;
     const a = bestWindow(v.slice(i), hours, hours)!.now;
     if (a < best.average - 1e-9) best = { start: i, average: a };
   }
@@ -60,7 +61,9 @@ export function HomeTool() {
       : 0,
     save = best.start < 0 ? 0 : use.kwh * (now - best.average),
     level = ((now - best.average) / now) * 100 < WORTH,
-    at = best.start >= 0 ? h[best.start]!.at : h[0]!.at;
+    at = best.start >= 0 ? h[best.start]!.at : h[0]!.at,
+    /** The hour can be clean and still be the wrong one for a dryer. */
+    asleep = a.awake && atNight(h[0]!.at, use.hours);
   // The hour you're looking at. It starts now, and you can drag it anywhere.
   const cost = ok
       ? Array.from({ length: h.length - Math.ceil(use.hours) + 1 }, (_, i) =>
@@ -125,11 +128,13 @@ export function HomeTool() {
                 <Said>
                   {none
                     ? none
-                    : best.start === 0 || save <= 0
-                      ? 'Now is the best time.'
-                      : level
-                        ? `Now is about as good as any time. The cleanest start is ${clock(at)}, and it saves about ${twoDigits(save)} g.`
-                        : `Start it at ${clock(at)}. That saves about ${twoDigits(save)} g.`}
+                    : asleep
+                      ? `Not at this hour. Start it at ${clock(at)}${level ? ', the cleanest time while you’re awake' : `. That saves about ${twoDigits(save)} g`}.`
+                      : best.start === 0 || save <= 0
+                        ? 'Now is the best time.'
+                        : level
+                          ? `Now is about as good as any time. The cleanest start is ${clock(at)}, and it saves about ${twoDigits(save)} g.`
+                          : `Start it at ${clock(at)}. That saves about ${twoDigits(save)} g.`}
                 </Said>
               </h2>
             )}
@@ -190,7 +195,11 @@ export function HomeTool() {
             />
             <small className="quiet">
               <Each what="gram" many="grams" of={each} />.{' '}
-              {here > low ? 'The orange ones go away at the cleanest hour.' : 'This is the cleanest hour you can pick.'}
+              {a.awake && atNight(h[pick]!.at, use.hours)
+                ? 'Most people sleep then, so don’t start it at this hour.'
+                : here > low
+                  ? 'The orange ones go away at the cleanest hour.'
+                  : 'This is the cleanest hour you can pick.'}
             </small>
           </label>
         )}

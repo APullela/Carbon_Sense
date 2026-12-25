@@ -328,3 +328,31 @@ test('until the forecast answers the page says it is reading, and after no answe
   await expect(page.locator('.clock-say p').first()).toBeVisible();
   await expect(page.locator('.clock-say .tag').first()).toContainText('From ');
 });
+
+test('nobody is told to start a dryer while people sleep, however clean that hour is', async ({ page }) => {
+  const from = Date.parse('2026-12-26T07:00:00Z'), // 2 AM in Virginia
+    next24 = Array.from({ length: 24 }, (_, i) => ({
+      at: new Date(from + i * 3600e3).toISOString(),
+      grams: i < 5 ? 200 : 400,
+      kind: 'forecast',
+    }));
+  await page.route('**/api/grid', (r) =>
+    r.fulfill({
+      json: {
+        fresh: true,
+        grid: {
+          now: { at: next24[0]!.at, grams: 200, mix: null, source: 'team', label: 'estimate' },
+          next24,
+          madeAt: next24[0]!.at,
+        },
+      },
+    }),
+  );
+  await page.goto('/home');
+  await expect(page.getByText('Now is the best time.')).toBeVisible();
+  await page.getByRole('button', { name: 'Dryer' }).click();
+  await expect(
+    page.getByText('Not at this hour. Start it at 8 AM, the cleanest time while you’re awake.'),
+  ).toBeVisible();
+  await expect(page.getByText('Most people sleep then')).toBeVisible();
+});
