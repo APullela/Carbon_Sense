@@ -1700,6 +1700,9 @@ html:has(.learn) {
   font: 600 clamp(48px, 5.6vw, 88px) / 0.95 var(--font-word);
   letter-spacing: -0.03em;
 }
+.pile + .lesson-n {
+  margin-top: 8px;
+}
 .lesson-src {
   font-size: 17px;
 }

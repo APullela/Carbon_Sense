@@ -209,7 +209,8 @@ export function Lessons() {
       >
         <Pile n={runs} hot={twice} full={500} group="code" />
         <p className="lesson-n">
-          About <b className="num">{twice}</b> would tell nobody anything new <span className="tag">Estimate</span>
+          About <b className="num">{twice}</b> {twice === 1 ? 'repeat, the orange one' : 'repeats, the orange ones'}{' '}
+          <span className="tag">Estimate</span>
         </p>
       </Card>
       <Card
