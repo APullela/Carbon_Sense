@@ -42,13 +42,13 @@ export function AiReads() {
           <figure>
             <Pile n={sure} mint={sure} group="reads" />
             <figcaption data-calm="">
-              <b className="num">{sure}</b> real jobs that plain rules can judge
+              <b className="num">{sure}</b> jobs for plain rules
             </figcaption>
           </figure>
           <figure>
             <Pile n={jobs.unsure} group="reads" />
             <figcaption data-calm="">
-              <b className="num">{jobs.unsure}</b> real jobs that an AI has to read
+              <b className="num">{jobs.unsure}</b> real jobs for an AI to read
             </figcaption>
           </figure>
         </div>

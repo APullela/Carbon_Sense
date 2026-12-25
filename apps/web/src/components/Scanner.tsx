@@ -524,7 +524,7 @@ export function Scanner() {
             </figcaption>
             <p className="quiet">
               We wrote that test ourselves. On new projects, {real.newest.wrong} of {real.newest.found} finds were
-              wrong. Since then we fixed nearly all the causes. <a href="/how-we-know#scanner">How we know</a>
+              wrong. Since then we fixed most of the causes. <a href="/how-we-know#scanner">How we know</a>
             </p>
           </figure>
         </header>
