@@ -1165,6 +1165,26 @@ li[data-lit] .stamp {
 .circles a[data-on] span {
   display: block;
 }
+.circles a[data-on] em {
+  visibility: hidden;
+}
+/* There's room under each circle from 940 px on, as on the first page. */
+.circles em {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 14px / 16px var(--font-word);
+  color: var(--quiet);
+}
+@media (max-width: 939px) {
+  .circles em {
+    display: none;
+  }
+}
 .look-gate {
   position: absolute;
   top: 8svh;

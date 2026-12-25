@@ -311,7 +311,8 @@ export function groups(v: View, room = spacious(v)): Group[] {
     named = hasNames(),
     // Never so large that two tiles touch.
     big = Math.min(
-      named ? Math.min(W * 0.46, H * 0.355) : Math.min(W, H) * 0.44,
+      // A name is 17 pixels high, and stands under the tile, not on it.
+      named ? Math.min(W * 0.46, H * 0.355, H * 0.59 - rimOf(v) * 4.4) : Math.min(W, H) * 0.44,
       (Math.min(W, H) / 2 - rimOf(v)) * 0.94,
     );
   return ORDER.map((project, k) => ({
