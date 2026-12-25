@@ -549,7 +549,9 @@ export function own(v: View, mine: Mine[], box: Room, lit = true): Shape {
     { cols, rows, gap } = spread(n, W, H, 0.62),
     // It begins where the words below it begin.
     x0 = box.x * v.w - W / 2 + EDGE * gap,
-    y0 = box.y * v.h + ((rows - 1) * gap) / 2,
+    // A few rows lie right above those words, and not in the middle of an empty window.
+    cy = box.y * v.h - Math.max(0, H / 2 - ((rows - 1) / 2 + EDGE) * gap),
+    y0 = cy + ((rows - 1) * gap) / 2,
     size = (gap * 0.3) / (0.0058 * v.h) / (v.few ? 1.5 : 1),
     // The hot ones light up one after another, oldest first.
     order = new Map(mine.flatMap((m, i) => (m.hot ? [i] : [])).map((i, k, all) => [i, k / Math.max(1, all.length)]));
@@ -572,7 +574,7 @@ export function own(v: View, mine: Mine[], box: Room, lit = true): Shape {
   });
   if (n) {
     const w = ((cols - 1) / 2 + EDGE) * gap;
-    s.tiles = [[x0 - EDGE * gap + w, box.y * v.h, w, ((rows - 1) / 2 + EDGE) * gap, EDGE * 0.8 * gap, 0, 0]];
+    s.tiles = [[x0 - EDGE * gap + w, cy, w, ((rows - 1) / 2 + EDGE) * gap, EDGE * 0.8 * gap, 0, 0]];
   }
   return s;
 }

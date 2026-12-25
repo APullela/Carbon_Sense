@@ -13,5 +13,9 @@ export const SMALL = {
   repeats: small.repeats,
   oneIn: Math.round(small.checks / small.repeats),
   none: small.each.filter((p) => !p[1]).length,
+  /** The five with the most repeats, and what the count would be without them. */
   five: small.each.slice(0, 5).reduce((n, p) => n + p[1]!, 0),
+  without: Math.round(
+    small.each.slice(5).reduce((n, p) => n + p[0]!, 0) / small.each.slice(5).reduce((n, p) => n + p[1]!, 0),
+  ),
 };

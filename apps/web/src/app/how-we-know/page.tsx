@@ -98,7 +98,12 @@ export default function How() {
     >
       <OpenHash />
       <div className="facts">
-        <Fact id="count" wide big={`1 in ${ONE_IN}`} says="checks had already passed on the same files">
+        <Fact
+          id="count"
+          wide
+          big={`1 in ${ONE_IN}`}
+          says="checks at well-known projects had already passed on the same files"
+        >
           <p>
             A repeat is a check that starts after the same check already passed on the same files. Git gives every set
             of files a number of its own, so two runs with the same number had the same files, letter for letter.
@@ -116,17 +121,7 @@ export default function How() {
               One project, {LOUDEST.repo}, made {n(LOUDEST.repeats)} of the repeats. Without it, the count is 1 in{' '}
               {ONE_IN_WITHOUT}.
             </li>
-            <li>
-              These are famous projects. On December 25 we counted the same way in small ones, with 20 stars or fewer.{' '}
-              {SMALL.checking} of the {SMALL.projects} we picked had checks to compare, and {n(SMALL.repeats)} of their{' '}
-              {n(SMALL.checks)} checks were repeats. That’s 1 in {SMALL.oneIn}. We picked the ones that had changed
-              last, so busy projects are in it more often than others, and five of them made {n(SMALL.five)} of the
-              repeats. In {SMALL.none} we found none.
-            </li>
-            <li>
-              School projects hardly repeat. In {students.projects} school and hackathon projects, {students.checking}{' '}
-              had checks to compare, and {students.repeats} of their {students.checks} checks were repeats.
-            </li>
+            <li>These are famous projects. In small ones we got another number, which stands below this one.</li>
             <li>
               Until December 24 we also counted repeats that started before the first check had ended, and said 1 in 12.
               We left those out and counted again.
@@ -175,6 +170,30 @@ export default function How() {
             <a href={`${REPO}/blob/main/tools/repeats.mjs`}>Count it yourself</a>
           </p>
         </Fact>
+        <Fact id="small" big={`1 in ${SMALL.oneIn}`} says="checks were repeats in small projects">
+          <p>
+            On December 25, 2026 we counted the same way in {SMALL.projects} projects with 20 stars or fewer.{' '}
+            {SMALL.checking} of them had checks to compare, and {n(SMALL.repeats)} of their {n(SMALL.checks)} checks
+            were repeats. In {SMALL.none} we found none.
+          </p>
+          <h3>What could be wrong</h3>
+          <ul>
+            <li>
+              We took the projects that had changed last, so busy ones are in it more often than quiet ones. It isn’t a
+              count of all small projects.
+            </li>
+            <li>
+              Five projects made {n(SMALL.five)} of the repeats. Without them it’s 1 in {SMALL.without}.
+            </li>
+            <li>
+              School projects hardly repeat. Of {students.projects} school and hackathon projects, {students.checking}{' '}
+              had checks to compare, and {students.repeats} of their {students.checks} checks were repeats.
+            </li>
+          </ul>
+          <p>
+            <a href={`${REPO}/blob/main/tools/small.mjs`}>Count it yourself</a>
+          </p>
+        </Fact>
         <Fact id="gate" big={`${OWN.full} to ${OWN.skipped}`} says="seconds, for our own check with the gate in front">
           <p>
             On December 24, 2026 our check took {OWN.full} seconds. We pushed again without changing a file, and it
@@ -183,23 +202,6 @@ export default function How() {
           <p>
             <b>What could be wrong:</b> it’s one project and one try. Longer checks save more, and short ones save
             almost nothing.
-          </p>
-        </Fact>
-        <Fact
-          id="others"
-          big={`${others.hits.length} of ${others.projects}`}
-          says="projects has a tool that can skip repeats"
-        >
-          <p>
-            Since 2020 there has been a free tool for this,{' '}
-            <a href="https://github.com/fkirc/skip-duplicate-actions">skip-duplicate-actions</a>. We looked through all{' '}
-            {n(others.files)} workflow files of the same {others.projects} projects.{' '}
-            <a href={`https://github.com/${user.repo}/blob/HEAD/${user.path}`}>One</a> uses it, with this very part
-            switched off.
-          </p>
-          <p>
-            So we think skipping isn’t the hard part. People don’t see the repeats, and can’t tell which jobs are safe
-            to skip. <a href={`${REPO}/blob/main/tools/others.mjs`}>Look yourself</a>
           </p>
         </Fact>
         <Fact
@@ -421,6 +423,23 @@ export default function How() {
           <Spread />
           <Why />
           <Watts />
+        </Fact>
+        <Fact
+          id="others"
+          big={`${others.hits.length} of ${others.projects}`}
+          says="projects has a tool that can skip repeats"
+        >
+          <p>
+            Since 2020 there has been a free tool for this,{' '}
+            <a href="https://github.com/fkirc/skip-duplicate-actions">skip-duplicate-actions</a>. We looked through all{' '}
+            {n(others.files)} workflow files of the same {others.projects} projects.{' '}
+            <a href={`https://github.com/${user.repo}/blob/HEAD/${user.path}`}>One</a> uses it, with this very part
+            switched off.
+          </p>
+          <p>
+            So we think skipping isn’t the hard part. People don’t see the repeats, and can’t tell which jobs are safe
+            to skip. <a href={`${REPO}/blob/main/tools/others.mjs`}>Look yourself</a>
+          </p>
         </Fact>
       </div>
     </Page>
