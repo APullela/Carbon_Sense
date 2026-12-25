@@ -2,7 +2,7 @@
 import { projectOf, repeats, wordOf, type Found } from '@cs/repeats';
 import { Circles } from './Circles';
 import { Name } from './Name';
-import students from '@data/students.json';
+import { SMALL } from '@/content/repeats';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
@@ -422,7 +422,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
                   ? 'GitHub tests those mixed with the newest main branch, so we never call them repeats.'
                   : a!.total > PAGES * 100
                     ? `Bigger projects can do without repeats too. We found none in ${PROJECTS.filter((p) => !p.repeats).length} of the ${PROJECTS.length} well-known ones we counted.`
-                    : `That’s normal for a small project. In ${students.checking} school and hackathon projects we found ${students.repeats} repeats in ${students.checks} checks.`}
+                    : `That happens a lot. We found none in ${SMALL.none} of the ${SMALL.checking} small projects we counted.`}
               </p>
             </>
           ) : gate === 2 ? (

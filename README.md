@@ -97,7 +97,7 @@ It can't see a variable you set in the terminal, most files git ignores, or what
 
 ## What we can't promise
 
-- **Small projects hardly have this problem.** In 12 school and hackathon projects with checks, 6 of 893 were repeats. The gate helps where many people send in changes.
+- **Not every project has this problem.** In 12 school and hackathon projects with checks, 6 of 893 were repeats. In 177 other small projects it was 3,692 of 24,369, or 1 in 7, but 70 of those had none. It shows up where changes go in through pull requests.
 - **The AI step hasn't been scored yet.** Without a key the site uses plain rules, which skip less. `npm run ai` scores both.
 - **The gate has only run in this project.** We put it into 959 jobs of 1,010 real workflow files on our own computer, and nothing else in those files changed (`node tools/places.mjs`). [actionlint](https://github.com/rhysd/actionlint), which knows GitHub's rules, found no new mistake. We didn't run them.
 - **A gate can hide something.** 8 of the 1,076 repeats ended differently. So a pass only counts for seven days, and checks on a timer always run.

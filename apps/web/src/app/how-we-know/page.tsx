@@ -20,7 +20,7 @@ import { OWN } from '@/content/gate';
 import { NowLine } from '@/components/NowLine';
 import { Spread, Watts, Why } from '@/components/Studies';
 import { ALL, CAR } from '@/content/studies';
-import { LOUDEST, ONE_IN, ONE_IN_WITHOUT } from '@/content/repeats';
+import { LOUDEST, ONE_IN, ONE_IN_WITHOUT, SMALL } from '@/content/repeats';
 import { REPO } from '@/content/helper';
 import { WATTS } from '@/lib/watts';
 import { change, ruleName, type Ticket } from '@/lib/ticket';
@@ -117,9 +117,15 @@ export default function How() {
               {ONE_IN_WITHOUT}.
             </li>
             <li>
-              These are famous projects, and small ones repeat much less. On December 25 we counted the same way in{' '}
-              {students.projects} school and hackathon projects. {students.checking} of them had checks we could
-              compare, and {students.repeats} of their {students.checks} checks were repeats.
+              These are famous projects. On December 25 we counted the same way in small ones, with 20 stars or fewer.{' '}
+              {SMALL.checking} of the {SMALL.projects} we picked had checks to compare, and {n(SMALL.repeats)} of their{' '}
+              {n(SMALL.checks)} checks were repeats. That’s 1 in {SMALL.oneIn}. We picked the ones that had changed
+              last, so busy projects are in it more often than others, and five of them made {n(SMALL.five)} of the
+              repeats. In {SMALL.none} we found none.
+            </li>
+            <li>
+              School projects hardly repeat. In {students.projects} school and hackathon projects, {students.checking}{' '}
+              had checks to compare, and {students.repeats} of their {students.checks} checks were repeats.
             </li>
             <li>
               Until December 24 we also counted repeats that started before the first check had ended, and said 1 in 12.

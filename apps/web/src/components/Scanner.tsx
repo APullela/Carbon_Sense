@@ -671,8 +671,7 @@ export function Scanner() {
             <h2>Did a check run twice?</h2>
             <p>
               Code can’t show that. If this project has automatic checks on GitHub, the finder looks at the latest runs
-              and counts those that checked the same files again. Small projects have few of those. Large ones have
-              more.
+              and counts those that checked the same files again.
             </p>
             <p>
               <Link className="btn" prefetch={false} href={got.repo ? `/repeats?of=${got.repo}` : '/repeats'}>
