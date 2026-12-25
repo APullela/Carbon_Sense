@@ -121,7 +121,7 @@ export default function How() {
               One project, {LOUDEST.repo}, made {n(LOUDEST.repeats)} of the repeats. Without it, the count is 1 in{' '}
               {ONE_IN_WITHOUT}.
             </li>
-            <li>These are famous projects. In small ones we got another number, which stands below this one.</li>
+            <li>These are famous projects. We counted small ones too, and that number stands below this one.</li>
             <li>
               Until December 24 we also counted repeats that started before the first check had ended, and said 1 in 12.
               We left those out and counted again.
@@ -170,18 +170,19 @@ export default function How() {
             <a href={`${REPO}/blob/main/tools/repeats.mjs`}>Count it yourself</a>
           </p>
         </Fact>
-        <Fact id="small" big={`1 in ${SMALL.oneIn}`} says="checks were repeats in small projects">
+        <Fact id="small" big={`1 in ${SMALL.oneIn}`} says="checks were repeats in small projects too">
           <p>
-            On December 25, 2026 we counted the same way in {SMALL.projects} projects with 20 stars or fewer.{' '}
-            {SMALL.checking} of them had checks to compare, and {n(SMALL.repeats)} of their {n(SMALL.checks)} checks
-            were repeats. In {SMALL.none} we found none.
+            On December 25, 2026 we counted the same way in {n(SMALL.projects)} projects with 1 to 20 stars, picked by
+            the day they were made. {SMALL.checking} of them had checks to compare, and {n(SMALL.repeats)} of their{' '}
+            {n(SMALL.checks)} checks were repeats. In {SMALL.none} we found none.
           </p>
           <h3>What could be wrong</h3>
           <ul>
             <li>
-              We took the projects that had changed last, so busy ones are in it more often than quiet ones. It isn’t a
-              count of all small projects.
+              A first count on the same day took 492 projects that had changed last, and said 1 in 7. Busy projects are
+              in such a list more often, so we don’t use it.
             </li>
+            <li>They’re all from 2026 and in Python, JavaScript or TypeScript. Others may be different.</li>
             <li>
               Five projects made {n(SMALL.five)} of the repeats. Without them it’s 1 in {SMALL.without}.
             </li>

@@ -11,7 +11,7 @@ Nothing here is urgent, and the site works on your computer without any of it.
 
 - [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
 - [ ] **Say if the new design is what you meant.** On December 24 you asked for a site as simple as your AI receptionist one, with calmer colors, and later for one flat floor with low raised tiles that tilts while you scroll. The old designs are still in the project's history on GitHub, so nothing is lost.
-- [ ] **Ask one person with a GitHub project to put the gate in it.** So far only this project uses it. The best one to ask is somebody whose changes go in through pull requests. At 177 small projects, 1 in 7 checks was a repeat. The finder on `/repeats` shows what the gate stopped.
+- [ ] **Ask one person with a GitHub project to put the gate in it.** So far only this project uses it. The best one to ask is somebody whose changes go in through pull requests. At 750 small projects, 1 in 13 checks was a repeat. The finder on `/repeats` shows what the gate stopped.
 - [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone. Do this at home, not on a public Wi-Fi:
   1. Start the site with `npm run dev`. It prints a line that starts with **Network:** and an address made of numbers.
   2. Put your phone on the same Wi-Fi, and type that whole address into its browser.

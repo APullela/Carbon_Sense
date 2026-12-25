@@ -11,10 +11,10 @@ Projects on GitHub with automatic checks where changes go in through pull reques
 ## How big is it
 
 - **1 in 13.** We read 40,733 finished runs of 44 of the most-starred projects on GitHub on December 23, 2026. 14,303 of them checked code. 1,076 of those ran again after the same check had passed on the same files, letter for letter. One busy project, ultraworkers/claw-code, made 424 of them. Without it the count is 1 in 21.
-- **Small projects: 1 in 7.** On December 25 we counted the same way in 492 projects with 20 stars or fewer, from eight subjects such as `flask` and `quiz app`. 177 of them had checks we could compare. 3,692 of their 24,369 checks were repeats. 70 of the 177 had none. (`node tools/small.mjs`)
-  - We took the projects that had changed last, so busy ones are in it more often than quiet ones. It isn't a count of all small projects.
-  - Five projects made 1,314 of the repeats. Without them it's 1 in 8.
-  - We looked closer at 45 projects picked by chance, and the newest 500 runs of each. 769 of their 1,071 repeats came after a pull request, and 28 ended differently. For 124 of the merges we asked if the first check had seen the same files, and in 118 the change already had all of main in it. In the other 6 it was one to three changes behind.
+- **Small projects: 1 in 13 too.** On December 25 we counted the same way in 2,121 projects with 1 to 20 stars, picked by the day they were made in 2026. 750 of them had checks we could compare. 6,870 of their 86,237 checks were repeats. 424 of the 750 had none. (`node tools/small.mjs`)
+  - Five projects made 965 of the repeats. Without them it's 1 in 14.
+  - A first count on the same day said 1 in 7: 3,692 of 24,369 checks at 177 projects. It took the projects that had changed last, and busy ones are in such a list more often. So we counted again, and don't use that number.
+  - We looked closer at 45 projects of that first count, picked by chance, and the newest 500 runs of each. 769 of their 1,071 repeats came after a pull request, and 28 ended differently. For 124 of the merges we asked if the first check had seen the same files, and in 118 the change already had all of main in it. In the other 6 it was one to three changes behind.
 - **School projects hardly have it.** We also counted 108 school, student and hackathon projects. 12 of them had checks we could compare. 6 of their 893 checks were repeats, so 1 in 149. We first took that as the answer for all small projects, and that was wrong. (`node tools/students.mjs`)
 - **We first said 1 in 12.** Our rule compared files, but didn't ask whether the first check had ended when the second one started. In those cases nobody knew the answer yet, so they weren't repeats. On December 24 we fixed the rule and counted again.
 - **Did both runs really see the same files?** GitHub tests a pull request mixed with the newest main branch. We looked at 240 of the merges, picked at random. In 239 the change already had all of main in it, so the files were the same.
@@ -67,7 +67,7 @@ If the AI is wrong in one direction, a check runs once too often. If it's wrong 
 ## What it doesn't solve
 
 - Files can be the same while the world outside has changed: a new version of a package, a website that a test asks. So a pass only counts for seven days, and checks on a timer always run.
-- Our two counts cover 221 projects with checks. The rest of GitHub may be different.
+- Our counts cover 794 projects with checks. The rest of GitHub may be different.
 - We count runs, not electricity. GitHub doesn't say how much each run uses or where its computers stand.
 - Runs for pull requests aren't counted as repeats, because GitHub mixes them with the newest main branch.
 

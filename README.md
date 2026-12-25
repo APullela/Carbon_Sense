@@ -8,7 +8,7 @@
 
 Somebody changes a project. The checks run and pass. Then the change is merged, nothing in it is different, and a computer runs the same checks again.
 
-We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub. Of 14,303 code checks, 1,076 ran again on files that had already passed. That's **1 in 13**. Only 8 of those ended differently the second time. One project made 424 of the repeats, and without it the count is 1 in 21. On December 25 we counted 177 small projects the same way, and there it was **1 in 7**. [How we counted](docs/problem.md)
+We counted it on December 23, 2026, in 44 of the most-starred projects on GitHub. Of 14,303 code checks, 1,076 ran again on files that had already passed. That's **1 in 13**. Only 8 of those ended differently the second time. One project made 424 of the repeats, and without it the count is 1 in 21. On December 25 we counted 750 small projects the same way, and there it was 1 in 13 too. [How we counted](docs/problem.md)
 
 ## What already exists
 
@@ -97,7 +97,7 @@ It can't see a variable you set in the terminal, most files git ignores, or what
 
 ## What we can't promise
 
-- **Not every project has this problem.** In 12 school and hackathon projects with checks, 6 of 893 were repeats. In 177 other small projects it was 3,692 of 24,369, or 1 in 7, but 70 of those had none. It shows up where changes go in through pull requests.
+- **Not every project has this problem.** In 12 school and hackathon projects with checks, 6 of 893 were repeats. In 750 other small projects it was 6,870 of 86,237, or 1 in 13, but 424 of those had none. It shows up where changes go in through pull requests.
 - **The AI step hasn't been scored yet.** Without a key the site uses plain rules, which skip less. `npm run ai` scores both.
 - **The gate has only run in this project.** We put it into 959 jobs of 1,010 real workflow files on our own computer, and nothing else in those files changed (`node tools/places.mjs`). [actionlint](https://github.com/rhysd/actionlint), which knows GitHub's rules, found no new mistake. We didn't run them.
 - **A gate can hide something.** 8 of the 1,076 repeats ended differently. So a pass only counts for seven days, and checks on a timer always run.
