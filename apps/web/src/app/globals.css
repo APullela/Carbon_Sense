@@ -22,9 +22,28 @@
   --color-peach: #ff8f5c;
   --color-old-line: #fbe0d5;
   --color-new-line: #d2efe6;
-  --font-word: 'Geist Variable', Arial, sans-serif;
-  --font-body: 'Geist Variable', Arial, sans-serif;
+  --font-word: 'Geist Variable', 'Geist Stand-in', Arial, sans-serif;
+  --font-body: 'Geist Variable', 'Geist Stand-in', Arial, sans-serif;
   --font-code: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
+}
+/* Until Geist is here, Arial takes its place with Geist's measurements, so no line moves when they swap. */
+@font-face {
+  font-family: 'Geist Stand-in';
+  font-weight: 100 500;
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 102.2%;
+  ascent-override: 98.3%;
+  descent-override: 28.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Stand-in';
+  font-weight: 501 900;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 100.4%;
+  ascent-override: 100.1%;
+  descent-override: 29.4%;
+  line-gap-override: 0%;
 }
 @layer base {
   html {
