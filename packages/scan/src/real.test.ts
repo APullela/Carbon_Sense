@@ -726,3 +726,61 @@ describe('things that looked like waste in 108 projects we had never seen', () =
     ]);
   });
 });
+describe('things that looked like waste in 60 projects, the second time', () => {
+  it.each([
+    [
+      'tries again after a mistake',
+      'a.py',
+      'import time\ndef page(u):\n    retries = 0\n    while True:\n        time.sleep(0.2)\n        try:\n            return ask(u)\n        except HTTPError:\n            if retries < MAX:\n                retries += 1\n                continue\n            raise\n',
+    ],
+    [
+      'the best partner for each',
+      'a.py',
+      'for a in items:\n    for b in items:\n        if b == a or seen(a, b):\n            continue\n        gap = far(a, b)\n',
+    ],
+    [
+      'the next one from a queue',
+      'a.py',
+      'for _ in range(limit):\n    job = db.scalar(select(Job).limit(1))\n    work(job)\n',
+    ],
+    [
+      'another website each time',
+      'a.py',
+      'def fetch(url):\n    return urllib.request.urlopen(url).read()\nfor s in sources:\n    items.extend(parse(fetch(s["url"])))\n',
+    ],
+    [
+      'only asked when nobody handed it over',
+      'a.py',
+      'def reasons(db, row, every=None):\n    every = every or db.execute("SELECT * FROM t").fetchall()\n    return look(row, every)\ndef waiting(db, rows, every):\n    return [reasons(db, row, every) for row in rows]\n',
+    ],
+    [
+      'the last row of a table',
+      'a.py',
+      'for name, cls in [*CLASSES, ("All", None)]:\n    if cls is None:\n        n = sum(totals.values())\n    show(n)\n',
+    ],
+    ['a list called objects', 'a.py', 'for n in numbers:\n    use(self.objects.get(n))\n'],
+    ['a free name', 'a.py', 'while name in taken:\n    name += "x"\n'],
+    [
+      'a dictionary called session',
+      'a.py',
+      'import requests\nfor s in sessions:\n    session = dict(s)\n    use(session.get("started_at"))\n',
+    ],
+    [
+      'services that say the same',
+      'a.py',
+      'def ip():\n    for u in SERVICES:\n        try:\n            with urllib.request.urlopen(u) as r:\n                t = r.read()\n            if good(t):\n                return t\n        except OSError:\n            continue\n    raise ValueError("none")\n',
+    ],
+    [
+      'a list that a function inside changes',
+      'a.py',
+      'def run(days):\n    book = []\n    def close(p):\n        book.remove(p)\n    for d in days:\n        close(d)\n        eq = cash + sum(P["v"] for P in book)\n',
+    ],
+    [
+      'a set that differs for each',
+      'a.py',
+      'for t, rows in tables.items():\n    if any(set(r) != cols for r in rows):\n        fail(t)\n',
+    ],
+  ])('leaves %s alone', async (_, path, code) => {
+    expect((await look(path, code)).rules).toEqual([]);
+  });
+});

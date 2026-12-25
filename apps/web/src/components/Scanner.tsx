@@ -43,6 +43,8 @@ const memo = (name: string) => `cs-fine:${name}`,
         at && (at < main[0] || at > main[1]) ? [main, [Math.max(at > main[1] ? main[1] + 1 : 1, at - 2), at]] : [main];
     return { parts: parts.sort((a, b) => a[0] - b[0]), hot: [f.line, ...(f.also ?? []), at] };
   },
+  /** Every round of small projects the scanner was tried on. */
+  TRIED = [real.students, real.fresh, real.java, real.newest],
   mark = (f: Finding) => `${f.rule}:${f.file}:${f.code.split('\n')[0]!.trim()}`;
 /** Everything the scanner knows, in its own words, so nobody has to guess what it looks for. */
 function Looks() {
@@ -513,8 +515,8 @@ export function Scanner() {
               </span>
             </figcaption>
             <p className="quiet">
-              We wrote that test ourselves. On new projects, {real.fresh.wrong} of {real.fresh.found} finds were wrong.
-              Since then we fixed why. <a href="/how-we-know#scanner">How we know</a>
+              We wrote that test ourselves. On new projects, {real.newest.wrong} of {real.newest.found} finds were
+              wrong. Since then we fixed why. <a href="/how-we-know#scanner">How we know</a>
             </p>
           </figure>
         </header>
@@ -669,10 +671,9 @@ export function Scanner() {
           <section className="stack">
             <h2>Is nothing normal?</h2>
             <p>
-              Yes. We tried the scanner on {real.students.projects + real.fresh.projects + real.java.projects} school
-              and hackathon projects, and in {real.students.none + real.fresh.none + real.java.none} it finds nothing.
-              It only knows {Object.keys(RULES).length} patterns, and only {JAVA.length} of them in Java, so it can miss
-              things.
+              Yes. We tried the scanner on {TRIED.reduce((n, x) => n + x.projects, 0)} small projects, most of them from
+              schools and hackathons, and in {TRIED.reduce((n, x) => n + x.none, 0)} it finds nothing. It only knows{' '}
+              {Object.keys(RULES).length} patterns, and only {JAVA.length} of them in Java, so it can miss things.
             </p>
             <p>
               <Link href="/how-we-know#scanner" prefetch={false}>

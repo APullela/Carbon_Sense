@@ -124,7 +124,7 @@ export function readJava(root: Node, text: string): Raw[] {
       /^(find(By\w+|One|ById)?|get(One|ById|By\w+)|existsBy\w+|countBy\w+|save)$/.test(f)
     )
       return 'n-plus-one-query';
-    if (/^(openStream|openConnection)$/.test(f)) return 'network-in-loop';
+    if (/^(openStream|openConnection)$/.test(f) && !args(n).length) return 'network-in-loop';
     if (f === 'send' && /client$/i.test(o) && args(n).length === 2) return 'network-in-loop';
     if (/restTemplate$/i.test(o) && /^(get|post|put|patch|delete|exchange)/.test(f)) return 'network-in-loop';
     if (f === 'execute' && /newCall\(/.test(o)) return 'network-in-loop';

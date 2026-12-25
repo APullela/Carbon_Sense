@@ -19,6 +19,8 @@ const CROWD = [
 ] as const;
 /** Would it run while people sleep? */
 const atNight = (at: string, hours: number) => hourOf(at) < 8 || hourOf(at) + hours > 22;
+/** “5 AM” never breaks between the number and its AM. */
+const tied = (t: string | Date) => clock(t).replace(' ', '\u00a0');
 /** The cleanest start that keeps people safe: things that shouldn't run while you sleep only get daytime hours. */
 export function bestStart(h: readonly { at: string; grams: number }[], hours: number, awake: boolean) {
   const v = h.map((x) => x.grams);
@@ -129,12 +131,12 @@ export function HomeTool() {
                   {none
                     ? none
                     : asleep
-                      ? `Not at this hour. Start it at ${clock(at)}${level ? ', the cleanest time while you’re awake' : `. That saves about ${twoDigits(save)} g`}.`
+                      ? `Not at this hour. Start it at ${tied(at)}${level ? ', the cleanest time while you’re awake' : `. That saves about ${twoDigits(save)} g`}.`
                       : best.start === 0 || save <= 0
                         ? 'Now is the best time.'
                         : level
-                          ? `Now is about as good as any time. The cleanest start is ${clock(at)}, and it saves about ${twoDigits(save)} g.`
-                          : `Start it at ${clock(at)}. That saves about ${twoDigits(save)} g.`}
+                          ? `Now is about as good as any time. The cleanest start is ${tied(at)}, and it saves about ${twoDigits(save)}\u00a0g.`
+                          : `Start it at ${tied(at)}. That saves about ${twoDigits(save)}\u00a0g.`}
                 </Said>
               </h2>
             )}

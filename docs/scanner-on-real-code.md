@@ -160,7 +160,7 @@ Worth a look: seven settings for automatic checks in three projects, one shop th
 
 Wrong: six times the same thing, in two projects. Each picture lives at an address of its own, and the program has to ask for that address first. We fixed that too, so 22 are left.
 
-**The honest guess for your code: about one in five is wrong**, 6 of 28, and nearly half are too small to matter. In most of the 45 projects it found nothing, and we don't know what it missed there. Claude sorted all of these, and no person has checked it.
+Nearly half are too small to matter. In most of the 45 projects it found nothing, and we don't know what it missed there. Claude sorted all of these, and no person has checked it.
 
 ## Java
 
@@ -224,6 +224,20 @@ In the 63 student projects that makes 78 finds instead of 64. All but one of the
 On the same morning it learned what waste looks like when a loop isn't in sight: a trained model or a table that is loaded again for every visitor of a Flask page, or again after every click in Streamlit, and a React effect that asks the server without an end. We wrote those examples ourselves.
 
 Then we took 108 more small projects (3,772 files, topics such as `streamlit`, `discord-bot` and `react-hooks`). It gave 172 finds. Claude read all of those that weren't questions to a database, and a sample of those that were. The largest mistake wasn't in one project. **"A truck to carry one letter" was nearly always wrong**: it told data projects to do without pandas, although other libraries there need it anyway. In our 314 student projects that rule gave 18 finds, and now it gives 3. We also fixed five smaller mistakes, such as a list of addresses where the first answer is enough. Today it gives 167 finds on the 108 projects.
+
+## The newest round
+
+We froze the rules once more, at commit `668d691`, and picked 60 projects by chance out of 230 it had never seen, from eight topics such as `hackathon`, `school-project` and `telegram-bot`. They have 5,435 files with 1,562,549 lines. It ran **once** and gave 486 finds, but 290 of them were in two very large projects. So we took up to five finds from each project by chance, 93 in all, and Claude read each one with the code around it.
+
+| Answer                                | How many of 93 |
+| ------------------------------------- | -------------- |
+| Worth a look                          | 23             |
+| Really there, but too small to matter | 57             |
+| Wrong                                 | 13             |
+
+**The honest guess for your code: about one in seven is wrong**, and more than half are too small to matter. In 32 of the 60 projects it found nothing. No person has checked how Claude sorted them.
+
+The 13 had 12 causes: a program that tries again after a mistake, the best partner for each thing, a queue that is taken one at a time, a different website on every trip, a file stream in Java, an answer that was handed over already, the last row of a table, a list that is called `objects`, a search for a free name, a dictionary that is called `session`, several services that say the same, and a set that differs each time. We fixed all of them, and each is a test now. The same projects give 466 finds today, and 79 of the 80 good ones are still there. The other one deletes pastes by their addresses, one by one, and nothing better is possible there.
 
 ## What this doesn't tell
 

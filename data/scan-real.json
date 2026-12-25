@@ -67,6 +67,18 @@
     "after": 22,
     "none": 30
   },
+  "newest": {
+    "date": "2026-12-25",
+    "projects": 60,
+    "files": 5435,
+    "lines": 1562549,
+    "all": 486,
+    "found": 93,
+    "worth": 23,
+    "small": 57,
+    "wrong": 13,
+    "none": 34
+  },
   "programs": {
     "date": "2026-12-24",
     "tried": 80,

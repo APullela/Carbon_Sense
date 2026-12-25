@@ -224,6 +224,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     moved.set(l.node.id, s);
     all(l.node, (n) => {
       if (ASSIGN.has(n.type) || n.type === 'named_expression') for (const x of names(left(n))) s.add(x);
+      if (n.type === 'for_in_clause') for (const x of names(n.childForFieldName('left'))) s.add(x);
       if (n.type === 'update_expression' || n.type === 'as_pattern_target') for (const x of names(n)) s.add(x);
       if (FOR.has(n.type))
         for (const x of names(n.childForFieldName('left') ?? n.childForFieldName('initializer'))) s.add(x);
@@ -528,7 +529,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       /^(requests|httpx|session|client|http|self\.(session|client|http)|urllib\.request|aiohttp)\.(get|post|put|patch|delete|request|urlopen|head)$/,
     NET_JS = /^(fetch|axios|got|ky|(axios|got|ky|http|https|client|api)\.(get|post|put|patch|delete|request))$/;
   const DB = py
-    ? /(^|\.)(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalar|fetchrow|fetch_one)$|\.objects\.(get|filter)$/
+    ? /(^|\.)(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalar|fetchrow|fetch_one)$|(?<!^self)\.objects\.(get|filter)$/
     : /(^|\.)(db|pool|client|conn|connection|knex|prisma(\.\w+)?|\w*Model|[A-Z]\w+)\.(query|execute|findOne|findById|findUnique|findFirst|get|raw)$/;
 
   const MORE =
@@ -751,6 +752,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       out.push({ rule: 'busy-polling', node: l.node, sure: 'high' });
       return;
     }
+    // `while True: sleep; try: return ask() except: if tries < 5` tries again after a mistake, and leaves with the answer.
+    if (/\b\w*(retr(y|ies)|attempts?|tries)\w*\s*[<>]/i.test(l.node.text) && /\breturn\b/.test(l.node.text)) return;
     // A loop that draws, prints or moves something is doing its job, and the pause sets its speed. Only a loop that just asks is waste.
     const asks = inside.every((s) => {
       const e = s.type === 'expression_statement' ? s.namedChildren[0] : s;
@@ -851,7 +854,14 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     // `if (a === b) continue` only leaves out the thing itself.
     const itself = (n: Node) => {
       let p = n.parent;
-      while (p?.type === 'parenthesized_expression') p = p.parent;
+      // `if b == a or seen(b): continue` is the same.
+      while (
+        p?.type === 'parenthesized_expression' ||
+        (p &&
+          /^(boolean_operator|binary_expression)$/.test(p.type) &&
+          /^(or|\|\|)$/.test(p.childForFieldName('operator')?.text ?? ''))
+      )
+        p = p!.parent;
       const then = p?.type === 'if_statement' ? p.childForFieldName('consequence') : null,
         first = then && (/^(block|statement_block)$/.test(then.type) ? kids(then)[0] : then);
       return kids(n).every((x) => x.type === 'identifier') && /^(continue|break)_statement$/.test(first?.type ?? '');
@@ -892,10 +902,35 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     }
     if (eq) out.push({ rule: 'nested-loop', node: i.node, sure: 'medium' });
   };
+  /** Lists that a function inside this function adds to or takes from. The loop may call it. */
+  const afar = new Map<number, Set<string>>();
+  const byOthers = (l: Loop) => {
+    let home: Node | null = l.node;
+    while (home && !FN.has(home.type)) home = home.parent;
+    if (!home) return new Set<string>();
+    const known = afar.get(home.id);
+    if (known) return known;
+    const s = new Set<string>();
+    all(home, (x) => {
+      if (x.id === home!.id || !FN.has(x.type)) return;
+      all(x, (y) => {
+        const m = y.type === CALL ? /^(\w+)\.\w+$/.exec(fn(y)) : null;
+        if (m && CHANGES.test(fn(y))) s.add(m[1]!);
+      });
+    });
+    afar.set(home.id, s);
+    return s;
+  };
   const still = (n: Node, l: Loop) => {
     const s = names(n),
       m = moving(l);
-    return ![...s].some((x) => m.has(x));
+    // In `sorted(t for t in seen)` the t belongs to the call itself.
+    all(n, (x) => {
+      if (x.type === 'for_in_clause')
+        for (const y of names(x.childForFieldName('left'))) if (!l.vars.has(y)) s.delete(y);
+    });
+    const o = byOthers(l);
+    return ![...s].some((x) => m.has(x) || o.has(x));
   };
   /** Every word in it, the ones after a dot too: `self.xs` has two. */
   const words = (n: Node | null) => {
@@ -1036,7 +1071,11 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
             passes = q?.type === 'identifier' && names(x.childForFieldName('parameters')).has(q.text);
           const given = names(x.childForFieldName('parameters')),
             model = MODEL_FILE.test(f) && !!q && !args(y).some((z) => some(names(z), given));
-          if (web || model || (asksData(y, f) && !passes && !notData(f)))
+          // `rows = rows or db.execute(…)` only asks when it wasn't handed the answer.
+          let spare = false;
+          for (let p = y.parent; p && !/_statement$|^block$/.test(p.type); p = p.parent)
+            if (/^(boolean_operator|conditional_expression|ternary_expression)$/.test(p.type)) spare = true;
+          if (web || model || (asksData(y, f) && !passes && !spare && !notData(f)))
             m.set(name, {
               rule: model ? 'uncached-recompute' : web ? 'network-in-loop' : 'n-plus-one-query',
               node: x,
@@ -1177,6 +1216,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       tries = loops.some((l) => [...l.vars].some((v) => /^(attempt|retry|tries|try_?\w*)$/i.test(v)));
     if ((py ? NET_PY : NET_JS).test(f) && !(py && stays(f, n)) && !batched && !tries) {
       const to = a[0];
+      // `session.get("started_at")` looks something up in a dictionary.
+      if (/\.get$/.test(f) && to?.type === 'string' && !/[/:.{]/.test(to.text)) return;
       // The picture or sound is already in the address, or every trip asks another computer.
       if (to && (/data_?ur[li]/i.test(to.text) || elsewhere(to, L) || lookedUp(to, L))) return;
       if (typed(M) || untilOne(n, M) || firstThat(n, M) || afterMistake(n, M)) return;
@@ -1203,11 +1244,15 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     ) {
       if (notData(f)) return;
       if ((a[0] && separate(a[0], M)) || typed(M) || afterMistake(n, M)) return;
+      // `for _ in range(limit)` takes the next one from a queue each time.
+      if (py && M.vars.has('_') && M.vars.size === 1 && !/\binsert\b/i.test(a[0]?.text ?? '')) return;
       inLoop({ rule: 'n-plus-one-query', node: n, sure: 'high' }, M);
       return;
     }
     const own = /^(?:(?:self|this)\.)?(\w+)$/.exec(f)?.[1];
-    if (own && M.kind === 'for' && !batched && !tries && a.some((x) => some(names(x), M.vars))) {
+    // Handed an address, it asks another computer each time.
+    const address = a.some((x) => some(names(x), M.vars) && /(url|uri|href|link|feed|endpoint|host)s?\b/i.test(x.text));
+    if (own && M.kind === 'for' && !batched && !tries && !address && a.some((x) => some(names(x), M.vars))) {
       const there = (asking ??= askers()).get(own);
       if (there && !told.has(own) && !typed(M) && !untilOne(n, M, true) && !once(n, M) && !inside(n, there.node)) {
         told.add(own);
@@ -1332,10 +1377,12 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     if (body) seek(body);
     return yes;
   };
-  /** A return that nothing stands before: it tries one address after another, and leaves with the first answer. */
+  /** A return that nothing stands before, or a mistake right after the loop: it tries one address after another, and leaves with the first answer. */
   const firstThat = (n: Node, l: Loop) => {
     if (FN.has(l.node.type)) return false;
     let yes = false;
+    const after = l.node.nextNamedSibling;
+    if (after && /^(raise|throw)_statement$/.test(after.type) && untilOne(n, l, true)) return true;
     const seek = (x: Node) => {
       if (FN.has(x.type) || FOR.has(x.type) || WHILE.has(x.type)) return;
       if (/^(if_statement|except_clause|catch_clause|elif_clause|else_clause)$/.test(x.type)) return;
@@ -1453,7 +1500,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       let q = p.childForFieldName('condition');
       while (q?.type === 'parenthesized_expression') q = q.namedChildren[0] ?? null;
       const k = q ? kids(q) : [];
-      if (k.length === 2 && q!.children.some((x) => x && /^={2,3}$/.test(x.type))) {
+      if (k.length === 2 && q!.children.some((x) => x && /^(={2,3}|is)$/.test(x.type))) {
         const [x, y] = k as [Node, Node];
         if ((l.vars.has(x.text) && still(y, l)) || (l.vars.has(y.text) && still(x, l))) return true;
         // `if tries == 10`, where tries only ever goes up by one.
@@ -1579,6 +1626,14 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
   const built = new Set<string>();
   const concat = (n: Node, l: Loop) => {
     const t = n.childForFieldName('left')!;
+    // `while name in taken: name += "x"` looks for a free name and stops at the first one.
+    if (
+      l.kind === 'while' &&
+      t &&
+      names(l.node.childForFieldName('condition')).has(t.text) &&
+      / in /.test(l.node.childForFieldName('condition')!.text)
+    )
+      return;
     let r = right(n);
     if (!t || !r) return;
     if (n.type === 'assignment') {

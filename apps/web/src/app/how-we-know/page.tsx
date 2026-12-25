@@ -231,7 +231,7 @@ export default function How() {
         </Fact>
         <Fact
           id="scanner"
-          big={`${real.fresh.wrong} of ${real.fresh.found}`}
+          big={`${real.newest.wrong} of ${real.newest.found}`}
           says="things our scanner found in new projects were wrong"
         >
           <p>
@@ -248,11 +248,13 @@ export default function How() {
             out now.
           </p>
           <p>
-            The last round was {real.fresh.projects} hackathon projects, with {real.fresh.wrong} of {real.fresh.found}{' '}
-            wrong. {real.fresh.worth} were worth a look, and {real.fresh.small} were real but too small to matter.
-            Expect about the same on yours. Claude read and sorted them, and no person has checked that yet. We also
-            looked for one kind of waste it had missed, found {real.missed.real} cases, and taught it most of them.
-            Nobody knows about the rest.{' '}
+            On {real.fresh.projects} hackathon projects it was {real.fresh.wrong} of {real.fresh.found}. The last round
+            was {real.newest.projects} small projects with {n(real.newest.files)} files. It gave {real.newest.all}{' '}
+            finds, most of them in two projects, so we picked up to five from each by chance. Of those{' '}
+            {real.newest.found}, {real.newest.wrong} were wrong, {real.newest.worth} were worth a look, and{' '}
+            {real.newest.small} were real but too small to matter. Expect about the same on yours. Claude read and
+            sorted them, and no person has checked that yet. We also looked for one kind of waste it had missed, found{' '}
+            {real.missed.real} cases, and taught it most of them. Nobody knows about the rest.{' '}
             <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See how we counted</a>
           </p>
           <p>
