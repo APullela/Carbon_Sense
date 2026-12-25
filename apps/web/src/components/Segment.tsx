@@ -52,10 +52,14 @@ export function Segment({ items, at, label }: { items: { name: string; href: str
     const set = () => go.current(at, true);
     set();
     void document.fonts.ready.then(set);
-    addEventListener('resize', set);
+    // Also when the browser translates the page and the words get longer.
+    const wider = new ResizeObserver(() => {
+      if (!raf) set();
+    });
+    nav.querySelectorAll('a').forEach((x) => wider.observe(x));
     return () => {
       cancelAnimationFrame(raf);
-      removeEventListener('resize', set);
+      wider.disconnect();
     };
   }, [at]);
   return (

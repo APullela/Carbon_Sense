@@ -1950,6 +1950,23 @@ main .stop[id] {
   :is(.askbox-form, .segment, .file) {
     border: 1px solid;
   }
+  /* The gate stands on the picture, which keeps its colors, so it keeps its own too. */
+  .gate-line {
+    forced-color-adjust: none;
+  }
+  /* A slider is drawn with backgrounds only, and those are taken away here. */
+  input[type='range'] {
+    forced-color-adjust: none;
+    background: linear-gradient(ButtonText, ButtonText) no-repeat center / 100% 6px !important;
+  }
+  input[type='range']::-webkit-slider-thumb {
+    background: ButtonFace !important;
+    border: 4px solid ButtonText !important;
+  }
+  input[type='range']::-moz-range-thumb {
+    background: ButtonFace !important;
+    border: 4px solid ButtonText !important;
+  }
   /* What is chosen was only a color. */
   :is(button[aria-pressed='true'], .segment [aria-current], label:has(> input[type='radio']:checked)) {
     outline: 3px solid Highlight;

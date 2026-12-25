@@ -506,7 +506,30 @@ test('in high contrast mode nothing that floats is see-through', async ({ browse
         .evaluate((e) => getComputedStyle(e).backgroundColor),
       s,
     ).toMatch(/^rgb\(/);
+  // The slider was drawn with backgrounds only, so it was gone.
+  await page.goto('/home');
+  const line = await page
+    .getByRole('slider')
+    .first()
+    .evaluate((e) => getComputedStyle(e).backgroundImage);
+  expect(line).toContain('gradient');
   await page.close();
+});
+
+test('when the browser translates a page, longer words still fit', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.tags span').first()).toBeVisible();
+  await page.locator('.start-in h1').evaluate((h) => h.append(' und noch viel mehr'));
+  await page.locator('.tags span').evaluateAll((all) => all.forEach((e) => e.append(' und noch viel mehr')));
+  await expect(page.locator('.tags span').first()).toBeHidden();
+  await page.goto('/home');
+  const chosen = page.locator('.segment [aria-current]');
+  await chosen.evaluate((e) => e.append(' und unterwegs'));
+  await expect
+    .poll(async () =>
+      Math.abs((await page.locator('.segment-bar').boundingBox())!.width - (await chosen.boundingBox())!.width),
+    )
+    .toBeLessThan(2);
 });
 
 for (const [width, height] of [

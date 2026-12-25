@@ -119,7 +119,8 @@ export function Explore() {
       }
       spots.forEach((s, i) => {
         const a = links[i]!;
-        a.style.visibility = s ? '' : 'hidden';
+        // While the lights are still on their way nobody sees the names, but the Tab key can go to them already.
+        a.style.visibility = s || !pose ? '' : 'hidden';
         if (s) a.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%)`;
         a.toggleAttribute('data-far', !shown.has(i));
       });

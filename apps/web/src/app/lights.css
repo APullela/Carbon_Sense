@@ -922,6 +922,9 @@ li[data-lit] .stamp {
   right: 24px;
   top: 20px;
 }
+.tags[data-short] span {
+  display: none;
+}
 @media (max-width: 1279px) {
   .tags span {
     display: none;

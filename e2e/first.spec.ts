@@ -207,7 +207,6 @@ test('a name on the map opens its project without loading the site again', async
   await expect(page.locator('html')).not.toHaveAttribute('data-explore');
 });
 
-// On its own, because this check opens a page for a moment, and then Safari's engine can lose the next key.
 test('the names on the map of all the lights are easy to read', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(1000);
@@ -220,6 +219,20 @@ test('the names on the map of all the lights are easy to read', async ({ page })
     const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
   }).toPass({ timeout: 15_000 });
+});
+
+test('the Tab key goes to the first project at once, also while the lights are still coming', async ({
+  page,
+  browserName,
+}) => {
+  await page.goto('/');
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: 'Explore the lights' }).click();
+  await expect(page.locator('dialog.explore')).toBeVisible();
+  await page.waitForTimeout(100);
+  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await expect(page.locator('.explore li a').first()).toBeFocused();
+  await expect(page.locator('.explore [role=status]')).toContainText('424 of 885 checks at claw-code were repeats');
 });
 
 test('the lights can be explored, and Escape brings you back', async ({ page, browserName }) => {
