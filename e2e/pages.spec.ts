@@ -560,3 +560,19 @@ test('a longer headline, as in a translated page, pushes the button down', async
   await title.evaluate((h) => (h.textContent = `${h.textContent} ${h.textContent}`));
   await expect.poll(gap).toBeGreaterThanOrEqual(5);
 });
+
+test('the Tab key can skip the menu, and the logo comes before it', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Safari only stops at links when the person turns that on');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/about');
+  const skip = page.getByRole('link', { name: 'Skip the menu' }),
+    logo = page.locator('.brand');
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(logo).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate(() => !!document.activeElement?.closest('main'))).toBe(true);
+});

@@ -173,6 +173,12 @@ export function SiteNav() {
     jumps = (i: (typeof ITEMS)[number]) => i.href.startsWith('/#');
   return (
     <header ref={head} className="nav">
+      <a href="#main" className="btn small skip">
+        Skip the menu
+      </a>
+      <Link href="/" className="brand" prefetch={false} onClick={(e) => follow(e, 'start')}>
+        CarbonSense
+      </Link>
       <div ref={track} className="nav-track" data-bones="" onPointerLeave={() => soon(null, 140)}>
         <ul className="nav-face">
           {ITEMS.map((i, n) => (
@@ -205,9 +211,6 @@ export function SiteNav() {
           </div>
         </div>
       </div>
-      <Link href="/" className="brand" prefetch={false} onClick={(e) => follow(e, 'start')}>
-        CarbonSense
-      </Link>
       <div className="nav-right">
         <Bell />
         <Magnet href="/repeats" className="cta">

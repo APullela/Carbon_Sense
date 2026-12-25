@@ -219,6 +219,16 @@ p > code {
   letter-spacing: -0.02em;
   text-decoration: none;
 }
+/* The first stop of the Tab key. Nobody else sees it. */
+.nav .skip {
+  position: absolute;
+  top: 62px;
+  left: 0;
+}
+.nav .skip:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
 .nav-track {
   grid-column: 2;
   grid-row: 1;

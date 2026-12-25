@@ -22,6 +22,8 @@
 - **The hours stay a ring.** We tried bars and a pie. The ring has room for the answer in its middle, and you can turn it.
 - **On a short phone the opening is taller than the window.** An iPhone shows about 664 dots of height once Safari's bars are there. The words took all of it, and the molecule was as small as a pea. Now you see it cut off at the bottom, which also says that there's more below.
 - **The hours a job may run are a sentence above the bar.** They were labels on the two handles, and ran into each other when the handles were close.
+- **Every project in the finder has its own address**, so Back returns to the one before. Paper gets black words and no lights.
+- **The first Tab shows "Skip the menu".** Nobody sees it without a keyboard, so it costs nothing.
 - **Three of the 44 projects had no code checks** in what we read, so there are 41 circles.
 
 **Not tested:** a real phone, a real Windows computer, the Safari app itself (only its engine), and a screen reader with a person using it.
