@@ -55,10 +55,8 @@ html:has(.story, .look) {
   --edge: #9fb0b8;
   /* How far up its lower side is. What stands right above or below a card decides it, because its edge covers no words. */
   translate: 0 calc((var(--lie, var(--low, 18)) - var(--tall)) * var(--tan, 0) * 1px);
+  /* One copy of the card, moved down, is its whole edge. More copies between them look the same, and made Firefox late. */
   box-shadow:
-    0 calc(var(--wall) * 0.25) 0 var(--edge),
-    0 calc(var(--wall) * 0.5) 0 var(--edge),
-    0 calc(var(--wall) * 0.75) 0 var(--edge),
     0 var(--wall) 0 var(--edge),
     0 calc(var(--wall) + 10px) 30px rgb(0 0 0 / 0.45);
   transition: --tall 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -308,18 +306,15 @@ html:has(.story, .look) {
   line-height: 20px;
   color: var(--quiet);
 }
-/* Small names among the lights keep a dark edge around their letters, so they stay readable while lights pass behind them. */
+/* Small names among the lights keep a dark edge around their letters, so they stay readable while lights pass behind them. More than three shadows make Firefox late. */
 .names span,
 .tags li,
 .hourring > span i {
   --edge: rgb(16 24 28);
   text-shadow:
-    0 0 1px var(--edge),
     0 0 2px var(--edge),
     0 0 2px var(--edge),
-    0 0 3px var(--edge),
-    0 0 4px var(--edge),
-    0 0 6px var(--edge);
+    0 0 4px var(--edge);
 }
 .names a[data-on] span {
   color: var(--color-paper);

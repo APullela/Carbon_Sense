@@ -37,7 +37,7 @@ Circles turn slowly by themselves, each one against its neighbors. When nobody h
 
 Going to another page of the site is different: there the lights fly over by themselves in one stream.
 
-Words are ordinary text on the page. The program knows where they are and draws no light there.
+Words are ordinary text on the page. The program knows where they are and draws no light there. The small names under the circles are too many for that. Lights can pass behind them, so those letters have a dark edge.
 
 **Nothing is drawn twice.** The program compares everything a picture is made of with the one before. When it's all the same, it draws nothing. Until December 25 it drew the same lights 60 times a second while you were reading, which was a repeat of our own.
 
