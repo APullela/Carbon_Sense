@@ -440,6 +440,13 @@ describe('GitHub Actions files', () => {
     expect(apply(a.text, a.found[0]!.fix!.edits)).toContain('cache-dependency-path: backend/package-lock.json\n');
     expect(b.found[0]!.fix).toBeNull();
   });
+  it('doesn’t give one name to all copies of a workflow that others call', async () => {
+    const steps = '      - run: npm test\n',
+      a = (await flow('  push:\n  workflow_call:', steps)).found.find((f) => f.rule === 'ci-no-cancel')!,
+      b = (await flow('  push:', steps)).found.find((f) => f.rule === 'ci-no-cancel')!;
+    expect(a.fix).toBeNull();
+    expect(b.fix).not.toBeNull();
+  });
   it('adds `with` where there was none', async () => {
     const { text, found } = await flow(
       TIMED,

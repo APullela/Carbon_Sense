@@ -197,7 +197,9 @@ Claude then read the 23 fixes outside the workflow files. Four were bad ideas, a
 
 On December 25 we did the same with the small projects below. It wrote 169 fixes, 126 of them for workflow files, and all of them could still be read afterwards. Claude read the other 43. **But 29 changed how long a loop waits, and at least 4 of those would have made a program worse:** a terminal that shows its text a second late, a selection that scrolls in jerks, a message that's sent less often, and a sum that uses the same number twice. So it now waits only ten times longer, up to a second. It leaves timers that move or send something alone, and doesn't touch a pause whose number stands in the loop twice.
 
-Three of the workflow fixes would have stopped the check. The packages were listed in a folder such as `backend`, the job worked in that folder, and our line named the file as if it lay at the top. GitHub's step for that ends with an error when the file isn't there. Now the scanner works out the folder, and writes nothing when it can't. In all 37 fixes of this kind for those projects, the file is where the line says.
+Two of the workflow fixes would have stopped the check. The packages were listed in a folder such as `backend`, the job worked in that folder, and our line named the file as if it lay at the top. GitHub's step for that ends with an error when the file isn't there. Now the scanner works out the folder, and writes nothing when it can't. In all 37 fixes of this kind for those projects, the file is where the line says.
+
+One more got a line that stops old runs, although other workflows call it. All its copies would have had the same name there, and could have stopped each other. We leave such a workflow as it is now, and only point at it.
 
 **One fix would have broken a program, and this check missed it.** In a Python file that begins with a function, the helper wrote the line that remembers answers above the line that imports it. Python can read such a file, but it stops when the file runs. We found it later the same day, by comparing what the helper writes with what git makes of the downloaded patch. The two have to match now.
 

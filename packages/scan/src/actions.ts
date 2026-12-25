@@ -219,22 +219,25 @@ export function readActions(text: string, path: string, size: number, locks?: st
       rule: 'ci-no-cancel',
       line: at(/^['"]?on['"]?:/),
       sure: 'medium',
-      fix: {
-        edits: [
-          {
-            line: at(/^['"]?jobs['"]?:/),
-            remove: 0,
-            add: [
-              'concurrency:',
-              '  group: ${{ github.workflow }}-${{ github.ref }}',
-              '  cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}',
-              '',
+      // Called by another workflow, all its copies would get one name, and stop each other.
+      fix: events.includes('workflow_call')
+        ? null
+        : {
+            edits: [
+              {
+                line: at(/^['"]?jobs['"]?:/),
+                remove: 0,
+                add: [
+                  'concurrency:',
+                  '  group: ${{ github.workflow }}-${{ github.ref }}',
+                  '  cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}',
+                  '',
+                ],
+              },
             ],
+            changed: 'A new push stops the run before it. On the main branch, a run that has started still finishes.',
+            careful: 'Leave this out if every run has to finish, such as a release.',
           },
-        ],
-        changed: 'A new push stops the run before it. On the main branch, a run that has started still finishes.',
-        careful: 'Leave this out if every run has to finish, such as a release.',
-      },
     });
   if (
     often &&
