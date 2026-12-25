@@ -47,14 +47,15 @@ export const unpack = (repo: string, p: Packed): Run[] =>
     secs: secs!,
     url: `https://github.com/${repo}/actions/runs/${id}`,
   }));
-/** What we read earlier, for the few projects the page suggests. Loaded only when GitHub doesn't answer. */
+/** The name of a project's file in data/saved. */
+export const fileOf = (repo: string) => repo.toLowerCase().replace('/', '__');
+/** What we read earlier, for the projects this site itself shows. One small file each, fetched only when GitHub doesn't answer. */
 export async function saved(repo: string) {
-  const all = (await import('@data/saved-runs.json')).default as unknown as {
-      on: string;
-      projects: Record<string, Packed>;
-    },
-    name = Object.keys(all.projects).find((k) => k.toLowerCase() === repo.toLowerCase());
-  if (!name) return null;
-  const p = all.projects[name]!;
-  return { runs: unpack(name, p), total: p.total, stopped: new Set(p.stopped), on: all.on };
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return null;
+  const x = (await import(`@data/saved/${fileOf(repo)}.json`).catch(() => null)) as {
+    default: { on: string; repo: string } & Packed;
+  } | null;
+  if (!x) return null;
+  const p = x.default;
+  return { runs: unpack(p.repo, p), total: p.total, stopped: new Set(p.stopped), on: p.on };
 }

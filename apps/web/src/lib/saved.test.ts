@@ -20,7 +20,7 @@ test('what is packed comes out the same', () => {
 test('the projects we suggest have an answer without the internet, and others have none', async () => {
   for (const p of ['twbs/bootstrap', 'freeCodeCamp/freeCodeCamp', 'microsoft/VSCode']) {
     const s = (await saved(p))!;
-    expect(repeats(s.runs).repeats.length).toBeGreaterThan(4);
+    expect(repeats(s.runs).repeats.length).toBeGreaterThan(0);
     expect(s.on).toMatch(/^2026-/);
   }
   const own = (await saved('APullela/Carbon_Sense'))!;

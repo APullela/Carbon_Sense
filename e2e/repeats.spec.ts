@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { expect, type Page } from '@playwright/test';
 import { test } from './help';
 const flow = `name: CI
@@ -204,7 +205,7 @@ test('a slow answer says so, and a project without checks says what that means',
 test('when GitHub is silent, the suggested projects show what we read earlier, with its date', async ({ page }) => {
   await page.route('https://api.github.com/**', (r) => r.abort());
   await page.goto('/repeats');
-  await page.getByRole('link', { name: 'bootstrap' }).click();
+  await page.getByRole('link', { name: 'bootstrap', exact: true }).click();
   await expect(page.getByText('GitHub didn’t answer just now, so this is what we read on December')).toBeVisible();
   await expect(page.locator('.look-answer')).toContainText('checks were repeats');
   await expect(page.locator('.replist li')).toHaveCount(4);
@@ -401,4 +402,36 @@ test('a project without checks can be scanned with one press', async ({ page }) 
   await expect(page).toHaveURL(/\/scan\?of=a\/b$/);
   await expect(page.getByRole('heading', { name: 'This loop never rests' }).first()).toBeVisible();
   await expect(page.getByText('wait.py, line 2').first()).toBeVisible();
+});
+
+test('every project in the picture has an answer when GitHub has none', async ({ page }) => {
+  // A whole class on one Wi-Fi uses up what GitHub allows in a few minutes.
+  await page.route('https://api.github.com/**', (r) => r.fulfill({ status: 403, json: {} }));
+  await page.goto('/repeats');
+  await page.getByRole('link', { name: /^langgenius\/dify/ }).click();
+  await expect(page.locator('.look-note').first()).toContainText(
+    'GitHub didn’t answer just now, so this is what we read on',
+  );
+  await expect(page.locator('.look-answer')).toContainText('checks were repeats');
+  const { list } = JSON.parse(readFileSync('data/repeats.json', 'utf8')) as {
+    list: { repo: string; checks: number }[];
+  };
+  for (const p of list.filter((x) => x.checks))
+    expect(existsSync(`data/saved/${p.repo.toLowerCase().replace('/', '__')}.json`), p.repo).toBe(true);
+});
+
+test('the circles above the box open their project, with the arrow keys too', async ({ page }) => {
+  await page.route('https://api.github.com/**', (r) => r.abort());
+  await page.goto('/repeats');
+  const all = page.locator('.circles a');
+  await expect(all).toHaveCount(41);
+  await all.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(all.nth(2)).toBeFocused();
+  await expect(all.nth(2).locator('span')).toHaveText('bootstrap 70 of 445 were repeats');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/repeats\?of=twbs\/bootstrap$/);
+  await expect(page.locator('.look-answer')).toContainText('checks were repeats');
+  await expect(all).toHaveCount(0);
 });

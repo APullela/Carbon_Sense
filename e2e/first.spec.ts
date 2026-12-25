@@ -68,7 +68,8 @@ test('the picture is only drawn again when something in it changes', async ({ pa
     await page.waitForTimeout(ms);
     return (await n()) - was;
   };
-  for (const path of ['/', '/repeats']) {
+  // Not the finder: over its circles the lights stay together, because they are what you point at.
+  for (const path of ['/', '/scan']) {
     await page.goto(path);
     await expect.poll(() => drawn(500), { timeout: 20_000 }).toBe(0);
     await page.mouse.move(500, 300);

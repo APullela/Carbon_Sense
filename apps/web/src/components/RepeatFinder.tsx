@@ -1,5 +1,6 @@
 'use client';
 import { projectOf, repeats, wordOf, type Found } from '@cs/repeats';
+import { Circles } from './Circles';
 import { Name } from './Name';
 import students from '@data/students.json';
 import Link from 'next/link';
@@ -9,7 +10,7 @@ import { NoAnswer } from '@/lib/github';
 import { guesses } from '@/lib/names';
 import { keepLast } from '@/lib/last';
 import { PROJECTS } from '@/lib/lights/data';
-import { clusters, own, type Mine } from '@/lib/lights/shapes';
+import { clusters, own, type Mine, type View } from '@/lib/lights/shapes';
 import { drawnCell, show, stage, type Scene } from '@/lib/lights/stage';
 import { pace, roughly } from '@/lib/pace';
 import { copyLink, giveAway, picture } from '@/lib/picture';
@@ -77,11 +78,12 @@ const theirs = (mine: Mine[], lit: boolean, gate = false): Scene => ({
 /** The project in the address bar. */
 const asked = () => new URLSearchParams(location.search).get('of');
 /** Before anybody has asked: all the projects we read, waiting above the box. */
+const roomy = (v: View) => {
+  const f = field();
+  return { x: 0, y: f.y * v.h, w: v.w * 0.93, h: f.h * v.h };
+};
 const IDLE: Scene = {
-  shape: (v) => {
-    const f = field();
-    return clusters(v, { x: 0, y: f.y * v.h, w: v.w * 0.93, h: f.h * v.h });
-  },
+  shape: (v) => clusters(v, roomy(v)),
   open: true,
   fly: 4,
 };
@@ -318,6 +320,9 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
   return (
     <section className="look" data-state={state} data-sky="dark" data-lights="" aria-label="Find repeats">
       <div className="look-field">
+        {drawn !== '' && (state === 'idle' || state === 'error') && (
+          <Circles room={roomy} go={(repo) => void look(repo)} />
+        )}
         {gate === 1 && <i className="look-gate" aria-hidden="true" />}
         {/* Without the lights, the same picture is drawn as dots. */}
         {drawn === '' && a && n > 0 && (
@@ -338,7 +343,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
           {state === 'idle' ? (
             <>
               <h1>Which checks ran twice?</h1>
-              <p>Each circle is a project we read. The orange part is its repeats.</p>
+              <p>Each circle is a project we read. The orange part is its repeats. Press one to look inside.</p>
             </>
           ) : state === 'busy' ? (
             <>
@@ -382,7 +387,9 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
                 <button type="button" className="how" onClick={() => void look(TRY[0]!)}>
                   Try bootstrap
                 </button>
-                , it works without GitHub too.
+                {drawn === ''
+                  ? ', it works without GitHub too.'
+                  : ' or press a circle. They all work without GitHub too.'}
               </p>
             </>
           ) : !a!.read ? (

@@ -28,6 +28,8 @@ export function Lights() {
     const move = (e: PointerEvent) => {
         if (e.pointerType === 'touch') return;
         at(e);
+        // Over a circle you can press, the lights stay together. They are what you point at.
+        if ((e.target as Element | null)?.closest?.('.circles a')) return quiet();
         stage.mouse.on = 1;
         clearTimeout(rest);
         rest = window.setTimeout(quiet, 2600);
@@ -35,6 +37,8 @@ export function Lights() {
       tap = (e: PointerEvent) => {
         if (e.pointerType !== 'touch') return;
         at(e);
+        // Over a circle you can press, the lights stay together. They are what you point at.
+        if ((e.target as Element | null)?.closest?.('.circles a')) return quiet();
         stage.mouse.on = 1;
         clearTimeout(rest);
         rest = window.setTimeout(quiet, 700);
