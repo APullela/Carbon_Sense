@@ -65,17 +65,29 @@ export function Story() {
     const box = main.current!,
       parts = [...box.querySelectorAll<HTMLElement>('.scene')];
     let marks: { id: string; top: number }[] = [],
-      vh = innerHeight;
+      vh = innerHeight,
+      wide = document.documentElement.clientWidth,
+      // The part somebody is looking at, and how far into it they are.
+      kept = { part: parts[0]!, into: 0 };
     const measure = () => {
         vh = innerHeight;
         marks = parts.map((p) => ({ id: p.id, top: p.offsetTop }));
+        // Turning a phone makes every part another height. You stay with the one you were looking at.
+        const now = document.documentElement.clientWidth;
+        if (now !== wide) {
+          wide = now;
+          scrollTo({ top: kept.part.offsetTop + kept.into * kept.part.offsetHeight, behavior: 'instant' });
+        }
         // The places for their lights have moved.
         for (const id of ['start', 'projects', 'reveal', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
         look();
       },
       look = () => {
-        const at = marks.findLast((m) => m.top <= scrollY + vh * 0.5);
-        if (at) stopCell.set(at.id);
+        const i = marks.findLastIndex((m) => m.top <= scrollY + vh * 0.5);
+        if (i < 0) return;
+        const part = parts[i]!;
+        stopCell.set(part.id);
+        kept = { part, into: (scrollY - part.offsetTop) / part.offsetHeight };
       };
     stage.soon = Object.values(SCENES);
     // The scrolling only says which part comes next. The lights leave while the old picture is still in the window, and fly in their own time.

@@ -576,3 +576,24 @@ test('the Tab key can skip the menu, and the logo comes before it', async ({ pag
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => !!document.activeElement?.closest('main'))).toBe(true);
 });
+
+test('turning a phone keeps you at the same part of the first page', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const inMiddle = () =>
+    page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('section')?.id);
+  for (const id of ['projects', 'clean', 'yours']) {
+    await page.evaluate((id) => {
+      scrollTo({ top: document.getElementById(id)!.offsetTop, behavior: 'instant' });
+    }, id);
+    await expect.poll(inMiddle).toBe(id);
+    // The page hears about its own scrolling with the next picture.
+    await page.waitForTimeout(100);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(300);
+    await expect.poll(inMiddle).toBe(id);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    await expect.poll(inMiddle).toBe(id);
+  }
+});
