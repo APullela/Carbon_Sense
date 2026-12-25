@@ -291,3 +291,22 @@ test('the dial, the range and the switch all follow your hand', async ({ page })
   await expect(grams).not.toHaveText(before!);
   expect(bad).toEqual([]);
 });
+
+test('until the forecast answers the page says it is reading, and after no answer it says the numbers are old', async ({
+  page,
+}) => {
+  let answer = () => {};
+  const wait = new Promise<void>((ok) => (answer = ok));
+  await page.route('**/api/grid', async (r) => {
+    await wait;
+    await r.fulfill({ status: 503, body: '' });
+  });
+  await page.goto('/clean-hours');
+  const say = page.locator('.clock-say h2');
+  await expect(say).toContainText('Reading the forecast.');
+  await expect(page.locator('.clock-say p').first()).toBeHidden();
+  answer();
+  await expect(say).not.toContainText('Reading');
+  await expect(page.locator('.clock-say p').first()).toBeVisible();
+  await expect(page.locator('.clock-say .tag').first()).toContainText('From ');
+});

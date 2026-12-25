@@ -4,7 +4,7 @@ import { miles, MILE_SOURCE, twoDigits } from '@cs/energy';
 import { useEffect, useState } from 'react';
 import { APPLIANCES } from '@/content/appliances';
 import { store } from '@/lib/env';
-import { OLD, tooOld, WORTH, aheadLabel, gridCell } from '@/lib/grid';
+import { noAdvice, WORTH, aheadLabel, gridCell } from '@/lib/grid';
 import { tick } from '@/lib/sound';
 import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
@@ -79,10 +79,11 @@ export function HomeTool() {
     low = best.start >= 0 ? cost[best.start]! : here,
     most = Math.max(1, ...cost),
     each = [1, 2, 5, 10, 20, 50, 100].find((x) => most / x < 6000) ?? 200;
+  const none = noAdvice(s);
   usePiles(`${here} ${low} ${each}`, 0.7);
   return (
     <>
-      <header className="sky sky-home" data-lights="" data-sky="dark">
+      <header className="sky sky-home" data-asking={s.asking ? '' : undefined} data-lights="" data-sky="dark">
         <div className="home-pick">
           <h1>At home</h1>
           <Segment
@@ -122,8 +123,8 @@ export function HomeTool() {
             ) : (
               <h2>
                 <Said>
-                  {tooOld(s)
-                    ? OLD
+                  {none
+                    ? none
                     : best.start === 0 || save <= 0
                       ? 'Now is the best time.'
                       : level

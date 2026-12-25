@@ -1279,6 +1279,10 @@ table.plain {
 .segment a[aria-current] {
   color: var(--color-paper);
 }
+/* The dark part is measured when the page wakes up. Until then the choice carries its own. */
+.segment-bar:not([style]) ~ a[aria-current] {
+  background: var(--color-ink);
+}
 .segment-bar {
   position: absolute;
   left: 0;

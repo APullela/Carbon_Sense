@@ -3,7 +3,7 @@ import { bestWindow, clock } from '@cs/grid';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
-import { aheadLabel, gridCell, OLD, tooOld, WORTH } from '@/lib/grid';
+import { aheadLabel, gridCell, noAdvice, WORTH } from '@/lib/grid';
 import { cloth, ring } from '@/lib/lights/shapes';
 import { stage, type Scene } from '@/lib/lights/stage';
 import { tick } from '@/lib/sound';
@@ -49,7 +49,7 @@ export function Ring() {
     drag = useRef<{ a: number; from: number } | null>(null),
     goal = useRef(0),
     raf = useRef(0),
-    old = tooOld(s),
+    none = noAdvice(s),
     flat = b.cleanerBy < WORTH,
     i = ((Math.round(turn) % 24) + 24) % 24,
     here = h[i]!;
@@ -124,8 +124,8 @@ export function Ring() {
       <div className="hours-words" data-calm="">
         <h2>Run the rest when power is cleaner.</h2>
         <p className="hours-answer">
-          {old ? (
-            OLD
+          {none ? (
+            none
           ) : b.start === 0 ? (
             <>
               Now is the cleanest start for a {JOB}-hour job. <b>Run it now.</b>
@@ -141,7 +141,7 @@ export function Ring() {
               cleaner than now.
             </>
           )}{' '}
-          <span className="tag">{aheadLabel(s)}</span>
+          {!s.asking && <span className="tag">{aheadLabel(s)}</span>}
         </p>
         <p className="lightkey">
           Longer bars are cleaner hours, on the same scale every day. <b>Green</b> is the cleanest {JOB} in a row.
@@ -158,7 +158,7 @@ export function Ring() {
         aria-valuemin={0}
         aria-valuemax={23}
         aria-valuenow={i}
-        aria-valuetext={`${clock(here.at)}, ${Math.round(here.grams)} grams per kilowatt-hour${!old && i === b.start ? `, the cleanest start for a ${JOB}-hour job` : ''}`}
+        aria-valuetext={`${clock(here.at)}, ${Math.round(here.grams)} grams per kilowatt-hour${!none && i === b.start ? `, the cleanest start for a ${JOB}-hour job` : ''}`}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           drag.current = { a: angle(e), from: goal.current };

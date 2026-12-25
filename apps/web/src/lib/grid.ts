@@ -1,9 +1,10 @@
 import { bestWindow, clock, day, type Grid, type Hour } from '@cs/grid';
 import saved from '@data/last-good.json';
 import { cell } from './env';
-export type GridState = { grid: Grid; fresh: boolean };
+/** `asking`: the first answer isn't here yet, so nobody knows if our old copy is all we have. */
+export type GridState = { grid: Grid; fresh: boolean; asking?: boolean };
 export const LAST_GOOD = saved as unknown as Grid;
-export const gridCell = cell<GridState>({ grid: LAST_GOOD, fresh: false });
+export const gridCell = cell<GridState>({ grid: LAST_GOOD, fresh: false, asking: true });
 /** The one label that goes beside every grid number (SPEC 10.4). */
 export const labelOf = (s: GridState) =>
   !s.fresh
@@ -52,6 +53,7 @@ function watch() {
 export function refresh() {
   watch();
   if (asked) return;
+  if (gridCell.get().asking) setTimeout(settle, 8000);
   asked = true;
   last = Date.now();
   fetch('/api/grid', { signal: AbortSignal.timeout(75_000) })
@@ -65,9 +67,15 @@ export function refresh() {
     })
     .catch(again);
 }
+/** From here on, what's on the page is the best we have. */
+function settle() {
+  const s = gridCell.get();
+  if (s.asking) gridCell.set({ ...s, asking: false });
+}
 /** The API sleeps when nobody asks. Until it answers, the last good copy stays, with its date. */
 let tries = 0;
 function again() {
+  settle();
   // Numbers from a few hours ago aren't "now" any more, so they get their date.
   const s = gridCell.get();
   if (s.fresh && age(s) > 2 * HOUR) gridCell.set({ ...s, fresh: false });
@@ -80,6 +88,8 @@ function again() {
 /** Numbers more than a day old say nothing about today, so then we give no advice. */
 export const tooOld = (s: GridState) => !s.fresh && Date.now() - new Date(s.grid.madeAt).getTime() > 24 * HOUR;
 export const OLD = 'We only have old grid numbers right now, so we can’t say when to start today.';
+/** What stands in the place of the advice while there is none. */
+export const noAdvice = (s: GridState) => (s.asking ? 'Reading the forecast.' : tooOld(s) ? OLD : null);
 /** One rule for the whole site: under 5% cleaner isn't worth waiting for, because the forecast itself is less sure than that. */
 export const WORTH = 5;
 /** Three days ahead. Only asked for when somebody wants it. */

@@ -2617,3 +2617,8 @@ html:has(.learn) {
     flex-wrap: wrap;
   }
 }
+/* Until the forecast answers, nothing stands there that would change a moment later. */
+[data-asking] :is(.clock-say, .home-say) > p,
+[data-asking] .columns > div > span {
+  visibility: hidden;
+}

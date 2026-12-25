@@ -3,7 +3,7 @@ import { bestWindow, clock, day, weekday } from '@cs/grid';
 import { useEffect, useMemo, useState } from 'react';
 import { PUBLISHED, RUN } from '@/content/helper';
 import { store } from '@/lib/env';
-import { OLD, tooOld, WORTH, aheadLabel, askLater, gridCell, laterCell, threeDays } from '@/lib/grid';
+import { noAdvice, WORTH, aheadLabel, askLater, gridCell, laterCell, threeDays } from '@/lib/grid';
 import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Command } from './Copy';
@@ -117,7 +117,8 @@ export function CleanTool() {
     cleaner = best ? ((nowAvg - best.average) / nowAvg) * 100 : 0,
     easy = !best || cleaner < WORTH,
     /** Where your job is green: at the start we name. Our old copy can't name one. */
-    job = tooOld(s) && !long ? -1 : easy && from === 0 ? 0 : start,
+    none = long ? null : noAdvice(s),
+    job = none ? -1 : easy && from === 0 ? 0 : start,
     at = ready && start > 0 ? next(new Date(h[start]!.at)) : new Date(h[start]!.at),
     end = new Date(at.getTime() + len * 3600e3),
     edge = (i: number) =>
@@ -146,7 +147,7 @@ export function CleanTool() {
   usePiles(`${max} ${job} ${len} ${v.join()}`, 0.8);
   return (
     <>
-      <header className="sky sky-clock" data-lights="" data-sky="dark">
+      <header className="sky sky-clock" data-asking={s.asking ? '' : undefined} data-lights="" data-sky="dark">
         <div className="clock-top">
           <div className="clock-set">
             <h1>Clean hours</h1>
@@ -166,10 +167,10 @@ export function CleanTool() {
             </div>
           </div>
           <div className="clock-say" aria-live="polite">
-            <h2 data-old={tooOld(s) && !long ? '' : undefined}>
+            <h2 data-old={none && !s.asking ? '' : undefined}>
               <Said>
-                {tooOld(s) && !long
-                  ? OLD
+                {none
+                  ? none
                   : start > 0 && !easy
                     ? `Start at ${when}. That’s about ${Math.round(cleaner)}% cleaner than now.`
                     : from > 0
@@ -251,7 +252,7 @@ export function CleanTool() {
         </div>
       </header>
       <div className="sheetpage">
-        {start > 0 && !easy && !tooOld(s) && (
+        {start > 0 && !easy && !none && (
           <section className="stack yearly">
             <h2>Best for a job that runs every day</h2>
             <p className="yearly-sum">
