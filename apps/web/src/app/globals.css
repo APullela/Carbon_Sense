@@ -111,8 +111,7 @@
   letter-spacing: -0.03em;
 }
 .wrap {
-  width: min(1240px, 100% - 2 * clamp(20px, 5vw, 80px));
-  margin-inline: auto;
+  margin-inline: clamp(20px, 5vw, 84px);
 }
 .vh {
   position: absolute;
@@ -1073,14 +1072,18 @@ table.plain {
 
 /* ---------- app pages ---------- */
 .sheetpage {
-  /* The space left and right of the words. On very wide screens the words stay 1240px wide and the color goes on. */
-  --side: max(clamp(20px, 5vw, 80px), (100vw - 1240px) / 2);
+  /* The same left edge as the dark part above it, on every page. */
+  --side: clamp(20px, 5vw, 84px);
   padding: clamp(44px, 5vw, 72px) var(--side) clamp(64px, 7vw, 104px);
   display: grid;
   gap: clamp(52px, 6vw, 84px);
 }
 .sheetpage > * {
   min-width: 0;
+}
+/* On a very wide screen the words stay together and the color goes on. */
+.sheetpage > :not(.night) {
+  max-width: 1500px;
 }
 .sheetpage h2 {
   font-size: clamp(28px, 3vw, 40px);

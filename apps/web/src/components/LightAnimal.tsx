@@ -10,21 +10,25 @@ export function LightAnimal({ animal, lit }: { animal: Animal; lit: number }) {
     [points, set] = useState<[number, number][]>([]),
     many = Math.max(SPOTS, lit);
   useEffect(() => {
-    const lines = [...draw.current!.querySelectorAll<SVGGeometryElement>('path, circle')].filter(
-        (l) => l.getAttribute('stroke') !== 'none',
-      ),
-      dots = [...draw.current!.querySelectorAll<SVGGeometryElement>('circle[stroke=none]')],
-      long = lines.reduce((s, l) => s + l.getTotalLength(), 0),
-      step = long / (many - dots.length * 5),
-      out: [number, number][] = [];
-    for (const l of lines) {
-      const all = l.getTotalLength(),
-        k = Math.max(3, Math.round(all / step));
-      for (let i = 0; i < k; i++) {
-        const p = l.getPointAtLength((all * i) / k);
-        out.push([p.x / 80, p.y / 80]);
-      }
-    }
+    const all = [...draw.current!.querySelectorAll<SVGGeometryElement>('path, circle, ellipse')],
+      lines = all.filter((l) => l.getAttribute('stroke') !== 'none'),
+      dots = all.filter((l) => l.tagName === 'circle' && l.getAttribute('stroke') === 'none'),
+      // What is painted later covers what is behind it, like on the sticker.
+      seen = lines.map((l) => {
+        const over = lines.slice(lines.indexOf(l) + 1).filter((o) => getComputedStyle(o).fill !== 'none');
+        return (p: DOMPoint) => !over.some((o) => o.isPointInFill(p));
+      }),
+      walk = (step: number) =>
+        lines.flatMap((l, n) => {
+          const long = l.getTotalLength(),
+            k = Math.max(3, Math.round(long / step));
+          return Array.from({ length: k }, (_, i) => l.getPointAtLength((long * i) / k)).filter(seen[n]!);
+        });
+    // Closer together until there are enough of them.
+    let step = 4,
+      line = walk(step);
+    while (line.length < many - dots.length * 5 && step > 0.2) line = walk((step *= 0.96));
+    const out = line.map((p): [number, number] => [p.x / 80, p.y / 80]);
     // Eyes and noses are small, so they get a few lights in the middle.
     for (const d of dots) {
       const x = Number(d.getAttribute('cx')),
