@@ -146,7 +146,7 @@ void main(){
     if(calm[i].z>0.&&max(q.x,q.y)<0.||part[i].z>0.&&max(r.x,r.y)<0.) words=true;
   } }
   if(words||far<.3||bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
-  bright*=mix(shade,1.,heat*.6);
+  bright*=mix(shade,1.,heat*.85);
   /* Where the floor is seen: small and far, or near. */
   vec2 there=s.xy*pane; float up=trek*sin(3.14159*k);
   for(int j=0;j<2;j++) if(upZ[j]>0.){ vec2 q=abs(there-upBox[j].xy); if(q.x<upBox[j].z&&q.y<upBox[j].w){ up=upZ[j]; there-=upBox[j].xy*up*tilt.x*tilt.x*tilt.x/tilt.w; } }
@@ -1245,9 +1245,10 @@ export function start(canvas: HTMLCanvasElement) {
     if (now) {
       if (still) {
         // Only when there is something else to show. A new scene fades in.
-        const k = `${turn} ${now.t} ${now.lift} ${stage.gate} ${stage.spin.toFixed(2)} ${canvas.width}`,
+        const k = `${turn} ${now.t} ${now.lift} ${stage.gate} ${stage.spin.toFixed(2)} ${canvas.width} ${canvas.height}`,
           other = now.b !== shown;
-        if (k !== key) {
+        // Two sections can start at the same place in the window, so the numbers alone don't say it.
+        if (k !== key || other) {
           if (other && key) {
             canvas.style.transition = 'none';
             canvas.style.opacity = '0';

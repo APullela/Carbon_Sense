@@ -576,6 +576,42 @@ test('with less movement asked for, there is no flight and no empty room for one
   expect(await gaps('no-preference')).toBeGreaterThan(300);
 });
 
+test('with less movement asked for, a jump to another section also changes the still picture', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.waitForTimeout(1500);
+  const look = async (id: string, by: number) => {
+    await page.locator(`#${id}`).evaluate((e, by) => scrollTo(0, (e as HTMLElement).offsetTop + by), by);
+    await page.waitForTimeout(900);
+    return (await page.screenshot({ clip: { x: 0, y: 100, width: 1200, height: 560 } })).toString('base64');
+  };
+  // All of these start at the very top of the window, so only the section itself is different.
+  for (const id of ['projects', 'reveal', 'gate', 'reads', 'proof', 'clean', 'give']) {
+    const jumped = await look(id, 0);
+    await look(id, 4);
+    const other = await page.evaluate(
+      async (two) => {
+        const [x, y] = await Promise.all(
+          two.map(async (src) => {
+            const img = new Image();
+            img.src = `data:image/png;base64,${src}`;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.width;
+            c.height = img.height;
+            const g = c.getContext('2d')!;
+            g.drawImage(img, 0, 0);
+            return g.getImageData(0, 0, c.width, c.height).data;
+          }),
+        );
+        return x!.reduce((n, v, i) => n + Number(Math.abs(v - y![i]!) > 40), 0) / x!.length;
+      },
+      [jumped, await look(id, 0)],
+    );
+    expect(other, id).toBeLessThan(0.002);
+  }
+});
+
 test('a section keeps facing you while you look around, and the 44 projects longest', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(2000);
