@@ -38,7 +38,7 @@ const memo = (name: string) => `cs-fine:${name}`,
   /** The lines of a find with two before them, so you see the loop. If a function does the asking, a piece of that one too. */
   around = (f: Finding) => {
     const main: [number, number] = [Math.max(1, f.line - 2), f.line + f.code.split('\n').length - 1],
-      at = f.inside?.line ?? 0,
+      at = f.inside && !f.inside.file ? f.inside.line : 0,
       parts: [number, number][] =
         at && (at < main[0] || at > main[1]) ? [main, [Math.max(at > main[1] ? main[1] + 1 : 1, at - 2), at]] : [main];
     return { parts: parts.sort((a, b) => a[0] - b[0]), hot: [f.line, ...(f.also ?? []), at] };
@@ -740,7 +740,8 @@ export function Scanner() {
                   {now.file}, line {now.line}.{' '}
                   {now.also &&
                     `${now.also.length === 1 ? 'Line' : 'Lines'} ${now.also.join(', ')} ${now.also.length === 1 ? 'does' : 'do'} the same in this loop. `}
-                  {now.inside && `The loop calls ${now.inside.name}, and that does it on line ${now.inside.line}. `}
+                  {now.inside &&
+                    `The loop calls ${now.inside.name}, and that does it on line ${now.inside.line}${now.inside.file ? ` of ${now.inside.file}` : ''}. `}
                   {now.sure === 'high'
                     ? 'We’re sure about the pattern.'
                     : 'We’re fairly sure. You know this code better than we do.'}
@@ -750,6 +751,16 @@ export function Scanner() {
                 {now.why} <b>It’s fine when:</b> {now.fineWhen.charAt(0).toLowerCase() + now.fineWhen.slice(1)}
               </p>
               {!fix && <Code text={text} {...around(now)} />}
+              {!fix && now.inside?.file && (
+                <div>
+                  <h3 style={{ overflowWrap: 'anywhere' }}>In {now.inside.file}</h3>
+                  <Code
+                    text={got?.files.find((f) => f.path === now.inside?.file)?.text ?? ''}
+                    parts={[[Math.max(1, now.inside.line - 3), now.inside.line + 1]]}
+                    hot={[now.inside.line]}
+                  />
+                </div>
+              )}
               <fieldset className="pills">
                 <legend>
                   <h3>

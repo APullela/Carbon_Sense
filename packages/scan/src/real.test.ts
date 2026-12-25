@@ -828,3 +828,96 @@ describe('a table that grows one row at a time', () => {
     expect((await look('a.py', code)).rules).toEqual([]);
   });
 });
+
+describe('a loop that calls a function in another file', () => {
+  const DB = 'def get_user(id):\n    return db.execute("SELECT * FROM users WHERE id = ?", (id,)).fetchone()\n',
+    at = async (files: Record<string, string>) =>
+      (
+        await scan(
+          Object.entries(files).map(([path, text]) => ({ path, text })),
+          tools,
+          { size: 1 },
+        )
+      ).map((f) => [f.file, f.line, f.inside]),
+    there = { name: 'get_user', line: 2 };
+  it.each([
+    [
+      'from',
+      { 'app.py': 'from store import get_user\nfor i in ids:\n    show(get_user(i))\n', 'store.py': DB },
+      'store.py',
+    ],
+    [
+      'from … as',
+      { 'app.py': 'from store import get_user as g\nfor i in ids:\n    show(g(i))\n', 'store.py': DB },
+      'store.py',
+    ],
+    ['import', { 'app.py': 'import store\nfor i in ids:\n    show(store.get_user(i))\n', 'store.py': DB }, 'store.py'],
+    [
+      'a dot',
+      { 'a/app.py': 'from . import store\nfor i in ids:\n    show(store.get_user(i))\n', 'a/store.py': DB },
+      'a/store.py',
+    ],
+    [
+      'two dots',
+      { 'a/b/app.py': 'from ..store import get_user\nfor i in ids:\n    show(get_user(i))\n', 'a/store.py': DB },
+      'a/store.py',
+    ],
+    [
+      'a file that hands it on',
+      {
+        'app.py': 'from store import get_user\nfor i in ids:\n    show(get_user(i))\n',
+        'store/__init__.py': 'from .users import get_user\n',
+        'store/users.py': DB,
+      },
+      'store/users.py',
+    ],
+    [
+      'a class',
+      {
+        'app.py': 'from store import Store\ns = Store()\nfor i in ids:\n    show(s.get_user(i))\n',
+        'store.py': 'class Store:\n    x = 1\n' + DB.replace(/^/gm, '    ').trimEnd() + '\n',
+      },
+      'store.py',
+    ],
+  ])('follows it in Python: %s', async (_, files, file) => {
+    expect(await at(files as Record<string, string>)).toMatchObject([
+      [Object.keys(files)[0], expect.any(Number), { ...there, line: expect.any(Number), file }],
+    ]);
+  });
+  const JS = 'export async function user(id) {\n  return await db.query("select * from u where id = ?", [id]);\n}\n';
+  it.each([
+    ['import', 'import { user } from "./db";\nfor (const i of ids) show(await user(i));\n', 'src/db.js'],
+    ['import *', 'import * as db from "./db.js";\nfor (const i of ids) show(await db.user(i));\n', 'src/db.js'],
+    ['require', 'const { user: u } = require("./db");\nfor (const i of ids) show(await u(i));\n', 'src/db.js'],
+    ['@/', 'import { user } from "@/db";\nfor (const i of ids) show(await user(i));\n', 'src/db.js'],
+    ['a folder', 'import { user } from "./db";\nfor (const i of ids) show(await user(i));\n', 'src/db/index.js'],
+  ])('follows it in JavaScript: %s', async (_, code, file) => {
+    expect(await at({ 'src/a.js': code, [file]: JS })).toEqual([['src/a.js', 2, { name: 'user', line: 2, file }]]);
+  });
+  it.each([
+    ['nobody brings it in', { 'app.py': 'for i in ids:\n    show(get_user(i))\n', 'store.py': DB }],
+    [
+      'the file isn’t in the project',
+      { 'app.py': 'from store import get_user\nfor i in ids:\n    show(get_user(i))\n' },
+    ],
+    [
+      'two files could be meant',
+      {
+        'app.py': 'from store import get_user\nfor i in ids:\n    show(get_user(i))\n',
+        'a/store.py': DB,
+        'b/store.py': DB,
+      },
+    ],
+    ['it’s called once', { 'app.py': 'from store import get_user\nshow(get_user(4))\n', 'store.py': DB }],
+    [
+      'somebody presses a button',
+      {
+        'app.py':
+          'from store import get_user\nfor i in ids:\n    if st.button("Show", key=i):\n        show(get_user(i))\n',
+        'store.py': DB,
+      },
+    ],
+  ])('says nothing when %s', async (_, files) => {
+    expect(await at(files as Record<string, string>)).toEqual([]);
+  });
+});

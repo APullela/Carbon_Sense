@@ -1,5 +1,6 @@
 /** Reads the shape of Python, JavaScript and TypeScript with tree-sitter, and looks for the patterns in rules.ts. */
 import type { Node } from 'web-tree-sitter';
+import type { Far } from './far.ts';
 import type { Edit, Finding, Fix, Lang, RuleId } from './types.ts';
 export type Raw = {
   rule: RuleId;
@@ -30,6 +31,9 @@ const GAME: Own = {
     why: 'Adding rows this way copies the whole table each time, so twice as many rows mean four times as much work.',
     fineWhen: 'There are only a few rows.',
     todo: 'Put the pieces into a list, and join them once after the loop, as in `pd.concat(pieces)`.',
+  },
+  ONCE_WORDS: Own = {
+    todo: 'Write a function that takes the whole list and asks once, as in `WHERE id IN (…)`. To save many rows, hand them over together, as with `executemany` in Python.',
   },
   FILE_WORDS: Own = {
     why: 'It opens and reads the same file on every trip round the loop.',
@@ -94,7 +98,17 @@ const num = (n: Node | null | undefined) => {
       : NaN;
 };
 
-export function readCode(root: Node, lang: Lang, text: string, uses: Map<string, number>): Raw[] {
+type Asker = { rule: RuleId; node: Node; line: number };
+type Ask = (call: string) => Far | null;
+export function readCode(root: Node, lang: Lang, text: string, uses: Map<string, number>, far?: Ask): Raw[] {
+  return read(root, lang, text, uses, far).out;
+}
+/** The functions in a file that ask the web or a database each time they're called. */
+export function readAskers(root: Node, lang: Lang, text: string) {
+  const m = read(root, lang, text, null).askers();
+  return new Map([...m].map(([k, { rule, line }]) => [k, { rule, line }]));
+}
+function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | null, far?: Ask) {
   const py = lang === 'python',
     out: Raw[] = [],
     lines = text.split('\n'),
@@ -1082,7 +1096,16 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
   const notData = (f: string) =>
     /^(Object|String|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f) ||
     (!py && /\.get$/.test(f) && !/^(db|knex)/.test(f));
-  type Asker = { rule: RuleId; node: Node; line: number };
+  /** `if st.button(…):` around it. */
+  const pressed = (n: Node) => {
+    for (let p = n.parent; p; p = p.parent)
+      if (
+        p.type === 'if_statement' &&
+        /\b(button|form_submit_button|pressed|clicked)\w*\(/.test(p.childForFieldName('condition')?.text ?? '')
+      )
+        return true;
+    return false;
+  };
   let asking: Map<string, Asker> | null = null;
   /** One function that asks is one thing to look at, however many loops call it. */
   const told = new Set<string>();
@@ -1302,6 +1325,37 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
             sure: 'medium',
             inside: { name: own, line: there.line },
             ...(there.rule === 'uncached-recompute' && { own: MODEL_WORDS }),
+            ...(there.rule === 'n-plus-one-query' && { own: ONCE_WORDS }),
+          },
+          M,
+        );
+      }
+      if (there) return;
+    }
+    // The same, when that function is in another file of the project. A message or a file goes one at a time anyway, and a pressed button
+    // only does it once.
+    if (
+      far &&
+      !/send|download|upload/i.test(n.text.slice(0, 80)) &&
+      !pressed(n) &&
+      M.kind === 'for' &&
+      !batched &&
+      !tries &&
+      !address &&
+      a.some((x) => some(names(x), M.vars))
+    ) {
+      const there = far(f),
+        id = there && `${there.file} ${there.name}`;
+      if (there && id && !told.has(id) && !typed(M) && !untilOne(n, M, true) && !once(n, M)) {
+        told.add(id);
+        inLoop(
+          {
+            rule: there.rule,
+            node: n,
+            sure: 'medium',
+            inside: { name: there.name, line: there.line, file: there.file },
+            ...(there.rule === 'uncached-recompute' && { own: MODEL_WORDS }),
+            ...(there.rule === 'n-plus-one-query' && { own: ONCE_WORDS }),
           },
           M,
         );
@@ -1770,7 +1824,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         mod = m[2]!;
       }
     }
-    if (!mod || !BIG.test(mod)) return;
+    if (!mod || !BIG.test(mod) || !uses) return;
     if (py) {
       // Something else in the project works with it or brings it along.
       if (uses.has('data')) return;
@@ -1798,8 +1852,9 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     void as;
     if (k > 0 && k <= 2) out.push({ rule: 'heavy-dependency', node: n, sure: 'medium' });
   };
-  visit(root, []);
-  return out;
+  // Without the counts, somebody only wants to know which functions ask.
+  if (uses) visit(root, []);
+  return { out, askers };
 }
 /** How often each large library is used, over the whole project. */
 export function bigUses(files: { text: string; lang: Lang }[]) {

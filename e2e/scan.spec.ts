@@ -214,3 +214,27 @@ test('a find without a fix shows the loop, the function that asks, and what to d
   await expect(code.locator('[data-kind=here]')).toHaveCount(2);
   await expect(page.getByRole('heading', { name: 'What you can do' })).toBeVisible();
 });
+
+test('a function in another file is found, and its lines are shown', async ({ page }) => {
+  await page.goto('/scan');
+  await page
+    .locator('input[type=file][multiple]:not([webkitdirectory])')
+    .first()
+    .setInputFiles([
+      {
+        name: 'app.py',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('from store import get_user\nfor i in ids:\n    show(get_user(i))\n'),
+      },
+      {
+        name: 'store.py',
+        mimeType: 'text/plain',
+        buffer: Buffer.from(
+          'def get_user(id):\n    return db.execute("SELECT * FROM users WHERE id = ?", (id,)).fetchone()\n',
+        ),
+      },
+    ]);
+  await expect(page.getByText('The loop calls get_user, and that does it on line 2 of store.py.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'In store.py' })).toBeVisible();
+  await expect(page.locator('.code').nth(1)).toContainText('SELECT * FROM users');
+});

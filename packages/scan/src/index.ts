@@ -2,6 +2,7 @@ import type { Language, Parser } from 'web-tree-sitter';
 import { RUNS, type Runs } from '@cs/energy';
 import { readActions } from './actions.ts';
 import { bigUses, readCode } from './code.ts';
+import { follow } from './far.ts';
 import { readJava } from './java.ts';
 import { copied, isTest, langOf, minified } from './files.ts';
 import { RULES } from './rules.ts';
@@ -32,6 +33,23 @@ export async function scan(
       return lang && !minified(f.text) ? [{ ...f, lang }] : [];
     }),
     uses = bigUses(list),
+    // Tests and copies of libraries aren't what the project does.
+    far = follow(
+      list.filter((f) => f.lang !== 'actions' && f.lang !== 'java' && f.text.length <= BIG && !isTest(f.path)),
+      (f, use) => {
+        const known = f.lang === 'actions' ? null : tools.langs[f.lang];
+        if (!known) return null;
+        tools.parser.setLanguage(known);
+        const tree = tools.parser.parse(f.text);
+        try {
+          return tree && use(tree.rootNode);
+        } catch {
+          return null;
+        } finally {
+          tree?.delete();
+        }
+      },
+    ),
     out: Finding[] = [],
     size = o.size ?? files.length;
   for (const [i, f] of list.entries()) {
@@ -101,7 +119,7 @@ export async function scan(
     try {
       for (const r of f.lang === 'java'
         ? readJava(tree.rootNode, f.text)
-        : readCode(tree.rootNode, f.lang, f.text, uses))
+        : readCode(tree.rootNode, f.lang, f.text, uses, isTest(f.path) ? undefined : far(f)))
         // Tests hold odd loops on purpose and run now and then. In ten projects, no find in a test was worth a look.
         if (!isTest(f.path))
           add(
