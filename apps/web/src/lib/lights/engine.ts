@@ -384,7 +384,7 @@ function distant(b: Shape): Shape {
   }
   return { p, c, move: b.move, middle: b.middle, whirl: b.whirl };
 }
-/** The discs turn this long after somebody last did something, in milliseconds. */
+/** The discs turn and the rope of the gate runs this long after somebody last did something, in milliseconds. */
 const REST = 45_000;
 /** A stream takes this long, in seconds. */
 const LONG = 1.55;
@@ -1222,9 +1222,12 @@ export function start(canvas: HTMLCanvasElement) {
     lastY = scrollY;
     // The first picture can be dated a little before the clock was started.
     const dt = clamp(gap / 1000 || 0.016, 0.001, 0.05);
-    time += dt;
     brisk += ((t - touched < REST ? 1 : 0) - brisk) * (1 - Math.exp(-dt * 1.6));
-    if (brisk > 0.003) whirl += dt * brisk;
+    // The discs and the rope of the gate have one clock, so they come to rest together.
+    if (brisk > 0.003) {
+      time += dt * brisk;
+      whirl += dt * brisk;
+    }
     gapNow = dt;
     passed = Math.min(1, gap / 1000 || 0.016);
     mouseOn += ((stage.eye ? 0 : stage.mouse.on) - mouseOn) * (1 - Math.exp(-dt * 5));

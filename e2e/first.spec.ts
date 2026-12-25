@@ -80,7 +80,9 @@ test('the picture is only drawn again when something in it changes', async ({ pa
   await expect.poll(() => drawn(500), { timeout: 20_000 }).toBe(0);
 });
 
-test('the discs turn by themselves, and rest when nobody has done anything for a while', async ({ page }) => {
+test('the discs and the rope move by themselves, and rest when nobody has done anything for a while', async ({
+  page,
+}) => {
   await page.goto('/');
   await page.waitForTimeout(3500);
   const look = async (id: string) => {
@@ -91,17 +93,20 @@ test('the discs turn by themselves, and rest when nobody has done anything for a
     return Buffer.compare(a, await page.screenshot()) !== 0;
   };
   expect(await look('projects'), 'the 44 projects').toBe(true);
+  expect(await look('gate'), 'the rope').toBe(true);
   expect(await look('give'), 'the tree').toBe(false);
   // As if the last movement had been a minute earlier.
   await page.evaluate(() => {
     const now = performance.now.bind(performance);
     performance.now = () => now() - 60_000;
   });
-  await page.locator('#projects').evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
-  await page.waitForTimeout(5000);
-  const a = await page.screenshot();
-  await page.waitForTimeout(900);
-  expect(Buffer.compare(a, await page.screenshot())).toBe(0);
+  for (const id of ['projects', 'gate']) {
+    await page.locator(`#${id}`).evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
+    await page.waitForTimeout(5000);
+    const a = await page.screenshot();
+    await page.waitForTimeout(900);
+    expect(Buffer.compare(a, await page.screenshot()), id).toBe(0);
+  }
 });
 
 test('the lights are drawn, and every part of the page can be scrolled through', async ({ page }) => {

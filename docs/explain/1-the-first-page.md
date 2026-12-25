@@ -33,7 +33,7 @@ A part stays in front of you for a while before the floor moves. The 44 projects
 
 The lights come along. On the way they leave one picture, fly over the floor and swirl into the next, so there's never more than one light for a check. The picture they left stays behind as an empty tile. The scrolling decides how far they are.
 
-Circles turn slowly by themselves, each one against its neighbors. When nobody has done anything for 45 seconds, they come to rest and nothing is drawn any more.
+Circles turn slowly by themselves, each one against its neighbors, and the rope of the gate runs on. When nobody has done anything for 45 seconds, they come to rest and nothing is drawn any more.
 
 Going to another page of the site is different: there the lights fly over by themselves in one stream.
 
