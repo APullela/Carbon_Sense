@@ -1987,14 +1987,11 @@ html:has(.learn) {
   }
   /* Room for the longest answer, so nothing jumps when it comes. */
   .clock-say {
-    min-height: 226px;
+    min-height: 118px;
   }
   .clock-say h2[data-old] {
     font-size: 23px;
     line-height: 1.15;
-  }
-  .club-words > .big {
-    min-height: 3lh;
   }
 }
 @media (max-width: 939px) {
@@ -2220,5 +2217,13 @@ html:has(.learn) {
   .deck .yours label {
     position: absolute;
     clip-path: inset(50%);
+  }
+}
+@media (max-width: 699px) {
+  .clock-say {
+    min-height: 226px;
+  }
+  .club-words > .big {
+    min-height: 3lh;
   }
 }
