@@ -90,6 +90,12 @@ export function Story() {
         measuring = true;
         if (lay) stage.floor!({ tilt: 0, high: 1 }, null);
         vh = innerHeight;
+        // Longer words, in another language or with more room between the letters, make the opening taller instead of lying on each other.
+        const words = plates[0]!.querySelector<HTMLElement>('.start-in')!,
+          key = plates[0]!.querySelector<HTMLElement>('.start-key')!;
+        plates[0]!.style.minHeight = '';
+        if (words.offsetTop + words.offsetHeight + 12 > key.offsetTop)
+          plates[0]!.style.minHeight = `${words.offsetTop + words.offsetHeight + 150 + vh - key.offsetTop}px`;
         plates.forEach((el) => {
           el.style.top = hangs(el);
         });
@@ -205,6 +211,7 @@ export function Story() {
     const size = new ResizeObserver(measure);
     size.observe(box);
     plates.forEach((p) => size.observe(p));
+    size.observe(plates[0]!.querySelector('.start-in')!);
     addEventListener('scroll', look, { passive: true });
     addEventListener('resize', measure);
     // The browser would move the page too, and not every browser does.

@@ -516,6 +516,27 @@ test('in high contrast mode nothing that floats is see-through', async ({ browse
   await page.close();
 });
 
+test('with more room between lines, words and letters, nothing on a phone runs into each other', async ({ page }) => {
+  // The amounts that WCAG 1.4.12 asks for.
+  const content =
+    '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('.nav-track')).toHaveAttribute('data-bones', 'fill');
+  await page.addStyleTag({ content });
+  await expect
+    .poll(async () => {
+      const a = (await page.locator('.start-in').boundingBox())!,
+        b = (await page.locator('.start-key').boundingBox())!;
+      return b.y - a.y - a.height;
+    })
+    .toBeGreaterThan(0);
+  await page.goto('/repeats?of=twbs/bootstrap');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('184');
+  await page.addStyleTag({ content });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
 test('when the browser translates a page, longer words still fit', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.tags span').first()).toBeVisible();
