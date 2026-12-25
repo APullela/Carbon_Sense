@@ -16,20 +16,26 @@ Don't write names, ages, schools or anything else that says who somebody is. "Te
 
 ## Testing: at least ten people
 
-Give them the site and one job: "Find something wasteful in this project and fix it." Then stay quiet and watch. Write down what they **did**, not only what they said.
+Give them the first page and say only this, one at a time. Then stay quiet and watch. Write down what they **did**, not only what they said.
 
-|           | When | Computer or phone | Finished a scan? | Finished a proof? | Where did they stop or get lost? | What did they say? |
-| --------- | ---- | ----------------- | ---------------- | ----------------- | -------------------------------- | ------------------ |
-| Tester 1  |      |                   |                  |                   |                                  |                    |
-| Tester 2  |      |                   |                  |                   |                                  |                    |
-| Tester 3  |      |                   |                  |                   |                                  |                    |
-| Tester 4  |      |                   |                  |                   |                                  |                    |
-| Tester 5  |      |                   |                  |                   |                                  |                    |
-| Tester 6  |      |                   |                  |                   |                                  |                    |
-| Tester 7  |      |                   |                  |                   |                                  |                    |
-| Tester 8  |      |                   |                  |                   |                                  |                    |
-| Tester 9  |      |                   |                  |                   |                                  |                    |
-| Tester 10 |      |                   |                  |                   |                                  |                    |
+1. "Look at this page for ten seconds." Hide it and ask: "What is this site for?"
+2. "Find out if a project you know runs the same check twice."
+3. "Now get what you'd need to stop it."
+
+|           | Computer or phone | What did they say the site is for? | Found the repeats? | Got the lines for the gate? | Where did they stop or get lost? | What did they say? |
+| --------- | ----------------- | ---------------------------------- | ------------------ | --------------------------- | -------------------------------- | ------------------ |
+| Tester 1  |                   |                                    |                    |                             |                                  |                    |
+| Tester 2  |                   |                                    |                    |                             |                                  |                    |
+| Tester 3  |                   |                                    |                    |                             |                                  |                    |
+| Tester 4  |                   |                                    |                    |                             |                                  |                    |
+| Tester 5  |                   |                                    |                    |                             |                                  |                    |
+| Tester 6  |                   |                                    |                    |                             |                                  |                    |
+| Tester 7  |                   |                                    |                    |                             |                                  |                    |
+| Tester 8  |                   |                                    |                    |                             |                                  |                    |
+| Tester 9  |                   |                                    |                    |                             |                                  |                    |
+| Tester 10 |                   |                                    |                    |                             |                                  |                    |
+
+If somebody has time left: "Drop a folder of code into the scanner." Write down where they got lost there too.
 
 ## What we changed because of it
 

@@ -32,7 +32,8 @@ export function AiReads() {
           <Said>Is it safe to skip? An AI reads the job.</Said>
         </h2>
         <p className="reads-two" data-calm="">
-          Then our code looks for every word it quoted. If the words aren’t there, the job runs.
+          A check is a list of jobs. The AI quotes the words that decide each one. If our code can’t find them, the job
+          runs.
         </p>
         <Link href="/repeats#gate" className="btn">
           Try it on a real check
