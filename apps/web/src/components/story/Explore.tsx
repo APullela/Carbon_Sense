@@ -28,34 +28,85 @@ export function Explore() {
     const v = view(innerWidth, innerHeight),
       at = deepGroups(v),
       links = [...names.current!.querySelectorAll<HTMLAnchorElement>('a')];
+    const hint = el.querySelector('p')!;
     let raf = 0,
-      wide: number[] = [];
-    const shown = new Set<number>(),
+      wide: number[] = [],
+      high = 0;
+    // Which names are in sight, and whether they stand above their cluster.
+    const shown = new Map<number, boolean>(),
+      gone = at.map(() => 0),
       born = performance.now();
+    let yaw = eye.yaw,
+      quick = 0;
     const follow = () => {
-      if (!wide.length) wide = links.map((a) => a.offsetWidth);
+      quick = quick * 0.9 + Math.abs(eye.yaw - yaw) * 0.1;
+      yaw = eye.yaw;
+      if (!wide.length) {
+        wide = links.map((a) => a.offsetWidth);
+        high = links[0]!.offsetHeight;
+      }
       const spots = at.map((g, i) => {
-          const q = stage.place?.(g.x, g.y - g.r - 0.05, g.z);
-          return q?.near ? { i, x: q.x, y: q.y, size: q.near * g.r * (shown.has(i) ? 1.25 : 1) } : null;
+          const q = stage.place?.(g.x, g.y, g.z);
+          if (!q?.near) return null;
+          const px = (q.near * innerHeight) / v.h / 2;
+          return {
+            i,
+            x: q.x,
+            y: q.y,
+            r: px * g.r,
+            heart: px * g.heart,
+            size: px * (g.r + g.heart * 2) * (shown.has(i) ? 3 : 1),
+          };
         }),
-        // The hint and the button keep their places. After that, the nearest and largest groups get their names first.
+        // The hint and the button keep their places. After that, near and large groups get their names first, and those with many repeats.
         taken = [
-          [0, innerHeight - 60, 620, innerHeight],
+          [0, hint.offsetTop, hint.offsetLeft + hint.offsetWidth, innerHeight],
           [innerWidth - 150, 0, innerWidth, 84],
-        ];
+        ],
+        top = (s: { y: number; r: number }, above: boolean) => (above ? s.y - s.r - high - 4 : s.y + s.r + 4),
+        fits = (b: number[], own: { i: number; heart: number }, slack: number) =>
+          // Half a name says nothing.
+          b[0]! > 4 &&
+          b[2]! < innerWidth - 4 &&
+          b[1]! > 4 &&
+          b[3]! < innerHeight - 4 &&
+          !taken.some(
+            (t) => b[0]! + slack < t[2]! && b[2]! - slack > t[0]! && b[1]! + slack < t[3]! && b[3]! - slack > t[1]!,
+          ) &&
+          // A name on somebody else's repeats would tell the wrong story.
+          !spots.some(
+            (h) =>
+              h &&
+              h.i !== own.i &&
+              h.heart > Math.max(9, own.heart * 0.55) &&
+              Math.hypot(h.x - clamp(h.x, b[0]!, b[2]!), h.y - clamp(h.y, b[1]!, b[3]!)) < h.heart - slack * 2,
+          ),
+        was = new Map(shown),
+        now = performance.now();
       shown.clear();
-      if (performance.now() - born > 1100)
+      if (now - born > 1100)
         for (const s of spots.filter((s) => !!s).sort((a, b) => b.size - a.size)) {
+          // Names keep calm while you turn: one in sight holds its side and gives way late, and one that left waits before it comes back.
           const w = wide[s.i]! / 2,
-            box = [s.x - w, s.y + 2, s.x + w, s.y + 52];
-          if (taken.some((t) => box[0]! < t[2]! && box[2]! > t[0]! && box[1]! < t[3]! && box[3]! > t[1]!)) continue;
-          taken.push(box);
-          shown.add(s.i);
+            old = was.get(s.i);
+          if (old === undefined && (quick > 0.006 || now - gone[s.i]! < 600)) continue;
+          for (const above of old === undefined ? [false, true] : [old]) {
+            const y = top(s, above),
+              b = [s.x - w, y, s.x + w, y + high];
+            if (!fits(b, s, old === undefined ? 0 : 6)) continue;
+            taken.push(b);
+            shown.set(s.i, above);
+            break;
+          }
+          if (old !== undefined && !shown.has(s.i)) gone[s.i] = now;
         }
       for (const [i, s] of spots.entries()) {
         const a = links[i]!;
         a.style.visibility = s ? '' : 'hidden';
-        if (s) a.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,2px)`;
+        // A name that fades out does so where it was.
+        const above = shown.get(i) ?? a.dataset.above === '';
+        a.toggleAttribute('data-above', above);
+        if (s) a.style.transform = `translate(${s.x.toFixed(1)}px,${top(s, above).toFixed(1)}px) translate(-50%)`;
         a.toggleAttribute('data-far', !shown.has(i));
       }
       raf = requestAnimationFrame(follow);

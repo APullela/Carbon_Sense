@@ -744,6 +744,8 @@ li[data-lit] .stamp {
   overflow: hidden;
   cursor: grab;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .explore:active {
   cursor: grabbing;
@@ -760,20 +762,16 @@ li[data-lit] .stamp {
   position: absolute;
   left: 0;
   top: 0;
-  padding: 6px 12px;
+  padding: 5px 10px;
   text-align: center;
   white-space: nowrap;
   text-decoration: none;
   font-size: 17px;
   line-height: 1.2;
   border-radius: 10px;
-  text-shadow:
-    0 0 6px var(--color-night),
-    0 0 2px var(--color-night);
+  /* Lights pass behind it, and the words stay readable. */
+  background: color-mix(in srgb, var(--color-night) 86%, transparent);
   transition: opacity 0.25s;
-}
-.explore li a:is(:hover, :focus-visible) {
-  text-shadow: none;
 }
 .explore li a span {
   display: block;
@@ -795,9 +793,12 @@ li[data-lit] .stamp {
 }
 .explore > p {
   position: absolute;
-  left: 24px;
-  bottom: 24px;
+  left: 12px;
+  bottom: 14px;
+  padding: 8px 12px;
+  border-radius: 10px;
   font-size: 18px;
+  background: color-mix(in srgb, var(--color-night) 86%, transparent);
 }
 .explore > .btn {
   position: absolute;
@@ -2383,6 +2384,12 @@ html:has(.learn) {
     .picks > :not(h2)
   ) {
     zoom: 1.28;
+  }
+  .explore :is(li a, p) {
+    font-size: 21px;
+  }
+  .explore li a span {
+    font-size: 18px;
   }
   /* On a slide the file fills the height by itself. */
   .deck .file :is(li, .stamp) {

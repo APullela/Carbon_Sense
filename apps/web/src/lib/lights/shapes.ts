@@ -530,19 +530,22 @@ export function own(v: View, mine: Mine[], box: Room, lit = true): Shape {
   });
 }
 /** For the big window: the same projects as balls in a deep room. */
-export function deepGroups(v: View): (Group & { z: number })[] {
+/** `heart` is how far the ball of repeats inside reaches. */
+export function deepGroups(v: View): (Group & { z: number; heart: number })[] {
   const wide = v.tall ? 3.4 : 6.4;
   return PROJECTS.map((p, project) => ({ p, project }))
     .sort((a, b) => b.p.checks - a.p.checks)
     .map(({ p, project }, k) => {
       const d = Math.sqrt((k + 0.3) / PROJECTS.length) * wide,
-        a = k * GOLD;
+        a = k * GOLD,
+        r = 0.036 * Math.sqrt(p.checks) * (v.tall ? 0.6 : 0.82);
       return {
         project,
         x: Math.cos(a) * d,
         y: Math.sin(k * 1.7) * 1.5 * (0.4 + d / wide),
         z: Math.sin(a) * d,
-        r: 0.036 * Math.sqrt(p.checks) * (v.tall ? 0.6 : 0.82),
+        r,
+        heart: p.repeats ? r * Math.max(0.2, Math.cbrt(p.repeats / p.checks) * 0.9) : 0,
       };
     });
 }
@@ -551,13 +554,11 @@ export function galaxy(v: View): Shape {
   return build(STILL, (i) => {
     const l = LIGHTS[i]!,
       g = at[l.project]!,
-      p = PROJECTS[l.project]!,
-      core = Math.cbrt(p.repeats / p.checks) * 0.9,
       // Repeats are a ball inside, and the other checks a thin shell around it.
       [a, b] = even(l.nth),
       up = b * 2 - 1,
       s = Math.sqrt(1 - up * up),
-      d = g.r * (l.hot ? Math.max(0.2, core) : 1);
+      d = l.hot ? g.heart : g.r;
     return [
       g.x + Math.cos(a * TAU) * s * d,
       g.y + up * d,

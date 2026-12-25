@@ -128,6 +128,17 @@ test('the lights can be explored, and Escape brings you back', async ({ page }) 
   await b.click();
   await expect(page.locator('dialog.explore')).toBeVisible();
   await expect(page.locator('.explore li a').first()).toBeAttached();
+  // The project with the most repeats has its name in the first view, and every name in sight is whole.
+  const seen = page.locator('.explore li a:not([data-far])');
+  await expect(seen.filter({ hasText: 'claw-code' })).toBeInViewport({ ratio: 1 });
+  const cut = await seen.evaluateAll(
+    (all) =>
+      all.filter((a) => {
+        const q = a.getBoundingClientRect();
+        return q.left < 0 || q.top < 0 || q.right > innerWidth || q.bottom > innerHeight;
+      }).length,
+  );
+  expect(cut).toBe(0);
   await page.mouse.move(700, 450);
   await page.mouse.wheel(0, -300);
   await page.keyboard.press('Escape');
