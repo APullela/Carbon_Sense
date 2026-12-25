@@ -26,6 +26,11 @@ const GAME: Own = {
     fineWhen: 'The loop needs a different model each time.',
     todo: 'Load the model once, above the loop or the function.',
   },
+  TABLE_WORDS: Own = {
+    why: 'Adding rows this way copies the whole table each time, so twice as many rows mean four times as much work.',
+    fineWhen: 'There are only a few rows.',
+    todo: 'Put the pieces into a list, and join them once after the loop, as in `pd.concat(pieces)`.',
+  },
   FILE_WORDS: Own = {
     why: 'It opens and reads the same file on every trip round the loop.',
     fineWhen: 'Another program changes the file in between.',
@@ -604,6 +609,24 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     if (n.type === CALL || n.type === 'new_expression') call(n, L, M, loops);
     if (!py && n.type === 'augmented_assignment_expression' && L && L === M && /\.innerHTML$/.test(left(n)?.text ?? ''))
       grows(n, L);
+    // `df = pd.concat([df, row])` and `a = np.append(a, x)` copy everything that's there already.
+    if (py && n.type === 'assignment' && L && M && left(n)?.type === 'identifier' && right(n)?.type === CALL) {
+      const r = right(n)!,
+        to = left(n)!.text,
+        first = args(r)[0],
+        old = /^(pd|pandas|np|numpy)\.concat(enate)?$/.test(fn(r))
+          ? first?.type === 'list' && kids(first).some((x) => x.text === to)
+          : /^(np|numpy)\.append$/.test(fn(r))
+            ? first?.text === to
+            : fn(r) === `${to}.append` && /\bpandas\b/.test(text);
+      // Started over on every trip? Then it never grows large.
+      let again = L.vars.has(to);
+      all(L.node, (x) => {
+        if (x.type === 'assignment' && left(x)?.text === to && !names(right(x)).has(to)) again = true;
+      });
+      if (old && !again && !once(n, L))
+        out.push({ rule: 'uncached-recompute', node: n, sure: 'medium', fix: null, own: TABLE_WORDS });
+    }
     if (
       (n.type === 'augmented_assignment' || n.type === 'assignment') &&
       py &&

@@ -794,3 +794,37 @@ describe('things that looked like waste in 60 projects, the second time', () => 
     expect((await look(path, code)).rules).toEqual([]);
   });
 });
+
+describe('a table that grows one row at a time', () => {
+  it.each([
+    [
+      'pandas',
+      'import pandas as pd\ndf = pd.DataFrame()\nfor r in rows:\n    df = pd.concat([df, make(r)], ignore_index=True)\n',
+    ],
+    ['numpy', 'import numpy as np\na = np.array([])\nfor r in rows:\n    a = np.append(a, r)\n'],
+    [
+      'old pandas',
+      'import pandas as pd\ndf = pd.DataFrame()\nshow(pd.to_datetime(day), pd.cut(age, 3))\nfor r in rows:\n    df = df.append(make(r))\n',
+    ],
+  ])('sees it with %s', async (_, code) => {
+    const { rules } = await look('a.py', code);
+    expect(rules).toEqual(['uncached-recompute']);
+  });
+  it.each([
+    ['pieces in a list', 'import pandas as pd\nl = []\nfor r in rows:\n    l.append(make(r))\ndf = pd.concat(l)\n'],
+    [
+      'another table each time',
+      'import pandas as pd\nfor r in rows:\n    x = pd.concat([base, make(r)])\n    show(x)\n',
+    ],
+    [
+      'a table made new on each trip',
+      'import pandas as pd\nfor r in rows:\n    df = load(r)\n    df = pd.concat([df, extra])\n    save(df)\n',
+    ],
+    [
+      'five known files',
+      'import pandas as pd\ndf = pd.DataFrame()\nfor r in ["a", "b", "c"]:\n    df = pd.concat([df, make(r)])\n',
+    ],
+  ])('leaves %s alone', async (_, code) => {
+    expect((await look('a.py', code)).rules).toEqual([]);
+  });
+});
