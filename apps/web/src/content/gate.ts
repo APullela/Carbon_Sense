@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v6
       - run: npm ci
       - run: npm test
-  build and send:
+  build-and-send:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

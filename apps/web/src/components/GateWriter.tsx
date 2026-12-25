@@ -7,6 +7,7 @@ import { copyText } from '@/lib/copy';
 import { gone, GONE } from '@/lib/gone';
 import { Diff } from './Diff';
 import { FileRead, useSteps } from './FileRead';
+import { sentence } from '@/lib/quoted';
 type Check = { name: string; path: string; repeats: number };
 type Out = {
   who: 'ai' | 'rules';
@@ -270,7 +271,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
                     {l ? 'We can’t place a gate here' : mine ? 'You say it’s safe to skip' : SAYS[j.verdict]}
                   </span>
                   <p>
-                    {l ? l.why : j.because} {!l && j.quote && <code>{j.quote}</code>}
+                    {l ? l.why : sentence(j.because)} {!l && j.quote && <code>{j.quote}</code>}
                   </p>
                   {!l && j.was && (
                     <p className="overruled">

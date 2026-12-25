@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { LEMONADE } from '@/content/gate';
 import read from '@data/ai-read.json';
-import { marksOf, rowsOf } from './quoted';
+import { marksOf, rowsOf, sentence } from './quoted';
 test('finds the words of a real answer in the file', () => {
   const lines = LEMONADE.split('\n');
   const m = marksOf(LEMONADE, read.jobs);
@@ -27,4 +27,9 @@ test('a long file is shown only around the marks', () => {
     { n: 13, text: '      - run: npm publish', marks: m },
   ]);
   expect(rowsOf(FILE, m)).toHaveLength(13);
+});
+test('an answer reads as a sentence', () => {
+  expect(sentence(' it only runs tests')).toBe('It only runs tests.');
+  expect(sentence('It sends a message.')).toBe('It sends a message.');
+  expect(sentence('')).toBe('');
 });

@@ -1900,6 +1900,10 @@ main [id]:not([data-stop]) {
   :is(.how, summary) {
     padding-block: 10px;
   }
+  /* Easy to hit, without pushing the lines of its sentence apart. */
+  button.how {
+    margin-block: -10px;
+  }
   .shares a {
     display: inline-block;
     padding-block: 9px;

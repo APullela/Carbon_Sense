@@ -6,19 +6,19 @@
   {
    "job": "recipes",
    "verdict": "only-checks",
-   "because": "It only runs the test suite on the code.",
+   "because": "it only runs tests on the code",
    "quote": "run: npm test"
   },
   {
-   "job": "build and send",
+   "job": "build-and-send",
    "verdict": "does-more",
-   "because": "It sends a POST request to an external service.",
+   "because": "it posts a message to an external service",
    "quote": "run: 'curl -X POST https://chat.example.com/hook -d \"built\"'"
   },
   {
    "job": "taste",
    "verdict": "not-sure",
-   "because": "The script's actions are not visible in the workflow.",
+   "because": "the script’s behavior is unknown",
    "quote": "run: ./scripts/taste.sh"
   }
  ]

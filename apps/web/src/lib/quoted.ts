@@ -44,3 +44,8 @@ export function rowsOf(file: string, marks: Mark[], all = 30, around = 2): Row[]
   });
   return out;
 }
+/** The AI doesn't always write a capital and a full stop. Nothing else about its words changes. */
+export const sentence = (s: string) => {
+  const t = s.trim();
+  return t && t[0]!.toUpperCase() + t.slice(1) + (/[.!?]$/.test(t) ? '' : '.');
+};
