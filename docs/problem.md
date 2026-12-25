@@ -6,11 +6,12 @@ This is a draft to argue with. The team writes its own entry in its own words, a
 
 ## Who has it
 
-Everybody who keeps code on GitHub with automatic checks: open projects, companies, school clubs. The people who pay for it are the ones who wait for the check, and whoever buys the electricity.
+Projects on GitHub with automatic checks where many people send in changes: open projects and companies. Small ones hardly have it, as you can see below. The people who pay for it are the ones who wait for the check, and whoever buys the electricity.
 
 ## How big is it
 
 - **1 in 13.** We read 40,733 finished runs of 44 of the most-starred projects on GitHub on December 23, 2026. 14,303 of them checked code. 1,076 of those ran again after the same check had passed on the same files, letter for letter. One busy project, ultraworkers/claw-code, made 424 of them. Without it the count is 1 in 21.
+- **Small projects hardly have it.** On December 25 we counted the same way in 108 school, student and hackathon projects. 12 of them had checks we could compare. 6 of their 893 checks were repeats, so 1 in 149. The gate is for projects where many people send in changes. (`node tools/students.mjs`)
 - **We first said 1 in 12.** Our rule compared files, but didn't ask whether the first check had ended when the second one started. In those cases nobody knew the answer yet, so they weren't repeats. On December 24 we fixed the rule and counted again.
 - **Did both runs really see the same files?** GitHub tests a pull request mixed with the newest main branch. We looked at 240 of the merges, picked at random. In 239 the change already had all of main in it, so the files were the same.
 - **1,033 of the 1,076 came with a merge.** The change had just passed. In the middle case, the second run came 5 minutes after the first.

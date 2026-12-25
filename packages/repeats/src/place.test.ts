@@ -87,9 +87,24 @@ describe('who may be skipped', () => {
   it('rules only say yes when they know every part', () => {
     expect(byRules(test)).toMatchObject({ verdict: 'not-sure', quote: 'npm run report' });
     const only = (run: string) => byRules({ id: 'a', name: 'a', steps: [{ name: '', uses: '', run }] }).verdict;
-    for (const r of ['npm ci\nnpm test', 'pip install -r a.txt && pytest -q', 'cargo test', './gradlew check'])
+    for (const r of [
+      'npm ci\nnpm test',
+      'pip install -r a.txt && pytest -q',
+      'cargo test',
+      './gradlew check',
+      'cd ./backend/\nnpm ci\nnpm run lint',
+      'python -m py_compile main.py',
+    ])
       expect(only(r), r).toBe('only-checks');
-    for (const r of ['npm test && npx semantic-release', './run.sh', 'npm ci', 'npm test | mail x', 'npx something'])
+    for (const r of [
+      'npm test && npx semantic-release',
+      './run.sh',
+      'npm ci',
+      'npm test | mail x',
+      'npx something',
+      'cd backend',
+      'cd x && ./go',
+    ])
       expect(only(r), r).toBe('not-sure');
     expect(byRules(ship)).toMatchObject({ verdict: 'does-more', quote: 'npm publish' });
     expect(byRules({ id: 'a', name: 'a', steps: [{ name: '', uses: 'some/thing@v1', run: '' }] }).verdict).toBe(

@@ -34,7 +34,7 @@ const OPEN = "steps.gate.outputs.needed == 'true'",
     /^(actions\/(checkout|setup-[\w-]+|cache|upload-artifact|download-artifact)|astral-sh\/(setup-uv|ruff-action)|pnpm\/action-setup|oven-sh\/setup-bun|dtolnay\/rust-toolchain|swatinem\/rust-cache|golangci\/golangci-lint-action|ruby\/setup-ruby|denoland\/setup-deno|gradle\/actions\/[\w-]+)@/i,
   /** Commands that only read the files, or bring in packages. Without an AI, every command of a job has to be one of these. */
   READS =
-    /^(npm (ci|install|i|test|t|(run|run-script) (test|lint|build|check|typecheck|types?|unit|format:check|tsc)[\w:-]*)|(yarn|pnpm)( install| i| test| lint| build)?|(yarn|pnpm) (run )?(test|lint|build|check|typecheck)[\w:-]*|npx (tsc|eslint|vitest|jest|prettier --check)|pip3? install|python3? -m (pip install|pytest|unittest)|pytest|tox|nox|ruff|mypy|flake8|uv (sync|run (pytest|ruff|mypy))|poetry (install|run (pytest|ruff|mypy))|cargo (test|clippy|build|check|fmt|nextest)|go (vet|test|build)|make (test|check|lint|build)|\.?\/?gradlew (test|check|build)|mvn [\w\s-]*(test|verify)|bundle (install|exec (rspec|rubocop|rake test)))\b/;
+    /^(cd|npm (ci|install|i|test|t|(run|run-script) (test|lint|build|check|typecheck|types?|unit|format:check|style:check|tsc)[\w:-]*)|(yarn|pnpm)( install| i| test| lint| build)?|(yarn|pnpm) (run )?(test|lint|build|check|typecheck)[\w:-]*|npx (tsc|eslint|vitest|jest|next lint|prettier (--check|-c))|pip3? install|python3? -m (pip install|pytest|unittest|py_compile|compileall)|pytest|tox|nox|ruff|mypy|flake8|uv (sync|run (pytest|ruff|mypy|flake8))|poetry (install|run (pytest|ruff|mypy|flake8))|cargo (test|clippy|build|check|fmt|nextest)|go (vet|test|build)|make (test|check|lint|build)|\.?\/?gradlew (test|check|build)|mvn [\w\s-]*(test|verify)|bundle (install|exec (rspec|rubocop|rake test)))\b/;
 
 function open(src: string) {
   const count = new LineCounter(),
@@ -80,7 +80,7 @@ export function byRules(job: Job): Judged {
     return { job: job.id, verdict: 'not-sure', because: 'Our rules don’t know what this part does.', quote: odd.uses };
   const all = job.steps.flatMap((s) => s.run.replace(/\\\n/g, ' ').split(/\n|&&|;/)).flatMap((l) => l.trim() || []),
     strange = all.find((l) => !READS.test(l) || /[|>`]|\$\(/.test(l)),
-    test = all.findLast((l) => !/\b(ci|i|install|sync)\b/.test(l));
+    test = all.findLast((l) => !/^cd\b|\b(ci|i|install|sync)\b/.test(l));
   if (strange)
     return {
       job: job.id,

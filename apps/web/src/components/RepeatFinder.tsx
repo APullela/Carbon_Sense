@@ -1,5 +1,6 @@
 'use client';
 import { projectOf, repeats, type Found } from '@cs/repeats';
+import students from '@data/students.json';
 import { useEffect, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
 import { NoAnswer } from '@/lib/github';
@@ -337,6 +338,10 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
               <h1>Nothing repeated in what we read.</h1>
               <p>
                 {n} checks of {a!.repo} since {since(a!.checks[0]!.at)}, and every one had something new to look at.
+              </p>
+              <p>
+                That’s normal for a small project. In {students.checking} school and hackathon projects we found{' '}
+                {students.repeats} repeats in {students.checks} checks.
               </p>
             </>
           ) : gate === 2 ? (

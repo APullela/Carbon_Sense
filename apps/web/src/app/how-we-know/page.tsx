@@ -4,6 +4,7 @@ import { ledHours, MILE_SOURCE } from '@cs/energy';
 import { EPA_LB_PER_MWH, FACTOR_SOURCE, FACTORS, gramsFromMix, lbPerMwhToGrams } from '@cs/grid';
 import judged from '@data/ai-score.json';
 import reads from '@data/reads.json';
+import students from '@data/students.json';
 import study from '@data/repeats.json';
 import proofs from '@data/sample-proofs.json';
 import real from '@data/scan-real.json';
@@ -114,7 +115,11 @@ export default function How() {
               One project, {LOUDEST.repo}, made {n(LOUDEST.repeats)} of the repeats. Without it, the count is 1 in{' '}
               {ONE_IN_WITHOUT}.
             </li>
-            <li>These are famous projects. Small ones may repeat more or less.</li>
+            <li>
+              These are famous projects, and small ones repeat much less. On December 25 we counted the same way in{' '}
+              {students.projects} school and hackathon projects. {students.checking} of them had checks we could
+              compare, and {students.repeats} of their {students.checks} checks were repeats.
+            </li>
             <li>
               Until December 24 we also counted repeats that started before the first check had ended, and said 1 in 12.
               We left those out and counted again.
