@@ -72,9 +72,9 @@ export function show(scene: Scene, secs = 1.6, flow = 0) {
   stage.secs = secs;
   stage.turn++;
 }
-/** How many checks one light stands for: 1, or 4 on phones and slow computers. */
 /** On the first page: is the camera between two sections? */
 export const awayCell = cell(false);
+/** How many checks one light stands for: 1, or 4 on phones and slow computers. */
 export const perCell = cell(1);
 /** What is drawing: nothing yet, the graphics chip, or a still picture. */
 export const drawnCell = cell<'' | 'live' | 'still'>('');

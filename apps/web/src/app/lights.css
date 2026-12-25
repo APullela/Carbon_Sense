@@ -1764,7 +1764,6 @@ main:has(> .sky) > .sheetpage,
 .scan-test > div {
   height: calc(22 * var(--vh, 1svh));
   min-height: 130px;
-  border-bottom: 2px solid #55666e;
 }
 .scan-test {
   grid-template-columns: 1fr 1fr;

@@ -690,11 +690,12 @@ export function piles(v: View, inside: HTMLElement | Document = document): Shape
       (t - b) / 2 + edge,
       edge * 0.8,
       0,
-      e.hot ? 1 : e.mint ? 2 : 0,
+      // A tile has the color of most of its lights.
+      e.points ? 0 : e.hot * 2 > e.n ? 1 : e.mint * 2 > e.n ? 2 : 0,
     ]);
   }
   const s = build(STILL, (i) => at[inside === document ? i : mixed(i)] ?? gone(v, i));
-  if (inside !== document) s.tiles = slabs;
+  s.tiles = slabs;
   return s;
 }
 /** The same, for one part of the first page. Its top is the top of the picture, because the picture scrolls with it. */

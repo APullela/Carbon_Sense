@@ -73,13 +73,16 @@ export function tiler(gl: WebGL2RenderingContext) {
     tile = make(TILE_V, TILE_F),
     empty = gl.createVertexArray(),
     held = new WeakMap<Tile[], WebGLVertexArrayObject>(),
-    hold = (tiles: Tile[]) => {
-      let v = held.get(tiles);
+    /** For tiles on their way to another place and size, which are new with every picture. */
+    loose = gl.createBuffer(),
+    way = gl.createVertexArray(),
+    hold = (tiles: Tile[], moves: boolean) => {
+      let v = moves ? undefined : held.get(tiles);
       if (v) return v;
-      v = gl.createVertexArray()!;
+      v = moves ? way! : gl.createVertexArray()!;
       gl.bindVertexArray(v);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tiles.flat()), gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, moves ? loose : gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(tiles.flat()), moves ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
       for (const [name, n, from] of [
         ['box', 4, 0],
         ['more', 3, 16],
@@ -89,7 +92,7 @@ export function tiler(gl: WebGL2RenderingContext) {
         gl.vertexAttribPointer(a, n, gl.FLOAT, false, 28, from);
         gl.vertexAttribDivisor(a, 1);
       }
-      held.set(tiles, v);
+      if (!moves) held.set(tiles, v);
       return v;
     },
     common = (q: typeof floor, pose: Pose, dim: number) => {
@@ -117,9 +120,10 @@ export function tiler(gl: WebGL2RenderingContext) {
       up: Lifted[],
       thick: number,
       few: boolean,
+      moves = false,
     ) {
       common(tile, pose, dim);
-      gl.bindVertexArray(hold(list));
+      gl.bindVertexArray(hold(list, moves));
       gl.uniform1f(tile.at('off'), off);
       gl.uniform1f(tile.at('low'), LOOK.low * thick);
       gl.uniform1f(tile.at('rest'), Math.min(1, pose.tilt * 4));

@@ -141,6 +141,8 @@ void main(){
   bright*=min(1.,r/least)*smoothstep(.3,2.2,far)*smoothstep(46.,20.,far)*smoothstep(2.6,1.95,deep)*dim;
   /* A stream ends where its tile ends. */
   if(moveB.y!=0.) bright*=mix(1.,smoothstep(1.05,1.02,abs(s.x)),smoothstep(0.,.1,tilt.y));
+  /* The next page's words are there at once. Lights of the old one that still wait to leave step back, so those can be read. */
+  if(flow!=0.) bright*=mix(mix(1.,.16,smoothstep(0.,.07,t)),1.,smoothstep(0.,.2,gone(t)));
   /* One that hasn't left yet waits in the dark. */
   if(cb.w>=2.&&drip<cb.w-2.-${FALL}*pace) bright=0.;
   vec2 tail=(old.xy-s.xy)*win*.5;
@@ -173,6 +175,9 @@ void main(){
   if(a<.003) discard;
   o=vec4(col*much,a*much);
 }`;
+/** On a change of page the lights fly around the new page's words, also where nobody marked them. At rest none of these has a light behind it. */
+const TEXT = '[data-lights] :is(h1, h2, h3, p, label, .dial)';
+const FLAT = { tilt: 0, high: 1 };
 const U =
   't was time fly gate gateOn pull few eyeOn open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB eye aim solo calm part river front tilt pane off dim upBox upZ'.split(
     ' ',
@@ -541,13 +546,15 @@ export function start(canvas: HTMLCanvasElement) {
       wake();
     },
     /** The words, as boxes from -1 to 1: where no light may be, and, a little larger and joined, what the lights fly around. */
-    words = (part: HTMLElement | null = null) => {
+    words = (part: HTMLElement | null = null, flows = false) => {
       const calm = new Float32Array(WORDS * 4),
         apart = new Float32Array(WORDS * 4);
       let boxes: number[][] = [],
         n = 0;
       if (eyeOn < 0.5)
-        for (const el of (part ?? document).querySelectorAll<HTMLElement>('[data-calm]')) {
+        for (const el of (part ?? document).querySelectorAll<HTMLElement>(
+          flows ? `[data-calm], ${TEXT}` : '[data-calm]',
+        )) {
           // On the floor of the first page a section doesn't change, wherever the camera is.
           const [left, top, right, bottom] = part ? boxIn(el, part) : [0, 0, 0, 0],
             q = part ? { left, top, right, bottom, width: right } : el.getBoundingClientRect();
@@ -558,7 +565,7 @@ export function start(canvas: HTMLCanvasElement) {
             ((q.right + room) / innerWidth) * 2 - 1,
             1 - ((q.top - room) / innerHeight) * 2,
           ];
-          calm.set(middle(at(7)), n++ * 4);
+          calm.set(middle(at(el.dataset.calm === undefined ? 2 : 7)), n++ * 4);
           boxes.push(at(24));
         }
       // Boxes that touch are one thing to fly around.
@@ -652,7 +659,7 @@ export function start(canvas: HTMLCanvasElement) {
           open: now?.open ?? (want.open ? 1 : 0),
           turned: !!old?.to.turns && there,
         };
-        if (flow) bend(words().boxes, 0);
+        if (flow) bend(words(null, true).boxes, 0);
         turn = stage.turn;
       }
       if (trip.way < 0) trip.from = top;
@@ -925,6 +932,42 @@ export function start(canvas: HTMLCanvasElement) {
       x.fill();
     }
   };
+  /** Under the lights of every other page lie the same low tiles, seen from straight above. They come when the lights land, and go when they leave. */
+  const slabs = (n: Now) => {
+    const a = n.a === n.b ? undefined : n.a.tiles,
+      b = n.b.tiles,
+      px = innerHeight / 2 / v.h,
+      out = 1 - eyeOn,
+      lay = (list: Tile[], dim: number, lift: number, moves = false) => {
+        if (list.length && dim * out > 0.004)
+          lay3!.tiles(
+            list,
+            FLAT,
+            -lift * innerHeight,
+            dim * out,
+            [px, px],
+            [],
+            thickAt(innerWidth, innerHeight),
+            false,
+            moves,
+          );
+      };
+    if (!a && !b) return;
+    gl!.enable(gl!.BLEND);
+    if (a && b && !n.flow && a.length === b.length && n.t < 1) {
+      // Another answer to the same question: the tiles only change their size.
+      const t = Math.min(1, n.t * 1.35),
+        k = t * t * (3 - 2 * t);
+      return lay(
+        a.map((x, i) => x.map((q, j) => (j < 6 ? q + (b[i]![j]! - q) * k : k < 0.5 ? q : b[i]![j]!)) as Tile),
+        1,
+        n.lift[0] + (n.lift[1] - n.lift[0]) * k,
+        true,
+      );
+    }
+    if (a) lay(a, clamp(1 - n.t / (n.flow ? 0.07 : 0.22)), n.lift[0]);
+    if (b) lay(b, n.a === n.b ? 1 : clamp((n.t - 0.72) / 0.28), n.lift[1]);
+  };
   const draw = () => {
     const n = now!;
     if (pen) return byPen();
@@ -933,7 +976,10 @@ export function start(canvas: HTMLCanvasElement) {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     const floor = n.floor;
-    if (!floor) return lights(n, null);
+    if (!floor) {
+      slabs(n);
+      return lights(n, null);
+    }
     const px = innerHeight / 2 / v.h,
       thick = thickAt(innerWidth, innerHeight),
       few = perCell.get() > 1;
@@ -1019,7 +1065,7 @@ export function start(canvas: HTMLCanvasElement) {
       [0, 1].flatMap((k) => up[k]?.box.slice(0, 4).map((x) => x * px) ?? [0, 0, 0, 0]),
     );
     f('upZ', (up[0]?.up ?? 0) * thick, (up[1]?.up ?? 0) * thick);
-    const w = words(p?.part);
+    const w = words(p?.part, !!n.flow && n.t < 1);
     if (n.flow && n.t < 1) bend(w.boxes, gapNow);
     gl.uniform4fv(at.calm!, w.calm);
     gl.uniform4fv(at.part!, w.apart);
