@@ -151,8 +151,14 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       }
     }
   });
+  /** `[1, 2] as const` is the list itself. */
+  const bare = (n: Node): Node => {
+    while (/^(as_expression|satisfies_expression|parenthesized_expression)$/.test(n.type) && n.namedChildren[0])
+      n = n.namedChildren[0];
+    return n;
+  };
   const value = (n: Node | null | undefined): Node | null =>
-    !n ? null : n.type === 'identifier' && assigned.get(n.text) === 1 ? (consts.get(n.text) ?? n) : n;
+    !n ? null : bare(n.type === 'identifier' && assigned.get(n.text) === 1 ? (consts.get(n.text) ?? n) : n);
   const args = (c: Node) => {
       const a = c.childForFieldName('arguments');
       return a ? kids(a) : [];
@@ -219,7 +225,9 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
         few: count(n.childForFieldName('right')),
         over: n.childForFieldName('right'),
       };
-    const c = n.childForFieldName('condition'),
+    const said = n.childForFieldName('condition'),
+      // `for (;;)` has no end of its own, like `while (true)`.
+      c = said?.type === 'empty_statement' ? null : said,
       m = c && /[<>]=?\s*([\w.]+)\s*;?$/.exec(c.text),
       lim = m
         ? Number.isNaN(Number(m[1]))
@@ -811,10 +819,15 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       if (x.type !== 'if_statement' || ends) return;
       const q = x.childForFieldName('condition')?.text ?? '',
         then = x.childForFieldName('consequence');
-      if (!then || !/[<>]/.test(q) || !(CLOCK.test(q) || /\b(\w*_)?(deadline|time_?out|until|mono(tonic)?)\b/i.test(q)))
+      if (
+        !then ||
+        !/[<>]/.test(q) ||
+        !(CLOCK.test(q) || /deadline|time_?out|\buntil\b|waited|elapsed|\bmono(tonic)?\b/i.test(q))
+      )
         return;
       all(then, (y) => {
-        if (/^(break|return|raise|throw)_statement$/.test(y.type)) ends = true;
+        // Or the other way round: `if now() < deadline: sleep, continue`, and leave otherwise.
+        if (/^(break|return|raise|throw|continue)_statement$/.test(y.type)) ends = true;
       });
     });
     const move = moving(l);
@@ -928,6 +941,12 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
         }
       return false;
     };
+    // `while a[i - k] == b[j - k]` inside both compares what's around a pair, and needs every pair.
+    const home = (n: Node) => {
+      let p = n.parent;
+      while (p && !WHILE.has(p.type) && !FOR.has(p.type) && !LISTED.has(p.type) && p.id !== i.node.id) p = p.parent;
+      return p?.id;
+    };
     let eq = false;
     all(i.node, (n) => {
       if (
@@ -935,6 +954,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
         n.children.some((x) => x && /^={2,3}$/.test(x.type)) &&
         split(n) &&
         !itself(n) &&
+        home(n) === i.node.id &&
         !inTable(n)
       )
         eq = true;
@@ -1096,6 +1116,13 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
   const notData = (f: string) =>
     /^(Object|String|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f) ||
     (!py && /\.get$/.test(f) && !/^(db|knex)/.test(f));
+  /** What a loop goes through when every trip has to be a request of its own. */
+  const OWN_WAY = /^(web_?hook|hook|peer|mirror|server|host|target|site|tok|token|device|subscription|subscriber)s?$/i;
+  /** `url` or `picture.url`, and nothing around it. */
+  const isAddress = (n: Node, of: Set<string>) =>
+    /^(identifier|member_expression|attribute)$/.test(n.type) &&
+    /(^|\.)(\w*_)?(url|uri|href|src)$/i.test(n.text) &&
+    of.has(n.text.split('.')[0]!);
   /** `if st.button(…):` around it. */
   const pressed = (n: Node) => {
     for (let p = n.parent; p; p = p.parent)
@@ -1129,15 +1156,25 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
           const f = fn(y),
             web = (py ? NET_PY : NET_JS).test(f) && !(py && stays(f, y)),
             q = args(y)[0],
-            // Handed the whole question, it asks something else each time.
-            passes = q?.type === 'identifier' && names(x.childForFieldName('parameters')).has(q.text);
+            // Handed the whole question or address, it asks something else each time.
+            passes =
+              !!q &&
+              ((q.type === 'identifier' && names(x.childForFieldName('parameters')).has(q.text)) ||
+                isAddress(
+                  q.type === CALL && args(q).length === 1 ? args(q)[0]! : q,
+                  names(x.childForFieldName('parameters')),
+                ));
           const given = names(x.childForFieldName('parameters')),
             model = MODEL_FILE.test(f) && !!q && !args(y).some((z) => some(names(z), given));
           // `rows = rows or db.execute(…)` only asks when it wasn't handed the answer.
           let spare = false;
           for (let p = y.parent; p && !/_statement$|^block$/.test(p.type); p = p.parent)
             if (/^(boolean_operator|conditional_expression|ternary_expression)$/.test(p.type)) spare = true;
-          if (web || model || (asksData(y, f) && !passes && !spare && !notData(f)))
+          if (
+            (web && !(passes && q?.type !== 'identifier')) ||
+            model ||
+            (asksData(y, f) && !passes && !spare && !notData(f))
+          )
             m.set(name, {
               rule: model ? 'uncached-recompute' : web ? 'network-in-loop' : 'n-plus-one-query',
               node: x,
@@ -1217,6 +1254,20 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     });
     if (asks && sets && !guard) out.push({ rule: 'network-in-loop', node: n, sure: 'high', fix: null, own: EFFECT });
   };
+  /** `const t = setInterval(…); await work(); clearInterval(t)` only runs next to that work. */
+  const brief = (n: Node) => {
+    const to = n.parent?.type === 'variable_declarator' ? n.parent.childForFieldName('name')?.text : null;
+    let f: Node | null = n.parent;
+    while (f && !FN.has(f.type)) f = f.parent;
+    if (!to || !f) return false;
+    let yes = false;
+    const seek = (x: Node) => {
+      if (x.type === CALL && fn(x) === 'clearInterval' && args(x)[0]?.text === to) yes = true;
+      for (const y of kids(x)) if (!FN.has(y.type)) seek(y);
+    };
+    seek(f);
+    return yes;
+  };
   const call = (n: Node, L: Loop | undefined, M: Loop | undefined, loops: Loop[]) => {
     const f = fn(n),
       a = args(n);
@@ -1224,6 +1275,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       /(^|\.)setInterval$/.test(f) &&
       num(value(a[1])) < 250 &&
       !stops(value(a[0]) ?? a[0]) &&
+      !brief(n) &&
       !shows((value(a[0]) ?? a[0])?.text ?? '') &&
       !/(requestAnimationFrame|clock|frame|draw|render|tick|animat|progress|percent)/i.test(
         `${a[0]?.text} ${value(a[0])?.text}`,
@@ -1273,11 +1325,17 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     const batched = loops.some(
         (l) =>
           [...l.vars].some((v) => /^(chunk|batch|page|group)s?$/i.test(v)) ||
-          /chunk|batch|,\s*\w*(size|step|\d{2,})\s*\)$/i.test(l.over?.text ?? ''),
+          /chunk|batch|,\s*\w*(size|step|\d{2,})\s*\)$/i.test(l.over?.text ?? '') ||
+          // `for (let at = 0; at < all.length; at += 50)`
+          /^\w+\s*\+=\s*(?!1$)/.test(l.node.childForFieldName('increment')?.text ?? ''),
       ),
       tries = loops.some((l) => [...l.vars].some((v) => /^(attempt|retry|tries|try_?\w*)$/i.test(v)));
     if ((py ? NET_PY : NET_JS).test(f) && !(py && stays(f, n)) && !batched && !tries) {
       const to = a[0];
+      // Each of these is another computer, or a message for somebody else.
+      if ([...M.vars].some((v) => OWN_WAY.test(v))) return;
+      // Pictures that are all fetched at once can't be fetched better.
+      if (to && M.node.type === 'arrow_function' && isAddress(to, M.vars)) return;
       // `session.get("started_at")` looks something up in a dictionary.
       if (/\.get$/.test(f) && to?.type === 'string' && !/[/:.{]/.test(to.text)) return;
       // The picture or sound is already in the address, or every trip asks another computer.
@@ -1313,9 +1371,11 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     }
     const own = /^(?:(?:self|this)\.)?(\w+)$/.exec(f)?.[1];
     // Handed an address, it asks another computer each time.
-    const address = a.some((x) => some(names(x), M.vars) && /(url|uri|href|link|feed|endpoint|host)s?\b/i.test(x.text));
+    const alone = [...M.vars].some((v) => OWN_WAY.test(v)),
+      address = a.some((x) => some(names(x), M.vars) && /(url|uri|href|link|feed|endpoint|host)s?\b/i.test(x.text));
     if (own && M.kind === 'for' && !batched && !tries && !address && a.some((x) => some(names(x), M.vars))) {
       const there = (asking ??= askers()).get(own);
+      if (there?.rule === 'network-in-loop' && alone) return;
       if (there && !told.has(own) && !typed(M) && !untilOne(n, M, true) && !once(n, M) && !inside(n, there.node)) {
         told.add(own);
         inLoop(
@@ -1346,6 +1406,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     ) {
       const there = far(f),
         id = there && `${there.file} ${there.name}`;
+      if (there?.rule === 'network-in-loop' && alone) return;
       if (there && id && !told.has(id) && !typed(M) && !untilOne(n, M, true) && !once(n, M)) {
         told.add(id);
         inLoop(
@@ -1399,7 +1460,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     if (
       ((py
         ? /^(sorted|sum|max|min|set|sha256|hashlib\.\w+|open|\w*\.read_text)$/
-        : /^(Object\.(keys|entries|values)|(fs\.)?readFileSync|structuredClone|Math\.(max|min))$/
+        : /^(Object\.(keys|entries|values)|(fs\.)?readFileSync|Math\.(max|min))$/
       ).test(f) &&
         a.length &&
         !['number', 'integer', 'float', 'string'].includes(a[0]!.type)) ||
@@ -1729,6 +1790,8 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       return;
     let r = right(n);
     if (!t || !r) return;
+    // A few tries, each with one more line, never make a long text.
+    if ([...l.vars].some((v) => /^(attempt|retry|tries)$/i.test(v))) return;
     if (n.type === 'assignment') {
       // `s = s + x` is `s += x`, written out.
       let first: Node | null = r;

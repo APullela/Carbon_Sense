@@ -225,7 +225,7 @@ On the same morning it learned what waste looks like when a loop isn't in sight:
 
 Then we took 108 more small projects (3,772 files, topics such as `streamlit`, `discord-bot` and `react-hooks`). It gave 172 finds. Claude read all of those that weren't questions to a database, and a sample of those that were. The largest mistake wasn't in one project. **"A truck to carry one letter" was nearly always wrong**: it told data projects to do without pandas, although other libraries there need it anyway. In our 314 student projects that rule gave 18 finds, and now it gives 3. We also fixed five smaller mistakes, such as a list of addresses where the first answer is enough. Today it gives 167 finds on the 108 projects.
 
-## The newest round
+## 60 projects picked by chance
 
 We froze the rules once more, at commit `668d691`, and picked 60 projects by chance out of 230 it had never seen, from eight topics such as `hackathon`, `school-project` and `telegram-bot`. They have 5,435 files with 1,562,549 lines. It ran **once** and gave 486 finds, but 290 of them were in two very large projects. So we took up to five finds from each project by chance, 93 in all, and Claude read each one with the code around it.
 
@@ -235,11 +235,25 @@ We froze the rules once more, at commit `668d691`, and picked 60 projects by cha
 | Really there, but too small to matter | 57             |
 | Wrong                                 | 13             |
 
-**The honest guess for your code: about one in seven is wrong**, and more than half are too small to matter. In 32 of the 60 projects it found nothing. No person has checked how Claude sorted them.
+About one in seven was wrong, and more than half were too small to matter. In 32 of the 60 projects it found nothing. No person has checked how Claude sorted them.
 
 The 13 had 12 causes: a program that tries again after a mistake, the best partner for each thing, a queue that is taken one at a time, a different website on every trip, a file stream in Java, an answer that was handed over already, the last row of a table, a list that is called `objects`, a search for a free name, a dictionary that is called `session`, several services that say the same, and a set that differs each time. We fixed all of them, and each is a test now. We also stopped it from showing loops that look up to 25 times a second and give up after some seconds, because that costs next to nothing. That left 447 finds, and none of the 23 that are worth a look was lost.
 
 Then it learned to follow an `import` line to a function in another file of the same project. In the 374 projects we had tried by then, that gave 76 more finds. Claude read all of them. 70 really ask once for each row, though many only have a few rows to go through. Six were wrong to show: one waited for somebody to press a button, and five sent messages or fetched files one at a time, which can't be done together. Those six are gone. The 60 projects give 480 finds now.
+
+## 60 more, the newest round
+
+All of that was new code, so on the same day we froze the rules at commit `7075a2b` and did it again, with 60 other projects picked by chance out of 489, from eight topics such as `flask`, `expense tracker` and `chat app`. They have 5,145 files with 815,166 lines. It ran **once** and gave 264 finds. Up to five from each project makes 91, and Claude read each one.
+
+| Answer                                | How many of 91 |
+| ------------------------------------- | -------------- |
+| Worth a look                          | 16             |
+| Really there, but too small to matter | 58             |
+| Wrong                                 | 17             |
+
+That isn't better than the round before, and both are small samples. **Together they say: 30 of 184 finds are wrong, about one in six, and most of the others are too small to matter.** That's the honest guess for your code. In 32 of the 60 projects it found nothing.
+
+What was wrong this time: pictures that are all fetched at once, a copy made for each listener, a message to each webhook or phone, a wait that gives up, a clock that only runs next to some work, reading page after page, work that is already in groups of fifty, a list of two known things, a prompt that gets one more line for each new try, and a comparison that needs every pair. We fixed 16 of the 17, and each cause has a test. The one that's left sends a message to one phone at a time. None of the 16 that are worth a look was lost.
 
 ## What this doesn't tell
 

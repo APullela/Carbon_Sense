@@ -921,3 +921,52 @@ describe('a loop that calls a function in another file', () => {
     expect(await at(files as Record<string, string>)).toEqual([]);
   });
 });
+
+describe('things that looked like waste in 60 more projects', () => {
+  it.each([
+    ['a copy for each listener', 'a.ts', 'for (const l of listeners) l(structuredClone(now));\n'],
+    ['two known things', 'a.ts', 'for (const k of ["a", "b"] as const) await Plan.updateOne({ k }, { k: 1 });\n'],
+    [
+      'a new try while there is time',
+      'a.py',
+      'import time\nend = time.monotonic() + t\nwhile True:\n    try:\n        return look()\n    except OSError:\n        if time.monotonic() < end:\n            time.sleep(0.2)\n            continue\n        raise\n',
+    ],
+    [
+      'page after page',
+      'a.ts',
+      'async function all() {\n  let after;\n  for (;;) {\n    const l = await prisma.user.findMany({ take: 500, cursor: { id: after } });\n    if (!l.length) return;\n    after = l.at(-1).id;\n  }\n}\n',
+    ],
+    [
+      'a clock next to some work',
+      'a.js',
+      'async function m() {\n  const t = setInterval(() => { gap = now(); }, 100);\n  await work();\n  clearInterval(t);\n}\n',
+    ],
+    [
+      'pictures, all at once',
+      'a.js',
+      'await Promise.all(tiles.map(async (t) => {\n  const r = await fetch(t.url);\n  show(await r.blob());\n}));\n',
+    ],
+    [
+      'a message to each webhook',
+      'a.py',
+      'import requests\nfor webhook in hooks:\n    requests.post(webhook.url, json=body)\n',
+    ],
+    [
+      'groups of fifty',
+      'a.js',
+      'for (let at = 0; at < all.length; at += MOST) {\n  await fetch(API, { method: "POST", body: JSON.stringify(all.slice(at, at + MOST)) });\n}\n',
+    ],
+    [
+      'one more line for each try',
+      'a.py',
+      'def ask(prompt):\n    for attempt in range(N):\n        text = llm.chat(prompt)\n        prompt += "\\nTry again."\n',
+    ],
+    [
+      'what is around each pair',
+      'a.py',
+      'for i in left:\n    for j in right:\n        k = 0\n        while a[i - k] == b[j - k]:\n            k += 1\n',
+    ],
+  ])('leaves %s alone', async (_, path, code) => {
+    expect((await look(path, code)).rules).toEqual([]);
+  });
+});
