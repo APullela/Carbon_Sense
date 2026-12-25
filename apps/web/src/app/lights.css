@@ -1232,7 +1232,7 @@ main:has(> .sky) > .sheetpage,
 .columns {
   display: flex;
   gap: clamp(2px, 0.55vw, 9px);
-  height: clamp(260px, 38svh, 400px);
+  height: clamp(260px, calc(38 * var(--vh, 1svh)), 400px);
   margin: 44px 0 0;
   padding-bottom: 34px;
 }
@@ -1312,7 +1312,7 @@ main:has(> .sky) > .sheetpage,
   border-color: var(--color-cream);
 }
 .home-pile {
-  height: clamp(300px, 52svh, 520px);
+  height: clamp(300px, calc(52 * var(--vh, 1svh)), 520px);
 }
 .home-big {
   font-size: 20px;
@@ -1392,7 +1392,7 @@ main:has(> .sky) > .sheetpage,
   line-height: 1.04;
 }
 .wall {
-  height: clamp(300px, 56svh, 620px);
+  height: clamp(300px, calc(56 * var(--vh, 1svh)), 620px);
   margin: 36px 0 20px;
 }
 .facts {
@@ -1495,7 +1495,7 @@ main:has(> .sky) > .sheetpage,
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 48px clamp(32px, 6vw, 100px);
   align-items: end;
-  min-height: 78svh;
+  min-height: calc(78 * var(--vh, 1svh));
 }
 .sky-about > div {
   gap: 24px;
@@ -1507,7 +1507,7 @@ main:has(> .sky) > .sheetpage,
   margin: 0;
 }
 .sky-about figure > div {
-  height: clamp(240px, 42svh, 420px);
+  height: clamp(240px, calc(42 * var(--vh, 1svh)), 420px);
 }
 .sky-about figcaption {
   grid-column: 1 / -1;
@@ -1545,7 +1545,7 @@ main:has(> .sky) > .sheetpage,
   gap: 44px;
 }
 .empty {
-  height: clamp(180px, 34svh, 320px);
+  height: clamp(180px, calc(34 * var(--vh, 1svh)), 320px);
   border: 2px dashed #55666e;
   border-radius: 16px;
 }
@@ -1558,7 +1558,7 @@ main:has(> .sky) > .sheetpage,
 }
 /* 404 and errors */
 .sky.lost {
-  min-height: 100svh;
+  min-height: calc(100 * var(--vh, 1svh));
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -1602,7 +1602,7 @@ main:has(> .sky) > .sheetpage,
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   gap: 48px clamp(32px, 6vw, 100px);
   align-items: end;
-  min-height: 92svh;
+  min-height: calc(92 * var(--vh, 1svh));
 }
 .sky-scan .drop {
   display: grid;
@@ -1634,7 +1634,7 @@ main:has(> .sky) > .sheetpage,
   gap: 18px;
 }
 .scan-test > div {
-  height: 22svh;
+  height: calc(22 * var(--vh, 1svh));
   min-height: 130px;
   border-bottom: 2px solid #55666e;
 }
@@ -1668,7 +1668,7 @@ main:has(> .sky) > .sheetpage,
   margin-top: 8px;
 }
 .scanned-pile {
-  height: clamp(280px, 50svh, 520px);
+  height: clamp(280px, calc(50 * var(--vh, 1svh)), 520px);
 }
 /* learn: one dark room, five things to play with */
 html:has(.learn) {
@@ -1686,7 +1686,7 @@ html:has(.learn) {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   gap: 32px clamp(32px, 6vw, 110px);
-  padding: clamp(56px, 11svh, 110px) 0;
+  padding: clamp(56px, calc(11 * var(--vh, 1svh)), 110px) 0;
   scroll-margin-top: 40px;
   align-items: center;
 }
@@ -1711,7 +1711,7 @@ html:has(.learn) {
   gap: 16px;
 }
 .lesson-field .pile {
-  height: clamp(280px, 48svh, 460px);
+  height: clamp(280px, calc(48 * var(--vh, 1svh)), 460px);
 }
 .lesson-n {
   margin-bottom: 8px;
@@ -1733,7 +1733,7 @@ html:has(.learn) {
   order: -1;
 }
 .lesson-virginia .pile {
-  width: min(100%, clamp(280px, 48svh, 460px));
+  width: min(100%, clamp(280px, calc(48 * var(--vh, 1svh)), 460px));
   height: auto;
   aspect-ratio: 1;
 }
@@ -1868,10 +1868,10 @@ html:has(.learn) {
   grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
   gap: 32px clamp(32px, 6vw, 100px);
   align-items: center;
-  min-height: 88svh;
+  min-height: calc(88 * var(--vh, 1svh));
 }
 .soon {
-  min-height: 70svh;
+  min-height: calc(70 * var(--vh, 1svh));
 }
 .club-words {
   display: grid;
@@ -1884,7 +1884,7 @@ html:has(.learn) {
 .lightanimal {
   position: relative;
   aspect-ratio: 1;
-  width: min(100%, 66svh);
+  width: min(100%, calc(66 * var(--vh, 1svh)));
   margin-inline: auto;
 }
 .lightanimal svg {
@@ -2305,14 +2305,22 @@ html:has(.learn) {
     min-height: 3lh;
   }
 }
-/* On a big screen the reading parts grow, and still begin at the same edge as the dark parts. */
+/* On a big screen every part grows, and all of them still begin at the same edge. */
 @media (min-width: 1800px) {
-  :is(.sheetpage, .after, .foot .wrap) {
+  :is(.sheetpage, .after, .foot .wrap, .sky, .learn, .nav > :not(dialog)) {
     --z: 1.12;
     zoom: var(--z);
   }
-  .sheetpage {
+  :is(.sheetpage, .sky, .learn) {
     --side: calc(84px / var(--z));
+  }
+  /* Parts as tall as the window stay as tall as the window. */
+  :is(.sky, .learn) {
+    --vh: calc(1svh / var(--z));
+  }
+  /* The slider under the columns stays in sight. */
+  .sky .columns {
+    height: calc(30 * var(--vh));
   }
   .after {
     padding-inline: calc(84px / var(--z));
@@ -2321,8 +2329,74 @@ html:has(.learn) {
     margin-inline: calc(84px / var(--z));
   }
 }
+/* The first page has places for its lights, so there only the words grow, each where it stands. */
+@media (min-width: 1800px) {
+  :is(
+    .scene .askbox,
+    .start-in > .big,
+    .gate-words > p,
+    .tags b,
+    .tags span,
+    .look .askbox,
+    .names-say > *,
+    .reveal-in > p,
+    .gate-code > *,
+    .reads-words > :not(h2, .reads-pile),
+    main:not(.deck) .file,
+    .race-name,
+    .race > p,
+    .hours-words > :not(h2),
+    .ring-in small,
+    .hourring > span i,
+    .picks > :not(h2)
+  ) {
+    zoom: 1.12;
+  }
+  :is(.start-key, .explore-btn) {
+    font-size: 19.5px;
+  }
+  .hours-words > .lightkey {
+    white-space: nowrap;
+  }
+  .reads-two {
+    text-wrap: balance;
+  }
+}
 @media (min-width: 2300px) {
-  :is(.sheetpage, .after, .foot .wrap) {
+  :is(
+    .scene .askbox,
+    .start-in > .big,
+    .gate-words > p,
+    .tags b,
+    .tags span,
+    .look .askbox,
+    .names-say > *,
+    .reveal-in > p,
+    .gate-code > *,
+    .reads-words > :not(h2, .reads-pile),
+    main:not(.deck) .file,
+    .race-name,
+    .race > p,
+    .hours-words > :not(h2),
+    .ring-in small,
+    .hourring > span i,
+    .picks > :not(h2)
+  ) {
+    zoom: 1.28;
+  }
+  /* On a slide the file fills the height by itself. */
+  .deck .file :is(li, .stamp) {
+    font-size: 19px;
+  }
+  :is(.start-key, .explore-btn) {
+    font-size: 22px;
+  }
+  .names a > span {
+    font-size: 17.5px;
+  }
+}
+@media (min-width: 2300px) {
+  :is(.sheetpage, .after, .foot .wrap, .sky, .learn, .nav > :not(dialog)) {
     --z: 1.28;
   }
 }

@@ -448,3 +448,32 @@ test('in high contrast mode nothing that floats is see-through', async ({ browse
     ).toMatch(/^rgb\(/);
   await page.close();
 });
+
+for (const [width, height] of [
+  [1920, 1080],
+  [2560, 1440],
+] as const)
+  test(`on a big screen, ${width} by ${height}, everything grows and nothing falls off`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    // The menu fills the window, so growing it would push its own Close button outside.
+    await page.goto('/scan');
+    const menu = page.getByRole('button', { name: 'Menu', exact: true });
+    // The page may not be listening yet at the first try.
+    await expect(async () => {
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(100);
+      await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+      await expect(menu).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await menu.click();
+    await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Escape');
+    // The AI slide has to hold the whole file, down to its last line.
+    await page.goto('/demo');
+    for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();
+    const foot = page.locator('.deck .file-foot'),
+      next = (await page.getByRole('button', { name: 'Next', exact: true }).boundingBox())!;
+    await expect(foot).toBeInViewport({ ratio: 0.95 });
+    const q = (await foot.boundingBox())!;
+    expect(q.y + q.height).toBeLessThanOrEqual(next.y);
+  });
