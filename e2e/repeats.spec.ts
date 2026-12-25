@@ -171,6 +171,22 @@ test('says what went wrong', async ({ page }) => {
   await look.click();
   await expect(say).toContainText('can’t find');
 });
+test('says when GitHub stopped answering halfway', async ({ page }) => {
+  await page.route('https://api.github.com/**', (r) =>
+    /[&]page=1$/.test(r.request().url())
+      ? r.fulfill({
+          json: {
+            total_count: 300,
+            workflow_runs: Array.from({ length: 100 }, (_, i) => run(200 - i, 'push', `t${i >> 1}`, 58 - (i >> 1))),
+          },
+        })
+      : r.fulfill({ status: 403, json: {} }),
+  );
+  await page.goto('/repeats?of=a/b');
+  await expect(page.locator('.look-note')).toHaveText(
+    'GitHub stopped answering after 100 runs, so we read less than usual. Try again later.',
+  );
+});
 test('a slow answer says so, and a project without checks says what that means', async ({ page }) => {
   await page.route('https://api.github.com/**', async (r) => {
     await new Promise((f) => setTimeout(f, 6500));

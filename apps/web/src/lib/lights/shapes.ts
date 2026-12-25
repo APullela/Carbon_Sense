@@ -294,6 +294,8 @@ const spacious = (v: View): Room => {
 };
 /** Names are shown from 940 wide, like in the styles, and then one has to fit under each project. */
 export const hasNames = () => typeof innerWidth === 'undefined' || innerWidth >= 940;
+/** How far the tile of a project reaches beyond its lights: 5 pixels. */
+const rimOf = (v: View) => (v.h * 2 * 5) / (typeof innerHeight === 'undefined' ? 800 : innerHeight);
 /** Where each project stands: in rows, the most repeats first. Its size is how many checks we read. */
 export function groups(v: View, room = spacious(v)): Group[] {
   const n = PROJECTS.length,
@@ -303,7 +305,11 @@ export function groups(v: View, room = spacious(v)): Group[] {
     H = (room.h * 2) / rows,
     most = Math.max(...PROJECTS.map((p) => p.checks)),
     named = hasNames(),
-    big = named ? Math.min(W * 0.46, H * 0.355) : Math.min(W, H) * 0.44;
+    // Never so large that two tiles touch.
+    big = Math.min(
+      named ? Math.min(W * 0.46, H * 0.355) : Math.min(W, H) * 0.44,
+      (Math.min(W, H) / 2 - rimOf(v)) * 0.94,
+    );
   return ORDER.map((project, k) => ({
     project,
     x: room.x - room.w + ((k % cols) + 0.5) * W,
@@ -334,7 +340,7 @@ export function clusters(v: View, room?: Room): Shape {
       ((g.x / v.w + 1) * 0.5 + d * 0.3) / 1.3,
     ];
   });
-  const edge = (v.h * 2 * 5) / innerHeight;
+  const edge = rimOf(v);
   s.tiles = at.map((g) => [g.x, g.y, g.r + edge, g.r + edge, g.r + edge, 0, 0]);
   return s;
 }
@@ -529,15 +535,22 @@ export function own(v: View, mine: Mine[], box: Room, lit = true): Shape {
   const n = mine.length,
     W = box.w * v.w * 2,
     H = box.h * v.h * 2,
-    cols = Math.max(1, Math.ceil(Math.sqrt((n * W) / H))),
-    gap = Math.min(W / cols, H / Math.ceil(Math.max(1, n) / cols), 0.62),
+    // The tile reaches this far beyond its outer lights, in steps from one light to the next.
+    EDGE = 0.85,
+    most = 0.62,
+    roomy = (cols: number) => Math.min(W / (cols - 1 + 2 * EDGE), H / (Math.ceil(n / cols) - 1 + 2 * EDGE), most);
+  // The widest rows among those where the lights stand furthest apart.
+  let cols = 1;
+  for (let c = 2; c <= n; c++) if (roomy(c) >= roomy(cols) - 1e-6) cols = c;
+  const gap = n ? roomy(cols) : most,
     rows = Math.ceil(n / cols),
-    x0 = box.x * v.w - ((cols - 1) * gap) / 2,
+    // It begins where the words below it begin.
+    x0 = box.x * v.w - W / 2 + EDGE * gap,
     y0 = box.y * v.h + ((rows - 1) * gap) / 2,
-    size = Math.min(4.6, gap * 8),
+    size = (gap * 0.3) / (0.0058 * v.h) / (v.few ? 1.5 : 1),
     // The hot ones light up one after another, oldest first.
     order = new Map(mine.flatMap((m, i) => (m.hot ? [i] : [])).map((i, k, all) => [i, k / Math.max(1, all.length)]));
-  return build(STILL, (i) => {
+  const s = build(STILL, (i) => {
     const m = mine[i];
     if (!m) {
       return gone(v, i);
@@ -547,13 +560,18 @@ export function own(v: View, mine: Mine[], box: Room, lit = true): Shape {
       x0 + (i % cols) * gap,
       y0 - Math.floor(i / cols) * gap,
       0,
-      size * (hot ? 1.1 : 0.72),
+      size * (hot ? 1.1 : 1),
       hot ? 1 : 0,
-      hot ? 1 : 0.8,
+      hot ? 1 : 0.75,
       m.mint ? 1 : 0,
       hot ? order.get(i)! : (i / Math.max(1, n)) * 0.6,
     ];
   });
+  if (n) {
+    const w = ((cols - 1) / 2 + EDGE) * gap;
+    s.tiles = [[x0 - EDGE * gap + w, box.y * v.h, w, ((rows - 1) / 2 + EDGE) * gap, EDGE * 0.8 * gap, 0, 0]];
+  }
+  return s;
 }
 /** For the big window: the same projects as balls in a deep room. */
 /** `heart` is how far the ball of repeats inside reaches. */

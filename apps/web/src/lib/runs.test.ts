@@ -89,7 +89,10 @@ test('after the first page the others are asked for together, and only those tha
   expect(most).toBe(3);
   // One page is missing: what came before it still counts.
   bad = 3;
-  expect(await read()).toBe(200);
+  expect(await readRuns('a/b', 5, new AbortController().signal, () => {})).toMatchObject({
+    cut: true,
+    runs: { length: 200 },
+  });
   // Without the first one there is nothing to show.
   bad = 1;
   await expect(read()).rejects.toThrow('500');

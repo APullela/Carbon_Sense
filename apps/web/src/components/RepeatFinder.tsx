@@ -35,7 +35,14 @@ const EVENT: Record<string, string> = {
 };
 export const eventName = (e: string) => EVENT[e] ?? e;
 /** `stopped`: repeats that the project's own gate already ended after a few seconds. `from`: the day, if this is an answer we saved. */
-export type Answer = Found & { repo: string; total: number; read: number; stopped: Set<number>; from?: string };
+export type Answer = Found & {
+  repo: string;
+  total: number;
+  read: number;
+  stopped: Set<number>;
+  from?: string;
+  cut?: boolean;
+};
 /** Looking twice at the same project in ten minutes asks GitHub once. It only allows 60 questions an hour. */
 const seen = new Map<string, { at: number; a: Answer }>(),
   FRESH = 600_000,
@@ -54,7 +61,8 @@ const toTop = () => {
 const field = () => {
   const end = (document.querySelector<HTMLElement>('.look-field')?.offsetHeight ?? innerHeight * 0.48) - 26,
     top = 92;
-  return { x: 0, y: 1 - (top + end) / innerHeight, w: 0.91, h: (end - top) / innerHeight };
+  const side = document.querySelector('.look-answer')?.getBoundingClientRect().left ?? innerWidth * 0.05;
+  return { x: 0, y: 1 - (top + end) / innerHeight, w: 1 - (2 * side) / innerWidth, h: (end - top) / innerHeight };
 };
 const theirs = (mine: Mine[], lit: boolean, gate = false): Scene => ({
   shape: (v) => own(v, mine, field(), lit),
@@ -187,9 +195,9 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
         }),
         found = repeats(got.runs),
         stopped = await stoppedByGate(repo, found.repeats, c.signal),
-        out = { ...found, repo, total: got.total, read: got.runs.length, stopped };
+        out = { ...found, repo, total: got.total, read: got.runs.length, stopped, cut: got.cut };
       if (c.signal.aborted) return;
-      seen.set(key, { at: Date.now(), a: out });
+      if (!got.cut) seen.set(key, { at: Date.now(), a: out });
       result(out);
     } catch (e) {
       if (c.signal.aborted) return;
@@ -407,7 +415,12 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
         {state === 'done' && a?.from && (
           <p className="look-note">GitHub didn’t answer just now, so this is what we read on {dayOf(a.from)}.</p>
         )}
-        {state === 'done' && count && count.checks > n && (
+        {state === 'done' && a?.cut && (
+          <p className="look-note">
+            GitHub stopped answering after {a.read} runs, so we read less than usual. Try again later.
+          </p>
+        )}
+        {state === 'done' && !a?.cut && count && count.checks > n && (
           <p className="look-note num">
             The first page says {count.repeats} of {count.checks}. That was December 23, and we read further back.
           </p>

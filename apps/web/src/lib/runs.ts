@@ -31,14 +31,18 @@ export async function readRuns(
   // The first page says how many there are, so the others can be asked for all at once. None is asked for in vain.
   const last = first.workflow_runs.length < 100 ? 1 : Math.min(pages, Math.ceil(total / 100)),
     rest = Array.from({ length: last - 1 }, (_, i) => page(i + 2).catch(() => null));
+  let cut = false;
   for (const one of rest) {
     const x = await one;
     if (signal.aborted) throw signal.reason;
-    // What we already have is still true, so show it.
-    if (!x) break;
+    // What we already have is still true, so show it, and say that it's less than usual.
+    if (!x) {
+      cut = true;
+      break;
+    }
     keep(x.workflow_runs);
   }
-  return { runs, total };
+  return { runs, total, cut };
 }
 
 const USES = /uses:\s*['"]?(?:\.\/gate|APullela\/Carbon_Sense\/gate@)/i;
