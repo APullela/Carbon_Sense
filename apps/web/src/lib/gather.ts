@@ -1,6 +1,7 @@
 import { projectOf } from '@cs/repeats';
 import { isLock, isTest, mostlyIn, wanted, type SourceFile } from '@cs/scan';
 import { askGitHub, NoAnswer } from './github';
+import { within } from './within.ts';
 export type Got = {
   name: string;
   files: SourceFile[];
@@ -122,7 +123,7 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
         say(`Reading ${files.length + 1} of ${take.length} files`);
         const x = await fetch(
           `https://raw.githubusercontent.com/${repo}/HEAD/${f.path.split('/').map(encodeURIComponent).join('/')}`,
-          { signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]) },
+          { signal: within(20_000, signal) },
         ).catch((e: unknown) => {
           if (signal.aborted) throw e;
           return null;

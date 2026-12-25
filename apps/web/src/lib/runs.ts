@@ -1,5 +1,6 @@
 import { toRun, type Found, type Raw, type Run } from '@cs/repeats';
 import { askGitHub } from './github.ts';
+import { within } from './within.ts';
 /** Reads the public list of automatic checks straight from GitHub to this browser. Our server gets none of it, only the project's name when somebody opens a shared link. */
 export async function readRuns(
   repo: string,
@@ -63,7 +64,7 @@ export function gateStopped(steps: Step[] = []) {
 export async function stoppedByGate(repo: string, again: Found['repeats'], signal: AbortSignal): Promise<Set<number>> {
   const out = new Set<number>(),
     get = (url: string) =>
-      fetch(url, { signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]) }).then((r) => {
+      fetch(url, { signal: within(10_000, signal) }).then((r) => {
         if (!r.ok) throw new Error(String(r.status));
         return r;
       }),

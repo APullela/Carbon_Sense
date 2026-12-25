@@ -1796,6 +1796,9 @@ main:has(> .sky) > .sheetpage,
   padding-top: 10px;
   grid-column: 1 / -1;
   display: grid;
+  /* For browsers from before the autumn of 2023. */
+  grid-template-columns: 1fr 1fr;
+  column-gap: clamp(34px, 3vw, 80px);
   grid-template-columns: subgrid;
 }
 .sky-about figcaption b {
@@ -1949,6 +1952,9 @@ main:has(> .sky) > .sheetpage,
   padding-top: 6px;
   grid-column: 1 / -1;
   display: grid;
+  /* For browsers from before the autumn of 2023. */
+  grid-template-columns: 1fr 1fr;
+  column-gap: clamp(34px, 3vw, 80px);
   grid-template-columns: subgrid;
 }
 .scan-test > p {

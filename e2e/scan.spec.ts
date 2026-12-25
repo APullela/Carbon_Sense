@@ -199,6 +199,20 @@ test('half a name is enough here too, on a phone', async ({ browser }) => {
   await page.context().close();
 });
 
+test('a browser from 2023 can read a project from GitHub too', async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(AbortSignal, 'any'));
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({ json: { tree: [{ path: 'wait.py', type: 'blob', size: 60 }] } }),
+  );
+  await page.route('https://raw.githubusercontent.com/**', (r) =>
+    r.fulfill({ body: 'import time\nwhile not ready():\n    time.sleep(0.01)\n' }),
+  );
+  await page.goto('/scan');
+  await page.getByLabel('Or read a public GitHub repo').fill('someone/thing');
+  await page.getByRole('button', { name: 'Read it' }).click();
+  await expect(page.locator('nav .finds li')).toHaveCount(1);
+});
+
 test('checks that GitHub never runs are left out, and the page says why', async ({ page }) => {
   const flow =
     'name: c\non: pull_request\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n';

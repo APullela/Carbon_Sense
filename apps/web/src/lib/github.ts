@@ -1,3 +1,4 @@
+import { within } from './within.ts';
 /** GitHub is out of reach or has had enough of us. It says nothing about the project. */
 export class NoAnswer extends Error {}
 const time = (seconds: number) =>
@@ -9,7 +10,7 @@ export async function askGitHub<T>(
   is: (x: Partial<T> | null) => unknown,
   or: string,
 ): Promise<T> {
-  const both = AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+  const both = within(20_000, signal),
     quiet = (e: unknown): never => {
       if (signal.aborted) throw e;
       throw new NoAnswer(`GitHub didn’t answer. Check your internet and try again.`);
