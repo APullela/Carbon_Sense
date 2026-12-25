@@ -625,7 +625,7 @@ export function piles(v: View, inside: ParentNode = document, down = 0): Shape {
         ? e.w / e.cols
         : Math.sqrt((e.w * e.h) / e.full);
     while (!e.cols && !e.rows && Math.floor(e.w / g) * Math.floor(e.h / g) < e.full) g *= 0.985;
-    gaps.set(e.group, Math.min(gaps.get(e.group) ?? 34, g));
+    gaps.set(e.group, Math.min(gaps.get(e.group) ?? Math.max(34, innerWidth / 42), g));
   }
   for (const e of all) {
     const gap = e.points ? Math.min(e.w, e.h) / 34 : gaps.get(e.group)!,
