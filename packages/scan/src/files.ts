@@ -25,5 +25,24 @@ export const isTest = (path: string) =>
     path,
   );
 export const wanted = (path: string, size: number) => !SKIP.test(path) && size <= MB && langOf(path) !== null;
+/**
+ * Many projects keep whole libraries in a folder such as `static` or `plugins`. Their first lines give a version and a license, or ask which
+ * kind of page loads them. You can't tidy those: the next update would undo it.
+ */
+export function copied(path: string, text: string) {
+  if (
+    !/\.[cm]?jsx?$/.test(path) ||
+    !/(^|\/)(static|public|assets?|plugins?|libs?|js|scripts?|resources|third[-_]?party|wwwroot)\//i.test(path)
+  )
+    return false;
+  const top = text.slice(0, 1500),
+    note = /^[\s;!]*\/\*([\s\S]*?)\*\//.exec(top)?.[1] ?? '',
+    // "Apache License, Version 2.0" is the version of the license, not of the file.
+    said = note.replace(/(licen[sc]es?|gpl|mpl|apache|mit)[\s,/-]*(version|v\.?)?\s*\d[\d.]*/gi, 'license');
+  return (
+    (/licen[sc]e|copyright|©|\(c\)/i.test(note) && /\bv?\d+\.\d+\.\d+\b|\bv\d+\.\d+\b/.test(said)) ||
+    (/typeof exports/.test(top) && /define\.amd/.test(top))
+  );
+}
 /** One very long line means a machine wrote it. */
 export const minified = (t: string) => t.length > 5000 && t.length / (t.split('\n').length || 1) > 300;

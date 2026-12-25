@@ -519,14 +519,15 @@ export function Scanner() {
         {state.skipped.length > 0 && (
           <details style={{ marginTop: 10 }}>
             <summary>
-              We couldn’t read {state.skipped.length} {state.skipped.length === 1 ? 'file' : 'files'}
+              We left out {state.skipped.length} {state.skipped.length === 1 ? 'file' : 'files'}
             </summary>
             <ul>
-              {state.skipped.map((x) => (
+              {state.skipped.slice(0, 40).map((x) => (
                 <li key={x.path} style={{ overflowWrap: 'anywhere' }}>
                   {x.path}, because {x.why}
                 </li>
               ))}
+              {state.skipped.length > 40 && <li>and {state.skipped.length - 40} more</li>}
             </ul>
           </details>
         )}

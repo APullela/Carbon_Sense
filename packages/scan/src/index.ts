@@ -2,7 +2,7 @@ import type { Language, Parser } from 'web-tree-sitter';
 import { RUNS, type Runs } from '@cs/energy';
 import { readActions } from './actions.ts';
 import { bigUses, readCode } from './code.ts';
-import { isTest, langOf, minified } from './files.ts';
+import { copied, isTest, langOf, minified } from './files.ts';
 import { RULES } from './rules.ts';
 import type { Finding, Lang, SourceFile } from './types.ts';
 export * from './types.ts';
@@ -69,6 +69,10 @@ export async function scan(
       } catch {
         o.skip?.(f.path, 'it isn’t valid YAML');
       }
+      continue;
+    }
+    if (copied(f.path, f.text)) {
+      o.skip?.(f.path, 'it’s a copy of somebody else’s library');
       continue;
     }
     tools.parser.setLanguage(tools.langs[f.lang]);

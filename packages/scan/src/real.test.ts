@@ -79,6 +79,61 @@ it.each([
   ],
   ['is test data with a timer in it', 'tests/format/a.ts', 'this.id = setInterval(() => {\n  self.step();\n}, 30);\n'],
   ['is test data for a tool that tidies code', 'tests/data/cases/a.py', 'while (\n    cond\n):\n    pass\n'],
+  [
+    'waits for a button, but gives up after a while',
+    'a.js',
+    'async function find(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end) {\n    const b = document.querySelector("#go");\n    if (b) return b;\n    await new Promise((r) => setTimeout(r, 100));\n  }\n}\n',
+  ],
+  [
+    'looks twenty times and then stops',
+    'a.js',
+    'let tries = 0;\nconst t = setInterval(() => {\n  tries++;\n  if (isOpen() || tries >= 20) clearInterval(t);\n}, 100);\n',
+  ],
+  [
+    'saves what a person types, one by one',
+    'a.py',
+    'for i in range(count):\n    name = input("Name: ")\n    cursor.execute("INSERT INTO pupils VALUES (?)", (name,))\n',
+  ],
+  [
+    'tries addresses until one answers',
+    'a.js',
+    'async function f(hosts) {\n  for (const h of hosts) {\n    const r = await fetch(h);\n    if (r.ok) {\n      found = h;\n      break;\n    }\n  }\n}\n',
+  ],
+  [
+    'asks one address again after a pause',
+    'a.js',
+    'async function f() {\n  for (let i = 0; i < 60; i++) {\n    const r = await fetch(BASE + "/list");\n    if (r.ok) return r;\n    await new Promise((d) => setTimeout(d, 1000));\n  }\n}\n',
+  ],
+  [
+    'opens a sound that is already there',
+    'a.js',
+    'async function f(voices) {\n  for (const v of voices) keep(await fetch(v.audioDataUrl));\n}\n',
+  ],
+  [
+    'tells every server something',
+    'a.js',
+    'async function f(servers) {\n  for (const s of servers) await fetch(new URL("/api/fresh", s), { method: "POST" });\n}\n',
+  ],
+  [
+    'lets a handler pass on whatever the logger lets through',
+    'a.py',
+    'import logging\nfh = logging.FileHandler("a.log")\nfh.setLevel(logging.DEBUG)\n',
+  ],
+  [
+    'uses numpy next to a library that needs it',
+    'a.py',
+    'import numpy as np\nfrom sklearn import svm\nx = np.linspace(0, 1, 9)\n',
+  ],
+  [
+    'is a copy of a library',
+    'static/plugins/move.js',
+    '/*! Move 2.3.4\n * ©2008-2019 Some Company - example.com/license\n */\nthis.timer = setInterval(function () {\n  self.step();\n}, 5);\n',
+  ],
+  [
+    'is a copy of a library that says so in code',
+    'public/js/map.js',
+    '!function (t, e) { "object" == typeof exports ? module.exports = e() : "function" == typeof define && define.amd ? define(e) : t.map = e() }(this, function () {\n  setInterval(function () { self.step(); }, 5);\n});\n',
+  ],
   ['counts commas', 'a.py', 'n = 0\nfor v in rows:\n    n += 1 + v.count(",")\n'],
   [
     'adds a piece once and stops',
@@ -117,6 +172,23 @@ it.each([
   ],
 ])('still finds waste around %s', async (_, path, code, rule) => {
   expect((await look(path, code)).rules).toContain(rule);
+});
+it.each([
+  [
+    'a license, but no version of its own',
+    'static/a.js',
+    '/* Copyright 2020 Somebody. Apache License, Version 2.0 */\n',
+  ],
+  ['a version and a license, but in the main folder of code', 'src/a.js', '/*! Mine v1.2.3, MIT license */\n'],
+  ['no note at all', 'static/js/main.js', ''],
+])('still reads a file with %s', async (_, path, note) => {
+  expect(await look(path, `${note}while (!ready) {}\n`)).toEqual({ rules: ['busy-polling'], skipped: [] });
+});
+it('gives no fix for the pause after a pressed key', async () => {
+  const code =
+      'while True:\n    if pressed("e"):\n        spots.append(where())\n        sleep(0.25)\n    elif pressed("q"):\n        break\n',
+    f = await scan([{ path: 'a.py', text: `from time import sleep\n${code}` }], tools, { size: 1 });
+  expect(f.map((x) => [x.rule, x.fix])).toEqual([['busy-polling', null]]);
 });
 it('counts text built in one function once, however many lines add to it', async () => {
   const code = 'def f(rows):\n    s = ""\n    for r in rows:\n        s += r.name\n        s += "\\n"\n    return s\n';

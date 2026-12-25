@@ -588,6 +588,20 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     });
     return yes;
   };
+  const CLOCK = /\b(Date\.now|performance\.now|time\.time|(time\.)?monotonic|(time\.)?perf_counter)\(/;
+  /** Pausing after it has done something, such as a pressed key, isn't the pause between two questions. */
+  const afterWork = (n: Node, body: Node) => {
+    for (let c: Node | null = n; c && c.id !== body.id; c = c.parent)
+      if (
+        /^(block|statement_block)$/.test(c.type) &&
+        c.parent?.type === 'if_statement' &&
+        kids(c).some(
+          (s) => s.type === 'expression_statement' && kids(s)[0]?.type === CALL && !SLEEP.test(fn(kids(s)[0]!)),
+        )
+      )
+        return true;
+    return false;
+  };
   const poll = (l: Loop) => {
     const c = l.node.childForFieldName('condition'),
       body = l.node.childForFieldName('body');
@@ -614,6 +628,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       return /^(if_statement|break_statement|continue_statement|return_statement|try_statement)$/.test(e.type);
     });
     if (!asks || givesUp(l, body)) return;
+    // `while Date.now() < deadline`, with a pause in it, stops by itself after a few seconds.
+    if (c && CLOCK.test(c.text)) return;
     const move = moving(l);
     let hit: Raw | null = null;
     const seek = (n: Node, first = false) => {
@@ -630,7 +646,10 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
               rule: 'busy-polling',
               node: n,
               sure: 'high',
-              fix: arg.type === 'identifier' ? null : calmer(arg, s, ' Waiting for a signal would be better still.'),
+              fix:
+                arg.type === 'identifier' || afterWork(n, body)
+                  ? null
+                  : calmer(arg, s, ' Waiting for a signal would be better still.'),
             };
         }
       }
@@ -781,6 +800,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
     if (
       /(^|\.)setInterval$/.test(f) &&
       num(value(a[1])) < 250 &&
+      !stops(value(a[0]) ?? a[0]) &&
       !/(requestAnimationFrame|clock|frame|draw|render|tick|animat|progress|percent)/i.test(
         `${a[0]?.text} ${value(a[0])?.text}`,
       )
@@ -798,6 +818,8 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       /(^|\.)(basicConfig|setLevel)$/.test(f) &&
       /\bDEBUG\b/.test(n.childForFieldName('arguments')!.text) &&
       !guarded(n) &&
+      // A handler only lets through what the logger already lets through.
+      !handler(f) &&
       !/environ|getenv|settings|\bif\b/.test(n.text)
     ) {
       let d: Node | null = null;
@@ -829,13 +851,19 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       ),
       tries = loops.some((l) => [...l.vars].some((v) => /^(attempt|retry|tries|try_?\w*)$/i.test(v)));
     if ((py ? NET_PY : NET_JS).test(f) && !batched && !tries) {
-      if (M.kind === 'while') {
+      const to = a[0];
+      // The picture or sound is already in the address, or every trip asks another computer.
+      if (to && (/data_?ur[li]/i.test(to.text) || elsewhere(to, L))) return;
+      if (typed(M) || untilOne(n, M)) return;
+      if (!FN.has(M.node.type)) {
         const m = moving(M);
         let rests = false;
         all(M.node, (x) => {
           if (x.type === CALL && SLEEP.test(fn(x))) rests = true;
         });
-        if (rests || a.some((x) => some(names(x), m))) return;
+        const other = a.some((x) => some(names(x), m));
+        // Asking the same address again after a pause is waiting for an answer.
+        if (M.kind === 'while' ? rests || other : rests && !other) return;
       }
       // Sent all at once, they at least don't wait for each other.
       out.push({ rule: 'network-in-loop', node: n, sure: M.node.type === 'arrow_function' ? 'medium' : 'high' });
@@ -849,7 +877,7 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       !/^(Object|String|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f)
     ) {
       if (!py && /\.get$/.test(f) && !/^(db|knex)/.test(f)) return;
-      if (a[0] && separate(a[0], M)) return;
+      if ((a[0] && separate(a[0], M)) || typed(M)) return;
       out.push({ rule: 'n-plus-one-query', node: n, sure: 'high' });
       return;
     }
@@ -909,6 +937,35 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       }
     }
   };
+  /** `if (++tries >= 20) clearInterval(timer)` gives up by itself. */
+  const stops = (n: Node | undefined) => {
+    const t = n?.text ?? '';
+    return (
+      /clearInterval\(/.test(t) &&
+      [...t.matchAll(/\b(\w+)(?:\+\+|\s*\+=\s*1\b)/g)].some((m) => new RegExp(`\\b${m[1]}\\s*>=?\\s*\\w`).test(t))
+    );
+  };
+  /** A loop that waits for a person to type is as slow as that person. */
+  const typed = (l: Loop) => {
+    let yes = false;
+    all(l.node, (x) => {
+      if (x.type === CALL && /^(input|(window\.)?prompt)$/.test(fn(x))) yes = true;
+    });
+    return yes;
+  };
+  /** Going down a list until one answers. It mostly stops at the first. */
+  const untilOne = (n: Node, l: Loop) => {
+    if (FN.has(l.node.type)) return false;
+    let yes = false;
+    const seek = (x: Node) => {
+      if (FN.has(x.type) || FOR.has(x.type) || WHILE.has(x.type)) return;
+      if (x.type === 'break_statement' && x.startIndex > n.endIndex) yes = true;
+      kids(x).forEach(seek);
+    };
+    const body = l.node.childForFieldName('body');
+    if (body) seek(body);
+    return yes;
+  };
   /** Is this list gone through on the spot? */
   const gone = (n: Node) => {
     const p = n.parent;
@@ -950,6 +1007,16 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
         return true;
     }
     return false;
+  };
+  const elsewhere = (n: Node, l: Loop) =>
+    n.type === 'new_expression' &&
+    fn(n) === 'URL' &&
+    args(n)[0]?.type === 'string' &&
+    !!args(n)[1] &&
+    some(names(args(n)[1]!), l.vars);
+  const handler = (f: string) => {
+    const who = f.replace(/\.?setLevel$/, '');
+    return /handler$/i.test(who) || (/^\w+$/.test(who) && new RegExp(`\\b${who}\\s*=\\s*[\\w.]*Handler\\(`).test(text));
   };
   /** Different statements can't be asked in one go: a list of them, one for each table, or one that sets something up. */
   const separate = (q: Node, l: Loop) => {
@@ -1190,6 +1257,12 @@ export function readCode(root: Node, lang: Lang, text: string, uses: Map<string,
       }
     }
     if (!mod || !BIG.test(mod)) return;
+    // These bring numpy along anyway.
+    if (
+      mod === 'numpy' &&
+      /^\s*(import|from)\s+(pandas|scipy|sklearn|matplotlib|seaborn|torch|tensorflow|keras|cv2)\b/m.test(text)
+    )
+      return;
     // It's there if you have it, and fine if you don't.
     for (let p = n.parent; p; p = p.parent)
       if (p.type === 'try_statement' && /except\s*\(?\s*(ImportError|ModuleNotFoundError)/.test(p.text)) return;

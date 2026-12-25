@@ -202,7 +202,7 @@ export function readActions(text: string, path: string, size: number, locks?: st
     !['push', 'pull_request'].some((e) => conf[e]?.paths || conf[e]?.['paths-ignore']) &&
     !uses.some((u) => /paths-filter|changed-files/i.test(u)) &&
     // It reads the texts too, so a new word in the README matters.
-    !/\.mdx?\b|\bdocs?\/|markdown|spell/i.test(all) &&
+    !/\.mdx?\b|\bdocs?\/|markdown|spell|prettier|\bformat|style:/i.test(all) &&
     // It looks at what has changed by itself.
     !/git diff [^\n]*--name-(only|status)/.test(all)
   )
