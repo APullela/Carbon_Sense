@@ -342,8 +342,8 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
             {gone} This is the club as we last saw it.
           </p>
         )}
-        <h1 className="clubcode" aria-label={`Club code ${[...code].join(' ')}`}>
-          {code}
+        <h1 aria-label={`Club ${[...code].join(' ')}`}>
+          Club <span className="clubcode">{code}</span>
         </h1>
         <p className="big">
           {n === 0 ? (

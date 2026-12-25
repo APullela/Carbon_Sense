@@ -36,7 +36,12 @@ export function LightAnimal({ animal, lit }: { animal: Animal; lit: number }) {
       for (let i = 0; i < 5; i++)
         out.push([(x + (i ? Math.cos(i * 1.571) * 2.2 : 0)) / 80, (y + (i ? Math.sin(i * 1.571) * 2.2 : 0)) / 80]);
     }
-    set(out);
+    // A beak or a fin reaches out on one side. The whole animal still stands in the middle.
+    const [dx, dy] = [0, 1].map((k) => {
+      const all = out.map((p) => p[k]!);
+      return 0.5 - (Math.min(...all) + Math.max(...all)) / 2;
+    });
+    set(out.map(([x, y]) => [x + dx!, y + dy!]));
   }, [animal, many]);
   usePiles(`${lit} ${JSON.stringify(points)}`, 1.1);
   return (
