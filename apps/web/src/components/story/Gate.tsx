@@ -92,7 +92,7 @@ export function Gate() {
           </svg>
         </span>
       </div>
-      <p className="gate-count" aria-hidden="true" data-calm="4">
+      <p className="gate-count" data-see="" aria-hidden="true" data-calm="4">
         <b className="num">{n(left)}</b> {left === 1 ? 'repeat' : 'repeats'} left
       </p>
       <div className="gate-code" data-up="">

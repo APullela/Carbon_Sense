@@ -135,7 +135,10 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
           [, top, , low] = boxIn(head, r),
           // And the whole section, if the window has room for it.
           last = Math.max(...pieces.filter((p) => p.i === i).map((p) => p.y + p.h)),
-          read = tops[i]! + Math.max(low + H * 0.36, last - top < H * 1.05 ? last + H * 0.05 : 0);
+          // Or at least a number that belongs to the picture.
+          sum = r.querySelector<HTMLElement>('[data-see]'),
+          whole = last - top < H * 1.05 ? last : sum ? boxIn(sum, r)[3] : 0,
+          read = tops[i]! + Math.max(low + H * 0.36, whole + H * 0.05);
         return { from: end + H * 0.08, stay: Number(sections[i]!.dataset.hold ?? STAY) * H, read };
       });
       stays = at.map((s, i) => ({

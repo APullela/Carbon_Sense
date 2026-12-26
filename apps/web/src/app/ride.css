@@ -272,7 +272,7 @@
     }
     /* ---------- the gate ---------- */
     .scene-gate {
-      height: 138svh;
+      height: 132svh;
       .gate {
         position: relative;
         inset: auto;
@@ -285,11 +285,11 @@
       .fig {
         left: 0;
         right: 0;
-        top: 69svh;
+        top: 66svh;
         height: 25svh;
       }
       .gate-line {
-        top: 63svh;
+        top: 60svh;
         bottom: auto;
         height: 38svh;
         span {
@@ -300,14 +300,14 @@
         }
       }
       .gate-code {
-        top: 108svh;
+        top: 102svh;
         bottom: auto;
         pre {
           font-size: clamp(19px, 1.5vw, 42px);
         }
       }
       .gate-count {
-        top: 108svh;
+        top: 102svh;
         bottom: auto;
       }
     }
@@ -472,14 +472,17 @@
       }
     }
   }
-  /* ---------- a window nearly as high as wide: the code takes the whole width, and the number stands under it ---------- */
-  @media (max-aspect-ratio: 13/10) and (min-height: 521px) {
+  /* ---------- a narrow window, or one nearly as high as wide: the code stands under the number ---------- */
+  @media (max-aspect-ratio: 13/10) and (min-height: 521px), (max-width: 1180px) and (min-height: 521px) {
     #main.story:not(.deck, [data-still]) .scene-gate {
-      height: 168svh;
+      height: 160svh;
+      .gate-code {
+        top: 128svh;
+      }
       .gate-count {
         left: var(--side);
         right: auto;
-        top: 138svh;
+        top: 101svh;
         white-space: nowrap;
       }
     }
@@ -575,6 +578,10 @@
       .btn {
         min-height: 58px;
       }
+      .askbox-try {
+        gap: 0 min(2.8vw, 16px);
+        font-size: min(4.45vw, 28px);
+      }
       .scene-start {
         height: auto;
         padding-top: 21svh;
@@ -615,9 +622,6 @@
           padding-inline: 3.4vw;
           font-size: calc(var(--text) * 0.8);
         }
-        .askbox-try {
-          gap: 0 14px;
-        }
         .start-key {
           position: static;
           width: auto;
@@ -633,8 +637,9 @@
       }
       .scene-projects {
         padding-top: 15svh;
+        /* Three lines, broken where one would take a breath. */
         h2 {
-          font-size: var(--big);
+          font-size: min(8.3vw, 52px);
         }
         .names-say {
           margin-bottom: 6svh;
@@ -698,7 +703,7 @@
           right: var(--side);
           top: 128svh;
           pre {
-            font-size: 3.45vw;
+            font-size: 3.3vw;
           }
         }
       }
