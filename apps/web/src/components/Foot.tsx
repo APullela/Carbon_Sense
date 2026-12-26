@@ -19,14 +19,18 @@ export function Foot({ ask }: { ask?: boolean }) {
       <div className="wrap">
         {ask && (
           <div className="foot-ask">
-            <p className="word">What does your project run twice?</p>
-            <Magnet href="/repeats">Find out</Magnet>
+            <p className="word" data-lift="">
+              What does your project run twice?
+            </p>
+            <span data-lift="">
+              <Magnet href="/repeats">Find out</Magnet>
+            </span>
           </div>
         )}
         <nav aria-label="More pages">
           <ul>
             {LINKS.map(([a, b]) => (
-              <li key={b}>
+              <li key={b} data-lift="">
                 <Link href={b} prefetch={false}>
                   {a}
                 </Link>
@@ -34,7 +38,7 @@ export function Foot({ ask }: { ask?: boolean }) {
             ))}
           </ul>
         </nav>
-        <p>Made for Technovation 2027.</p>
+        <p data-lift="">Made for Technovation 2027.</p>
       </div>
     </footer>
   );

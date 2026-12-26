@@ -37,7 +37,7 @@ export function Tags({ scene, names }: { scene: Scene; names: [name: string, wha
   return (
     <ul ref={box} className="tags">
       {names.map(([name, what], i) => (
-        <li key={i}>
+        <li key={i} data-lift="">
           <b>{name}</b> <span>{what}</span>
         </li>
       ))}

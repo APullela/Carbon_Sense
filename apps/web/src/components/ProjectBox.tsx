@@ -37,11 +37,14 @@ export function ProjectBox({
     if (of) router.push(`/repeats?of=${projectOf(of) ? of : encodeURIComponent(of)}`);
   };
   return (
-    <div className="askbox" data-calm="12">
-      <label htmlFor={id}>A public project on GitHub</label>
+    <div className="askbox">
+      <label htmlFor={id} data-calm="">
+        A public project on GitHub
+      </label>
       {/* A plain form and plain links, so they work before the code has arrived on a slow phone. */}
       <form
         className="askbox-form"
+        data-calm=""
         data-up=""
         action={go ? '/scan' : '/repeats'}
         onSubmit={(e) => {
@@ -70,7 +73,7 @@ export function ProjectBox({
         </button>
       </form>
       {!go && (
-        <p className="askbox-try">
+        <p className="askbox-try" data-calm="">
           <span>Or try</span>
           {[...TRY, ...more].map((t) => (
             <a
@@ -91,7 +94,7 @@ export function ProjectBox({
         </p>
       )}
       {bad && (
-        <p id={`${id}-bad`} role="alert" className="askbox-bad">
+        <p id={`${id}-bad`} role="alert" className="askbox-bad" data-calm="">
           Type it like owner/project, or paste the address from GitHub.
         </p>
       )}

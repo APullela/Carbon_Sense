@@ -2,12 +2,33 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { PROJECTS } from '@/lib/lights/data';
-import { groups, hasNames, view } from '@/lib/lights/shapes';
-import { stage, type Scene } from '@/lib/lights/stage';
+import { groups, hasNames, ORDER, view } from '@/lib/lights/shapes';
+import { drawnCell, stage, type Scene } from '@/lib/lights/stage';
+import { stillPlease } from '@/lib/env';
 import { share } from '../RepeatFinder';
 const FIRST = PROJECTS.reduce((a, x, i) => (x.repeats > PROJECTS[a]!.repeats ? i : a), 0),
   short = (repo: string) => repo.split('/').at(-1)!;
-type Spot = { project: number; x: number; y: number; r: number; w: number; h: number; up: number };
+type Spot = { project: number; x: number; y: number; r: number; w: number; h: number; up: number; row: number };
+const MOST = Math.max(...PROJECTS.map((p) => p.checks));
+/** On the long page: rows of circles, each row one strip that lies at the page's angle. `tall`: how much room there is for all of them. */
+function rows(wide: number, tall: number): Spot[] {
+  const cols = wide < 700 && innerHeight > wide ? 6 : 9,
+    lines = Math.ceil(PROJECTS.length / cols),
+    w = wide / cols,
+    h = tall / lines,
+    names = hasNames(),
+    big = Math.min(w * 0.44, h * (names ? 0.33 : 0.44));
+  return ORDER.map((project, k) => ({
+    project,
+    row: Math.floor(k / cols),
+    x: ((k % cols) + 0.5) * w,
+    y: 0,
+    r: Math.max(12, big * Math.sqrt(Math.max(0.07, PROJECTS[project]!.checks / MOST))),
+    w,
+    h,
+    up: names ? 0.42 : 0.5,
+  }));
+}
 /** Every disc is a link with a ring and a name, so it looks like something you can press. The bar above says what the chosen one had. */
 export function Names({ scene }: { scene: Scene }) {
   const [at, set] = useState<number>(FIRST),
@@ -19,6 +40,11 @@ export function Names({ scene }: { scene: Scene }) {
     const part = box.current!.closest('section')!,
       title = part.querySelector('h2')!;
     const size = () => {
+      // The page is being left.
+      if (!box.current) return;
+      // On the long page the lights ask the circles where they are. On a flat one it's the other way round.
+      if (!part.closest('.deck') && !stillPlease() && drawnCell.get() !== 'still')
+        return setSpots(rows(box.current!.offsetWidth, box.current!.offsetHeight));
       part.style.setProperty('--after', `${title.offsetTop + title.offsetHeight + 6}px`);
       const v = view(innerWidth, innerHeight),
         g = groups(v),
@@ -35,10 +61,12 @@ export function Names({ scene }: { scene: Scene }) {
           w,
           h,
           up: hasNames() ? 0.41 : 0.5,
+          row: -1,
         })),
       );
     };
     size();
+    const drawn = drawnCell.on(size);
     addEventListener('resize', size);
     // A browser that translates the page changes the headline without a new window size.
     const longer = new ResizeObserver(() => {
@@ -47,6 +75,7 @@ export function Names({ scene }: { scene: Scene }) {
     });
     longer.observe(title);
     return () => {
+      drawn();
       removeEventListener('resize', size);
       longer.disconnect();
     };
@@ -62,7 +91,7 @@ export function Names({ scene }: { scene: Scene }) {
       scene,
       top: () => part.offsetTop,
       go: (at: null | ((x: number, y: number, late: number) => [number, number, number])) => {
-        const links = el.children as HTMLCollectionOf<HTMLElement>;
+        const links = el.querySelectorAll('a');
         // By the clock, not by the picture, so a slow computer isn't left waiting.
         const t = performance.now(),
           near = 1 - Math.exp((then - t) / 33);
@@ -91,7 +120,7 @@ export function Names({ scene }: { scene: Scene }) {
   /** One stop for the Tab key, and arrow keys from disc to disc. */
   const step = (e: React.KeyboardEvent) => {
     const k = spots.findIndex((s) => s.project === at),
-      cols = spots.filter((s) => s.y === spots[0]!.y).length,
+      cols = spots.filter((s) => s.y === spots[0]!.y && s.row === spots[0]!.row).length,
       d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key],
       to = d ? spots[k + d] : undefined;
     if (!d) return;
@@ -100,52 +129,70 @@ export function Names({ scene }: { scene: Scene }) {
     set(to.project);
     box.current!.querySelector<HTMLElement>(`[data-p="${to.project}"]`)?.focus({ preventScroll: true });
   };
+  const link = (s: Spot) => {
+    const q = PROJECTS[s.project]!;
+    return (
+      <Link
+        key={s.project}
+        href={`/repeats?of=${q.repo}`}
+        prefetch={false}
+        data-p={s.project}
+        data-on={s.project === at ? '' : undefined}
+        tabIndex={s.project === at ? 0 : -1}
+        aria-label={`${q.repo}, ${q.repeats} of ${q.checks} were repeats`}
+        style={
+          {
+            left: s.x - s.w / 2,
+            top: s.row < 0 ? s.y - s.h * s.up : 0,
+            width: s.w,
+            height: s.h,
+            '--up': `${s.up * 100}%`,
+          } as React.CSSProperties
+        }
+        onPointerMove={(e) => {
+          if (e.pointerType === 'mouse') set(s.project);
+        }}
+        onPointerDown={(e) => {
+          touch.current = e.pointerType !== 'mouse';
+        }}
+        onFocus={() => set(s.project)}
+        onClick={(e) => {
+          // On a flat page a finger can't point first. So a tap chooses, and the button above opens it.
+          if (s.row >= 0 || !touch.current || e.detail === 0) return;
+          e.preventDefault();
+          set(s.project);
+        }}
+      >
+        <i aria-hidden="true" style={{ width: s.r * 2, height: s.r * 2, top: `calc(var(--up) - ${s.r}px)` }} />
+        <span aria-hidden="true" translate="no">
+          {short(q.repo)}
+        </span>
+      </Link>
+    );
+  };
   return (
     <>
       <nav ref={box} className="names" data-lean="" aria-label="The projects we read" onKeyDown={step}>
-        {spots.map((s) => {
-          const q = PROJECTS[s.project]!;
-          return (
-            <Link
-              key={s.project}
-              href={`/repeats?of=${q.repo}`}
-              prefetch={false}
-              data-p={s.project}
-              data-on={s.project === at ? '' : undefined}
-              tabIndex={s.project === at ? 0 : -1}
-              aria-label={`${q.repo}, ${q.repeats} of ${q.checks} were repeats`}
-              style={
-                {
-                  left: s.x - s.w / 2,
-                  top: s.y - s.h * s.up,
-                  width: s.w,
-                  height: s.h,
-                  '--up': `${s.up * 100}%`,
-                } as React.CSSProperties
-              }
-              onPointerMove={(e) => {
-                if (e.pointerType === 'mouse') set(s.project);
-              }}
-              onPointerDown={(e) => {
-                touch.current = e.pointerType !== 'mouse';
-              }}
-              onFocus={() => set(s.project)}
-              onClick={(e) => {
-                // A finger can't point first. So a tap chooses, and the button above opens it.
-                if (!touch.current || e.detail === 0) return;
-                e.preventDefault();
-                set(s.project);
-              }}
+        {[...new Set(spots.map((s) => s.row))].map((row) => {
+          const mine = spots.filter((s) => s.row === row),
+            all = mine.map(link);
+          return row < 0 ? (
+            all
+          ) : (
+            <div
+              key={row}
+              className="names-row"
+              data-lift=""
+              data-free={hasNames() ? undefined : ''}
+              style={{ top: row * mine[0]!.h, height: mine[0]!.h }}
             >
-              <i aria-hidden="true" style={{ width: s.r * 2, height: s.r * 2, top: `calc(var(--up) - ${s.r}px)` }} />
-              <span aria-hidden="true" translate="no">
-                {short(q.repo)}
-              </span>
-            </Link>
+              {all}
+              {hasNames() && <i data-row="" aria-hidden="true" />}
+            </div>
           );
         })}
         {/* Where the rows of names stand, so lights on their way go out before them. */}
-        {[...new Set(hasNames() ? spots.map((s) => s.y) : [])].map((y) => {
+        {[...new Set(hasNames() && spots[0]?.row === -1 ? spots.map((s) => s.y) : [])].map((y) => {
           const row = spots.filter((s) => s.y === y),
             one = row[0]!;
           return (
@@ -163,11 +210,11 @@ export function Names({ scene }: { scene: Scene }) {
           );
         })}
       </nav>
-      <div className="names-say" data-calm="">
-        <Link href={`/repeats?of=${p.repo}`} prefetch={false} className="btn small" tabIndex={-1}>
+      <div className="names-say">
+        <Link href={`/repeats?of=${p.repo}`} prefetch={false} className="btn small" tabIndex={-1} data-lift="">
           Open <bdi translate="no">{short(p.repo)}</bdi>
         </Link>
-        <p>
+        <p data-calm="">
           {p.repeats ? (
             <>
               <b>

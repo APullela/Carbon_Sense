@@ -3,6 +3,7 @@ import '@fontsource-variable/geist-mono';
 import './globals.css';
 import './buttons.css';
 import './lights.css';
+import './ride.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { preload } from 'react-dom';

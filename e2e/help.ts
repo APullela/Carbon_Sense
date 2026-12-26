@@ -59,3 +59,10 @@ export const ticketCode = (n: number, o: object = {}) =>
       ...o,
     }),
   ).toString('base64url');
+/** How many pixels the page is from the place where the menu stops for a part. In 3D that is where its picture is whole and its words are near. */
+export const there = (page: Page, id: string) =>
+  page.locator(`#${id}`).evaluate((e) => {
+    const last = document.documentElement.scrollHeight - innerHeight,
+      goal = Math.min(last, (e as HTMLElement).offsetTop - (parseFloat(getComputedStyle(e).scrollMarginTop) || 0));
+    return Math.abs(Math.round(scrollY - goal));
+  });

@@ -1,0 +1,798 @@
+/*
+ * The first page as one long page in 3D. Here is only how it is laid out, as if you looked straight down on it. `lay.ts` lays every piece on the
+ * page in front of you. Words are larger than on a flat page, because further away they look smaller. `.fig` is the place over which a picture stands.
+ * For less motion, high contrast, no scripts or no graphics chip none of this counts, and the page is flat.
+ */
+@media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) and (forced-colors: none) and (not ((max-width: 520px) and (max-height: 420px) and (pointer: fine))) {
+  #main.story:not(.deck, [data-still]) {
+    /* One window height, and sizes that follow the smaller side of the window. */
+    --side: clamp(18px, 5.2vw, 110px);
+    --big: min(5.8vw, 10.6svh);
+    --text: clamp(23px, min(2.05vw, 3.65svh), 64px);
+    overflow-anchor: none;
+    .svh {
+      display: block;
+      position: absolute;
+      visibility: hidden;
+      width: 1px;
+      height: 100svh;
+    }
+    .scene,
+    .ending > div {
+      position: relative;
+      width: 100%;
+      min-height: 0;
+      overflow: visible;
+      pointer-events: none;
+      padding: 0 var(--side);
+      display: block;
+      zoom: 1;
+    }
+    &[data-ride] :is(.scene, .ending > div) {
+      position: fixed;
+      left: 0;
+      top: 0;
+    }
+    /* The window is the frame of every section. The browser may move what is in it, to show something it has found, and lay.ts then scrolls the page there. */
+    &[data-ride='on'] :is(.scene, .ending > div) {
+      height: 100lvh;
+      overflow: hidden;
+    }
+    /* Before our code is there, the opening lies at the angle of the page already, with the same sums as in bend.ts. */
+    &:not([data-ride]) .scene-start {
+      transform-origin: 50% 50svh;
+      transform: perspective(120.711svh) translate3d(0, 18.534svh, -38.857svh) rotateX(51deg) translateZ(2.889svh);
+    }
+    .fig {
+      display: block;
+      position: absolute;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    /* Each piece throws a soft shadow on the page. The higher it floats, the further away and the softer it is. */
+    [data-lift],
+    [data-calm],
+    [data-up],
+    :is(.scene, .ending) * {
+      zoom: 1;
+    }
+    /* What lies whole in the window stays where it is when somebody goes to it. */
+    :is(.scene, .ending) :is(a, button, input, [tabindex]) {
+      scroll-margin-bottom: 0;
+    }
+    [data-lift],
+    [data-calm],
+    [data-up] {
+      transform-origin: 0 0;
+      --h: 26;
+      --dx: calc(var(--h) * 0.42px);
+      --dy: calc(var(--h) * 0.62px);
+      --blur: calc(var(--h) * 0.34px);
+      --dark: rgb(3 7 9 / 0.62);
+      text-shadow: var(--dx) var(--dy) var(--blur) var(--dark);
+    }
+    .names a {
+      text-shadow: inherit;
+      transform-origin: 50% 50%;
+    }
+    :is(.file, .askbox-form, .gate-code) {
+      text-shadow: none;
+      box-shadow: calc(var(--dx) * 1.3) calc(var(--dy) * 1.3) calc(var(--blur) * 1.9) rgb(3 7 9 / 0.55);
+      * {
+        text-shadow: none;
+      }
+    }
+    :is(.btn, .explore-btn) {
+      text-shadow: none;
+      width: fit-content;
+      box-shadow:
+        calc(sin(var(--a) - 28deg) * 8px) calc(cos(var(--a) - 28deg) * -8px) 20px -3px
+          rgb(255 107 43 / calc(var(--glow) * 0.9)),
+        calc(sin(var(--a) + 28deg) * 8px) calc(cos(var(--a) + 28deg) * -8px) 20px -3px
+          rgb(61 204 163 / calc(var(--glow) * 0.9)),
+        var(--dx) var(--dy) calc(var(--blur) * 1.6) var(--dark);
+    }
+    :is(h1, h2) {
+      text-wrap: balance;
+    }
+    h2 {
+      font-size: var(--big);
+      line-height: 1.04;
+      width: fit-content;
+      max-width: 100%;
+      margin: 0;
+    }
+    p {
+      font-size: var(--text);
+      line-height: 1.42;
+    }
+    .btn {
+      font-size: clamp(20px, min(1.6vw, 2.9svh), 48px);
+      min-height: 62px;
+    }
+    /* ---------- the molecule ---------- */
+    .scene-start {
+      height: 116svh;
+      .fig {
+        left: 31vw;
+        width: min(62vw, 100svh);
+        top: 0;
+        height: 8svh;
+      }
+      .tags {
+        inset: 0;
+        overflow: visible;
+        li {
+          transform: none;
+          width: 12em;
+          margin-left: -6em;
+          left: calc(31vw + min(62vw, 100svh) * var(--at));
+          top: 18svh;
+          font-size: clamp(20px, 1.7vw, 50px);
+          &:nth-child(1) {
+            --at: 0.165;
+          }
+          &:nth-child(2) {
+            --at: 0.5;
+          }
+          &:nth-child(3) {
+            --at: 0.835;
+          }
+        }
+        b {
+          font-size: 1.15em;
+        }
+      }
+      .start-in {
+        position: absolute;
+        top: 31svh;
+        width: calc(100% - 2 * var(--side));
+      }
+      h1 {
+        font-size: min(7.6vw, 13.6svh);
+        line-height: 0.96;
+        margin: 0 0 0 -0.04em;
+        width: fit-content;
+        white-space: nowrap;
+      }
+      .big {
+        max-width: 34em;
+        margin-top: 2.6svh;
+        font-size: calc(var(--text) * 0.98);
+      }
+      .askbox {
+        margin-top: 2.4svh;
+        max-width: max(min(760px, 53vw), 45vw);
+      }
+      .start-key {
+        left: auto;
+        right: var(--side);
+        bottom: auto;
+        top: 78svh;
+        width: 17em;
+        font-size: calc(var(--text) * 0.87);
+      }
+      .explore-btn {
+        right: var(--side);
+        bottom: auto;
+        top: 92svh;
+        font-size: clamp(20px, 1.5vw, 40px);
+      }
+    }
+    .askbox label {
+      margin-bottom: 16px;
+      font-size: calc(var(--text) * 0.86);
+      width: fit-content;
+    }
+    .askbox-form input {
+      font-size: calc(var(--text) * 1.05);
+      height: max(64px, 2.1em);
+    }
+    .askbox-form .go {
+      font-size: calc(var(--text) * 0.92);
+    }
+    .askbox-try {
+      font-size: calc(var(--text) * 0.9);
+      width: fit-content;
+    }
+    /* ---------- the 44 projects ---------- */
+    .scene-projects {
+      display: flex;
+      flex-direction: column;
+      padding-top: 18svh;
+      h2 {
+        position: static;
+        order: 0;
+        max-width: 21em;
+        font-size: min(5vw, 9.2svh);
+      }
+      .names-say {
+        order: 1;
+        position: static;
+        margin: 2.6svh 0 7svh;
+        font-size: var(--text);
+        width: 100%;
+      }
+      > * {
+        flex-shrink: 0;
+      }
+      .names {
+        order: 2;
+        position: relative;
+        inset: auto;
+        height: 86svh;
+      }
+    }
+    .names-row {
+      position: absolute;
+      left: 0;
+      right: 0;
+      [data-row] {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 1.3em;
+        font-size: clamp(18px, 1.6vw, 44px);
+      }
+    }
+    .names span {
+      font-size: clamp(18px, 1.6vw, 44px);
+      line-height: 1.3;
+    }
+    .names a i {
+      border-width: 2.5px;
+      border-color: #6d818b;
+    }
+    .names a[data-on] i {
+      border-color: var(--color-paper);
+      border-width: 3.5px;
+    }
+    /* ---------- 1 in 13 ---------- */
+    .scene-reveal {
+      height: 113svh;
+      .reveal-in {
+        position: absolute;
+        top: 35svh;
+        translate: none;
+        width: 47vw;
+      }
+      .reveal-n {
+        font-size: min(13vw, 25svh);
+      }
+      p {
+        margin-top: 3.4svh;
+      }
+      .fig {
+        right: calc(var(--side) * 0.8);
+        width: min(41vw, 84svh);
+        top: 49svh;
+        height: 52svh;
+      }
+    }
+    /* ---------- the gate ---------- */
+    .scene-gate {
+      height: 138svh;
+      .gate {
+        position: relative;
+        inset: auto;
+        height: 100%;
+        margin: 0 calc(var(--side) * -1);
+      }
+      .gate-words {
+        top: 17svh;
+      }
+      .fig {
+        left: 0;
+        right: 0;
+        top: 69svh;
+        height: 25svh;
+      }
+      .gate-line {
+        top: 63svh;
+        bottom: auto;
+        height: 38svh;
+        span {
+          --d: max(92px, 5.6vw);
+        }
+        i {
+          inset: 0 max(34px, 2vw);
+        }
+      }
+      .gate-code {
+        top: 108svh;
+        bottom: auto;
+        pre {
+          font-size: clamp(19px, 1.5vw, 42px);
+        }
+      }
+      .gate-count {
+        top: 108svh;
+        bottom: auto;
+      }
+    }
+    /* ---------- the AI reads ---------- */
+    .scene-reads {
+      padding-top: 17svh;
+      padding-bottom: 10svh;
+      .reads {
+        align-items: end;
+        grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
+        gap: 5vw;
+      }
+      h2 {
+        font-size: min(5vw, 9.2svh);
+      }
+      .file figcaption {
+        font-size: calc(var(--text) * 0.8);
+      }
+      .file li {
+        font-size: clamp(17px, min(1.45vw, 2.45svh), 44px);
+        min-height: 1.75em;
+      }
+      .stamp {
+        font-size: 0.95em;
+      }
+      .file-foot {
+        font-size: calc(var(--text) * 0.86);
+      }
+    }
+    .reads-piles {
+      margin-top: 17svh;
+      font-size: calc(var(--text) * 0.86);
+    }
+    /* ---------- our own check ---------- */
+    .scene-proof {
+      padding-top: 17svh;
+      padding-bottom: 9svh;
+      .race ul {
+        margin: 3svh 0;
+        gap: 6svh;
+      }
+      .race li {
+        grid-template-columns: clamp(120px, 11vw, 230px) 1fr;
+        gap: 9svh 28px;
+        align-items: end;
+      }
+      .race-name {
+        font-size: var(--text);
+        width: fit-content;
+        a {
+          font-size: 0.92em;
+        }
+      }
+      .race li b {
+        font-size: min(7vw, 13svh);
+      }
+      .race li small {
+        font-size: calc(var(--text) * 0.85);
+      }
+      .race-bar {
+        height: 8svh;
+      }
+    }
+    /* ---------- cleaner hours ---------- */
+    .scene-clean {
+      height: 115svh;
+      .hours {
+        position: static;
+      }
+      .hours-words {
+        top: 22svh;
+        translate: none;
+        width: 44vw;
+      }
+      .hours-answer {
+        margin: 3svh 0;
+      }
+      .hourring {
+        --r: min(24svh, 14.2vw);
+        left: 74%;
+        top: 64svh;
+        translate: none;
+        margin: calc(var(--r) * -1.5) 0 0 calc(var(--r) * -1.5);
+      }
+      .hourring > span {
+        --out: calc(var(--r) * 1.5);
+        /* At the far side the bars stand in front of the page behind them, so the hours there are a bit further out. */
+        top: calc(50% - cos(var(--a)) * var(--out) - max(0, cos(var(--a))) * var(--r) * 0.42);
+        i {
+          font-size: clamp(22px, 1.6vw, 40px);
+          width: 4em;
+          margin: -0.6em -2em;
+          line-height: 1.2;
+        }
+      }
+      .ring-in b {
+        font-size: calc(var(--r) * 0.38);
+      }
+      .ring-in :is(small, .num) {
+        font-size: calc(var(--r) * 0.115);
+      }
+      .fig {
+        --r: min(24svh, 14.2vw);
+        left: calc(74% - var(--r));
+        top: calc(64svh - var(--r));
+        width: calc(var(--r) * 2);
+        height: calc(var(--r) * 2);
+      }
+    }
+    /* ---------- give ---------- */
+    .scene-give {
+      padding-top: 27svh;
+      padding-bottom: 12svh;
+      .picks {
+        max-width: 56vw;
+      }
+      .picks ol {
+        margin: 4svh 0 3svh;
+      }
+      .picks ol li {
+        border-color: rgb(255 255 255 / 0.35);
+      }
+      .picks ol a {
+        font-size: min(3.1vw, 5.6svh);
+      }
+      .fig {
+        right: 5vw;
+        width: 34vw;
+        top: 59svh;
+        height: 52svh;
+      }
+    }
+    /* ---------- yours ---------- */
+    .scene-yours {
+      height: 116svh;
+      .fig {
+        left: 8vw;
+        right: 8vw;
+        top: 28svh;
+        height: 30svh;
+      }
+      .yours {
+        bottom: auto;
+        top: 69svh;
+      }
+      .askbox {
+        max-width: 760px;
+      }
+      .askbox-try {
+        margin-inline: auto;
+      }
+    }
+    .ending .foot {
+      background: none;
+      padding-block: 16svh 5svh;
+      p,
+      a:not(.btn) {
+        font-size: var(--text);
+      }
+      .word {
+        font-size: min(7vw, 12svh);
+      }
+    }
+  }
+  /* ---------- a window nearly as high as wide: the code takes the whole width, and the number stands under it ---------- */
+  @media (max-aspect-ratio: 13/10) and (min-height: 521px) {
+    #main.story:not(.deck, [data-still]) .scene-gate {
+      height: 168svh;
+      .gate-count {
+        left: var(--side);
+        right: auto;
+        top: 138svh;
+        white-space: nowrap;
+      }
+    }
+  }
+  /* ---------- a phone held sideways: the window is so low that words take more of it, so they follow each other ---------- */
+  @media (min-aspect-ratio: 19/20) and (max-height: 520px) {
+    #main.story:not(.deck, [data-still]) {
+      --text: 20px;
+      .btn {
+        min-height: 52px;
+        white-space: nowrap;
+      }
+      .scene-start {
+        height: auto;
+        padding-top: 32svh;
+        padding-bottom: 12svh;
+        .start-in {
+          position: static;
+          width: auto;
+        }
+        .tags li {
+          top: 16svh;
+          font-size: 17px;
+        }
+        .start-key {
+          position: static;
+          width: auto;
+          margin-top: 2svh;
+        }
+        .explore-btn {
+          position: relative;
+          left: auto;
+          right: auto;
+          top: auto;
+          margin-top: 4svh;
+        }
+      }
+      .scene-projects .names {
+        height: 135svh;
+      }
+      .scene-reveal {
+        height: auto;
+        padding-top: 45svh;
+        padding-bottom: 14svh;
+        .reveal-in {
+          position: static;
+        }
+      }
+      .scene-gate {
+        height: 200svh;
+        .gate-words {
+          max-width: none;
+        }
+        .fig {
+          top: 80svh;
+        }
+        .gate-line {
+          top: 74svh;
+        }
+        .gate-code {
+          top: 122svh;
+        }
+        .gate-count {
+          left: var(--side);
+          right: auto;
+          top: 172svh;
+          white-space: nowrap;
+        }
+      }
+      .scene-clean {
+        height: auto;
+        padding-top: 31svh;
+        padding-bottom: 14svh;
+        .hours-words {
+          position: static;
+          width: 39vw;
+        }
+      }
+    }
+  }
+  @media (max-width: 340px) {
+    #main.story:not(.deck, [data-still]) .scene .askbox-form .go.go {
+      padding-inline: 8px;
+      font-size: 14.5px;
+    }
+  }
+  /* ---------- phones: everything below each other, and the picture above its words ---------- */
+  @media (max-aspect-ratio: 19/20), (max-width: 860px) and (max-aspect-ratio: 11/10) and (min-height: 521px) {
+    #main.story:not(.deck, [data-still]) {
+      --side: 5vw;
+      --big: min(10.4vw, 58px);
+      --text: clamp(19px, 5.9vw, 32px);
+      .btn {
+        min-height: 58px;
+      }
+      .scene-start {
+        height: auto;
+        padding-top: 21svh;
+        padding-bottom: 9svh;
+        .fig {
+          left: -9vw;
+          width: 118vw;
+        }
+        .tags li {
+          width: 5em;
+          margin-left: -2.5em;
+          left: calc(-9vw + 118vw * var(--at));
+          top: 13.5svh;
+          font-size: 21px;
+          b {
+            font-size: 1em;
+          }
+        }
+        .start-in {
+          position: static;
+          width: auto;
+        }
+        h1 {
+          font-size: min(10.5vw, 64px);
+          white-space: normal;
+        }
+        .big {
+          margin-top: 2svh;
+        }
+        .askbox {
+          max-width: none;
+        }
+        .askbox-form input {
+          padding-inline: clamp(10px, 4vw, 24px) 4px;
+          font-size: calc(var(--text) * 0.86);
+        }
+        .askbox-form .go {
+          padding-inline: 3.4vw;
+          font-size: calc(var(--text) * 0.8);
+        }
+        .askbox-try {
+          gap: 0 14px;
+        }
+        .start-key {
+          position: static;
+          width: auto;
+          margin-top: 1svh;
+        }
+        .explore-btn {
+          position: relative;
+          left: auto;
+          right: auto;
+          top: auto;
+          margin-top: 2.4svh;
+        }
+      }
+      .scene-projects {
+        padding-top: 15svh;
+        h2 {
+          font-size: var(--big);
+        }
+        .names-say {
+          margin-bottom: 6svh;
+          p {
+            min-height: 3lh;
+          }
+        }
+        .names {
+          height: 88svh;
+        }
+      }
+      .scene-reveal {
+        height: auto;
+        padding-top: 72svh;
+        padding-bottom: 12svh;
+        .reveal-in {
+          position: static;
+          width: auto;
+        }
+        .reveal-n {
+          font-size: 24vw;
+        }
+        .fig {
+          left: 1vw;
+          right: 1vw;
+          width: auto;
+          top: 26svh;
+          height: 38svh;
+        }
+      }
+      .scene-gate {
+        height: 156svh;
+        .gate-words {
+          top: 18svh;
+        }
+        .fig {
+          top: 70svh;
+          height: 24svh;
+        }
+        .gate-line {
+          top: 65svh;
+          height: 34svh;
+          span {
+            --d: 76px;
+          }
+        }
+        .gate-count {
+          left: var(--side);
+          right: auto;
+          top: 107svh;
+          white-space: nowrap;
+          small {
+            font-size: min(4.3vw, 32px);
+          }
+          b {
+            font-size: min(22vw, 15svh);
+          }
+        }
+        .gate-code {
+          left: var(--side);
+          right: var(--side);
+          top: 128svh;
+          pre {
+            font-size: 3.45vw;
+          }
+        }
+      }
+      .scene-reads {
+        padding-top: 18svh;
+        .reads {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 7svh;
+        }
+        h2 {
+          font-size: var(--big);
+        }
+        .reads-piles {
+          margin-top: 14svh;
+        }
+        .file li {
+          font-size: 3.9vw;
+          padding: 0 14px;
+        }
+      }
+      .scene-proof {
+        padding-top: 18svh;
+        .race ul {
+          gap: 5svh;
+        }
+        .race li {
+          grid-template-columns: 1fr;
+          gap: 1svh 0;
+          b {
+            font-size: 17vw;
+          }
+        }
+        .race-bar {
+          margin-top: 6svh;
+        }
+      }
+      .scene-clean {
+        height: auto;
+        padding-top: 85svh;
+        padding-bottom: 12svh;
+        .hours-words {
+          position: static;
+          width: auto;
+        }
+        .hourring {
+          --r: min(27vw, 19svh);
+          left: 50%;
+          top: 51svh;
+        }
+        .hourring > span i {
+          font-size: 20px;
+          width: 3.6em;
+          margin-inline: -1.8em;
+        }
+        .fig {
+          --r: min(27vw, 19svh);
+          left: calc(50% - var(--r));
+          top: calc(51svh - var(--r));
+        }
+      }
+      .scene-give {
+        padding-top: 107svh;
+        .picks {
+          max-width: none;
+        }
+        .picks ol a {
+          font-size: min(8vw, 44px);
+        }
+        .picks .lightkey {
+          margin-top: 3svh;
+        }
+        .fig {
+          left: 4vw;
+          right: 4vw;
+          width: auto;
+          top: 47svh;
+          height: 50svh;
+        }
+      }
+      .scene-yours {
+        height: 124svh;
+        .fig {
+          left: 5vw;
+          right: 5vw;
+          top: 32svh;
+          height: 32svh;
+        }
+        .yours {
+          top: 73svh;
+        }
+      }
+      .ending .foot .word {
+        font-size: 14vw;
+      }
+    }
+  }
+}

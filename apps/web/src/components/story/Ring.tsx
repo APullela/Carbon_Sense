@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
 import { aheadLabel, gridCell, isFlat, noAdvice, WORTH } from '@/lib/grid';
+import { ring as bars } from '@/lib/lights/figures';
 import { cloth, ring } from '@/lib/lights/shapes';
 import { stage, type Scene } from '@/lib/lights/stage';
 import { tick } from '@/lib/sound';
@@ -16,20 +17,24 @@ const best = () => {
   const v = gridCell.get().grid.next24.map((h) => h.grams);
   return { v, b: bestWindow(v, JOB, 24)! };
 };
+/** How clean each hour is, and which are the best. */
+const day = () => {
+  const { v: g, b } = best(),
+    middle = g.reduce((a, x) => a + x, 0) / g.length;
+  return {
+    // The same scale every day, from 15% dirtier than the day's middle to 15% cleaner. So a flat day looks flat.
+    clean: Array.from({ length: 24 }, (_, i) => (g.length === 24 ? clamp(0.5 + (middle - g[i]!) / middle / 0.3) : 0.5)),
+    best: b.start,
+    // Until the answer is here, the best hours of an old day would only mislead.
+    length: gridCell.get().asking || g.length !== 24 ? 0 : JOB,
+  };
+};
 export const HOURS: Scene = {
   shape: (v) => {
-    const { v: g, b } = best(),
-      middle = g.reduce((a, x) => a + x, 0) / g.length;
-    if (g.length !== 24) return cloth(v);
-    return ring(
-      v,
-      // The same scale every day, from 15% dirtier than the day's middle to 15% cleaner. So a flat day looks flat.
-      g.map((x) => clamp(0.5 + (middle - x) / middle / 0.3)),
-      b.start,
-      // Until the answer is here, the best hours of an old day would only mislead.
-      gridCell.get().asking ? 0 : JOB,
-    );
+    const { clean, best: from, length } = day();
+    return best().v.length === 24 ? ring(v, clean, from, length) : cloth(v);
   },
+  real: bars(day),
   fly: 5,
   turns: true,
 };
@@ -119,14 +124,17 @@ export function Ring() {
     return () => void stage.rides.delete(ride);
   }, []);
   const angle = (e: React.PointerEvent) => {
-    const r = box.current!.querySelector('.hourring')!.getBoundingClientRect();
-    return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);
+    const r = box.current!.querySelector('.ring-mid')!.getBoundingClientRect(),
+      on = (x: number, y: number) => stage.ride?.under(x, y, 12) ?? { x, y },
+      mid = on(r.left, r.top),
+      at = on(e.clientX, e.clientY);
+    return Math.atan2(at.y - mid.y, at.x - mid.x);
   };
   return (
     <div ref={box} className="hours">
-      <div className="hours-words" data-calm="">
-        <h2>Run the rest when power is cleaner.</h2>
-        <p className="hours-answer">
+      <div className="hours-words">
+        <h2 data-calm="">Run the rest when power is cleaner.</h2>
+        <p className="hours-answer" data-calm="">
           {none ? (
             none
           ) : b.start === 0 ? (
@@ -146,16 +154,17 @@ export function Ring() {
           )}{' '}
           {!s.asking && <span className="tag">{aheadLabel(s)}</span>}
         </p>
-        <p className="lightkey">
+        <p className="lightkey" data-calm="">
           Longer bars are cleaner hours in Virginia, on the same scale every day. <b>Green</b> is the cleanest {JOB} in
           a row. <Away />
         </p>
-        <Link href="/clean-hours" className="btn">
+        <Link href="/clean-hours" className="btn" data-lift="">
           Plan a job
         </Link>
       </div>
       <div
         className="hourring"
+        data-lift="12"
         data-asking={s.asking ? '' : undefined}
         role="slider"
         tabIndex={0}
@@ -209,8 +218,9 @@ export function Ring() {
             </span>
           ),
         )}
+        <b className="ring-mid" aria-hidden="true" />
         <div className="ring-in" aria-hidden="true">
-          <div data-calm="">
+          <div data-calm="" data-row="">
             <b>{clock(here.at)}</b>
             <span className="num">{Math.round(here.grams)} g per kWh</span>
             <small>Turn the ring</small>

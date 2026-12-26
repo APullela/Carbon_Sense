@@ -557,7 +557,23 @@ test('when the browser translates a page, longer words still fit', async ({ page
   await expect(page.locator('.tags span').first()).toBeVisible();
   await page.locator('.start-in h1').evaluate((h) => h.append(' und noch viel mehr'));
   await page.locator('.tags span').evaluateAll((all) => all.forEach((e) => e.append(' und noch viel mehr')));
-  await expect(page.locator('.tags span').first()).toBeHidden();
+  await page.waitForTimeout(400);
+  // The names of the picture take more lines or leave some out, and stay off each other and off the headline.
+  const over = await page.evaluate(() => {
+    const all = [...document.querySelectorAll('.tags li, .start-in')].map((e) => {
+      let x = 0,
+        y = 0;
+      for (let k = e as HTMLElement | null; k; k = k.offsetParent as HTMLElement | null) {
+        x += k.offsetLeft;
+        y += k.offsetTop;
+      }
+      return [x, y, x + (e as HTMLElement).offsetWidth, y + (e as HTMLElement).offsetHeight] as const;
+    });
+    return all.flatMap((a, i) =>
+      all.slice(i + 1).filter((b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]),
+    ).length;
+  });
+  expect(over).toBe(0);
   await page.goto('/home');
   const chosen = page.locator('.segment [aria-current]');
   await chosen.evaluate((e) => e.append(' und unterwegs'));
@@ -610,14 +626,16 @@ test('on every phone the circles begin below the words', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.names a')).toHaveCount(41);
     const gap = await page.evaluate(() => {
-      const rings = [...document.querySelectorAll<HTMLElement>('.names a')].map(
-          (a) => a.offsetTop + a.querySelector('i')!.offsetTop,
-        ),
+      const down = (e: Element) => {
+          let y = 0;
+          for (let k = e as HTMLElement | null; k; k = k.offsetParent as HTMLElement | null) y += k.offsetTop;
+          return y;
+        },
         words = document.querySelector<HTMLElement>('.names-say')!;
-      return Math.min(...rings) - words.offsetTop - words.offsetHeight;
+      return Math.min(...[...document.querySelectorAll('.names a > i')].map(down)) - down(words) - words.offsetHeight;
     });
     expect(gap, `${width} by ${height}`).toBeGreaterThan(8);
-    expect(gap, `${width} by ${height}`).toBeLessThan(60);
+    expect(gap, `${width} by ${height}`).toBeLessThan(height * 0.15);
   }
 });
 
@@ -775,17 +793,28 @@ test('on phones and in a nearly square window the hours of the ring stay off the
     await page.goto('/#clean');
     await expect(page.locator('.hourring > span i').first()).toBeVisible();
     await page.waitForTimeout(1000);
-    // While you turn it, every hour comes past the lowest place once.
+    // Everything lies on one page, so what counts is where it lies there. While you turn it, every hour comes past the lowest place once.
     const room = await page.evaluate(() => {
-      const ring = document.querySelector('.hourring')!.getBoundingClientRect(),
-        mid = ring.top + ring.height / 2,
-        far = [...document.querySelectorAll('.hourring > span i')].map((e) => {
-          const r = e.getBoundingClientRect();
-          return (
-            Math.hypot(r.left + r.width / 2 - ring.left - ring.width / 2, r.top + r.height / 2 - mid) + r.height / 2
-          );
-        });
-      return document.querySelector('.hours-words h2')!.getBoundingClientRect().top - mid - Math.max(...far);
+      const down = (e: Element) => {
+          let y = 0;
+          for (let k = e as HTMLElement | null; k; k = k.offsetParent as HTMLElement | null) y += k.offsetTop;
+          return y;
+        },
+        left = (e: Element) => {
+          let x = 0;
+          for (let k = e as HTMLElement | null; k; k = k.offsetParent as HTMLElement | null) x += k.offsetLeft;
+          return x;
+        },
+        mid = document.querySelector('.ring-mid')!,
+        words = document.querySelector<HTMLElement>('.hours-words h2')!,
+        far = Math.max(
+          // At the far side they stand further out, because of the bars.
+          ...[...document.querySelectorAll<HTMLElement>('.hourring > span i')]
+            .filter((e) => down(e) > down(mid))
+            .map((e) => Math.hypot(left(e) + e.offsetWidth / 2 - left(mid), down(e) + e.offsetHeight / 2 - down(mid))),
+        );
+      // Below the ring, or beside it.
+      return Math.max(down(words) - down(mid) - far, left(mid) - far - left(words) - words.offsetWidth);
     });
     expect(room, `${width} by ${height}`).toBeGreaterThan(0);
   }

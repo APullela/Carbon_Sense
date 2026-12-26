@@ -10,9 +10,9 @@ export function Picks() {
       <h2 data-calm="">
         <Said>Want to do more? Start with one of these.</Said>
       </h2>
-      <ol data-calm="26">
+      <ol>
         {BEST.map((g, i) => (
-          <li key={g.name}>
+          <li key={g.name} data-calm="">
             <a href={g.url} target="_blank" rel="noreferrer">
               {DO[i]}
             </a>

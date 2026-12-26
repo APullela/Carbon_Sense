@@ -10,13 +10,13 @@ Nothing here is urgent, and the site works on your computer without any of it.
 ## Before anybody else sees it
 
 - [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
-- [ ] **Say if the new design is what you meant.** On December 24 you asked for a site as simple as your AI receptionist one, with calmer colors, and later for one flat floor with low raised tiles that tilts while you scroll. The old designs are still in the project's history on GitHub, so nothing is lost.
+- [ ] **Say if the new first page is what you meant.** It's one long page in 3D now, as you asked on December 25: you travel along it by scrolling, and words, cards and buttons lift when you point at them. The old designs are still in the project's history on GitHub, so nothing is lost.
 - [ ] **Ask one person with a GitHub project to put the gate in it.** So far only this project uses it. The best one to ask is somebody whose changes go in through pull requests. At 750 small projects, 1 in 13 checks was a repeat. The finder on `/repeats` shows what the gate stopped.
 - [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone. Do this at home, not on a public Wi-Fi:
   1. Start the site with `npm run dev`. It prints a line that starts with **Network:** and an address made of numbers.
   2. Put your phone on the same Wi-Fi, and type that whole address into its browser.
   3. If nothing opens, your Mac may ask whether **node** may accept connections. Press **Allow**.
-- [ ] **Open the site once in Safari on your Mac.** The tests run it in Safari's engine and everything works there, but nobody has looked at it in the real Safari. Scroll slowly down the first page. While the floor tilts, the names have to stay under their circles.
+- [ ] **Open the site once in Safari on your Mac.** The tests run it in Safari's engine and everything works there, but nobody has looked at it in the real Safari. Scroll slowly down the first page. The words have to lie on the page like in Chrome, and the names have to stay under their circles.
 - [ ] **Translate the site once in Chrome.** Click the page with the right mouse button and pick **Translate**. On December 25 we found that a translated page broke, and fixed it, but only tried it with a script that does the same thing. Look up a project and scan Lemonade while it's translated.
 - [ ] **Open it on a Windows computer**, if somebody you know has one. The names have to stand right under their circles. GitHub starts the helper on a Windows computer of its own after changes, and that works, except for measuring. But nobody has looked at the page there.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.

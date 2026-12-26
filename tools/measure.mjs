@@ -56,7 +56,7 @@ async function smooth() {
     };
     requestAnimationFrame(see);
   });
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     await dev.send('Input.synthesizeScrollGesture', {
       x: 700,
       y: 450,
@@ -65,7 +65,7 @@ async function smooth() {
       gestureSourceType: 'mouse',
       preventFling: true,
     });
-    await wait(1200);
+    await wait(700);
   }
   const t = (await p.evaluate(() => window.took.slice(2))).sort((a, b) => a - b),
     at = (x) => t[Math.floor(t.length * x)].toFixed(1);
@@ -162,7 +162,7 @@ async function lines(width, height, path, scenes) {
       .join('')}`;
   }
   for (const id of scenes) {
-    await p.evaluate((id) => scrollTo({ top: document.getElementById(id).offsetTop, behavior: 'instant' }), id);
+    await p.evaluate((id) => document.getElementById(id).scrollIntoView({ behavior: 'instant' }), id);
     await wait(2600);
     await look(id);
     // Eight places on the way to the next part. The camera arrives first, or the words and what is behind them would be from two moments.
@@ -172,8 +172,9 @@ async function lines(width, height, path, scenes) {
           const a = document.getElementById(id),
             all = [...document.querySelectorAll('.stop')],
             next = all[all.indexOf(a) + 1],
-            end = a.offsetTop + Math.max(0, a.firstElementChild.offsetHeight - innerHeight);
-          if (next) scrollTo({ top: end + (next.offsetTop - end) * far, behavior: 'instant' });
+            // Where the menu stops for a part.
+            stop = (e) => Math.max(0, e.offsetTop - parseFloat(getComputedStyle(e).scrollMarginTop));
+          if (next) scrollTo({ top: stop(a) + (stop(next) - stop(a)) * far, behavior: 'instant' });
           return !!next;
         },
         [id, far],

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { OWN } from '@/content/gate';
 import { stillPlease } from '@/lib/env';
-import { awayCell, stage } from '@/lib/lights/stage';
+import { landedCell, stage } from '@/lib/lights/stage';
 import { Pile } from '../Pile';
 import { Said } from '../Said';
 const FAST = 10;
@@ -40,7 +40,8 @@ export function Race() {
     let near = false,
       here = false;
     const go = () => {
-        if (awayCell.get()) {
+        const at = landedCell.get();
+        if (at !== null && at !== 'proof') {
           // Whoever leaves in the middle sees the end, and no lights hanging in the air.
           if (here) {
             here = false;
@@ -50,15 +51,15 @@ export function Race() {
           }
           return;
         }
-        here = near;
-        if (!near || ran.current) return;
+        here = near || at !== null;
+        if (!here || ran.current) return;
         ran.current = true;
         // Ten times as fast as it was, so nobody has to wait for the point. Who wants to feel the 39 seconds can.
         // Everything goes back to the start first.
         run(OWN.full, -1, 60, () => run(-1, OWN.full, FAST));
       },
       // Only once you have landed there. Before, half of it was over while you were still flying.
-      quiet = awayCell.on(go),
+      quiet = landedCell.on(go),
       see = new IntersectionObserver(
         (e) => {
           near = e.at(-1)!.isIntersecting;

@@ -1,8 +1,11 @@
 import { cell } from '../env';
-import type { Pose, Stop } from './floor';
+import type { Maker } from './figures';
+import type { Pose } from './floor';
 import type { Shape, View } from './shapes';
 export type Scene = {
   shape: (v: View) => Shape;
+  /** The same picture as a real thing that stands on the first page. */
+  real?: Maker;
   /** How far the camera flies through the lights on the way in. */
   fly?: number;
   /** This picture turns with `stage.spin`. */
@@ -18,14 +21,34 @@ export type Scene = {
 export type Spot = { scene: Scene; top: number };
 /** The camera of Explore: over which place of its map, in pixels from the middle, how high, and how far the floor tilts. */
 export type Eye = Pose & { x: number; y: number };
+/** The first page at one moment. In pixels, but for `lift`, which is in window heights. */
+export type Lying = {
+  /** Which place on the page is at the lower edge of the window, now and a moment ago. */ near: number;
+  before: number;
+  /** Where each section begins. */ tops: number[];
+  /** Which picture the lights are in, and how far they are on the way to the next one, now and a moment ago. */ i: number;
+  way: number;
+  then: number;
+  dim: number;
+  /** The boxes of words in the window. */ up: Float32Array;
+  low: Float32Array;
+  /** The group of lights somebody points at, and how much higher it is. */ lift: [x: number, down: number, up: number];
+};
 /** What the lights should do. Pages write here, and the engine reads it for each picture. So pages work before the lights are loaded, or without them. */
 export const stage = {
   /** The first page: which part is in the window. */
   story: null as null | (() => Spot),
-  /** The first page: where every section is at rest. In between, the scrolling moves the camera over the floor to the next. */
-  flight: null as null | (() => Stop<Scene>[]),
-  /** The first page's words lie on the same floor. For each section in the picture: how far below the middle, in pixels, and how clear. Nothing: the page stands where it always does. */
-  floor: null as null | ((pose: Pose, places: { i: number; down: number; clear: number }[] | null) => void),
+  /** The first page as one long page in 3D. Nothing: it is flat, or somebody is on another page. */
+  ride: null as null | {
+    /** How it lies in the picture of this moment. Whoever asks first moves it, so words and lights always agree. */
+    at: (t: number) => Lying;
+    scenes: Scene[];
+    rooms: HTMLElement[];
+    /** One window height, in pixels. On a phone it stays the same while the address bar comes and goes. */
+    H: () => number;
+    /** The place on the page under a spot of the window, in pixels: from its left edge, and down the page. `high`: at that height over it. */
+    under: (x: number, y: number, high?: number) => { x: number; y: number };
+  },
   /** Every other page: one scene, and the lights travel there by themselves. */
   scene: null as null | Scene,
   /** Scenes that will be needed. The engine works them out in quiet moments, so scrolling never has to wait. */
@@ -74,8 +97,8 @@ export function show(scene: Scene, secs = 1.6, flow = 0) {
   stage.secs = secs;
   stage.turn++;
 }
-/** On the first page: is the camera between two sections? */
-export const awayCell = cell(false);
+/** On the first page: in which section the lights have landed. Empty: they are on their way. Null: the page is flat, and they always are where you are. */
+export const landedCell = cell<string | null>(null);
 /** How many checks one light stands for: 1, or 4 on phones and slow computers. */
 export const perCell = cell(1);
 /** What is drawing: nothing yet, the graphics chip, or a still picture. */

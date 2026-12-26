@@ -7,6 +7,8 @@ import { stage } from '@/lib/lights/stage';
 import { low, tick } from '@/lib/sound';
 import { CopyButton } from '../Copy';
 const START = 0.06,
+  /** How high the gate stands over the first page, in pixels. */
+  HIGH = 90,
   n = (x: number) => x.toLocaleString('en-US');
 /** Pull the line of light across. Every repeat it passes goes out, and the counter runs down. */
 export function Gate() {
@@ -26,18 +28,19 @@ export function Gate() {
   useEffect(() => {
     stage.gate = START;
   }, []);
-  const to = (x: number) => {
-      const r = box.current!.getBoundingClientRect();
-      go((x - r.left) / r.width);
+  const to = (e: React.PointerEvent) => {
+      const r = box.current!.getBoundingClientRect(),
+        x = stage.ride?.under(e.clientX, e.clientY, HIGH).x ?? e.clientX - r.left;
+      go(x / r.width);
     },
     share = clamp((at - START) / (0.965 - START)),
     left = Math.round(study.repeats * (1 - share)),
     out = left === 0;
   return (
     <div ref={box} className="gate" data-out={out || undefined}>
-      <div className="gate-words" data-calm="10">
-        <h2>Stop them with three lines.</h2>
-        <p>
+      <div className="gate-words">
+        <h2 data-calm="">Stop them with three lines.</h2>
+        <p data-calm="">
           {out
             ? 'Done. Every check that was needed still runs.'
             : 'Drag the gate. Each orange repeat it passes never has to run.'}
@@ -45,6 +48,8 @@ export function Gate() {
       </div>
       <div
         className="gate-line"
+        data-lift={HIGH}
+        data-live=""
         role="slider"
         tabIndex={0}
         aria-label="The gate"
@@ -62,7 +67,7 @@ export function Gate() {
         onPointerMove={(e) => {
           e.stopPropagation();
           stage.mouse.on = 0;
-          if (drag.current) to(e.clientX);
+          if (drag.current) to(e);
         }}
         onPointerUp={() => (drag.current = false)}
         onPointerCancel={() => (drag.current = false)}

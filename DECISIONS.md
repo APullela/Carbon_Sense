@@ -1,8 +1,24 @@
 # Decisions
 
+## One long page in 3D, night of December 25 to 26, 2026
+
+The owner asked for the first page to be built again. It should feel like the ride of the first demo (`reference/carbonsense-ride-demo.html`), with our lights, and with cards that lift like on their AI receptionist site. This replaces everything further down about the flat floor that levels out, the low tiles, the discs, and lights that lie on the floor.
+
+- **The whole first page lies in 3D from the first screen to the last.** You travel along it with your own scrolling, always at the same speed. New parts arrive close to you at the bottom. What you have read moves away and rolls over the far edge. Nothing snaps, slows down or moves by itself.
+- **The camera has the numbers of the demo**, except one: it looks down at 39 degrees instead of 30. At 30 our words looked squashed. We made them larger first, as asked, and then raised the camera that little.
+- **Words lie on the page and never stand up.** Every heading, card and button floats a bit above the page, with a soft shadow. What you point at rises, stays parallel, and its shadow moves away and gets softer. The heights and the darkness of the shadow come from the receptionist site (26, raised 44). The keyboard and a finger lift things too. Only the menu isn't part of the page.
+- **Words are about one and a half times as large as on a flat page**, because further away they look smaller. The parts lie closer together than in our first try, which had long empty stretches.
+- **Pictures are real figures again.** CO₂ is three balls with bonds, "1 in 13" is thirteen balls, each project is a small galaxy with a thick middle, and the rope, the ring, the piles, the bars and the tree have depth. This replaces the discs, which had replaced balls the evening before. All of them show the same amounts as before.
+- **Balls look round everywhere in the window.** A camera stretches things near its edges, so a ball there would look like an egg. Each figure is drawn as if you looked straight at it.
+- **Lights part around words.** On the way from one picture to the next they fly above and beside the page, and go out before they would cover a word.
+- **The way is flat for two window heights and then bends down.** Those are the demo's sums. Words, page and lights all use the same ones (`bend.ts`), and a test compares them.
+- **The browser can still find everything.** It thinks a page is flat, so links to far words and the search in the page went to the wrong place. Pieces nobody can see wait below the window now, and when the browser wants to show one, the page scrolls there.
+- **Phones have the picture above its words, and a quarter of the lights.** Phones held sideways and nearly square windows have a layout of their own.
+- **Who asks for less motion gets a calm flat page.** So do people with high contrast colors, without a graphics chip or without scripts, and very small windows, such as a page zoomed to 400%. The talk under `/demo` stays flat as well, because slides are read from the back of a room. The flat pages still show discs.
+
 ## Lights, evening of December 24, 2026
 
-`IMPROVE.md` and the owner's messages after it replaced the flat pictures below. Where they disagree, the newest message won.
+`IMPROVE.md` and the owner's messages after it replaced the flat pictures below. Where they disagree, the newest message won. What it says about the flat floor, tiles and discs of the first page was replaced by the section above.
 
 - **Every light is one real check.** 14,303 of them, on one canvas for the whole site. The other pages use their own data: seconds, grams, hours, findings.
 - **The page opens with a molecule of CO₂**, because the owner asked for something about carbon. We compared three: this one, a ball of 60 carbon atoms, and a carbon atom with its electrons. Everybody has seen CO₂ drawn like this, and its orange middle can be the repeats. Names under its parts say so. It lies flat since the page became a floor. It isn't a measurement of CO₂, and the page doesn't say it is.
@@ -173,7 +189,7 @@ The owner said the first look was bad: the letters, the empty backgrounds, the f
 - **The chart comes to you.** On "At home" you can pick a thing up. Its chart is a card further on, so while you carry something a small copy of the chart slides in on the side where the thing isn’t. A thing that shouldn’t run while you sleep can’t be dropped at night.
 - **The same tiles on every page.** The piles on the other pages lie on the low tiles of the first page, seen from straight above. There they never tilt, because those pages are tools you use while standing still.
 - **The scanner leaves out copies of libraries.** A file counts as a copy when it lies in a folder such as `static` or `plugins` and its first lines give a version and a license, or the wrapper that libraries use. Somebody's own file with such a note in such a folder is left out too, but the page lists every file it left out. We don't name the student projects we tested on.
-- **Explore is a map on the same floor.** It was a room of balls you could turn. Now the 41 projects with checks lie in rows, and you drag, come nearer or press a circle. It tilts only 26 degrees, because here you read many names while it's tilted.
+- **Explore is a map on a floor.** It was a room of balls you could turn. Now the 41 projects with checks lie in rows, and you drag, come nearer or press a circle. Since the night to December 26 each one is the same small galaxy as on the first page. The floor tilts 40 degrees so you see their height, and rows are further apart so that no galaxy covers a name.
 - **The scanner reads Java, with fewer patterns.** SPEC names Python, JavaScript, TypeScript and Actions files, but many school classes use Java. It has only the 5 patterns that were nearly always right there, and no fixes of its own. The page now fetches a language only when a project has it.
 - **The scanner's list mixes the kinds** (December 25). Sorted only by weight, the first ten of a large project were ten times the same. Now each find of a kind counts 15% less than the one before it, and files that are started by hand, such as `seed.ts`, count as once in a while until somebody says otherwise.
 - **The gate's plain rules know Maven, Gradle and make word by word** (December 25). Before, `mvn test deploy` looked safe, because it begins like a test, and so did `pnpm release`. Now every word has to be one we know. `ssh`, `scp` and `rsync` count as sending. The count of jobs that rules can't decide was done again, with the projects' newest checks: 474 of 568 instead of 502 of 598.

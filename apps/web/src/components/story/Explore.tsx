@@ -9,8 +9,9 @@ import { drawnCell, show, stage, type Eye, type Scene } from '@/lib/lights/stage
 import { useCell } from '@/lib/use';
 import { share } from '../RepeatFinder';
 const MAP: Scene = { shape: map };
-/** How far the floor tilts when you see all of it. In front of one circle it is level. */
-const TILT = (26 * Math.PI) / 180;
+/** How far the floor tilts when you see all of it, and how far in front of one circle, which you then see from the side a little. */
+const TILT = (40 * Math.PI) / 180,
+  CLOSE = (30 * Math.PI) / 180;
 /** How near you can come. */
 const NEAR = 0.2;
 /** The map in pixels, and the place of the camera from which you see it. */
@@ -166,13 +167,13 @@ export function Explore() {
         const q = place(x, y);
         eye.high = clamp(far, NEAR, m.high * 1.15);
         const k = clamp((eye.high - 0.35) / (m.high - 0.35));
-        eye.tilt = TILT * k * k * (3 - 2 * k);
+        eye.tilt = CLOSE + (TILT - CLOSE) * k * k * (3 - 2 * k);
         drag(q, x, y);
       },
       visit = (i: number) => {
         const g = m.at[i]!;
         eye.high = clamp((g.r * 2) / (Math.min(innerWidth, innerHeight - 160) * 0.66), NEAR, 0.6);
-        eye.tilt = 0;
+        eye.tilt = CLOSE;
         eye.x = g.x;
         eye.y = g.y - 14 * eye.high;
         settle();
@@ -281,12 +282,8 @@ export function Explore() {
       stand(-1);
       el.close();
       if (story && document.querySelector('.story')) {
-        const w = story();
-        show(w.scene, 1.3);
-        setTimeout(() => {
-          // Only if nobody went to another page in the meantime.
-          if (!stage.story && document.querySelector('.story')) stage.story = story;
-        }, 1150);
+        stage.story = story;
+        show(story().scene, 1.3);
       }
       from.current?.focus();
     };
@@ -294,7 +291,7 @@ export function Explore() {
   if (drawn !== 'live') return null;
   return (
     <>
-      <button ref={from} type="button" className="explore-btn" onClick={() => set(true)}>
+      <button ref={from} type="button" className="explore-btn" data-lift="" onClick={() => set(true)}>
         Explore the lights
       </button>
       {on && (

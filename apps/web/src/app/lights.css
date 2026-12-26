@@ -28,72 +28,9 @@ html:has(.story, .look) {
   min-height: 100svh;
   overflow: clip;
 }
-/* When the forecast's sentence arrives, the browser would scroll a few pixels to make up for it, and the part would no longer stand still. */
-.story {
-  overflow-anchor: none;
-}
-/* Room for the way over the floor from one section to the next. `--stay`: how long a section keeps facing you first. */
-@media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .story:not(.deck, [data-still]) .stop:not(:last-of-type)::after {
-    content: '';
-    display: block;
-    height: calc((100 + 100 * var(--stay)) * 1svh);
-  }
-  .story:not(.deck, [data-still]) .scene {
-    position: sticky;
-    /* A tall section hangs up out of the window until its end is read. Only here: without sticking, `top` would push it over the one before. */
-    top: var(--hang, 0px);
-  }
-}
-@media (forced-colors: active) {
-  .story:not(.deck, [data-still]) .stop:not(:last-of-type)::after {
-    display: none;
-  }
-  .story:not(.deck, [data-still]) .scene {
-    position: relative;
-    top: auto;
-  }
-}
-/* A card is a low block on the floor: a visible edge, and a soft shadow beside it. `--tan`: how much of its edge the tilt shows. */
-@property --tall {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 28;
-}
-.story [data-up] {
-  --tall: var(--card, 28);
-  --wall: calc(var(--tall) * var(--tan, 0) * 1px);
-  --edge: #9fb0b8;
-  /* How far up its lower side is. What stands right above or below a card decides it, because its edge covers no words. */
-  translate: 0 calc((var(--lie, var(--low, 18)) - var(--tall)) * var(--tan, 0) * 1px);
-  /* One copy of the card, moved down, is its whole edge. More copies between them look the same, and made Firefox late. */
-  box-shadow:
-    0 var(--wall) 0 var(--edge),
-    0 calc(var(--wall) + 10px) 30px rgb(0 0 0 / 0.45);
-  transition: --tall 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-/* Words stand right above and below this one, so it stays lower. */
-.story .askbox-form[data-up] {
-  --tall: 20;
-  --lie: 8;
-}
-.story .askbox-form[data-up]:hover {
-  --tall: 23;
-}
-.story .gate-code[data-up] {
-  --lie: 36;
-}
-.story .names a i {
-  transition:
-    translate 0.22s cubic-bezier(0.2, 0.8, 0.2, 1),
-    scale 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.story .names a:hover i {
-  scale: calc(1 + 0.07 * max(0, 1 - var(--tan, 0) * 3));
-  translate: 0 calc((var(--low, 18) - var(--top, 44)) * var(--tan, 0) * 1px);
-}
-.story [data-up]:hover {
-  --tall: var(--top, 44);
+.fig,
+.svh {
+  display: none;
 }
 .scene.paper {
   min-height: 0;
@@ -664,6 +601,11 @@ li[data-lit] .stamp {
   font-weight: 600;
   font-size: 17px;
 }
+.ring-mid {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
 .ring-mark {
   position: absolute;
   left: 50%;
@@ -855,6 +797,8 @@ li[data-lit] .stamp {
   scrollbar-gutter: stable;
 }
 .explore {
+  /* It lives in a section that lets the pointer through. */
+  pointer-events: auto;
   position: fixed;
   inset: 0;
   width: 100vw;

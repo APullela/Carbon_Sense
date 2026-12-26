@@ -63,8 +63,8 @@ function build(move: Move, f: (i: number) => One, middle?: [number, number]): Sh
   }
   return { p, c, move, middle };
 }
-const STILL: Move = [0, 0],
-  TAU = Math.PI * 2,
+const STILL: Move = [0, 0];
+export const TAU = Math.PI * 2,
   GOLD = Math.PI * (3 - Math.sqrt(5)),
   part = (x: number) => x - Math.floor(x),
   /** Two numbers from 0 to 1 that fill a square evenly, however many you take. */
@@ -222,7 +222,7 @@ function free(v: View, id: string): Room {
   };
 }
 /** Every light's number among the repeats, or among the others. */
-const NTH = (() => {
+export const NTH = (() => {
   const at = new Uint16Array(N);
   let hot = 0,
     cold = 0;
@@ -230,7 +230,7 @@ const NTH = (() => {
   return at;
 })();
 /** How far apart the discs of the molecule stand. */
-const APART = 1.3;
+export const APART = 1.3;
 /** The opening: one molecule of CO₂, lying flat. The repeats are its carbon, and every other check is in the two oxygens and the bonds. */
 export function molecule(v: View, id = ''): Shape {
   const r = free(v, id),
@@ -365,6 +365,39 @@ export function groups(v: View, room = spacious(v), least = 0): Group[] {
   }));
 }
 /** 2. One disc for each project, wound like the seeds of a sunflower. Its repeats are the heart. */
+/** Place `k` of `n` on a ball with radius 1, wound evenly from one end to the other. */
+export const onBall = (k: number, n: number): [number, number, number] => {
+  const up = 1 - (2 * (k + 0.5)) / n,
+    q = Math.sqrt(Math.max(0, 1 - up * up));
+  return [Math.cos(k * GOLD) * q, up, Math.sin(k * GOLD) * q];
+};
+/**
+ * The place of one check in the small galaxy of its project, which is 1 wide on each side: across, up, towards you. The repeats are the heart, and
+ * the other checks wind outwards in two arms, thick in the middle and thin at the edge. `side`: which way it turns, 1 or -1.
+ */
+export function star(l: (typeof LIGHTS)[number], few: boolean, side: number) {
+  const p = PROJECTS[l.project]!,
+    some = few ? 4 : 1,
+    heart = clamp(Math.sqrt(p.repeats / p.checks) * 0.95, 0, 0.8),
+    // Every 4th light is drawn first, and a repeat always counts from the first one.
+    n = l.hot ? p.repeats : p.checks - p.repeats,
+    k = l.hot ? l.nth : l.nth - p.repeats,
+    [a, b] = even(k + l.project * 7);
+  if (l.hot) {
+    const [x, y, z] = onBall(k, n),
+      d = heart * Math.cbrt(0.12 + 0.88 * a);
+    return { at: [x * d, y * d * 0.8, z * d] as const, bright: 1, part: a };
+  }
+  const d = Math.sqrt((k + 0.5) / n),
+    out = heart + (1 - heart) * d,
+    loose = (b - 0.5) * (1.5 - d * 0.5),
+    angle = (Math.floor(k / some) & 1 ? Math.PI : 0) + out * 4.4 * side + loose * loose * loose * 5.5 + loose * 0.5;
+  return {
+    at: [Math.cos(angle) * out, (a - 0.5) * (0.6 - 0.42 * d), Math.sin(angle) * out] as const,
+    bright: 0.95 - Math.abs(loose) * 0.45,
+    part: a,
+  };
+}
 export const clusters = (v: View, room?: Room, least = 0): Shape => discs(v, groups(v, room, least));
 function discs(v: View, all: Group[]): Shape {
   const at = [...all].sort((a, b) => a.project - b.project);
@@ -650,9 +683,9 @@ export function mapped(v: View): { at: Group[]; grid: NonNullable<Shape['grid']>
       const rows = Math.ceil(PROJECTS.length / cols),
         W = (vw * 0.96) / cols,
         big = W * 0.4,
-        H = big * 2 + (vw < 1800 ? 94 : 116);
+        H = big * 2 + (vw < 1800 ? 146 : 170);
       // How wide a square looks once the camera is high enough for all rows.
-      return { cols, rows, W, big, H, seen: W / Math.max(1, (rows * H * 0.85) / (vh - 90)) };
+      return { cols, rows, W, big, H, seen: W / Math.max(1, (rows * H * 0.72) / (vh - 90)) };
     },
     // In a low window four long rows leave more room for the names than five short ones.
     [nine, eleven] = [plan(9), plan(11)],
@@ -669,11 +702,22 @@ export function mapped(v: View): { at: Group[]; grid: NonNullable<Shape['grid']>
   };
 }
 export function map(v: View): Shape {
-  const m = mapped(v);
-  return Object.assign(discs(v, m.at), { grid: m.grid });
+  const m = mapped(v),
+    s = discs(v, m.at),
+    nth = new Map(m.at.map((g, k) => [g.project, k]));
+  LIGHTS.forEach((l, i) => {
+    const k = nth.get(l.project)!,
+      g = m.at[k]!,
+      q = star(l, v.few, speed(k, 1) < 0 ? 1 : -1);
+    // The third number is how high the light is over the floor.
+    s.p.set([g.x + q.at[0] * g.r, g.y - q.at[2] * g.r, (q.at[1] + 0.5) * g.r], i * 4);
+    s.c[i * 4 + 1] = q.bright;
+  });
+  whirls(s, (i) => ({ ...m.at[nth.get(LIGHTS[i]!.project)!]!, k: nth.get(LIGHTS[i]!.project)! }));
+  return Object.assign(s, { grid: m.grid });
 }
 /** The lights of the first quarter in another order, so any few of them come from every project. A picture then fills evenly in flight. */
-const mixed = (i: number) => (i < QUARTER ? (i * 1597) % QUARTER : i);
+export const mixed = (i: number) => (i < QUARTER ? (i * 1597) % QUARTER : i);
 /** How many things one light of a pile stands for on this screen. */
 export const pileCell = cell(1);
 /**
@@ -789,7 +833,7 @@ export const pilesOf =
   };
 type Twig = { from: number[]; to: number[]; wide: number };
 /** The branches of a tree about 2 high, the trunk first. Always the same tree. */
-const TWIGS = (() => {
+export const TWIGS = (() => {
   const all: Twig[] = [],
     chance = random(9),
     grow = (from: number[], way: number[], long: number, wide: number, more: number) => {
