@@ -313,6 +313,15 @@ All eight are fixed, each with a test: a booking that has to be claimed before s
 
 **What it had missed there.** The same word search gave 126 lines. Most are fine, but some ways to ask were new to it: a client called `API`, a repository in TypeScript, `db.scalars` in SQLAlchemy, Drizzle, Supabase under another name, counting in Firestore, a function of the project's own that takes SQL, and Spring's `jdbcTemplate`. It sees those now. That gave 57 more finds in the 614 projects, and Claude read all of them. 52 really ask or save once for each row, though often only a few rows. Five were wrong: files of changes to the tables, which have to run in turn, a mark that's set right after its own message went out, and a payment that has to be locked first. Those five are gone, and so are two older finds of the first kind. In 186 small Java projects it finds 3 more, and all 3 are true.
 
+## Are its fixes safe?
+
+On December 26 we applied every fix it wrote for our 614 small projects, 207 of them, to copies. Every file could still be read by the computer. That only says the fix is spelled right, so an AI also read the 41 that change code. Five would have made the program worse:
+
+- Four put a longer pause into a loop that passes something on, such as a terminal or the mouse. Ten times fewer looks would have meant ten times less data. It still finds those loops, but no longer writes that fix.
+- One turned down a logger whose outputs pick their own level. It no longer finds that one at all.
+
+The other 166 are in GitHub Actions files, and they add only what they say. We didn't run any of those programs.
+
 ## What this doesn't tell
 
 - We only looked for one kind of miss. Nobody has a full list of what's in those files.

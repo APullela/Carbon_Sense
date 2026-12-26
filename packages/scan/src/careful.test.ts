@@ -120,6 +120,40 @@ describe('loops that rest to keep time', () => {
     expect(f[0]!.fix!.careful).toContain('50 milliseconds');
   });
 });
+describe('no calmer pause for a loop that passes something on', () => {
+  const loops: [string, string, string][] = [
+    [
+      'a terminal that reads 4 KB each time',
+      'a.py',
+      'import time\ndef run(self):\n    while self.on:\n        if self.ch.recv_ready():\n            self._queue_output(self.ch.recv(4096))\n        time.sleep(0.02)\n',
+    ],
+    [
+      'the mouse, sent on to another window',
+      'a.js',
+      'setInterval(() => {\n  const p = screen.getCursorScreenPoint();\n  if (p.x !== x) overlay.webContents.send("pos", p);\n}, 30);\n',
+    ],
+  ];
+  it.each(loops)('%s', async (_, path, code) => {
+    const found = await look(path, code);
+    expect(found.map((f) => f.rule)).toEqual(['busy-polling']);
+    expect(found[0]!.fix).toBeNull();
+  });
+  it('still gives one to a loop that only asks', async () => {
+    expect(await fixes('a.py', 'import time\nwhile not server.started:\n    time.sleep(0.01)\n')).toHaveLength(1);
+  });
+});
+describe('debug messages', () => {
+  const top =
+    'import logging\nroot = logging.getLogger()\nroot.setLevel(logging.DEBUG)\nout = logging.StreamHandler()\n';
+  it('leaves a logger alone when its outputs pick their own level', async () => {
+    expect(await look('a.py', `${top}out.setLevel(logging.DEBUG if verbose else logging.INFO)\n`)).toEqual([]);
+    expect(await look('a.py', `${top}out.setLevel(logging.WARNING)\n`)).toEqual([]);
+  });
+  it('still finds one that lets everything out', async () => {
+    expect(await fixes('a.py', top)).toHaveLength(1);
+    expect(await fixes('a.py', `${top}out.setLevel(logging.DEBUG)\n`)).toHaveLength(1);
+  });
+});
 describe('odd files', () => {
   it('skips the odd ones by name and reads the rest', async () => {
     const skipped: string[] = [],

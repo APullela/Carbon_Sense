@@ -806,6 +806,23 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       `It can notice a change up to ${late} later than before.${more}`,
     );
   };
+  /**
+   * `data = recv(4096); queue(data)`, or the mouse sent on to another window. The pause sets how much gets through, so ten times longer means
+   * ten times less. Somebody has to look at that by hand.
+   */
+  const passesOn = (body: Node) => {
+    let yes = false;
+    const seek = (n: Node) => {
+      if (
+        n.type === CALL &&
+        /(^|_)(recv|receive|send|emit|publish|put|queue|enqueue)(_|$|[A-Z])/.test(/(\w+)$/.exec(fn(n))?.[1] ?? '')
+      )
+        yes = true;
+      for (const c of kids(n)) if (!FN.has(c.type)) seek(c);
+    };
+    seek(body);
+    return yes;
+  };
   /** `if (--tries === 0) throw` gives up by itself. That's a few careful tries, not waiting for ever. */
   const givesUp = (l: Loop, body: Node) => {
     const counts = new Set<string>();
@@ -943,7 +960,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
               node: n,
               sure: 'high',
               fix:
-                arg.type === 'identifier' || queue || afterWork(n, body) || sameNumber(arg, l.node)
+                arg.type === 'identifier' || queue || afterWork(n, body) || sameNumber(arg, l.node) || passesOn(body)
                   ? null
                   : calmer(arg, s, ' Waiting for a signal would be better still.'),
             };
@@ -1390,7 +1407,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
         rule: 'busy-polling',
         node: n,
         sure: 'medium',
-        fix: a[1]!.type === 'number' ? calmer(a[1]!, num(a[1]) / 1000) : null,
+        fix: a[1]!.type === 'number' && !passesOn(value(a[0]) ?? a[0]!) ? calmer(a[1]!, num(a[1]) / 1000) : null,
       });
       return;
     }
@@ -1401,6 +1418,11 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       !guarded(n) &&
       // A handler only lets through what the logger already lets through.
       !handler(f) &&
+      // `root` lets everything through, and each output then picks its own level. That's how Python's guide does it.
+      !(
+        /setLevel$/.test(f) &&
+        [...text.matchAll(/\.setLevel\(\s*(.*)\)/g)].some((m) => !/^([\w.]+\.)?DEBUG$/.test(m[1]!.trim()))
+      ) &&
       !/environ|getenv|getattr|settings|\bif\b/.test(n.text)
     ) {
       let d: Node | null = null;
