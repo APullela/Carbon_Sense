@@ -156,6 +156,9 @@ describe('who may be skipped', () => {
     const job = (run: string) => byRules({ id: 'a', name: 'a', steps: [{ name: '', uses: '', run }] }).verdict;
     expect(job('npm ci\nnpx playwright test --config playwright.live.config.ts')).toBe('not-sure');
     expect(job('npm run test:smoke')).toBe('not-sure');
+    expect(job('tox -e fuzz')).toBe('not-sure');
+    expect(job('npm run test:fuzz')).toBe('not-sure');
+    expect(job('tox -e py313')).toBe('only-checks');
     expect(job('npm test')).toBe('only-checks');
   });
   it('doesn’t trust a test that is handed a secret, because it may ask another website', () => {

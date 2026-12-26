@@ -49,10 +49,11 @@
   html {
     background: var(--color-cream);
     color: var(--color-ink);
-    font: 400 18px/1.5 var(--font-body);
     -webkit-text-size-adjust: 100%;
   }
+  /* Sizes to read are in rem, so text grows for somebody who set larger letters in the browser. */
   body {
+    font: 400 1.125rem/1.5 var(--font-body);
     min-height: 100dvh;
     overflow-x: clip;
   }
@@ -96,7 +97,7 @@
     display: inline-block;
   }
   h3 {
-    font-size: 23px;
+    font-size: 1.4375rem;
     font-weight: 600;
     line-height: 1.2;
   }
@@ -185,7 +186,7 @@ p > code {
   background: var(--color-mint);
   color: var(--color-ink);
   padding: 1px 11px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.5;
 }
@@ -234,7 +235,7 @@ p > code {
   display: flex;
   align-items: center;
   padding: 0 20px;
-  font: 600 18px/1 var(--font-word);
+  font: 600 1.125rem/1 var(--font-word);
   letter-spacing: -0.02em;
   text-decoration: none;
 }
@@ -268,7 +269,7 @@ p > code {
 }
 .nav .btn {
   min-height: 52px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   padding: 10px 22px;
 }
 .nav-face {
@@ -286,7 +287,7 @@ p > code {
   height: 42px;
   line-height: 42px;
   font-weight: 600;
-  font-size: 17px;
+  font-size: 1.0625rem;
   white-space: nowrap;
   text-decoration: none;
   border-radius: 99px;
@@ -402,7 +403,7 @@ p > code {
   padding: 14px 40px;
   background: #f3f5f4;
   color: #12181b;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 @media (max-width: 699px) {
   .no-code {
@@ -458,7 +459,7 @@ p > code {
   padding: 4px 0;
 }
 .menu .menu-small a {
-  font: 600 22px/1.3 var(--font-body);
+  font: 600 1.375rem/1.3 var(--font-body);
   letter-spacing: 0;
 }
 .menu .x {
@@ -470,7 +471,7 @@ p > code {
   .nav-face a,
   .nav-face span.it {
     padding: 0 11px;
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 /* Scrolling down: only the round menu button stays, and it's smaller. */
@@ -574,7 +575,7 @@ p > code {
   }
 }
 .before {
-  font-size: clamp(20px, 1.9vw, 26px);
+  font-size: clamp(1.25rem, 1.9vw, 26px);
   font-weight: 600;
   margin-bottom: 10px;
 }
@@ -627,7 +628,7 @@ p > code {
   padding-top: 18px;
 }
 .answer h3 {
-  font-size: 26px;
+  font-size: 1.625rem;
 }
 .wheel {
   container-type: inline-size;
@@ -658,7 +659,7 @@ p > code {
   background: none;
   padding: 0 4px 14px;
   font-weight: 600;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.2;
   touch-action: manipulation;
 }
@@ -752,7 +753,7 @@ p > code {
     width: 100%;
   }
   .thing {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
 }
 
@@ -818,7 +819,7 @@ p > code {
   margin: 14px 0;
   border-radius: 10px;
   overflow-x: auto;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.6;
 }
 .writer > pre.diff {
@@ -839,7 +840,7 @@ p > code {
 .cmd code {
   flex: 1;
   padding: 12px 14px;
-  font-size: 16px;
+  font-size: 1rem;
   overflow-wrap: anywhere;
   min-width: 0;
 }
@@ -870,7 +871,7 @@ p > code {
   color: var(--color-ink);
   min-height: 52px;
   padding: 6px 14px;
-  font-size: 19px;
+  font-size: 1.1875rem;
   font-weight: 500;
   width: 100%;
   min-width: 0;
@@ -878,7 +879,7 @@ p > code {
 .field textarea {
   padding: 10px 14px;
   min-height: 150px;
-  font: 400 16px/1.5 var(--font-code);
+  font: 400 1rem/1.5 var(--font-code);
 }
 /* Written twice so it wins from the general padding above, or the words run under the arrow. */
 .field.field select {
@@ -996,7 +997,7 @@ input[type='range']::-moz-range-thumb {
 }
 .steps4 li > b {
   display: block;
-  font-size: 21px;
+  font-size: 1.3125rem;
   line-height: 1.25;
   margin-bottom: 6px;
 }
@@ -1042,7 +1043,7 @@ input[type='range']::-moz-range-thumb {
   margin-left: 10px;
   border-radius: 99px;
   padding: 1px 11px;
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 600;
   background: var(--color-mist);
 }
@@ -1099,7 +1100,7 @@ dialog::backdrop {
   background: rgb(23 27 29 / 0.62);
 }
 .sheet h2 {
-  font-size: 28px;
+  font-size: 1.75rem;
   font-weight: 600;
   line-height: 1.15;
   margin-bottom: 12px;
@@ -1143,7 +1144,7 @@ table.plain {
   max-width: 1500px;
 }
 .sheetpage h2 {
-  font-size: clamp(28px, 3vw, 40px);
+  font-size: clamp(1.75rem, 3vw, 40px);
   line-height: 1.1;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -1238,7 +1239,7 @@ table.plain {
   background: var(--color-mint);
 }
 .hint {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .warn,
 .good {
@@ -1398,7 +1399,7 @@ table.plain {
 }
 .code pre {
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.55;
   width: max-content;
   min-width: 100%;
@@ -1477,12 +1478,12 @@ table.plain {
   border-bottom: 2px solid var(--color-ink);
 }
 .finds button b {
-  font-size: 19px;
+  font-size: 1.1875rem;
   line-height: 1.2;
 }
 .finds button small {
   grid-column: 2;
-  font-size: 16px;
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
 .finds button i {
@@ -1523,7 +1524,7 @@ table.plain {
 }
 .steps > li::before {
   content: counter(s);
-  font: 600 28px/1.1 var(--font-word);
+  font: 600 1.75rem/1.1 var(--font-word);
 }
 .steps > li > * {
   min-width: 0;
@@ -1579,7 +1580,7 @@ table.plain {
   letter-spacing: -0.03em;
 }
 .tk .num b {
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 .tk dl {
   display: grid;
@@ -1704,7 +1705,7 @@ button.sticker[aria-pressed='true'] {
 }
 .looks li > b {
   display: block;
-  font-size: 20px;
+  font-size: 1.25rem;
   line-height: 1.25;
 }
 .numbers {
@@ -1784,7 +1785,7 @@ button.sticker[aria-pressed='true'] {
 }
 .watts-not,
 .watts figcaption {
-  font-size: 16px;
+  font-size: 1rem;
 }
 .lesson {
   display: grid;
@@ -1808,7 +1809,7 @@ button.sticker[aria-pressed='true'] {
 }
 .qa dd {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
   max-width: 62ch;
 }
 .lost {
@@ -1838,7 +1839,7 @@ button.sticker[aria-pressed='true'] {
 .demo {
   display: grid;
   gap: 56px;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 /* Fingers tap, because dragging would stop the page from scrolling. */
 .finger {
@@ -1917,7 +1918,7 @@ main .stop[id] {
     font-size: clamp(30px, 9.4vw, 44px);
   }
   .code pre {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   /* The code gets the width, not the numbers beside it. */
   .code i {

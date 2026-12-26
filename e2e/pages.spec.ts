@@ -886,3 +886,39 @@ test('a scrollbar that takes up room, as on Windows, doesn’t push the lights a
   );
   await b.close();
 });
+
+test('larger letters, set in the browser itself, reach every page, and nothing runs out of the window', async ({
+  browserName,
+}, info) => {
+  test.skip(browserName !== 'chromium', 'only Chrome reads this setting from a file');
+  const { chromium } = await import('@playwright/test'),
+    { mkdirSync, writeFileSync } = await import('node:fs'),
+    home = info.outputPath('larger');
+  mkdirSync(`${home}/Default`, { recursive: true });
+  writeFileSync(
+    `${home}/Default/Preferences`,
+    JSON.stringify({ webkit: { webprefs: { default_font_size: 24 } } }), // "Very large"
+  );
+  const c = await chromium.launchPersistentContext(home, {
+    channel: 'chrome',
+    viewport: { width: 390, height: 844 },
+    baseURL: 'http://localhost:3050',
+  });
+  const page = await c.newPage();
+  for (const path of ['/', '/repeats', '/scan', '/clean-hours', '/home', '/learn', '/how-we-know', '/about', '/club']) {
+    await page.goto(path);
+    await page.waitForTimeout(300);
+    const [size, wide, box] = await page.evaluate(() => [
+      parseFloat(getComputedStyle(document.body).fontSize),
+      document.documentElement.scrollWidth - innerWidth,
+      Math.min(
+        999,
+        ...[...document.querySelectorAll<HTMLElement>('.askbox-form input')].flatMap((e) => e.offsetWidth || []),
+      ),
+    ]);
+    expect(size, path).toBe(27);
+    expect(wide, path).toBeLessThanOrEqual(0);
+    expect(box, `${path}: room for a name`).toBeGreaterThan(200);
+  }
+  await c.close();
+});
