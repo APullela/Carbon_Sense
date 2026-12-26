@@ -83,8 +83,17 @@ export function Story() {
       // The part somebody is looking at, and how far into it they are.
       kept = { part: parts[0]!, into: 0, top: 0 },
       // The page in 3D. Nothing: it is an ordinary flat page.
-      ride: ReturnType<typeof layDown> | null = null;
-    const measure = () => {
+      ride: ReturnType<typeof layDown> | null = null,
+      // The section a link has just brought somebody to, and where that was. Its place is only right once its picture has a size.
+      goal: { part: HTMLElement; at: number } | null = null;
+    const arrive = (part: HTMLElement) => {
+        part.scrollIntoView({ behavior: 'instant' });
+        goal = { part, at: scrollY };
+      },
+      measure = () => {
+        // Whoever has scrolled since stays where they are.
+        const still = goal && Math.abs(scrollY - goal.at) < 2 ? goal.part : null;
+        goal = null;
         vh = innerHeight;
         first.style.minHeight = '';
         if (ride) ride.measure();
@@ -108,6 +117,7 @@ export function Story() {
         // The places for their lights have moved.
         if (!ride)
           for (const id of ['start', 'projects', 'reveal', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
+        if (still) arrive(still);
         look();
       },
       look = () => {
@@ -161,8 +171,8 @@ export function Story() {
     drawn();
     measure();
     // The browser went to the section in the address before the page lay in 3D.
-    const goal = location.hash && document.getElementById(location.hash.slice(1));
-    if (goal && ride && Math.abs(scrollY - goal.offsetTop) < 4) goal.scrollIntoView({ behavior: 'instant' });
+    const asks = location.hash && document.getElementById(location.hash.slice(1));
+    if (asks && ride && Math.abs(scrollY - asks.offsetTop) < 4) arrive(asks);
     size.observe(box);
     for (const p of [...parts, ending]) size.observe(p.firstElementChild!);
     size.observe(first.querySelector('.start-in')!);

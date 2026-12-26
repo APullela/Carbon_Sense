@@ -263,6 +263,45 @@ for (const [width, height] of [
     await expect(seen.filter({ hasText: 'claw-code' })).toBeInViewport({ ratio: WHOLE });
   });
 
+test('the map of all the lights can be dragged from a name too, and only a press without moving opens it', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.waitForTimeout(1000);
+  await page.getByRole('button', { name: 'Explore the lights' }).click();
+  await page.waitForTimeout(3500);
+  const name = page.locator('.explore li a:not([data-far])').filter({ hasText: 'AutoGPT' }),
+    was = (await name.boundingBox())!,
+    x = was.x + was.width / 2,
+    y = was.y + was.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 50, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await name.boundingBox())!.x - was.x).toBeGreaterThan(40);
+  await expect(page.locator('dialog.explore')).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe('/');
+  await name.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/repeats\?of=.*AutoGPT/);
+});
+
+for (const id of ['projects', 'reveal', 'clean'])
+  test(`a link to ${id} stops where its picture is complete, and lets you scroll on`, async ({ page }) => {
+    await page.goto(`/#${id}`);
+    await page.waitForTimeout(1500);
+    expect(await there(page, id)).toBeLessThan(3);
+    await page.mouse.move(700, 500);
+    await page.mouse.wheel(0, 150);
+    await page.waitForTimeout(600);
+    // Something on the page gets another size later, and you stay where you went.
+    const was = await page.evaluate(() => scrollY);
+    await page.evaluate(() => dispatchEvent(new Event('resize')));
+    await page.waitForTimeout(400);
+    expect(Math.abs((await page.evaluate(() => scrollY)) - was)).toBeLessThan(3);
+    expect(await there(page, id)).toBeGreaterThan(50);
+  });
+
 test('the names on the map of all the lights are easy to read', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(1000);

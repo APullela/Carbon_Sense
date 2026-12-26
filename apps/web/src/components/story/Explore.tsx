@@ -197,15 +197,19 @@ export function Explore() {
     let gap = 0,
       moved = 0,
       grip = { x: 0, y: 0 },
+      /** The press began on a name. Without moving it opens that project, and with moving it drags the map like anywhere else. */
+      onName = false,
       tabbed = false;
     const spread = () => {
         const [a, b] = [...held.values()];
         return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
       },
       down = (e: PointerEvent) => {
-        if ((e.target as Element).closest('a,button')) return;
+        if (e.button || (e.target as Element).closest('button')) return;
+        if (!held.size) onName = !!(e.target as Element).closest('a');
         held.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        el.setPointerCapture(e.pointerId);
+        // Caught at once, the press would never reach the name.
+        if (!onName) el.setPointerCapture(e.pointerId);
         moved = held.size > 1 ? 99 : 0;
         grip = place(e.clientX, e.clientY);
         gap = spread();
@@ -217,6 +221,7 @@ export function Explore() {
           return;
         }
         moved += Math.hypot(e.clientX - p.x, e.clientY - p.y);
+        if (moved >= 8 && !el.hasPointerCapture(e.pointerId)) el.setPointerCapture(e.pointerId);
         p.x = e.clientX;
         p.y = e.clientY;
         if (held.size === 1 && moved >= 8) drag(grip, p.x, p.y);
@@ -228,7 +233,7 @@ export function Explore() {
         }
       },
       up = (e: PointerEvent) => {
-        if (held.delete(e.pointerId) && !held.size && moved < 8 && e.type === 'pointerup') {
+        if (held.delete(e.pointerId) && !held.size && moved < 8 && !onName && e.type === 'pointerup') {
           const i = hit(place(e.clientX, e.clientY), 12);
           // Near a circle, a press on it or beside it goes back.
           const g = m.at[i];
@@ -239,6 +244,14 @@ export function Explore() {
         const [last] = held.values();
         if (last) grip = place(last.x, last.y);
         gap = spread();
+      },
+      /** Letting go over a name after a drag doesn't open it. The Enter key, which has no `detail`, always does. */
+      click = (e: MouseEvent) => {
+        if (e.detail && onName && moved >= 8) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        onName = false;
       },
       wheel = (e: WheelEvent) => {
         e.preventDefault();
@@ -277,6 +290,7 @@ export function Explore() {
     el.addEventListener('pointermove', move);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointercancel', up);
+    el.addEventListener('click', click, true);
     el.addEventListener('wheel', wheel, { passive: false });
     addEventListener('keydown', key);
     el.addEventListener('focusin', focus);
