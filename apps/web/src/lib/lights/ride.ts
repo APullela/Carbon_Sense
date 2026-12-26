@@ -120,11 +120,12 @@ void main(){
   bright*=min(1.,real/least)*dim*smoothstep(.1,.32,far)*smoothstep(3.5,2.7,far);
   /* No light may be over a word, and under the menu they are only a shimmer. */
   float top=.5-p.y; bright*=mix(.12,1.,smoothstep(.05,.13,top));
-  float soft=mix(.004,.05,air), room=edge*mix(1.1,2.2,heat);
+  /* In the air each one keeps its own distance, more from large words, so the cloud thins out around them and has no edge like a box. */
+  float own=fract(float(gl_InstanceID)*.5698402909), soft=mix(.004,.05,air), room=edge*mix(1.1,2.2,heat); own*=air*sqrt(own);
   for(int i=0;i<${BOXES};i++){
     if(up_[i].w<=0.) break;
     float y=clamp((p.y-low_[i].x)/max(1e-4,up_[i].x-low_[i].x),0.,1.), l=mix(low_[i].y,up_[i].y,y), r=mix(low_[i].z,up_[i].z,y),
-      d=max(max(l-p.x,p.x-r),max(low_[i].x-p.y,p.y-up_[i].x))-room;
+      e=max(l-p.x,p.x-r), f=max(low_[i].x-p.y,p.y-up_[i].x), d=mix(max(e,f),length(max(vec2(e,f),0.))+min(max(e,f),0.),air)-room-own*min(.19,.03+(up_[i].x-low_[i].x)*.9);
     bright*=smoothstep(0.,soft,d);
   }
   if(bright<.004) return;
