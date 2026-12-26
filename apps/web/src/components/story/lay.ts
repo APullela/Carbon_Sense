@@ -163,7 +163,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
       grown.disconnect();
       for (const p of pieces) grown.observe(p.el);
       fresh = true;
-      wake();
+      layNow();
     };
   let soon = 0;
   // Longer words make their section longer too.
@@ -338,6 +338,11 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
     },
     wake = () => {
       if (!raf) raf = requestAnimationFrame(step);
+    },
+    /** Not at the next picture. The browser may paint once before that, and the headline would blink. */
+    layNow = () => {
+      lying = null;
+      at(last < 0 ? performance.now() : last);
     };
   const find = (t: EventTarget | null) => {
       const el = t instanceof Element ? t : null;

@@ -46,7 +46,7 @@ const first = await Promise.all([
   run('unit tests', 'npx', ['vitest', 'run']),
   run('the gate without AI never skips too much', 'node', ['tools/ai.mjs', '--strict']),
   run('building the helper’s pages', 'node', ['tools/helper.mjs', '--rebuild', '--build-only']).then(
-    (ok) => ok && run('building the site', 'npm', ['run', 'build', '-w', '@cs/web']),
+    (ok) => ok && run('building the site', 'npm', ['run', 'build', '-w', '@cs/web'], { CS_LOCAL_DB: 'memory://' }),
   ),
 ]); // The helper's pages go first, because both builds use the same work folder and the browser tests need the site
 if (first.includes(false)) stop();

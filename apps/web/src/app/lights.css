@@ -2166,6 +2166,9 @@ html:has(.learn) {
   gap: 22px;
   justify-items: start;
 }
+.club-words > .asks {
+  min-height: 2lh;
+}
 .clubcode {
   letter-spacing: 0.02em !important;
 }

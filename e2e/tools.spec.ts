@@ -131,6 +131,31 @@ test('At home keeps your number, and refuses a silly one', async ({ page }) => {
   await expect(page.getByText('Type an energy use between')).toBeVisible();
 });
 
+for (const [how, on] of [
+  ['with a database', true],
+  ['when it turns out to be closed', false],
+] as const)
+  test(`the club page has its words at once, ${how}`, async ({ page }) => {
+    let go = () => {};
+    const wait = new Promise<void>((r) => (go = r));
+    await page.route('**/api/club', async (r) => {
+      await wait;
+      await r.fulfill({ json: { on } });
+    });
+    await page.goto('/club');
+    const make = page.getByRole('button', { name: /^Make a club/ });
+    await expect(make).toBeVisible(); // nobody has answered yet
+    const top = () => page.locator('h1').evaluate((h) => Math.round(h.getBoundingClientRect().top)),
+      was = await top();
+    go();
+    if (on) {
+      await page.waitForTimeout(500);
+      expect(await top()).toBe(was);
+    } else {
+      await expect(page.getByText('Clubs aren’t open yet.')).toBeVisible();
+      await expect(make).toHaveCount(0);
+    }
+  });
 test('two people share a club from start to finish', async ({ browser }) => {
   const a = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(),
     b = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(),

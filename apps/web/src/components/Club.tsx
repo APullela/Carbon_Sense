@@ -26,8 +26,9 @@ const pickAny = (): Who => ({
   animal: (Object.keys(ANIMALS) as Animal[])[Math.floor(Math.random() * 8)]!,
 });
 
-export function Club() {
-  const [on, setOn] = useState<'wait' | 'on' | 'off' | 'down'>('wait');
+/** `ready`: there was a database when the site was built, so the page is there at once and nothing jumps when the answer comes. */
+export function Club({ ready }: { ready: boolean }) {
+  const [on, setOn] = useState<'wait' | 'on' | 'off' | 'down'>(ready ? 'on' : 'wait');
   const [code, setCode] = useState('');
   useEffect(() => {
     const read = () => setCode(cleanCode(location.hash.slice(1)));
@@ -51,9 +52,9 @@ export function Club() {
   if (on === 'wait')
     return (
       <>
-        <Top animal="fox" lit={0}>
+        <Top animal="fox" lit={5} sample>
           <h1>Fix things together.</h1>
-          <p className="big" aria-live="polite">
+          <p className="big asks" aria-live="polite">
             Asking if clubs are open.
           </p>
         </Top>
@@ -66,7 +67,7 @@ export function Club() {
       <>
         <Top animal="fox" lit={5} sample>
           <h1>Fix things together.</h1>
-          <p className="big">
+          <p className="big asks">
             {process.env.NEXT_PUBLIC_HELPER
               ? 'Clubs are on the website. The helper only works with this computer.'
               : 'Clubs aren’t open yet. They need a small database, and this site doesn’t have one yet.'}
@@ -137,7 +138,6 @@ function Door({ open }: { open: (code: string) => void }) {
     [busy, setBusy] = useState(false),
     [last, setLast] = useState('');
   useEffect(() => {
-    setWho(pickAny());
     setLast(cleanCode(store.get('cs-club') ?? ''));
   }, []);
   const make = async () => {

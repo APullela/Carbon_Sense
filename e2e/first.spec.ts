@@ -422,6 +422,35 @@ test('the rim of a button turns towards the mouse', async ({ page }) => {
   await expect.poll(async () => Math.abs(parseFloat(await turned()) - a)).toBeGreaterThan(40);
 });
 
+test('the headline never blinks while the page turns into 3D', async ({ browser }) => {
+  for (const [width, height] of [
+    [390, 844],
+    [1440, 900],
+  ] as const)
+    for (let i = 0; i < 3; i++) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      // Looks right after each picture that is painted.
+      await page.addInitScript(() => {
+        const seen = ((window as unknown as { seen: number[] }).seen = []) as number[],
+          after = new MessageChannel(),
+          look = () => {
+            after.port2.postMessage(0);
+            requestAnimationFrame(look);
+          };
+        after.port1.onmessage = () => {
+          const h = document.querySelector('main h1');
+          if (h) seen.push(Math.round(h.getBoundingClientRect().top));
+        };
+        requestAnimationFrame(look);
+      });
+      await page.goto('/');
+      await expect(page.locator('[data-ride="on"]')).toHaveCount(1);
+      await page.waitForTimeout(400);
+      const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+      expect(Math.max(...seen) - Math.min(...seen), `${width}: ${[...new Set(seen)].join(' ')}`).toBeLessThan(6);
+      await page.close();
+    }
+});
 test('the menu opens as big words on a phone and gives focus back', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
