@@ -13,7 +13,7 @@ void main(){
   vec2 q=(vec2(s.x*far,y)+at)/grid, d=abs(fract(q+vec2(0.,.5)-.5)-.5), w=fwidth(q);
   d=min(abs(fract(q)),1.-abs(fract(q)));
   vec2 l=(1.-smoothstep(w*.4,w*1.4,d))*min(vec2(1.),.045/w);
-  float line=max(l.x,l.y), fade=smoothstep(3.2,1.4,far), on=dim*smoothstep(0.,.22,tilt.y);
+  float line=max(l.x,l.y), fade=smoothstep(${LOOK.fog.toFixed(2)}+.6,1.4,far), on=dim*smoothstep(0.,.22,tilt.y);
   vec3 c=mix(vec3(.075,.112,.130),vec3(.150,.208,.236),line*.8);
   o=vec4(c,1.)*on*fade;
 }`,
@@ -38,7 +38,7 @@ uniform float layer, dim, rest; in vec2 at, half_; in float corner, hole, tint, 
 void main(){
   float r=min(corner,min(half_.x,half_.y)); vec2 q=abs(at)-half_+r; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r;
   if(hole>0.) d=max(d,hole-length(at));
-  float w=max(fwidth(d),1e-3), fade=smoothstep(2.6,1.95,far);
+  float w=max(fwidth(d),1e-3), fade=smoothstep(${LOOK.fog.toFixed(2)},${(LOOK.fog - 0.65).toFixed(2)},far);
   if(layer<0.){ float a=smoothstep(deep*1.5,-deep*.6,d)*.62*fade*dim*mix(.5,1.,rest); o=vec4(0.,0.,0.,a); return; }
   /* Its layers lie on top of each other, so it goes out by its color and not by being see-through. */
   float a=(1.-smoothstep(-w*.5,w*.5,d))*smoothstep(0.,.25,fade)*smoothstep(0.,.1,dim); if(a<.004) discard;

@@ -37,7 +37,7 @@ html:has(.story, .look) {
   .story:not(.deck, [data-still]) .stop:not(:last-of-type)::after {
     content: '';
     display: block;
-    height: calc((70 + 100 * var(--stay)) * 1svh);
+    height: calc((100 + 100 * var(--stay)) * 1svh);
   }
   .story:not(.deck, [data-still]) .scene {
     position: sticky;
@@ -66,7 +66,7 @@ html:has(.story, .look) {
 /* Words stand right above and below this one, so it stays lower. */
 .story .askbox-form[data-up] {
   --tall: 20;
-  --lie: 14;
+  --lie: 8;
 }
 .story .askbox-form[data-up]:hover {
   --tall: 23;
@@ -275,7 +275,12 @@ html:has(.story, .look) {
   text-decoration: none;
   outline: none;
 }
-.names i {
+.names [data-row] {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+}
+.names a i {
   position: absolute;
   border: 2px solid #5d7079;
   border-radius: 50%;
@@ -632,11 +637,12 @@ li[data-lit] .stamp {
 }
 .hourring > span {
   position: absolute;
-  left: 50%;
-  top: 50%;
+  --out: calc(var(--r) * 1.54);
+  /* Not turned with a transform, so the lights can ask the layout where each hour stands. */
+  left: calc(50% + sin(var(--a)) * var(--out));
+  top: calc(50% - cos(var(--a)) * var(--out));
   width: 0;
   height: 0;
-  transform: rotate(var(--a)) translateY(calc(var(--r) * -1.54));
 }
 .hourring > span i {
   position: absolute;
@@ -648,7 +654,6 @@ li[data-lit] .stamp {
   font-style: normal;
   font-weight: 600;
   font-size: 17px;
-  transform: rotate(calc(-1 * var(--a)));
 }
 .ring-mark {
   position: absolute;
@@ -1091,7 +1096,7 @@ li[data-lit] .stamp {
     top: 36.05%;
   }
   .hourring > span {
-    transform: rotate(var(--a)) translateY(calc(var(--r) * -1.58));
+    --out: calc(var(--r) * 1.58);
   }
   .ring-in b {
     font-size: 11vw;
@@ -2534,7 +2539,7 @@ html:has(.learn) {
   }
   /* The ring is smaller here and its hours aren't, so they stand further out. */
   .hourring > span {
-    transform: rotate(var(--a)) translateY(calc(var(--r) * -1.72));
+    --out: calc(var(--r) * 1.72);
   }
   .hourring > span i {
     font-size: 15px;

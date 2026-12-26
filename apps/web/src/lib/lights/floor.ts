@@ -11,10 +11,34 @@ export type Pose = {
 };
 /**
  * How far the floor tilts in degrees, how high the camera goes, and how thick the tiles are in pixels: pictures and circles, cards, and what
- * you point at. We compared three: 38 degrees with 10, 16 and 26, this one, and 58 degrees with 30, 46 and 70.
+ * you point at. We compared three flights: 54 degrees, this lower and wider one, and one that dives down the page the other way round.
  */
-export type Look = { tilt: number; high: number; low: number; card: number; top: number };
-export const LOOK: Look = { tilt: 48, high: 1.3, low: 20, card: 30, top: 48 };
+export type Look = {
+  tilt: number;
+  high: number;
+  low: number;
+  card: number;
+  top: number;
+  /** The part of the way in which the floor leans, at each end. */ ramp: number;
+  /** Empty floor between two sections, in windows. */ gap: number;
+  /** How much the camera slows down at both ends, from 0 to 1. */ soft: number;
+  /** How far away things fade into the dark, counted in distances of the eye. */ fog: number;
+  /** How high the lights fly, and how wide they spread. */ sky: number;
+  wide: number;
+};
+export const LOOK: Look = {
+  tilt: 59,
+  high: 1.45,
+  low: 20,
+  card: 30,
+  top: 48,
+  ramp: 0.2,
+  gap: 0.6,
+  soft: 0.45,
+  fog: 3.3,
+  sky: 0.8,
+  wide: 0.93,
+};
 /** One section: where the scrolling reaches it and where it has been read to its end, in pixels, and how long it stays after that. */
 export type Stop<S> = { scene: S; top: number; end: number; stay: number };
 /** The distance of the eye, and the size of one square of the floor, in pixels. */
@@ -29,7 +53,7 @@ export function lay(stops: Stop<unknown>[], vw: number, vh: number): number[] {
     up = [0];
   stops.slice(0, -1).forEach((s, k) => {
     const tall = vh + s.end - s.top;
-    up.push(up[k]! - Math.ceil((tall + vh * 0.12) / g) * g);
+    up.push(up[k]! - Math.ceil((tall + vh * LOOK.gap) / g) * g);
   });
   return up;
 }
@@ -53,9 +77,9 @@ export function stand(
   const land = (next.top - s.end - s.stay) * 0.06,
     way = clamp((y - s.end - s.stay) / (next.top - s.end - s.stay - land)),
     // It tilts while it starts to move, and is level again before it stops.
-    lean = smooth(clamp(Math.min(way, 1 - way) / 0.34));
+    lean = smooth(clamp(Math.min(way, 1 - way) / LOOK.ramp));
   return {
-    at: end + (up[from + 1]! - end) * (way + (smooth(way) - way) * 0.85),
+    at: end + (up[from + 1]! - end) * (way + (smooth(way) - way) * LOOK.soft),
     tilt: ((LOOK.tilt * Math.PI) / 180) * lean,
     high: 1 + (LOOK.high - 1) * lean,
     from,

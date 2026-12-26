@@ -205,7 +205,7 @@ export function Ring() {
               aria-hidden="true"
               style={{ '--a': `${((k + 0.5 - turn) / 24) * 360}deg` } as React.CSSProperties}
             >
-              <i>{clock(x.at)}</i>
+              <i data-row="">{clock(x.at)}</i>
             </span>
           ),
         )}

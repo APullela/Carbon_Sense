@@ -73,7 +73,7 @@ async function smooth() {
   return `${t.length} pictures: middle ${at(0.5)} ms, 99 of 100 under ${at(0.99)} ms, ${t.filter((x) => x > 25).length} took longer than 25 ms`;
 }
 /** Each line of words against the pixels really behind it. The words are made invisible, and the page is pictured without them. */
-async function contrast(width, height, path = '/') {
+async function lines(width, height, path, scenes) {
   const c = await browser.newContext({ viewport: { width, height }, isMobile: width < 600, hasTouch: width < 600 }),
     p = await c.newPage(),
     reader = await c.newPage(),
@@ -161,7 +161,7 @@ async function contrast(width, height, path = '/') {
       .map((x) => `\n    "${x.words}", ${x.bad.toFixed(1)}% of its box`)
       .join('')}`;
   }
-  for (const id of SCENES) {
+  for (const id of scenes) {
     await p.evaluate((id) => scrollTo({ top: document.getElementById(id).offsetTop, behavior: 'instant' }), id);
     await wait(2600);
     await look(id);
@@ -184,6 +184,12 @@ async function contrast(width, height, path = '/') {
     }
   }
   await c.close();
+  return found;
+}
+async function contrast(width, height, path = '/') {
+  if (path !== '/') return lines(width, height, path);
+  // The first page takes longest, so three windows share its parts.
+  const found = (await Promise.all([0, 3, 6].map((i) => lines(width, height, path, SCENES.slice(i, i + 3))))).flat();
   const say = (still) => {
     const all = found.filter((x) => x.tag.includes('flying') !== still),
       bad = all.filter((x) => x.bad > 0);

@@ -13,7 +13,14 @@ const WORDS = 14,
   LEAVE = '0.24',
   ARRIVE = '0.36',
   /** How many seconds a light needs that lands at its own moment. */
-  FALL = '0.85';
+  FALL = '0.85',
+  /** On the first page: how much later the last light leaves than the first, as a part of one trip. */
+  SPREAD = 0.9,
+  /** The stream there: how far it is bent from side to side, how far it winds on the way, how far past you it swings, and how wide it is. */
+  COIL = '1.6',
+  TWIST = '4.0',
+  BEYOND = '1.5',
+  WIDE = LOOK.wide.toFixed(3);
 const VERT = `#version 300 es
 precision highp float;
 /* One small square for each light. While it travels it stretches along the way it has just come. */
@@ -21,7 +28,7 @@ in vec4 pa; in vec4 ca; in vec4 pb; in vec4 cb;
 /* The disc it turns with: middle, how fast, and how far out it is. */
 in vec4 wa; in vec4 wb;
 /* The clock of the discs, and how far below the middle the old and the new section lie while lights travel over the floor. */
-uniform float whirl, trek; uniform vec2 downs;
+uniform float whirl, trek; uniform vec2 downs, downs0; uniform vec4 tilt0;
 /* The floor: how far it tilts, how high the camera is, and how far away the eye. Half the window. How far this section lies below the middle. */
 uniform vec4 tilt; uniform vec2 pane; uniform float off, side, dim;
 /* The tiles somebody points at stand a little higher, and so do their lights. */
@@ -69,8 +76,18 @@ float gone(float T){
   /* Into a stream, those next to each other arrive together, wherever it has run to by now. */
   if(trek>0.&&moveB.y!=0.) late=mod(pb.x+wide+moveB.y*time,2.*wide)/wide*.3;
   if(flow!=0.){ float from=${LEAVE}*clamp(flow>0.?(front.y-pa.x)/front.z:(pa.x-front.x)/front.z,0.,1.), till=1.-${ARRIVE}*(1.-late); return clamp((T-from)/(till-from),0.,1.); }
+  if(trek>0.) return clamp(T*${1 + SPREAD}-late*${SPREAD},0.,1.);
   return clamp(T*1.55-late*.55,0.,1.);
 }
+/* On the first page the lights leave the floor and stream through the air, around the camera, and down into the next picture. */
+vec3 soar(vec2 q, float k, vec2 d){
+  float n=float(gl_InstanceID), a=fract(n*.61803398875), b=fract(n*.7548776662)-.5, s=sin(3.14159*k);
+  /* Neighbours stay together: the stream is one wide ribbon that winds around the way, with a few loose lights beside it. */
+  float turns=q.x/pane.x*${COIL}+k*${TWIST}+b*b*b*5., wide_=.62+.38*a;
+  q+=vec2(cos(turns)*wide_*s*s*pane.x*${WIDE},-s*s*(.35+.65*a)*pane.y*${BEYOND}-mix(d.x,d.y,land(k)));
+  return vec3(q,max(0.,s*trek*(.5+sin(turns)*.5*wide_)));
+}
+vec3 seen(vec3 q, vec4 e){ float far=e.z+(q.y*e.y-q.z*e.x)/e.w; return vec3(q.x/far,(q.y*e.x+q.z*e.y)/far,far); }
 vec3 spot(float T, float n, float n2, float d, out float shade, out float past, out float air){
   float k=gone(T), ha, hb, L;
   vec3 a=alive(disc(pa.xyz,wa,n2,k),ca.w,moveA,middleA,spin.x,n,d,ha), b=alive(disc(pb.xyz,wb,n2,1.-k),cb.w,moveB,middleB,spin.y,n,d,hb), p;
@@ -136,15 +153,40 @@ void main(){
   float size=mix(mix(pa.w,pb.w,k),.43+heat*.3,air*.8), far=s.z;
   bool words=false;
   for(int i=0;i<${WORDS};i++) if(calm[i].z>0.){ vec2 q=abs(s.xy-calm[i].xy); if(q.x<calm[i].z&&q.y<calm[i].w) words=true; }
-  /* Words of both sections stay free, and lights go out softly before they reach them. */
-  if(trek>0.){ words=false; for(int i=0;i<${WORDS};i++){
-    /* It flies a little above the floor, so it hides a place a little behind it. */
-    float lie=trek*sin(3.14159*k)*tilt.y/tilt.x/pane.y;
-    vec2 q=abs(s.xy+vec2(0.,downs.y+lie)-calm[i].xy)-calm[i].zw, r=abs(s.xy+vec2(0.,downs.x+lie)-part[i].xy)-part[i].zw;
-    if(calm[i].z>0.) bright*=mix(1.,smoothstep(0.,.09,max(q.x/asp,q.y)),sin(3.14159*min(k,.999)));
-    if(part[i].z>0.) bright*=mix(1.,smoothstep(0.,.09,max(r.x/asp,r.y)),sin(3.14159*min(k,.999)));
-    if(calm[i].z>0.&&max(q.x,q.y)<0.||part[i].z>0.&&max(r.x,r.y)<0.) words=true;
-  } }
+  if(trek>0.){
+    vec3 q=soar(s.xy*pane,gone(t),downs), q0=soar(old.xy*pane,gone(was),downs0), w=seen(q,tilt), w0=seen(q0,tilt0);
+    float air=smoothstep(0.,.12,sin(3.14159*gone(t))), deep=w.z;
+    if(deep<.13||bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
+    bright*=mix(shade,1.,heat*.85);
+    float r=win.y*.029*size*few/far/deep, least=.85, real=min(max(r*mix(1.,1.+.9*smoothstep(1.2,.3,deep),air),least),win.y*.016);
+    /* Where the eye sees it over the floor. No light may be over a word. */
+    vec3 eye=vec3(0.,-tilt.y*tilt.z*tilt.w,tilt.x*tilt.z*tilt.w);
+    if(q.z<eye.z*.97){
+      vec2 f=eye.xy+(q.xy-eye.xy)*eye.z/(eye.z-q.z), room=vec2(real*3./win*2.)*deep;
+      for(int i=0;i<${WORDS};i++){
+        vec2 u=abs((f+vec2(0.,downs.y))/pane-calm[i].xy)-calm[i].zw-room*air, v=abs((f+vec2(0.,downs.x))/pane-part[i].xy)-part[i].zw-room*air;
+        if(calm[i].z>0.) bright*=mix(step(0.,max(u.x,u.y)),smoothstep(0.,clamp(calm[i].w*1.4,.04,.17),max(u.x/asp,u.y)),air);
+        if(part[i].z>0.) bright*=mix(step(0.,max(v.x,v.y)),smoothstep(0.,clamp(part[i].w*1.4,.04,.17),max(v.x/asp,v.y)),air);
+      }
+    }
+    if(gateOn>0.&&heat>.5&&past>0.){ float left=max(0.,1.-past), on=gateOn*(1.-air); bright*=mix(1.,left*left,on); }
+    bright*=min(1.,r/least)*smoothstep(${LOOK.fog.toFixed(2)},${(LOOK.fog - 0.65).toFixed(2)},deep)*smoothstep(.14,.4,deep)*dim;
+    if(bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
+    vec2 px=win*.5/pane, tail=(w0.xy-w.xy)*px; float quick=length(tail), most=min(win.y*.12,real*11.);
+    /* The faster it goes, the thinner its streak. */
+    real=max(least,real*mix(1.,.55,smoothstep(1.,9.,quick/real)));
+    tail*=w0.z<.13?0.:min(1.,most/max(quick,1e-3));
+    float len=length(tail); if(len<real*.6){ tail=vec2(0.,1e-3); len=1e-3; }
+    bright*=mix(1.,.6,smoothstep(1.,9.,len/real));
+    vec2 dir=tail/len, side=vec2(-dir.y,dir.x);
+    /* Those close to the eye are out of focus. */
+    float soft=smoothstep(.9,.25,deep)*air, e=float(gl_VertexID>>1), z=float(gl_VertexID&1)*2.-1., room=mix(1.,HALO,step(.02,heat))+1./real+soft*.8;
+    run=len/real; sharp=1./real+soft*.9; bright*=1.-.35*soft;
+    at=vec2(mix(-room,run+room,e),z*room);
+    /* On the floor it lies flat, and in the air it is round. */
+    vec2 o=(dir*at.x+side*at.y)*real; o.y*=mix(tilt.x,1.,air);
+    gl_Position=vec4((w.xy*px+o)/(win*.5),0.,1.); return;
+  }
   if(words||far<.3||bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
   bright*=mix(shade,1.,heat*.85);
   /* Where the floor is seen: small and far, or near. */
@@ -154,7 +196,7 @@ void main(){
   if(deep<.12){ gl_Position=vec4(2.,2.,2.,1.); return; }
   if(gateOn>0.&&heat>.5&&past>0.){ float left=max(0.,1.-past), on=gateOn*(1.-air); bright*=mix(1.,left*left,on); size*=1.+on*.9*left; }
   float r=win.y*.029*size*few/far, least=.85*deep, real=max(r,least);
-  bright*=min(1.,r/least)*smoothstep(.3,2.2,far)*smoothstep(46.,20.,far)*smoothstep(2.6,1.95,deep)*dim;
+  bright*=min(1.,r/least)*smoothstep(.3,2.2,far)*smoothstep(46.,20.,far)*smoothstep(${LOOK.fog.toFixed(2)},${(LOOK.fog - 0.65).toFixed(2)},deep)*dim;
   /* A stream ends where its tile ends. */
   if(moveB.y!=0.) bright*=mix(1.,smoothstep(1.05,1.02,abs(s.x)),smoothstep(0.,.1,tilt.y));
   /* The next page's words are there at once. Lights of the old one that still wait to leave step back, so those can be read. */
@@ -187,7 +229,7 @@ void main(){
   vec3 fire=mix(vec3(1.,.80,.60),vec3(1.,.42,.17),smoothstep(.0,.85,r));
   float glow=heat*.36*exp(-r*r*.42)*smoothstep(3.4,1.6,r);
   vec3 col=mix(cool,fire,heat)*body+vec3(1.,.36,.12)*glow*(1.-body);
-  float a=body+glow*.25*(1.-body), much=bright*(1.-left*.9);
+  float a=body+glow*.25*(1.-body), much=bright*(1.-left*.9*smoothstep(.5,3.,run));
   if(a<.003) discard;
   o=vec4(col*much,a*much);
 }`;
@@ -196,7 +238,7 @@ const WORD = ':is(h1, h2, h3, p, label, .dial)',
   TEXT = `[data-lights] ${WORD}`;
 const FLAT = { tilt: 0, high: 1 };
 const U =
-  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl trek downs tilt pane off side dim upBox upZ'.split(
+  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl trek downs downs0 tilt tilt0 pane off side dim upBox upZ'.split(
     ' ',
   );
 type Now = {
@@ -234,6 +276,7 @@ type Floor = Pose & {
   mine: Place;
   dim: number;
   /** The lights are on their way from this section to `mine`. */ last?: Place;
+  /** Where the camera was a moment ago, for the tails. */ before?: Pose & { t: number; moved: number };
   map?: Shape['grid'];
 };
 type Front = [left: number, right: number, wide: number];
@@ -248,6 +291,10 @@ const reach = ({ p, c }: Shape): Front => {
     }
   return b > a ? [a, b, b - a] : [-1, 1, 2];
 };
+/** How far the lights are, for how far the camera is on its way. */
+const trip01 = (way: number) => clamp((way - 0.02) / 0.94),
+  /** How high the highest lights fly on the first page, in pixels: about as high as the eye. */
+  sky = () => LOOK.sky * Math.cos((LOOK.tilt * Math.PI) / 180) * LOOK.high * eyeAt(innerHeight);
 const smooth = (x: number) => x * x * (3 - 2 * x),
   step = (a: number, b: number, x: number) => smooth(clamp((x - a) / (b - a))),
   mix = (a: number, b: number, k: number) => a + (b - a) * k,
@@ -265,6 +312,18 @@ const way = (flow: number, front: Front, t: number, late: number, ax: number) =>
     raw = clamp((t - from) / (1 - +ARRIVE * (1 - late) - from)),
     k = mix(raw, smooth(raw), 0.5);
   return { raw, k, up: step(0, 0.34, k), down: step(0.6, 1, k) };
+};
+/** How far beside its straight way over the floor a light flies, and how high, in pixels. The same sums as in the shader. */
+const soar = (n: number, x: number, k: number): [number, number, number] => {
+  const s = Math.sin(Math.PI * k),
+    a = part(n * 0.61803398875),
+    turns = ((2 * x) / innerWidth) * +COIL + k * +TWIST + (part(n * 0.7548776662) - 0.5) ** 3 * 5,
+    wide = 0.62 + 0.38 * a;
+  return [
+    (Math.cos(turns) * wide * s * s * innerWidth * +WIDE) / 2,
+    (-s * s * (0.35 + 0.65 * a) * innerHeight * +BEYOND) / 2,
+    Math.max(0, s * sky() * (0.5 + Math.sin(turns) * 0.5 * wide)),
+  ];
 };
 /** Where every light is right now, so it can leave from there. The same sums as in the shader. It hangs on the part of the page that `b` belongs to. */
 function freeze({ a, b, t, fly, spin, lift, time, whirl, wide, tall, flow, river, front, drip, floor }: Now): Shape {
@@ -320,7 +379,8 @@ function freeze({ a, b, t, fly, spin, lift, time, whirl, wide, tall, flow, river
           : own >= 2
             ? part(own * 6.18)
             : own,
-      far0 = flow ? way(flow, front, t, late, a.p[i]!).raw : clamp(t * (1 + LATE) - late * LATE),
+      wait = floor?.last ? SPREAD : LATE,
+      far0 = flow ? way(flow, front, t, late, a.p[i]!).raw : clamp(t * (1 + wait) - late * wait),
       [ax, ay, z0] = alive(a, i, spin[0], far0),
       [bx, by, z1] = alive(b, i, spin[1], 1 - far0);
     let x, y, z, L, k;
@@ -338,7 +398,7 @@ function freeze({ a, b, t, fly, spin, lift, time, whirl, wide, tall, flow, river
       L = mix(lift[0] * (1 - w.up), lift[1], w.down);
       k = step(0.3, 0.85, w.raw);
     } else {
-      k = land(clamp(t * (1 + LATE) - late * LATE));
+      k = land(far0);
       const az = z0 + fly * t * t,
         bz = z1 - fly * 1.4 * (1 - t) * (1 - t),
         arc = Math.sin(Math.PI * k),
@@ -361,7 +421,9 @@ function freeze({ a, b, t, fly, spin, lift, time, whirl, wide, tall, flow, river
       // It lay on the tilted floor. Now it leaves from where the window shows it.
       const near = 10 / (10 - z),
         px = innerHeight / 2 / tall,
-        q = sight(floor, x * near * px - (floor.side ?? 0), y * near * px - floor.mine.down, 0, innerHeight),
+        [dx, dy, high] = floor.last ? soar(i / 4, x * near * px, far0) : [0, 0, 0],
+        down = floor.last ? mix(floor.last.down, floor.mine.down, k) : floor.mine.down,
+        q = sight(floor, x * near * px - (floor.side ?? 0) + dx, y * near * px - down + dy, high, innerHeight),
         r = q.far > 0.12 ? 1 : 0;
       p[i] = q.x / px;
       p[i + 1] = q.y / px - 2 * lift[1] * tall;
@@ -547,6 +609,8 @@ export function start(canvas: HTMLCanvasElement) {
     seen = true,
     /** How far the camera has come on the first page, as if somebody had scrolled there. It follows the real scrolling softly. */
     went: number | null = null,
+    /** The same a moment ago. */
+    lag = 0,
     dim = 1,
     /** The words go out too when somebody jumps far. */
     hush = 1,
@@ -618,6 +682,7 @@ export function start(canvas: HTMLCanvasElement) {
           ? // Those that have to stay free most come first, in case there are too many.
             [
               ...part.querySelectorAll<HTMLElement>('[data-calm]'),
+              ...part.querySelectorAll<HTMLElement>('[data-row]'),
               ...[...part.querySelectorAll<HTMLElement>(WORD)].filter((e) => !e.closest('[data-calm]')),
             ]
           : (part ?? document).querySelectorAll<HTMLElement>(flows ? `[data-calm], ${TEXT}` : '[data-calm]')) {
@@ -802,6 +867,8 @@ export function start(canvas: HTMLCanvasElement) {
         if (Math.abs(scrollY - went) < 0.6) went = scrollY;
       }
       // In front of a section the page is an ordinary page.
+      lag += (went - lag) * (1 - Math.exp(-dt * 13));
+      if (Math.abs(went - lag) < 0.6 || Math.abs(went - lag) > innerHeight) lag = went;
       const plain = home >= 0 && rests(went) === home && Math.abs(scrollY - went) < 24 && hush === 1;
       if (plain) went = scrollY;
       const y = plain ? scrollY + drift : went,
@@ -825,7 +892,7 @@ export function start(canvas: HTMLCanvasElement) {
         mine = places.find((p) => p.i === near)!,
         top = stops[near]!,
         // On the way the lights leave one picture and fly over the floor to the next, tied to the scrolling.
-        gone = plain ? 0 : clamp((s.way - 0.06) / 0.86),
+        gone = plain ? 0 : trip01(s.way),
         old = gone > 0 && gone < 1 ? places.find((p) => p.i === s.from) : undefined,
         next = old && places.find((p) => p.i === s.from + 1),
         turned = (p: Place) => (p.scene.turns ? stage.spin : 0);
@@ -839,7 +906,7 @@ export function start(canvas: HTMLCanvasElement) {
           places.map(({ i, down }) => ({
             i,
             down,
-            clear: hush * clamp((2.55 - sight(s, 0, -down, 0, innerHeight).far) / 0.5),
+            clear: hush * clamp((LOOK.fog - sight(s, 0, -down, 0, innerHeight).far) / 0.5),
           })),
         );
       }
@@ -861,7 +928,10 @@ export function start(canvas: HTMLCanvasElement) {
       };
       turn = stage.turn;
       const from = old && next ? old : mine,
-        to = next ?? mine;
+        to = next ?? mine,
+        /** The camera a moment ago. Only between the same two sections, so no tail runs across the window. */
+        b4 = stand(stops, up, lag),
+        past = b4.from === s.from ? b4 : s;
       return {
         a: from.shape,
         b: to.shape,
@@ -870,7 +940,7 @@ export function start(canvas: HTMLCanvasElement) {
         gate: next ? (from.scene.gate ? 1 - gone : to.scene.gate ? gone : 0) : mine.scene.gate ? 1 : 0,
         open: 0,
         spin: [next ? turned(from) : 0, turned(to)],
-        lift: [next ? -from.down / innerHeight : 0, -to.down / innerHeight],
+        lift: next ? [0, 0] : [0, -to.down / innerHeight],
         time,
         whirl,
         wide: v.w * 1.04,
@@ -879,7 +949,14 @@ export function start(canvas: HTMLCanvasElement) {
         river,
         front: [-1, 1, 2],
         drip: stage.drip,
-        floor: { ...s, places, mine: to, dim, last: next && from },
+        floor: {
+          ...s,
+          places,
+          mine: to,
+          dim,
+          last: next && from,
+          before: { tilt: past.tilt, high: past.high, t: trip01(past.way), moved: past.at - s.at },
+        },
       };
     },
     /** Explore: the lights land on their map, then the floor tilts back and the camera goes where the visitor sends it. */
@@ -1076,7 +1153,18 @@ export function start(canvas: HTMLCanvasElement) {
         n.a.whirl || n.b.whirl ? whirl : 0,
         ...[gateAt, pull, mouseOn, mouseOn < 1e-3 ? 0 : mx, mouseOn < 1e-3 ? 0 : my, moves ? time : 0],
         ...[canvas.width, canvas.height, innerWidth, innerHeight, perCell.get()],
-        ...(f ? [f.tilt, f.high, f.at, f.side ?? 0, f.dim, ...f.places.flatMap((p) => [p.i, p.down])] : []),
+        ...(f
+          ? [
+              f.tilt,
+              f.high,
+              f.at,
+              f.side ?? 0,
+              f.dim,
+              f.before?.t ?? 0,
+              f.before?.moved ?? 0,
+              ...f.places.flatMap((p) => [p.i, p.down]),
+            ]
+          : []),
         ...raised.map((r) => r.k),
       ].map(round);
     // Words can move without anything else changing, for example when an answer arrives.
@@ -1159,10 +1247,15 @@ export function start(canvas: HTMLCanvasElement) {
     const last = p && n.floor!.last;
     f('time', still ? 20 : time);
     f('whirl', still ? 0 : whirl);
-    f('trek', last ? 46 * thickAt(innerWidth, innerHeight) : 0);
-    f('downs', last ? (2 * last.down) / innerHeight : 0, last ? (2 * p.down) / innerHeight : 0);
+    f('trek', last ? sky() : 0);
+    f('downs', last ? last.down : 0, last ? p.down : 0);
+    if (last) {
+      const o = n.floor!.before!;
+      f('downs0', last.down + o.moved, p.down + o.moved);
+      gl.uniform4f(at.tilt0!, Math.cos(o.tilt), Math.sin(o.tilt), o.high, eyeAt(innerHeight));
+    }
     // A tail shows where a light was a moment ago, also when it was the scrolling that moved it.
-    f('was', still ? n.t : n.was);
+    f('was', still ? n.t : last ? n.floor!.before!.t : n.was);
     f('fly', n.fly);
     f('pull', pull);
     f('gate', gateAt);

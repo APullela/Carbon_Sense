@@ -23,7 +23,7 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 
 Each picture is a list of 14,303 places (`shapes.ts`). A small program on the graphics chip moves every light from its old place to its new one (`engine.ts`). All lights are drawn with one command, and that's why it stays quick.
 
-Your scrolling is the camera. All parts of the page lie on one flat floor, each one below the last, as on any page. When you scroll on, the floor tilts back. What you have read moves away and disappears above, and the next part comes from below. There the floor is level again, so the words face you. Stop, and it stops. Scroll up, and you glide back.
+Your scrolling is the camera. All parts of the page lie on one flat floor, each one below the last, as on any page. When you scroll on, the floor tilts back until you nearly see its horizon, and stays like that for most of the way. What you have read moves away and disappears above, and the next part comes from below. There the floor is level again, so the words face you. Stop, and it stops. Scroll up, and you glide back.
 
 The words are tilted by the browser, and the lights by the graphics chip. Both use the same few sums (`floor.ts`), so they stay together. In front of a part, the page is an ordinary page and nothing is tilted, which keeps the words sharp.
 
@@ -31,13 +31,15 @@ Circles, bars and cards are low tiles, like thick tiles on a table (`tiles.ts`).
 
 A part stays in front of you for a while before the floor moves. The 44 projects stay longest, because there is the most to look at.
 
-The lights come along. On the way they leave one picture, fly over the floor and swirl into the next, so there's never more than one light for a check. The picture they left stays behind as an empty tile. The scrolling decides how far they are.
+The lights come along, and they fly in real 3D. Each one has a place beside you, a place along the way, and a height above the floor. They rise out of the old picture as one wide ribbon, wind around the camera, and come down into the next picture. So those near you are large, soft and quick, and those far away are small and slow. While you scroll they leave streaks, and when you stop halfway they hang in the air.
+
+There's never more than one light for a check. The picture they left stays behind as an empty tile. The scrolling decides how far they are. Before a light is drawn, the program looks where it stands from your eye. If a word of the old or the new part lies behind it, that light goes out softly.
 
 Circles turn slowly by themselves, each one against its neighbors, and the rope of the gate runs on. When nobody has done anything for 45 seconds, they come to rest and nothing is drawn any more. Then the page only looks eight times a second if something has changed, and wakes up at your first movement.
 
 Going to another page of the site is different: there the lights fly over by themselves in one stream.
 
-Words are ordinary text on the page. The program knows where they are and draws no light there. The small names under the circles are too many for that. Lights can pass behind them, so those letters have a dark edge.
+Words are ordinary text on the page. The program knows where they are and draws no light there. The small names under the circles are too many to look at one by one, so each row of names counts as one place. They also have a dark edge, for the few lights that still pass.
 
 **Nothing is drawn twice.** The program compares everything a picture is made of with the one before. When it's all the same, it draws nothing. Until December 25 it drew the same lights 60 times a second while you were reading, which was a repeat of our own.
 

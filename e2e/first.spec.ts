@@ -639,9 +639,19 @@ test('a section keeps facing you while you look around, and the 44 projects long
   }
   // The last circle can still be pressed there.
   await page.locator('.names a').nth(40).click({ trial: true });
-  await at('projects', 1.7);
-  // What you have read leaves at the top, and the next part comes from below.
-  await at('projects', 2.7);
+  // What you have read moves up and away, smaller and smaller, while the next part comes from below.
+  let last = there;
+  for (const far of [1.7, 2.2, 2.7]) {
+    await at('projects', far);
+    await page.waitForTimeout(900);
+    const now = (await h2.boundingBox())!;
+    expect(now.width, `${far} windows further`).toBeLessThan(last.width);
+    if (far > 1.7) expect(now.y, `${far} windows further`).toBeLessThan(last.y);
+    last = now;
+  }
+  expect((await page.locator('#reveal h2').boundingBox())!.y).toBeGreaterThan(last.y + 200);
+  // In front of the next part it is gone.
+  await page.locator('#reveal').evaluate((e) => scrollTo({ top: (e as HTMLElement).offsetTop, behavior: 'instant' }));
   await expect.poll(async () => (await h2.boundingBox())!.y).toBeLessThan(0);
 });
 
@@ -671,6 +681,59 @@ test('on the way the page is one tilted floor: words and lights share it, and it
   expect(await page.locator('#gate h2').evaluate((e) => Math.round(e.getBoundingClientRect().left))).toBeGreaterThan(
     20,
   );
+});
+
+test('on the way the lights fly in 3D: near ones are large, far ones are small, and none lies on words', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.waitForTimeout(2600);
+  await page.evaluate(() => {
+    const [a, b] = document.querySelectorAll<HTMLElement>('.stop');
+    scrollTo({ top: a!.offsetTop + (b!.offsetTop - a!.offsetTop) * 0.55, behavior: 'instant' });
+  });
+  await page.waitForTimeout(1500);
+  const seen = await page.evaluate(
+    () =>
+      new Promise<{ small: number; large: number; near: number }>((ok) => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        requestAnimationFrame(() => {
+          const c = document.createElement('canvas');
+          c.width = innerWidth;
+          c.height = innerHeight;
+          const x = c.getContext('2d', { willReadFrequently: true })!;
+          x.drawImage(document.querySelector<HTMLCanvasElement>('.lights')!, 0, 0, innerWidth, innerHeight);
+          const d = x.getImageData(0, 0, innerWidth, innerHeight).data,
+            lit = (i: number) => d[i * 4]! > 95,
+            done = new Uint8Array(innerWidth * innerHeight),
+            // How many dots each light has.
+            sizes: number[] = [];
+          for (let i = 0; i < done.length; i++) {
+            if (done[i] || !lit(i)) continue;
+            const go = [i];
+            let n = 0;
+            done[i] = 1;
+            for (let k; (k = go.pop()) !== undefined; n++)
+              for (const j of [k - 1, k + 1, k - innerWidth, k + innerWidth])
+                if (j >= 0 && j < done.length && !done[j] && lit(j)) {
+                  done[j] = 1;
+                  go.push(j);
+                }
+            sizes.push(n);
+          }
+          const w = document.querySelector('#projects h2')!.getBoundingClientRect(),
+            behind = x.getImageData(w.left, w.top, w.width, Math.max(1, w.height)).data;
+          ok({
+            small: sizes.filter((n) => n < 12).length,
+            large: sizes.filter((n) => n > 60 && n < 900).length,
+            near: behind.filter((v, i) => i % 4 === 0 && v > 95).length,
+          });
+        });
+      }),
+  );
+  expect(seen.small, 'far away').toBeGreaterThan(200);
+  expect(seen.large, 'close by').toBeGreaterThan(20);
+  expect(seen.near, 'behind the words').toBe(0);
 });
 
 test('the lights of the gate are there, on a phone too', async ({ page }) => {

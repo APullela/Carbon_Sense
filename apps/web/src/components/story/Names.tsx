@@ -144,6 +144,24 @@ export function Names({ scene }: { scene: Scene }) {
             </Link>
           );
         })}
+        {/* Where the rows of names stand, so lights on their way go out before them. */}
+        {[...new Set(hasNames() ? spots.map((s) => s.y) : [])].map((y) => {
+          const row = spots.filter((s) => s.y === y),
+            one = row[0]!;
+          return (
+            <i
+              key={y}
+              data-row=""
+              aria-hidden="true"
+              style={{
+                left: one.x - one.w / 2,
+                top: y + one.h * (1 - one.up) - 20,
+                width: row.at(-1)!.x - one.x + one.w,
+                height: 20,
+              }}
+            />
+          );
+        })}
       </nav>
       <div className="names-say" data-calm="">
         <Link href={`/repeats?of=${p.repo}`} prefetch={false} className="btn small" tabIndex={-1}>
