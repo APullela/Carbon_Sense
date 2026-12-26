@@ -30,9 +30,11 @@ function plan() {
     const top = edge(tall),
       end = edge(-tall),
       front = home.high - ((tall + home.y) * Math.sin(TILT)) / eyeAt(innerHeight);
-    if (top - end < innerHeight - 90 && wide / front < innerWidth / 2) break;
+    // On a tall map the front row can be behind the camera at first. Then its place in the window means nothing, and the camera only goes up.
+    const ahead = front > 0.2;
+    if (ahead && top - end < innerHeight - 90 && wide / front < innerWidth / 2) break;
     home.high += 0.02;
-    for (let j = 0; j < 4; j++) home.y += ((edge(tall) + edge(-tall)) / 2 - 28) * home.high;
+    for (let j = 0; ahead && j < 4; j++) home.y += ((edge(tall) + edge(-tall)) / 2 - 28) * home.high;
   }
   // On a phone the map is longer than the window, and you drag it.
   const long = home.high >= 1.7;

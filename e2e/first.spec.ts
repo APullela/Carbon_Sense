@@ -4,6 +4,9 @@ import { IDS, listen, test, there } from './help';
 
 test.describe.configure({ mode: 'parallel' });
 
+/** All of it is in sight. Chrome often says 0.9999999 for a name that is whole, because it stands between two dots. */
+const WHOLE = 0.999;
+
 test('the menu takes you to each part, and shows where you are', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.nav-track')).toHaveAttribute('data-bones', 'fill');
@@ -241,12 +244,31 @@ test('a name on the map opens its project without loading the site again', async
   await expect(page.locator('html')).not.toHaveAttribute('data-explore');
 });
 
+for (const [width, height] of [
+  [360, 740],
+  [390, 844],
+  [667, 375],
+])
+  test(`the map of all the lights opens at the project with the most repeats, ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: width!, height: height! });
+    await page.goto('/');
+    await page.waitForTimeout(1000);
+    await page.getByRole('button', { name: 'Explore the lights' }).click();
+    const seen = page.locator('.explore li a:not([data-far])');
+    // Until the lights have landed, no name has its place, and in the very first moment all of them count as near.
+    await page.waitForTimeout(1500);
+    await expect.poll(() => seen.count()).toBeGreaterThan(3);
+    await expect(seen.filter({ hasText: 'claw-code' })).toBeInViewport({ ratio: WHOLE });
+  });
+
 test('the names on the map of all the lights are easy to read', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(1000);
   await page.getByRole('button', { name: 'Explore the lights' }).click();
   await expect(page.locator('.explore li a:not([data-far])').filter({ hasText: 'claw-code' })).toBeInViewport({
-    ratio: 1,
+    ratio: WHOLE,
   });
   // Names fade in while the camera arrives. Once it stands still they have to be easy to read.
   await expect(async () => {
@@ -279,7 +301,7 @@ test('the lights can be explored, and Escape brings you back', async ({ page, br
   await expect(page.locator('.explore li a').first()).toBeAttached();
   // The project with the most repeats has its name in the first view, and every name in sight is whole.
   const seen = page.locator('.explore li a:not([data-far])');
-  await expect(seen.filter({ hasText: 'claw-code' })).toBeInViewport({ ratio: 1 });
+  await expect(seen.filter({ hasText: 'claw-code' })).toBeInViewport({ ratio: WHOLE });
   const cut = await seen.evaluateAll(
     (all) =>
       all.filter((a) => {
@@ -295,7 +317,7 @@ test('the lights can be explored, and Escape brings you back', async ({ page, br
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   await expect(says).toContainText('424 of 885 checks at claw-code were repeats');
   const name = (await says.locator('.whole').textContent())!;
-  await expect(seen.filter({ has: page.getByText(name, { exact: true }) })).toBeInViewport({ ratio: 1 });
+  await expect(seen.filter({ has: page.getByText(name, { exact: true }) })).toBeInViewport({ ratio: WHOLE });
   await expect.poll(() => seen.count()).toBeLessThan(6);
   // Pressing beside the circle goes back out.
   await page.mouse.click(700, 40);
@@ -732,7 +754,7 @@ test('what you point at comes up towards you and settles again, and the keyboard
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   await page.waitForTimeout(1200);
   const seen = page.locator('#proof :focus');
-  await expect(seen).toBeInViewport({ ratio: 1 });
+  await expect(seen).toBeInViewport({ ratio: WHOLE });
   await expect.poll(() => high('#proof .race-name:has(:focus)')).toBeGreaterThan(35);
   // So does whatever the browser itself wants to show, like a word somebody searches for.
   for (const q of ['#give .picks ol li:last-child', '#gate .gate-code', '#start h1']) {
