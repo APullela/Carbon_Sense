@@ -13,8 +13,9 @@ The owner asked for the first page to be built again. It should feel like the ri
 - **Lights part around words.** On the way from one picture to the next they fly above and beside the page, and go out before they would cover a word.
 - **The way is flat for two window heights and then bends down.** Those are the demo's sums. Words, page and lights all use the same ones (`bend.ts`), and a test compares them.
 - **The browser can still find everything.** It thinks a page is flat, so links to far words and the search in the page went to the wrong place. Pieces nobody can see wait below the window now, and when the browser wants to show one, the page scrolls there.
+- **Small words far away are softened a little on screens with few dots.** There the browser skipped whole rows of a squashed letter, and it looked torn. Screens with many dots, such as phones, don't need it. Firefox does without, because it lost pictures over it.
 - **Phones have the picture above its words, and a quarter of the lights.** Phones held sideways and nearly square windows have a layout of their own.
-- **Who asks for less motion gets a calm flat page.** So do people with high contrast colors, without a graphics chip or without scripts, and very small windows, such as a page zoomed to 400%. The talk under `/demo` stays flat as well, because slides are read from the back of a room. The flat pages still show discs.
+- **Who asks for less motion gets a calm flat page.** So do people with high contrast colors, without a graphics chip or without scripts, and very small windows, such as a page zoomed to 400%. The talk under `/demo` stays flat as well, because slides are read from the back of a room. Their pictures, and the ones on the finder, are the same balls and galaxies, seen from a little above. They stand still for people who asked for less motion.
 
 ## Lights, evening of December 24, 2026
 

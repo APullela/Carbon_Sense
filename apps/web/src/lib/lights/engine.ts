@@ -3,7 +3,7 @@ import { FEW, N } from './data';
 import type { Figure } from './figures';
 import { eyeAt, LOOK, sight, square, thick as thickAt, under, type Pose } from './floor';
 import { rider, type Ride } from './ride';
-import { remeasure, view, type Shape, type View } from './shapes';
+import { leaned, remeasure, view, type Shape, type View } from './shapes';
 import { drawnCell, perCell, stage, type Eye, type Scene } from './stage';
 import { tiler, type Lifted, type Tile } from './tiles';
 /** How many boxes of words the lights know about, and at how many places the stream can bend. */
@@ -30,6 +30,8 @@ uniform vec4 tilt; uniform vec2 pane; uniform float off, side, dim;
 uniform vec4 upBox[2]; uniform vec2 upZ;
 /* In Explore a light can be high over the floor: is that so in the old picture, and in the new one? */
 uniform vec2 puff;
+/* Balls and galaxies that lean towards you, in the old picture and in the new one: how far, and whether you can't see through them. */
+uniform vec4 lean;
 uniform float t, was, time, fly, gate, gateOn, pull, few, open, mouseOn, asp, wide, flow, drip, pace;
 /* From where to where the old picture reaches, and how wide that is. */
 uniform vec3 front;
@@ -46,7 +48,14 @@ const float HALO=3.4;
 float land(float k){ k=k*k*(3.-2.*k); return 1.-pow(1.-k,1.7); }
 vec2 turn(vec2 p,float a){ float c=cos(a), s=sin(a); return vec2(c*p.x-s*p.y,s*p.x+c*p.y); }
 /* A disc turns by itself. Where lights come or go it is wound up, the heart more than the edge, like a galaxy. */
-vec3 disc(vec3 p, vec4 w, float n, float coil){ if(w.z!=0.) p.xy=turn(p.xy-w.xy,w.z*n+sign(w.z)*coil*(1.25-w.w)*4.2)+w.xy; return p; }
+vec3 disc(vec3 p, vec4 w, float n, float coil, vec2 l, out float lit){
+  lit=1.; if(w.z==0.) return p;
+  vec2 q=turn(p.xy-w.xy,w.z*n+sign(w.z)*coil*(1.25-w.w)*4.2);
+  if(l.x==0.) return vec3(q+w.xy,p.z);
+  float C=cos(l.x), S=sin(l.x); vec3 m=vec3(q.x,q.y*C+p.z*S,p.z*C-q.y*S), d=m/max(length(m),1e-4);
+  if(l.y>0.) lit=smoothstep(-.1,.2,d.z)*(.34+.76*max(0.,dot(d,vec3(-.4,.6,.69))));
+  return vec3(w.xy+m.xy,0.);
+}
 float arms(vec2 p, vec4 w, float n){ if(w.z==0.) return 1.; p-=w.xy; return .86+.3*cos(2.*(atan(p.y,p.x)+w.z*n)+sign(w.z)*w.w*5.); }
 vec3 alive(vec3 p, float late, vec2 m, vec2 mid, float turned, float n, float d, out float crest){
   crest=1.;
@@ -74,8 +83,8 @@ float gone(float T){
   return clamp(T*1.55-late*.55,0.,1.);
 }
 vec3 spot(float T, float n, float n2, float d, out float shade, out float past, out float air){
-  float k=gone(T), ha, hb, L;
-  vec3 a=alive(disc(pa.xyz,wa,n2,k),ca.w,moveA,middleA,spin.x,n,d,ha), b=alive(disc(pb.xyz,wb,n2,1.-k),cb.w,moveB,middleB,spin.y,n,d,hb), p;
+  float k=gone(T), ha, hb, la, lb, L;
+  vec3 a=alive(disc(pa.xyz,wa,n2,k,lean.xy,la),ca.w,moveA,middleA,spin.x,n,d,ha), b=alive(disc(pb.xyz,wb,n2,1.-k,lean.zw,lb),cb.w,moveB,middleB,spin.y,n,d,hb), p;
   a.z*=1.-puff.x; b.z*=1.-puff.y;
   if(flow==0.){
     k=land(k);
@@ -100,7 +109,7 @@ vec3 spot(float T, float n, float n2, float d, out float shade, out float past, 
     air=smoothstep(0.,.3,up)*(1.-smoothstep(.7,1.,down)); k=smoothstep(.3,.8,k);
   }
   /* Two soft arms of light turn with each disc, or you would hardly see it move. */
-  ha*=mix(arms(pa.xy,wa,n2),1.,puff.x); hb*=mix(arms(pb.xy,wb,n2),1.,puff.y);
+  ha*=lean.x>0.?la:mix(arms(pa.xy,wa,n2),1.,puff.x); hb*=lean.z>0.?lb:mix(arms(pb.xy,wb,n2),1.,puff.y);
   shade=mix(ha,hb,k);
   past=0.;
   if(gateOn>0.){
@@ -138,7 +147,7 @@ void main(){
   bool words=false;
   for(int i=0;i<${WORDS};i++) if(calm[i].z>0.){ vec2 q=abs(s.xy-calm[i].xy); if(q.x<calm[i].z&&q.y<calm[i].w) words=true; }
   if(words||far<.3||bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
-  bright*=mix(shade,1.,heat*.85);
+  bright*=mix(shade,1.,heat*.85*(1.-mix(lean.y,lean.w,k)));
   /* Where the floor is seen: small and far, or near. */
   vec2 there=s.xy*pane; float up=0.;
   for(int j=0;j<2;j++) if(upZ[j]>0.){ vec2 q=abs(there-upBox[j].xy); if(q.x<upBox[j].z&&q.y<upBox[j].w){ up=upZ[j]; there-=upBox[j].xy*up*tilt.x*tilt.x*tilt.x/tilt.w; } }
@@ -189,7 +198,7 @@ const WORD = ':is(h1, h2, h3, p, label, .dial)',
   TEXT = `[data-lights] ${WORD}`;
 const FLAT = { tilt: 0, high: 1 };
 const U =
-  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl tilt pane off side dim upBox upZ puff'.split(
+  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl tilt pane off side dim upBox upZ puff lean'.split(
     ' ',
   );
 type Now = {
@@ -256,7 +265,8 @@ function freeze({ a, b, t, fly, spin, lift, time, whirl, wide, tall, flow, river
   const p = new Float32Array(N * 4),
     c = new Float32Array(N * 4),
     LATE = 0.55,
-    alive = (s: Shape, i: number, turned: number, coil: number): [number, number, number] => {
+    alive = (s: Shape, i: number, turned: number, coil: number): [number, number, number, number] => {
+      let lit = 1;
       let x = s.p[i]!,
         y = s.p[i + 1]!,
         z = s.p[i + 2]!;
@@ -273,6 +283,12 @@ function freeze({ a, b, t, fly, spin, lift, time, whirl, wide, tall, flow, river
           [u, w] = turn(x - cx, y - cy, quick * whirl + Math.sign(quick) * coil * (1.25 - out) * 4.2);
         x = u + cx;
         y = w + cy;
+        if (s.lean) {
+          const q = leaned(s.lean, u, w, z);
+          y = q.y + cy;
+          z = 0;
+          lit = q.lit;
+        }
       }
       if (late >= 2) {
         const k = land(clamp((drip - late + 2) / (+FALL * stage.pace) + 1)),
@@ -295,14 +311,14 @@ function freeze({ a, b, t, fly, spin, lift, time, whirl, wide, tall, flow, river
         x += mx;
         y += my;
       }
-      return [x, y, z];
+      return [x, y, z, lit];
     };
   for (let i = 0; i < N * 4; i += 4) {
     const own = b.c[i + 3]!,
       late = own >= 2 ? part(own * 6.18) : own,
       far0 = flow ? way(flow, front, t, late, a.p[i]!).raw : clamp(t * (1 + LATE) - late * LATE),
-      [ax, ay, z0] = alive(a, i, spin[0], far0),
-      [bx, by, z1] = alive(b, i, spin[1], 1 - far0);
+      [ax, ay, z0, la] = alive(a, i, spin[0], far0),
+      [bx, by, z1, lb] = alive(b, i, spin[1], 1 - far0);
     let x, y, z, L, k;
     if (flow) {
       const w = way(flow, front, t, late, a.p[i]!),
@@ -336,6 +352,7 @@ function freeze({ a, b, t, fly, spin, lift, time, whirl, wide, tall, flow, river
     p[i + 2] = z;
     p[i + 3] = mix(a.p[i + 3]!, b.p[i + 3]!, k);
     for (let j = 0; j < 3; j++) c[i + j] = mix(a.c[i + j]!, b.c[i + j]!, k);
+    if (a.lean || b.lean) c[i + 1] = mix(a.c[i + 1]! * la, b.c[i + 1]! * lb, k);
     c[i + 3] = late;
     if (floor) {
       // It lay on the tilted floor. Now it leaves from where the window shows it.
@@ -378,10 +395,10 @@ function distant(b: Shape): Shape {
   for (let i = 0; i < N * 4; i += 4) {
     p[i] = p[i]! * 1.9;
     p[i + 1] = p[i + 1]! * 1.5 + 1.5;
-    p[i + 2] = p[i + 2]! - 24;
+    p[i + 2] = b.lean ? p[i + 2]! * 1.5 : p[i + 2]! - 24;
     c[i + 1] = 0;
   }
-  return { p, c, move: b.move, middle: b.middle, whirl: b.whirl };
+  return { p, c, move: b.move, middle: b.middle, whirl: b.whirl, lean: b.lean };
 }
 /** The discs turn and the rope of the gate runs this long after somebody last did something, in milliseconds. */
 const REST = 45_000,
@@ -980,12 +997,15 @@ export function start(canvas: HTMLCanvasElement) {
       lift = n.lift[n.t < 0.5 ? 0 : 1];
     for (let i = 0; i < N / step; i++) {
       const j = i * 4,
-        q = project(s.p[j]!, s.p[j + 1]!, s.p[j + 2]!);
+        w = s.lean && s.whirl![j + 2] ? s.whirl! : null,
+        // It leans towards you, as the graphics chip would show it.
+        m = w && leaned(s.lean!, s.p[j]! - w[j]!, s.p[j + 1]! - w[j + 1]!, s.p[j + 2]!),
+        q = m ? project(m.x + w![j]!, m.y + w![j + 1]!, 0) : project(s.p[j]!, s.p[j + 1]!, s.p[j + 2]!);
       if (!q.near || q.near > 6) continue;
       const heat = s.c[j]!,
         X = (q.x / innerWidth) * 2 - 1,
         Y = 1 - (q.y / innerHeight) * 2 + 2 * lift;
-      let bright = s.c[j + 1]!;
+      let bright = s.c[j + 1]! * (m ? m.lit : 1);
       for (let k = 0; k < WORDS; k++)
         if (Math.abs(X - holes[k * 4]!) < holes[k * 4 + 2]! && Math.abs(Y - holes[k * 4 + 1]!) < holes[k * 4 + 3]!)
           bright = 0;
@@ -1171,6 +1191,10 @@ export function start(canvas: HTMLCanvasElement) {
     gl.uniform4fv(
       at.upBox!,
       [0, 1].flatMap((k) => up[k]?.box.slice(0, 4).map((x) => x * px) ?? [0, 0, 0, 0]),
+    );
+    gl.uniform4f(
+      at.lean!,
+      ...([n.a, n.b].flatMap((q) => [q.lean?.by ?? 0, +!!q.lean?.ball]) as [number, number, number, number]),
     );
     f('puff', n.a.grid ? 1 : 0, n.b.grid ? 1 : 0);
     f('upZ', (up[0]?.up ?? 0) * thick, (up[1]?.up ?? 0) * thick);

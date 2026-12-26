@@ -18,6 +18,8 @@ const PIECES = '[data-lift], [data-calm], [data-up]',
   WAIT = 1.5,
   /** How long a picture stays, in window heights, if its section doesn't say. */
   STAY = 0.55;
+/** Words are softened in so many steps. The filters are `far2` to `far7` in `Story.tsx`. */
+export const SOFT = 7;
 type Piece = {
   el: HTMLElement;
   /** The section it is in. */ i: number;
@@ -28,12 +30,15 @@ type Piece = {
   /** How high it floats at rest, and how much higher it is now. */ rest: number;
   up: Spring;
   /** Where its words are: left, top, right, bottom. */ words: number[][];
+  /** Small words, which get ragged far away. */ small: boolean;
+  /** How much they are softened now. */ soft: number;
   /** It can move sideways by itself. */ live: boolean;
   shown: boolean;
   /** What was written last. */ done: string;
 };
 const clean = (el: HTMLElement) => {
-  for (const k of ['transform', 'opacity', 'pointer-events', 'will-change', '--h']) el.style.removeProperty(k);
+  for (const k of ['transform', 'opacity', 'pointer-events', 'will-change', 'filter', '--h'])
+    el.style.removeProperty(k);
 };
 export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene[], svh: HTMLElement) {
   const rooms = sections.map((s) => s.firstElementChild as HTMLElement),
@@ -57,7 +62,8 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
     letGo = 0,
     keyed = -1e9,
     lying: Lying | null = null,
-    fresh = true;
+    fresh = true,
+    coarse = false;
   /** Where the pictures stood the last time. Only a picture whose place has changed is worked out again. */
   const stood: string[] = [];
   /** The lines of words in a piece that has more than one. */
@@ -68,6 +74,8 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
     measure = () => {
       H = svh.offsetHeight || innerHeight;
       W = box.clientWidth;
+      // Firefox would lose pictures over it: 12 of 598 came late when we measured.
+      coarse = devicePixelRatio < 1.5 && !CSS.supports('-moz-appearance', 'none');
       const old = new Map(pieces.map((p) => [p.el, p]));
       box.dataset.ride = 'measure';
       // Names that are too long, as in another language, leave out what stands below them.
@@ -107,6 +115,8 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
               rest,
               up: old.get(el)?.up ?? spring(0),
               words: el.dataset.free === undefined ? (words.length ? words : [[0, 0, right - x, bottom - y]]) : [],
+              small: !el.querySelector('h1, h2') && !el.matches('h1, h2'),
+              soft: old.get(el)?.soft ?? 0,
               live: el.dataset.live !== undefined,
               shown: old.get(el)?.shown ?? false,
               done: '',
@@ -230,6 +240,12 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
           p.el.style.willChange = 'transform';
         }
         p.el.style.setProperty('--h', h.toFixed(1));
+        // On a screen with few dots the browser leaves out whole rows of a small word that lies far away. Softened a little, it stays readable.
+        const flat = coarse && p.small ? p.h / ((see(0, close).y - see(0, far).y) * H) : 1;
+        if (Math.abs(flat - p.soft) > 0.7) {
+          p.soft = flat < 2 ? 1 : Math.min(SOFT, Math.round(flat));
+          p.el.style.filter = p.soft > 1 ? `url(#far${p.soft})` : '';
+        }
         if (o < 0.02) continue;
         // The lights stay away from these.
         for (const [l, t, r, b] of p.words) {

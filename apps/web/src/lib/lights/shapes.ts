@@ -12,6 +12,11 @@ export type Shape = {
   c: Float32Array;
   move: Move;
   /** The disc a light turns with, slowly and by itself: its middle, how fast, and how far out the light is, from 0 to 1. */ whirl?: Float32Array;
+  /** Its discs are real balls or galaxies, and the third number of a light is how high it is over the middle. So far they lean towards you, from 0,
+   * seen from above, to a quarter turn, seen from the side. `ball`: you can't see through it. */ lean?: {
+    by: number;
+    ball: boolean;
+  };
   /** What it turns around. */ middle?: [number, number];
   /** The low tiles it lies on, on the floor of the first page. */ tiles?: Tile[];
   /** The lines of its own floor: where one crossing is, and how large a square is. */ grid?: [
@@ -52,6 +57,22 @@ function whirls(s: Shape, f: (i: number) => { x: number; y: number; r: number; k
   }
   return s;
 }
+/** Where the window shows a light of something that leans, and how bright it is there. The graphics chip does the same sum. */
+export function leaned({ by, ball }: NonNullable<Shape['lean']>, x: number, y: number, up: number) {
+  const C = Math.cos(by),
+    S = Math.sin(by),
+    Y = y * C + up * S,
+    Z = up * C - y * S,
+    r = Math.hypot(x, Y, Z) || 1,
+    k = clamp((Z / r + 0.1) / 0.3);
+  return {
+    x,
+    y: Y,
+    lit: ball ? k * k * (3 - 2 * k) * (0.34 + 0.76 * Math.max(0, (-0.4 * x + 0.6 * Y + 0.69 * Z) / r)) : 1,
+  };
+}
+/** In high contrast colors the page can be white, and then the lights need a dark tile behind them. */
+const onTiles = () => typeof matchMedia === 'undefined' || matchMedia('(forced-colors: active)').matches;
 type One = [x: number, y: number, z: number, size: number, heat: number, bright: number, mint: number, late: number];
 function build(move: Move, f: (i: number) => One, middle?: [number, number]): Shape {
   const p = new Float32Array(N * 4),
@@ -242,12 +263,7 @@ export function molecule(v: View, id = ''): Shape {
     C = 0.5 * u,
     // Smaller discs have smaller lights, so you still see each of them.
     dot = few * Math.min(1.1, u / (v.few ? 0.95 : 1.25)),
-    /** Place `k` of `n` on a disc with radius 1, wound like the seeds of a sunflower. */
-    seed = (k: number, n: number): [number, number] => {
-      const d = Math.sqrt((k + 0.5) / n);
-      return [Math.cos(k * GOLD) * d, Math.sin(k * GOLD) * d];
-    },
-    IN = 0.93;
+    IN = 0.97;
   r.y += label / 2;
   const s: Shape = build(STILL, (i) => {
     // A phone draws the first quarter, and spreads just those.
@@ -256,8 +272,8 @@ export function molecule(v: View, id = ''): Shape {
       // The projects are mixed, so when some of them fly off, each disc thins evenly and stays a disc.
       k = ((NTH[i]! % all) * 1009) % all;
     if (hot) {
-      const [x, y] = seed(k, all);
-      return [r.x + x * C * IN, r.y + y * C * IN, 0, 1.15 * dot, 1, 1, 0, 0.35 + x * 0.15];
+      const [x, up, y] = onBall(k, all);
+      return [r.x + x * C * IN, r.y + y * C * IN, up * C * IN, 1.25 * dot, 1, 1, 0, 0.35 + x * 0.15];
     }
     if (k % 24 === 23) {
       // Two bonds on each side, from the edge of one disc to the edge of the next.
@@ -265,28 +281,29 @@ export function molecule(v: View, id = ''): Shape {
         side = m & 1 ? 1 : -1,
         rod = m & 2 ? 1 : -1,
         n = Math.ceil(all / 96),
-        q = (m >> 2) % n;
+        q = (m >> 2) % n,
+        round = ((q % 5) - 2) / 2;
       return [
-        r.x + side * (0.49 + ((q + 0.5) / n) * 0.15) * u,
-        r.y + (rod * 0.15 + ((q % 5) - 2) * 0.018) * u,
+        r.x + side * (0.47 + ((q + 0.5) / n) * 0.21) * u,
+        r.y + (rod * 0.15 + round * 0.042) * u,
         0,
-        0.4 * dot,
+        0.44 * dot,
         0,
-        0.7,
+        0.3 + 0.5 * Math.sqrt(1 - round * round * 0.8),
         0,
         0.5 + side * 0.2,
       ];
     }
     const m = k - Math.floor(k / 24),
       side = m & 1 ? 1 : -1,
-      [x, y] = seed(m >> 1, Math.ceil((all * 23) / 48));
+      [x, up, y] = onBall(m >> 1, Math.ceil((all * 23) / 48));
     return [
       r.x + (side * APART + x * 0.64 * IN) * u,
       r.y + y * O * IN,
+      up * O * IN,
+      0.58 * dot,
       0,
-      0.46 * dot,
-      0,
-      0.66,
+      0.92,
       0,
       0.5 + side * 0.34 + x * 0.15,
     ];
@@ -303,6 +320,8 @@ export function molecule(v: View, id = ''): Shape {
     [r.x, r.y, 0, O],
     [r.x + APART * u, r.y, 0, O],
   ];
+  s.lean = { by: 1.05, ball: true };
+  if (!onTiles()) return s;
   s.tiles = [
     ...[-1, 1].flatMap((side) =>
       [-1, 1].map((rod): Tile => [r.x + side * 0.57 * u, r.y + rod * 0.15 * u, 0.12 * u, 0.055 * u, 0.02 * u, 0, 0]),
@@ -338,7 +357,15 @@ export const NAMED = 60;
 /** Where each project stands: in rows, the most repeats first. Its size is how many checks we read. */
 export function groups(v: View, room = spacious(v), least = 0): Group[] {
   const n = PROJECTS.length,
-    cols = room.w / room.h < 1.1 ? 6 : room.w / room.h < 1.9 ? 9 : 11,
+    // Without names, as many in a row as leave the most room for each.
+    roomFor = (c: number) => Math.min(room.w / c, room.h / Math.ceil(n / c)),
+    cols = !hasNames()
+      ? [5, 6, 7, 8, 9, 10, 11, 14, 21].reduce((a, b) => (roomFor(b) > roomFor(a) ? b : a))
+      : room.w / room.h < 1.1
+        ? 6
+        : room.w / room.h < 1.9
+          ? 9
+          : 11,
     rows = Math.ceil(n / cols),
     W = (room.w * 2) / cols,
     H = (room.h * 2) / rows,
@@ -364,7 +391,6 @@ export function groups(v: View, room = spacious(v), least = 0): Group[] {
     r: big * Math.sqrt(Math.max(0.035, PROJECTS[project]!.checks / most)),
   }));
 }
-/** 2. One disc for each project, wound like the seeds of a sunflower. Its repeats are the heart. */
 /** Place `k` of `n` on a ball with radius 1, wound evenly from one end to the other. */
 export const onBall = (k: number, n: number): [number, number, number] => {
   const up = 1 - (2 * (k + 0.5)) / n,
@@ -398,36 +424,41 @@ export function star(l: (typeof LIGHTS)[number], few: boolean, side: number) {
     part: a,
   };
 }
-export const clusters = (v: View, room?: Room, least = 0): Shape => discs(v, groups(v, room, least));
-function discs(v: View, all: Group[]): Shape {
-  const at = [...all].sort((a, b) => a.project - b.project);
-  const s = build(STILL, (i) => {
-    const l = LIGHTS[i]!,
-      g = at[l.project]!,
-      d = Math.sqrt((l.nth + 0.5) / PROJECTS[l.project]!.checks),
-      some = v.few ? 4 : 1,
-      a = Math.floor(l.nth / some) * GOLD,
-      // Never so large that a light touches the next one.
-      gap = g.r * Math.sqrt((Math.PI * some) / PROJECTS[l.project]!.checks),
-      room = ((gap / v.h / 2) * 0.4) / 0.0029 / (v.few ? 1.5 : 1);
-    return [
-      g.x + Math.cos(a) * d * g.r,
-      g.y + Math.sin(a) * d * g.r,
-      0,
-      Math.min((l.hot ? 0.74 : 0.56) * (v.few ? 0.8 : 1), room),
-      l.hot ? 1 : 0,
-      l.hot ? 1 : 0.72,
-      0,
-      ((g.x / v.w + 1) * 0.5 + d * 0.3) / 1.3,
-    ];
-  });
-  const turn = new Map(all.map((g, k) => [g.project, k]));
-  whirls(s, (i) => ({ ...at[LIGHTS[i]!.project]!, k: turn.get(LIGHTS[i]!.project)! }));
+/** 2. One small galaxy for each project. Its repeats are the heart. */
+export const clusters = (v: View, room?: Room, least = 0): Shape => galaxies(v, groups(v, room, least));
+function galaxies(v: View, all: Group[]): Shape {
+  const nth = new Map(all.map((g, k) => [g.project, k])),
+    of = (i: number) => {
+      const k = nth.get(LIGHTS[i]!.project)!;
+      return { ...all[k]!, k };
+    },
+    s = build(STILL, (i) => {
+      const l = LIGHTS[i]!,
+        g = of(i),
+        some = v.few ? 4 : 1,
+        q = star(l, v.few, speed(g.k, 1) < 0 ? 1 : -1),
+        // Never so large that a light touches the next one.
+        gap = g.r * Math.sqrt((Math.PI * some) / PROJECTS[l.project]!.checks),
+        room = ((gap / v.h / 2) * 0.4) / 0.0029 / (v.few ? 1.5 : 1);
+      return [
+        g.x + q.at[0] * g.r,
+        g.y - q.at[2] * g.r,
+        q.at[1] * g.r,
+        Math.min((l.hot ? 0.74 : 0.56) * (v.few ? 0.8 : 1), room),
+        l.hot ? 1 : 0,
+        q.bright,
+        0,
+        ((g.x / v.w + 1) * 0.5 + q.part * 0.3) / 1.3,
+      ];
+    });
+  whirls(s, of);
+  s.lean = { by: 0.72, ball: false };
+  if (!onTiles()) return s;
   const edge = rimOf(v);
-  s.tiles = at.map((g) => [g.x, g.y, g.r + edge, g.r + edge, g.r + edge, 0, 0]);
+  s.tiles = all.map((g) => [g.x, g.y, g.r + edge, g.r + edge, g.r + edge, 0, 0]);
   return s;
 }
-/** 3. "1 in 13" as a picture: thirteen flat discs with the same number of checks in each, and one of them is all the repeats. */
+/** 3. "1 in 13" as a picture: thirteen balls with the same number of checks in each, and one of them is all the repeats. */
 export function thirteen(v: View, id = 'reveal'): Shape {
   const r = free(v, id),
     rows = [4, 5, 4],
@@ -447,14 +478,15 @@ export function thirteen(v: View, id = 'reveal'): Shape {
       [cx, cy] = hot ? spots[mid]! : rest[k % rest.length]!,
       m = hot ? k : Math.floor(k / rest.length),
       n = (hot ? HOT.length : (N - HOT.length) / rest.length) / some,
-      d = Math.sqrt(Math.min(1, (m + 0.5) / n)) * big * 0.92;
+      [x, up, y] = onBall(Math.min(m, Math.ceil(n) - 1), Math.ceil(n)),
+      d = big * 0.92;
     return [
-      r.x + cx * u + Math.cos(m * GOLD) * d,
-      r.y + cy * u + Math.sin(m * GOLD) * d,
-      0,
-      (hot ? 0.95 : 0.66) * dot,
+      r.x + cx * u + x * d,
+      r.y + cy * u + y * d,
+      up * d,
+      0.95 * dot,
       hot ? 1 : 0,
-      hot ? 1 : 0.7,
+      hot ? 1 : 0.92,
       0,
       hot ? 0.4 : (cx / 8 + 0.5) * 0.7,
     ];
@@ -464,6 +496,8 @@ export function thirteen(v: View, id = 'reveal'): Shape {
       [x, y] = spots[k]!;
     return { x: r.x + x * u, y: r.y + y * u, r: big, k };
   });
+  s.lean = { by: 1.05, ball: true };
+  if (!onTiles()) return s;
   s.tiles = spots.map(([x, y], k) => [r.x + x * u, r.y + y * u, big, big, big, 0, k === mid ? 1 : 0]);
   return s;
 }
@@ -703,17 +737,13 @@ export function mapped(v: View): { at: Group[]; grid: NonNullable<Shape['grid']>
 }
 export function map(v: View): Shape {
   const m = mapped(v),
-    s = discs(v, m.at),
-    nth = new Map(m.at.map((g, k) => [g.project, k]));
-  LIGHTS.forEach((l, i) => {
-    const k = nth.get(l.project)!,
-      g = m.at[k]!,
-      q = star(l, v.few, speed(k, 1) < 0 ? 1 : -1);
-    // The third number is how high the light is over the floor.
-    s.p.set([g.x + q.at[0] * g.r, g.y - q.at[2] * g.r, (q.at[1] + 0.5) * g.r], i * 4);
-    s.c[i * 4 + 1] = q.bright;
-  });
-  whirls(s, (i) => ({ ...m.at[nth.get(LIGHTS[i]!.project)!]!, k: nth.get(LIGHTS[i]!.project)! }));
+    s = galaxies(v, m.at);
+  // Here the lights lie on a floor, and the third number says how high they are over it.
+  const r = new Map(m.at.map((g) => [g.project, g.r]));
+  LIGHTS.forEach((l, i) => (s.p[i * 4 + 2]! += r.get(l.project)! * 0.5));
+  const edge = rimOf(v);
+  s.tiles = m.at.map((g) => [g.x, g.y, g.r + edge, g.r + edge, g.r + edge, 0, 0]);
+  delete s.lean;
   return Object.assign(s, { grid: m.grid });
 }
 /** The lights of the first quarter in another order, so any few of them come from every project. A picture then fills evenly in flight. */

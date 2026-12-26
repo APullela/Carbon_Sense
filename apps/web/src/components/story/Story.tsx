@@ -15,7 +15,7 @@ import { ProjectBox } from '../ProjectBox';
 import { AiReads } from './AiReads';
 import { Explore } from './Explore';
 import { Gate } from './Gate';
-import { layDown } from './lay';
+import { layDown, SOFT } from './lay';
 import { Names } from './Names';
 import { Picks } from './Picks';
 import { Race } from './Race';
@@ -179,6 +179,14 @@ export function Story() {
   }, []);
   return (
     <main ref={main} id="main" className="story">
+      {/* For small words far up the page. They are softened only from top to bottom, the way the page squashes them. */}
+      <svg className="soft" width="0" height="0" aria-hidden="true">
+        {Array.from({ length: SOFT - 1 }, (_, i) => (
+          <filter key={i} id={`far${i + 2}`} x="-5%" width="110%" y="-20%" height="150%">
+            <feGaussianBlur stdDeviation={`0 ${(0.4 * (i + 2.5)).toFixed(1)}`} />
+          </filter>
+        ))}
+      </svg>
       <i className="svh" aria-hidden="true" />
       <Part id="start">
         <div className="start-in">
