@@ -284,7 +284,7 @@ export function molecule(v: View, id = ''): Shape {
         q = (m >> 2) % n,
         round = ((q % 5) - 2) / 2;
       return [
-        r.x + side * (0.47 + ((q + 0.5) / n) * 0.21) * u,
+        r.x + side * (0.47 + ((q + 0.5) / n) * 0.19) * u,
         r.y + (rod * 0.15 + round * 0.042) * u,
         0,
         0.44 * dot,

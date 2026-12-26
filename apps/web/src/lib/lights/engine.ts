@@ -1,4 +1,5 @@
 import { clamp, stillPlease } from '../env';
+import { ball } from './ball';
 import { FEW, N } from './data';
 import type { Figure } from './figures';
 import { eyeAt, LOOK, sight, square, thick as thickAt, under, type Pose } from './floor';
@@ -170,7 +171,7 @@ void main(){
   if(len<real*.6){ tail=vec2(0.,1e-3); len=1e-3; }
   bright*=mix(1.,.55,smoothstep(1.,12.,len/real));
   vec2 dir=tail/len, side=vec2(-dir.y,dir.x);
-  float e=float(gl_VertexID>>1), w=float(gl_VertexID&1)*2.-1., room=mix(1.,HALO,step(.02,heat))+deep/real;
+  float e=float(gl_VertexID>>1), w=float(gl_VertexID&1)*2.-1., room=max(mix(1.,HALO,step(.02,heat)),1.+.95*smoothstep(.24,.12,deep/real))+deep/real;
   run=len/real; sharp=deep/real;
   at=vec2(mix(-room,run+room,e),w*room);
   /* A light lies flat on its tile too. */
@@ -184,12 +185,18 @@ out vec4 o;
 void main(){
   float along=clamp(at.x,0.,run), left=run>.01?along/run:0., r=length(vec2(at.x-along,at.y));
   float body=1.-smoothstep(1.-sharp*.75,1.+sharp*.75,r);
+  /* One that is large enough is a small ball: light from the upper left, a dark side, and a soft shadow behind it. */
+  float solid=smoothstep(.24,.12,sharp)*smoothstep(.5,.0,run); vec2 q=vec2(-at.y,at.x);
+  float round_=sqrt(max(0.,1.-r*r)), lit=max(0.,dot(vec3(q,round_),vec3(-.42,.56,.71)));
   vec3 cool=mix(vec3(.80,.87,.90),vec3(.24,.80,.64),mint);
   /* A repeat: a light heart, a clear orange disc, and one soft glow around it. */
   vec3 fire=mix(vec3(1.,.80,.60),vec3(1.,.42,.17),smoothstep(.0,.85,r));
+  fire=mix(fire,mix(vec3(.80,.24,.05),mix(vec3(1.,.44,.18),vec3(1.,.80,.60),smoothstep(.74,1.,lit)),smoothstep(-.05,.72,lit)),solid);
+  cool=mix(cool,cool*(.36+.80*lit)+.20*smoothstep(.84,1.,lit),solid);
   float glow=heat*.36*exp(-r*r*.42)*smoothstep(3.4,1.6,r);
   vec3 col=mix(cool,fire,heat)*body+vec3(1.,.36,.12)*glow*(1.-body);
-  float a=body+glow*.25*(1.-body), much=bright*(1.-left*.9*smoothstep(.5,3.,run));
+  float under_=solid*(1.-heat)*.5*smoothstep(1.45,.55,length(q-vec2(.26,-.42)));
+  float a=body+max(glow*.25,under_)*(1.-body), much=bright*(1.-left*.9*smoothstep(.5,3.,run));
   if(a<.003) discard;
   o=vec4(col*much,a*much);
 }`;
@@ -1010,16 +1017,18 @@ export function start(canvas: HTMLCanvasElement) {
         if (Math.abs(X - holes[k * 4]!) < holes[k * 4 + 2]! && Math.abs(Y - holes[k * 4 + 1]!) < holes[k * 4 + 3]!)
           bright = 0;
       if (n.gate && heat > 0.5 && s.p[j]! < gateAt) bright = 0;
+      const mint = s.c[j + 2]! > 0.5,
+        r = Math.max(0.8, s.p[j + 3]! * q.near * 0.0042 * innerHeight * sharp),
+        left = q.x * sharp,
+        top = (q.y - lift * innerHeight) * sharp;
       x.globalAlpha = clamp(bright);
-      x.fillStyle = heat > 0.5 ? '#FF6B2B' : s.c[j + 2]! > 0.5 ? '#3DCCA3' : '#CCDEE6';
+      if (r > 5) {
+        ball(x, heat > 0.5 ? 'hot' : mint ? 'mint' : 'gray', left, top, r);
+        continue;
+      }
+      x.fillStyle = heat > 0.5 ? '#FF6B2B' : mint ? '#3DCCA3' : '#CCDEE6';
       x.beginPath();
-      x.arc(
-        q.x * sharp,
-        (q.y - lift * innerHeight) * sharp,
-        Math.max(0.8, s.p[j + 3]! * q.near * 0.0042 * innerHeight * sharp),
-        0,
-        7,
-      );
+      x.arc(left, top, r, 0, 7);
       x.fill();
     }
   };

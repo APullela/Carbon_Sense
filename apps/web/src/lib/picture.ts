@@ -1,6 +1,7 @@
 import { copyText } from './copy';
 import { many } from './count';
 import { EDGE, spread } from './even';
+import { ball } from './lights/ball';
 /** A picture of one answer, drawn in this browser: their lights, their number and the date. Nothing is sent anywhere. */
 export async function picture(x: { repo: string; hot: boolean[]; day: string }): Promise<Blob> {
   const W = 1200,
@@ -36,10 +37,7 @@ export async function picture(x: { repo: string; hot: boolean[]; day: string }):
       p.fillStyle = g;
       p.fillRect(X - gap, Y - gap, gap * 2, gap * 2);
     }
-    p.fillStyle = hot ? '#FF6B2B' : clean ? '#3DCCA3' : '#A3B2B9';
-    p.beginPath();
-    p.arc(X, Y, gap * (hot ? 0.33 : 0.3), 0, 7);
-    p.fill();
+    ball(p, hot ? 'hot' : clean ? 'mint' : 'gray', X, Y, gap * (hot ? 0.33 : 0.3));
   });
   p.fillStyle = '#F3F5F5';
   p.font = font(104);

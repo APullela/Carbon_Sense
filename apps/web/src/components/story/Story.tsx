@@ -141,7 +141,10 @@ export function Story() {
     };
     // Without a graphics chip, and for whoever wants less motion, the page is flat.
     const drawn = () => {
-      const flat = stillPlease() || drawnCell.get() === 'still' || matchMedia(TINY).matches;
+      const calm = stillPlease() || drawnCell.get() === 'still' || matchMedia(TINY).matches;
+      box.toggleAttribute('data-still', calm);
+      // `ride.css` gives this box its height. If that file didn't arrive, the words would be nowhere.
+      const flat = calm || box.querySelector<HTMLElement>('.svh')!.offsetHeight < innerHeight / 3;
       box.toggleAttribute('data-still', flat);
       if (flat === !ride) return;
       if (flat) {
