@@ -625,8 +625,8 @@ export function Scanner() {
         </h1>
         <p className="num" style={{ marginTop: 12 }} aria-live="polite">
           {live.length === 0
-            ? got.mostly
-              ? 'Nothing in the part we can read wastes work.'
+            ? got.mostly || got.part
+              ? `Nothing in the part we ${got.part ? '' : 'can '}read wastes work.`
               : 'Nothing here wastes work, as far as we can tell.'
             : open === 0
               ? 'Every fix is in, and nothing is orange any more.'

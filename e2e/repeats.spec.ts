@@ -114,6 +114,19 @@ test('finds repeats, and writes a gate only for the job that is safe', async ({ 
   );
   await expect(lines).not.toContainText('npm publish');
 });
+test('a check that GitHub doesn’t hand out right now isn’t called gone', async ({ page }) => {
+  await github(page);
+  let status = 429;
+  await page.route('https://raw.githubusercontent.com/**', (r) => r.fulfill({ status, body: '' }));
+  await page.goto('/repeats?of=a/b');
+  await expect(page.locator('.replist li')).toHaveCount(2);
+  const write = page.getByRole('button', { name: 'Write its gate' });
+  await write.click();
+  await expect(page.locator('#gate')).toContainText('as many files as it wants to for now');
+  status = 404;
+  await write.click();
+  await expect(page.locator('#gate')).toContainText('isn’t in the project any more');
+});
 test('when our code overrules the AI, it says what the AI had said', async ({ page }) => {
   await github(page);
   // The AI is played by the test. No real one is asked.

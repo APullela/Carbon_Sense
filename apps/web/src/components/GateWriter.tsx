@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LEMONADE } from '@/content/gate';
 import { secretIn } from '@/lib/secrets';
 import { copyText } from '@/lib/copy';
+import { ENOUGH } from '@/lib/github';
 import { gone, GONE } from '@/lib/gone';
 import { Diff } from './Diff';
 import { FileRead, useSteps } from './FileRead';
@@ -108,7 +109,14 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
           signal: AbortSignal.timeout(20_000),
         }).catch(() => null);
         if (!r) throw new Error('GitHub didn’t answer. Check your internet and try again.');
-        if (!r.ok) throw new Error('That file isn’t in the project any more. Pick another one.');
+        if (!r.ok)
+          throw new Error(
+            r.status === 404
+              ? 'That file isn’t in the project any more. Pick another one.'
+              : r.status === 429
+                ? ENOUGH
+                : `GitHub answered ${r.status}. Try again.`,
+          );
         file = await r.text();
       }
       if (!file.trim()) throw new Error('Paste a check first.');

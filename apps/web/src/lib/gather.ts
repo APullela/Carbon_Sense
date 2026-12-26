@@ -1,6 +1,6 @@
 import { projectOf } from '@cs/repeats';
 import { isLock, isTest, mostlyIn, wanted, type SourceFile } from '@cs/scan';
-import { askGitHub, NoAnswer } from './github';
+import { askGitHub, ENOUGH, NoAnswer } from './github';
 import { within } from './within.ts';
 export type Got = {
   name: string;
@@ -10,6 +10,7 @@ export type Got = {
   from: 'files' | 'github' | 'sample' | 'helper';
   note?: string;
   /** The language of most of it, when we can’t read that one. */ mostly?: string;
+  /** We know that some of its files are missing here. */ part?: boolean;
   /** owner/name, when it came from GitHub. */ repo?: string;
 };
 const MOST = 3000;
@@ -115,7 +116,8 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
     take = keep.slice(0, most),
     files: SourceFile[] = [];
   let at = 0,
-    lost = 0;
+    lost = 0,
+    enough = false;
   await Promise.all(
     Array.from({ length: 8 }, async () => {
       while (at < take.length) {
@@ -128,6 +130,7 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
           if (signal.aborted) throw e;
           return null;
         });
+        enough ||= x?.status === 429;
         const text = x?.ok ? await x.text().catch(() => null) : null;
         if (text !== null) files.push({ path: f.path, text });
         else lost++;
@@ -136,14 +139,16 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
   );
   if (take.length && !files.length)
     throw new NoAnswer(
-      'GitHub has files for us, but none arrived. Your network may block them. You can scan your own files instead.',
+      enough
+        ? `${ENOUGH} Until then you can scan your own files.`
+        : 'GitHub has files for us, but none arrived. Your network may block them. You can scan your own files instead.',
     );
   const notes = [
     keep.length > most
       ? `This repo is big, so only ${most} of its ${keep.length.toLocaleString('en-US')} code files were read.`
       : '',
     t.truncated ? 'It has so many files that GitHub only told us about some of them.' : '',
-    lost ? `${lost} ${lost === 1 ? 'file' : 'files'} didn’t arrive.` : '',
+    lost ? `${lost} ${lost === 1 ? 'file' : 'files'} didn’t arrive.${enough ? ` ${ENOUGH}` : ''}` : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -156,5 +161,6 @@ export async function fromGitHub(typed: string, signal: AbortSignal, say: (s: st
     from: 'github',
     mostly: mostlyIn(blobs.map((x) => x.path))?.lang,
     note: notes || undefined,
+    part: !!notes,
   };
 }

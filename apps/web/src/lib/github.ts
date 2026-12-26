@@ -1,6 +1,9 @@
 import { within } from './within.ts';
 /** GitHub is out of reach or has had enough of us. It says nothing about the project. */
 export class NoAnswer extends Error {}
+/** The part of GitHub that hands out single files counts too, and doesn't say when it starts over. */
+export const ENOUGH =
+  'GitHub gave your internet connection as many files as it wants to for now. Try again in a few minutes.';
 const time = (seconds: number) =>
   new Date(seconds * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 /** Asks GitHub from this browser, and puts everything that can go wrong into words. `is` tells a real answer from any other. */
@@ -20,7 +23,9 @@ export async function askGitHub<T>(
       signal: both,
       headers: { accept: 'application/vnd.github+json' },
     }).catch(quiet);
-  if (r.status === 404 || r.status === 409) throw new Error('GitHub can’t find a public project with that name.');
+  // There is a project, and nobody has put a file in it.
+  if (r.status === 409) throw new Error('This project is still empty.');
+  if (r.status === 404) throw new Error('GitHub can’t find a public project with that name.');
   if (r.status === 403 || r.status === 429) {
     const back = Number(r.headers.get('x-ratelimit-reset'));
     throw new NoAnswer(

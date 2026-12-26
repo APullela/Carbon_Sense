@@ -141,6 +141,34 @@ test('says so when GitHub doesn’t answer', async ({ page }) => {
   await expect(page.locator('.askbox-bad[role=alert]')).toBeVisible();
 });
 
+test('says what is really wrong: an empty project, or too many files asked for', async ({ page }) => {
+  let status = 409,
+    some = false;
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill(
+      status === 409
+        ? { status, json: { message: 'Git Repository is empty.' } }
+        : { json: { tree: ['a.py', 'b.py'].map((path) => ({ path, type: 'blob', size: 9 })) } },
+    ),
+  );
+  await page.route('https://raw.githubusercontent.com/**', (r) =>
+    some && r.request().url().endsWith('a.py') ? r.fulfill({ body: 'x = 1\n' }) : r.fulfill({ status: 429, body: '' }),
+  );
+  await page.goto('/scan');
+  const said = page.locator('.askbox-bad[role=alert]'),
+    go = page.getByRole('button', { name: 'Read it' });
+  await page.getByLabel('Or read a public GitHub repo').fill('someone/something');
+  await go.click();
+  await expect(said).toHaveText('This project is still empty.');
+  status = 200;
+  await go.click();
+  await expect(said).toContainText('as many files as it wants to for now');
+  // Half of the files is no reason to say that nothing is wrong with all of it.
+  some = true;
+  await go.click();
+  await expect(page.getByText('Nothing in the part we read wastes work.')).toContainText('1 file didn’t arrive.');
+});
+
 test('Cancel is final, even when the files arrive later', async ({ page }) => {
   let asked = 0;
   await page.route('https://api.github.com/**', async (r) => {
