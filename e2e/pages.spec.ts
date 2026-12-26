@@ -667,6 +667,15 @@ test('on paper the words are black and every answer is open', async ({ page, bro
       return { top: r.top, bottom: r.bottom, seen: c.opacity, how: c.position, turned: c.transform };
     }),
   );
+  // On the screen, words that are far away or not there yet can't be seen. On paper they all can.
+  const pale = await page
+    .locator('.story :is([data-lift], [data-calm], [data-up])')
+    .evaluateAll((all) =>
+      all
+        .filter((e) => (e as HTMLElement).offsetHeight && getComputedStyle(e).opacity !== '1')
+        .map((e) => e.textContent!.slice(0, 30)),
+    );
+  expect(pale).toEqual([]);
   parts.slice(0, -1).forEach((p, i) => {
     expect([p.seen, p.how, p.turned], `part ${i}`).toEqual(['1', 'static', 'none']);
     if (i) expect(p.top, `part ${i}`).toBeGreaterThanOrEqual(parts[i - 1]!.bottom - 1);

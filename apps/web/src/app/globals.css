@@ -2025,6 +2025,11 @@ main .stop[id] {
     opacity: 1 !important;
     padding-inline: 40px !important;
   }
+  /* What was far away on the screen, or not in the window yet, counts just as much on paper. */
+  [data-ride] :is([data-lift], [data-calm], [data-up]) {
+    opacity: 1 !important;
+    filter: none !important;
+  }
   :is(.reveal-n, .gate-count b) {
     font-size: 72px !important;
     line-height: 1.1 !important;
@@ -2039,7 +2044,7 @@ main .stop[id] {
     display: flex;
     flex-direction: column-reverse;
   }
-  .scene-yours {
+  :is(.scene-yours, .ending) {
     display: none;
   }
   /* Every closed answer is open on paper. */

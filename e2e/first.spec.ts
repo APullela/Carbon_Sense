@@ -894,3 +894,45 @@ test('with less movement asked for, no section lies on the one before it', async
     expect(over, `${width} × ${height}`).toEqual([]);
   }
 });
+
+test('on a large screen everything grows with it, and nothing runs into its neighbor', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'one browser is enough, the sizes are the same');
+  const sizes = async (width: number, height: number) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator('main[data-ride="on"]')).toBeAttached();
+    return page.evaluate(() => {
+      const wide = (s: string) => document.querySelector<HTMLElement>(s)!.offsetWidth,
+        type = (s: string) => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize);
+      return {
+        bar: wide('.gate-line i'),
+        over: document.querySelector('.hours-words .lightkey')!.scrollWidth - wide('.hours-words .lightkey'),
+        words: [
+          '.big',
+          '.go',
+          '.btn.small',
+          '.reads-piles figcaption',
+          '.gate-count b',
+          '.picks a',
+          '.picks summary',
+        ].map((s) => type(`.story ${s}`)),
+      };
+    });
+  };
+  const small = await sizes(1440, 900);
+  for (const [w, h] of [
+    [1920, 1080],
+    [2560, 1440],
+    [3440, 1440],
+  ] as const) {
+    const now = await sizes(w, h);
+    expect(now.bar, `the gate at ${w}`).toBeGreaterThan(5);
+    expect(now.over, `the hours at ${w}`).toBeLessThan(2);
+    now.words.forEach((x, i) =>
+      expect(x / small.words[i]!, `words ${i} at ${w}`).toBeGreaterThan(Math.min(w / 1440, h / 900) * 0.92),
+    );
+  }
+});
