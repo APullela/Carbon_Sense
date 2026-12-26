@@ -43,7 +43,7 @@ uniform vec2 moveA, moveB;
 uniform vec4 calm[${WORDS}], part[${WORDS}];
 /* How high the stream runs, at places from the left edge to the right. */
 uniform float river[${BENDS}];
-out float heat, mint, bright, run, sharp; out vec2 at;
+out float heat, mint, bright, run, sharp; out vec2 at, here;
 const float HALO=3.4;
 /* Leaves softly, and takes its time to settle. */
 float land(float k){ k=k*k*(3.-2.*k); return 1.-pow(1.-k,1.7); }
@@ -173,32 +173,33 @@ void main(){
   vec2 dir=tail/len, side=vec2(-dir.y,dir.x);
   float e=float(gl_VertexID>>1), w=float(gl_VertexID&1)*2.-1., room=max(mix(1.,HALO,step(.02,heat)),1.+.95*smoothstep(.24,.12,deep/real))+deep/real;
   run=len/real; sharp=deep/real;
-  at=vec2(mix(-room,run+room,e),w*room);
+  at=vec2(mix(-room,run+room,e),w*room); here=dir*at.x+side*at.y;
   /* A light lies flat on its tile too. */
   there+=(dir*at.x+side*at.y)*real*pane/(win*.5);
   gl_Position=vec4(there.x/pane.x,(there.y*tilt.x+up*tilt.y)/pane.y,0.,tilt.z+(there.y*tilt.y-up*tilt.x)/tilt.w);
 }`,
   FRAG = `#version 300 es
 precision highp float;
-in float heat, mint, bright, run, sharp; in vec2 at;
+in float heat, mint, bright, run, sharp; in vec2 at, here;
 out vec4 o;
 void main(){
-  float along=clamp(at.x,0.,run), left=run>.01?along/run:0., r=length(vec2(at.x-along,at.y));
-  float body=1.-smoothstep(1.-sharp*.75,1.+sharp*.75,r);
-  /* One that is large enough is a small ball: light from the upper left, a dark side, and a soft shadow behind it. */
-  float solid=smoothstep(.24,.12,sharp)*smoothstep(.5,.0,run); vec2 q=vec2(-at.y,at.x);
-  float round_=sqrt(max(0.,1.-r*r)), lit=max(0.,dot(vec3(q,round_),vec3(-.42,.56,.71)));
+  /* One that is large enough is a small ball: light from the upper left, a dark side, and a soft shadow behind it. In flight it draws a thin tail. */
+  float big=smoothstep(.24,.12,sharp), along=clamp(at.x,0.,run), left=run>.01?along/run:0., line=length(vec2(at.x-along,at.y))/(1.-.6*left*big),
+    front=length(at), moves=smoothstep(.1,.8,run), r=mix(line,front,big);
+  float disc=1.-smoothstep(1.-sharp*.75,1.+sharp*.75,front), tail=(1.-smoothstep(1.-sharp*.75,1.+sharp*.75,line))*(1.-left*.9*smoothstep(.5,3.,run));
+  float body=mix(tail,max(disc,tail*.4*moves*(1.-left)),big), ball=big*disc;
+  float lit=max(0.,dot(vec3(here,sqrt(max(0.,1.-front*front))),vec3(-.42,.56,.71)));
   vec3 cool=mix(vec3(.80,.87,.90),vec3(.24,.80,.64),mint);
   /* A repeat: a light heart, a clear orange disc, and one soft glow around it. */
   vec3 fire=mix(vec3(1.,.80,.60),vec3(1.,.42,.17),smoothstep(.0,.85,r));
-  fire=mix(fire,mix(vec3(.80,.24,.05),mix(vec3(1.,.44,.18),vec3(1.,.80,.60),smoothstep(.74,1.,lit)),smoothstep(-.05,.72,lit)),solid);
-  cool=mix(cool,cool*(.36+.80*lit)+.20*smoothstep(.84,1.,lit),solid);
-  float glow=heat*.36*exp(-r*r*.42)*smoothstep(3.4,1.6,r);
+  fire=mix(fire,mix(vec3(.80,.24,.05),mix(vec3(1.,.44,.18),vec3(1.,.80,.60),smoothstep(.74,1.,lit)),smoothstep(-.05,.72,lit)),ball);
+  cool=mix(cool,cool*(.36+.80*lit)+.20*smoothstep(.84,1.,lit),ball);
+  float glow=heat*.36*exp(-r*r*.42)*smoothstep(3.4,1.6,r)*mix(1.-left*.9*smoothstep(.5,3.,run),1.,big);
   vec3 col=mix(cool,fire,heat)*body+vec3(1.,.36,.12)*glow*(1.-body);
-  float under_=solid*(1.-heat)*.5*smoothstep(1.45,.55,length(q-vec2(.26,-.42)));
-  float a=body+max(glow*.25,under_)*(1.-body), much=bright*(1.-left*.9*smoothstep(.5,3.,run));
+  float under_=big*(1.-moves)*(1.-heat)*.5*smoothstep(1.45,.55,length(here-vec2(.26,-.42)));
+  float a=body+max(glow*.25,under_)*(1.-body);
   if(a<.003) discard;
-  o=vec4(col*much,a*much);
+  o=vec4(col*bright,a*bright);
 }`;
 /** On a change of page the lights fly around the new page's words, also where nobody marked them. At rest none of these has a light behind it. */
 const WORD = ':is(h1, h2, h3, p, label, .dial)',

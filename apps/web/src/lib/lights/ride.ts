@@ -41,7 +41,7 @@ in vec4 pa; in vec4 ca; in vec4 wa; in vec4 pb; in vec4 cb; in vec4 wb;
 uniform vec4 poseA, poseB; uniform vec4 moreA, moreB; uniform vec2 was, t;
 uniform vec2 win; uniform float px, dim, time, drip, pace, gate, pull; uniform vec3 lift;
 uniform vec4 up_[${BOXES}], low_[${BOXES}];
-out float heat, mint, bright, run, sharp; out vec2 at; out vec4 seen; out vec4 tint;
+out float heat, mint, bright, run, sharp; out vec2 at, here; out vec4 seen; out vec4 tint;
 const float HALO=3.4;
 ${BEND}
 vec2 turn(vec2 p,float a){ float c=cos(a), s=sin(a); return vec2(c*p.x-s*p.y,s*p.x+c*p.y); }
@@ -102,7 +102,7 @@ void main(){
   float air=k>0.&&k<1.?smoothstep(0.,.1,k)*smoothstep(1.,.9,k):0., m=k*k*(3.-2.*k), far=v.z;
   heat=mix(ca.x,cb.x,m); mint=mix(ca.z,cb.z,m);
   bright=ca.y<.01?cb.y*m*m:mix(ca.y,cb.y,m);
-  seen=vec4(9.,9.,0.,0.); tint=vec4(heat,mint,0.,0.); at=vec2(0.); run=0.; sharp=1.;
+  seen=vec4(9.,9.,0.,0.); tint=vec4(heat,mint,0.,0.); at=here=vec2(0.); run=0.; sharp=1.;
   gl_Position=vec4(2.,2.,2.,1.);
   if(far<.1||bright<.004) return;
   bright*=mix(shade,1.,air)*mix(1.,.9,heat);
@@ -145,7 +145,7 @@ void main(){
   float blur=smoothstep(.95,.25,far)*air, e=float((gl_VertexID>>1)&1), z=float(gl_VertexID&1)*2.-1., one=1./(edge*px),
     wide=mix(1.,HALO,step(.02,heat))+one+blur*.8;
   run=len/edge; sharp=one+blur*.9; bright*=1.-.4*blur;
-  at=vec2(mix(-wide,run+wide,e),z*wide);
+  at=vec2(mix(-wide,run+wide,e),z*wide); here=dir*at.x+side*at.y;
   vec2 q=p+(dir*at.x+side*at.y)*edge;
   gl_Position=vec4(q.x*2./win.x,1.-(.5-q.y)*2./win.y,far*.5-1.,1.);
 }`,
