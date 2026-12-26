@@ -14,6 +14,8 @@ const TILT = (40 * Math.PI) / 180,
   CLOSE = (30 * Math.PI) / 180;
 /** How near you can come. */
 const NEAR = 0.2;
+/** How much smaller than the others the names furthest away may be. */
+const SMALL = 0.88;
 /** The map in pixels, and the place of the camera from which you see it. */
 function plan() {
   const v = view(innerWidth, innerHeight),
@@ -100,15 +102,18 @@ export function Explore() {
       const spots = m.at.map((g, i) => {
         if (!pose) return null;
         const q = sight(pose, g.x - pose.x, g.y - g.r - 5 - pose.y, 0, innerHeight);
-        return q.far < 0.13 ? null : { i, x: innerWidth / 2 + q.x, y: innerHeight / 2 - q.y + 3, far: q.far };
+        if (q.far < 0.13) return null;
+        // Names in the rows behind are a little smaller, and so they find room beside each other.
+        const k = clamp((pose.high * 1.02) / q.far, SMALL, 1);
+        return { i, x: innerWidth / 2 + q.x, y: innerHeight / 2 - q.y + 3, far: q.far, k };
       });
       // A name in sight stays, and gives way late. Then the nearest come first.
       for (const s of spots
         .filter((s) => !!s)
         .sort((a, b) => +was.has(b.i) - +was.has(a.i) || Math.round((a.far - b.far) * 50) || a.i - b.i)) {
-        const w = wide[s.i]! / 2,
+        const w = (wide[s.i]! * s.k) / 2,
           slack = was.has(s.i) ? 1.5 : 0,
-          b = [s.x - w, s.y, s.x + w, s.y + high[s.i]!];
+          b = [s.x - w, s.y, s.x + w, s.y + high[s.i]! * s.k];
         // Half a name says nothing.
         if (b[0]! < 4 || b[2]! > innerWidth - 4 || b[1]! < 4 || b[3]! > innerHeight - 4) continue;
         if (
@@ -124,7 +129,8 @@ export function Explore() {
         const a = links[i]!;
         // While the lights are still on their way nobody sees the names, but the Tab key can go to them already.
         a.style.visibility = s || !pose ? '' : 'hidden';
-        if (s) a.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%)`;
+        if (s)
+          a.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%) scale(${s.k.toFixed(3)})`;
         a.toggleAttribute('data-far', !shown.has(i));
       });
     };

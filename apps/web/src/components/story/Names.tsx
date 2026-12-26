@@ -7,7 +7,13 @@ import { drawnCell, stage, type Scene } from '@/lib/lights/stage';
 import { stillPlease } from '@/lib/env';
 import { share } from '../RepeatFinder';
 const FIRST = PROJECTS.reduce((a, x, i) => (x.repeats > PROJECTS[a]!.repeats ? i : a), 0),
-  short = (repo: string) => repo.split('/').at(-1)!;
+  short = (repo: string) => repo.split('/').at(-1)!,
+  /** About how wide a name is, counted in how high its letters are. */
+  long = (name: string) =>
+    [...name].reduce(
+      (sum, x) => sum + (/[mwMW]/.test(x) ? 0.92 : /[A-Z]/.test(x) ? 0.72 : /[fijlrt.-]/.test(x) ? 0.42 : 0.61),
+      0,
+    );
 type Spot = { project: number; x: number; y: number; r: number; w: number; h: number; up: number; row: number };
 const MOST = Math.max(...PROJECTS.map((p) => p.checks));
 /** On the long page: rows of circles, each row one strip that lies at the page's angle. `tall`: how much room there is for all of them. */
@@ -164,7 +170,12 @@ export function Names({ scene }: { scene: Scene }) {
         }}
       >
         <i aria-hidden="true" style={{ width: s.r * 2, height: s.r * 2, top: `calc(var(--up) - ${s.r}px)` }} />
-        <span aria-hidden="true" translate="no">
+        {/* A long name is a little smaller, so more of them can be read to their end. */}
+        <span
+          aria-hidden="true"
+          translate="no"
+          style={{ '--fits': `${((s.w - 8) / long(short(q.repo))).toFixed(1)}px` } as React.CSSProperties}
+        >
           {short(q.repo)}
         </span>
       </Link>

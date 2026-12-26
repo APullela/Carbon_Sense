@@ -255,7 +255,8 @@ html:has(.story, .look) {
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 15px;
+  --name: 15px;
+  font-size: clamp(var(--name) * 0.87, var(--fits, 99px), var(--name));
   line-height: 20px;
   color: var(--quiet);
 }
@@ -847,6 +848,7 @@ li[data-lit] .stamp {
   line-height: 1.2;
   border-radius: 10px;
   transition: opacity 0.25s;
+  transform-origin: 50% 0;
 }
 .explore li a span {
   display: block;
