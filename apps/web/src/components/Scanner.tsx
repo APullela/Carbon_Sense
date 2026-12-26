@@ -692,7 +692,8 @@ export function Scanner() {
             <p>
               Yes. We tried the scanner on {TRIED.reduce((n, x) => n + x.projects, 0)} small projects, such as school
               and hackathon ones, and in {TRIED.reduce((n, x) => n + x.none, 0)} it finds nothing. It only knows{' '}
-              {Object.keys(RULES).length} patterns, and only {JAVA.length} of them in Java, so it can miss things.
+              {Object.keys(RULES).length} patterns, and only {JAVA.length} of them in Java, so it can miss things. It
+              doesn’t read code that stands inside a web page or a notebook.
             </p>
             <p>
               <Link href="/how-we-know#scanner" prefetch={false}>

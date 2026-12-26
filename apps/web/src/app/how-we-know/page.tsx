@@ -423,8 +423,9 @@ export default function How() {
           <p>
             <b>We had repeats of our own.</b> Until December 25, 2026 this site drew the same lights 60 times a second,
             also when nothing moved. Now it draws them again only when something changes. For the first page at rest,
-            Chrome’s work went from about 16% of one processor core to about 2%, on an Apple M5. Its circles and the
-            rope of the gate move while you’re there, and rest when nothing has happened for 45 seconds.
+            Chrome’s work went from about 16% of one processor core to about 2%, on an Apple M5. Its figures turn while
+            you’re there, and rest when nothing has happened for 45 seconds. On December 26 we measured the page in 3D:
+            17 to 20% while they turn, and about 1% at rest.
           </p>
           <Spread />
           <Why />

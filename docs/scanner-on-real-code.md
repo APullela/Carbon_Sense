@@ -318,5 +318,6 @@ All eight are fixed, each with a test: a booking that has to be claimed before s
 - We only looked for one kind of miss. Nobody has a full list of what's in those files.
 - We fixed the scanner on the same code we counted here, so on other code it will do worse.
 - We didn't measure whether any of these fixes would save energy.
+- It doesn't read JavaScript inside HTML pages, or notebooks, and the page says so. We tried both on December 26 with the small projects we have here. 822 pages gave 4 finds, 2 of them worth a look, and 74 notebooks gave none.
 
 To do it again: `node tools/real.mjs python=/your/python/library npm=/your/npm/folder`
