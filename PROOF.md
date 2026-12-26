@@ -18,25 +18,27 @@ You can repeat most of it:
 | ![First page, nine parts](docs/pictures/proof/first-desktop.jpg) | ![First page, nine parts](docs/pictures/proof/first-phone.jpg) |
 | ![All the other pages](docs/pictures/proof/pages-desktop.jpg)    | ![All the other pages](docs/pictures/proof/pages-phone.jpg)    |
 
+Clubs is shown with a test database. Without one, that page says clubs aren't open yet.
+
 ### Speed and smoothness
 
-Measured with `tools/measure.mjs` on the finished site. The phone was pretended: 1.6 Mbit a second, 150 ms away, and a processor four times slower than this Mac's. Measured again on December 25, in the morning. In Clean hours the largest words are the answer itself, which waits for the forecast. Its first words show after about 1 second.
+Measured with `tools/measure.mjs` on the finished site. The phone was pretended: 1.6 Mbit a second, 150 ms away, and a processor four times slower than this Mac's. Measured again in the night to December 26. In Clean hours and At home the largest words are the answer itself, which waits for the forecast. Clubs draws its headline a second time. The first words of all three show after about 1 second. Every page is 15 to 33 KB heavier than it was before the first page became 3D.
 
 | Page        | Main words after | Jumps while loading (under 0.1 is good) | Downloaded |
 | ----------- | ---------------- | --------------------------------------- | ---------- |
-| First page  | 1.00 s           | 0.000                                   | 305 KB     |
-| Repeats     | 0.99 s           | 0.000                                   | 343 KB     |
-| Scan        | 1.00 s           | 0.000                                   | 322 KB     |
-| Clean hours | 1.96 s           | 0.000                                   | 286 KB     |
-| At home     | 1.00 s           | 0.000                                   | 259 KB     |
-| Learn       | 1.04 s           | 0.000                                   | 257 KB     |
-| Demo        | 1.02 s           | 0.000                                   | 277 KB     |
-| Clubs       | 1.01 s           | 0.015                                   | 260 KB     |
-| How we know | 1.02 s           | 0.003                                   | 269 KB     |
-| About       | 1.00 s           | 0.000                                   | 251 KB     |
-| Privacy     | 1.00 s           | 0.000                                   | 251 KB     |
+| First page  | 1.04 s           | 0.000                                   | 338 KB     |
+| Repeats     | 1.04 s           | 0.000                                   | 373 KB     |
+| Scan        | 1.04 s           | 0.000                                   | 351 KB     |
+| Clean hours | 1.87 s           | 0.000                                   | 302 KB     |
+| At home     | 1.74 s           | 0.000                                   | 275 KB     |
+| Learn       | 1.06 s           | 0.000                                   | 272 KB     |
+| Demo        | 1.06 s           | 0.000                                   | 309 KB     |
+| Clubs       | 1.87 s           | 0.000                                   | 276 KB     |
+| How we know | 1.05 s           | 0.003                                   | 286 KB     |
+| About       | 1.03 s           | 0.000                                   | 266 KB     |
+| Privacy     | 1.05 s           | 0.000                                   | 266 KB     |
 
-Travelling down the whole first page in 3D drew 1,135 pictures, measured in the night to December 26. The middle one took 16.7 ms, which is 60 a second. 99 of 100 took less than 16.8 ms, and six took longer than 25 ms, when large words came into the window for the first time. In Firefox none of 598 did. In a phone's window, with this computer's processor slowed down four times, none of 508 did. That says little about a phone's graphics chip, and no real phone was tried. 45 seconds after the last movement nothing is drawn any more, tested. On December 25, on the seven biggest other pages, moving the mouse, scrolling and leaving gave 1 late picture in Chrome and none in Firefox. Safari's engine shows 30 a second on this Mac, also on an empty page, because the Mac was saving power.
+Travelling down the whole first page in 3D drew 1,138 pictures, measured in the night to December 26. The middle one took 16.7 ms, which is 60 a second. 99 of 100 took less than 16.8 ms, and four took longer than 25 ms, when large words came into the window for the first time. In Firefox none of 598 did. In a phone's window, with this computer's processor slowed down four times, none of 508 did. That says little about a phone's graphics chip, and no real phone was tried. 45 seconds after the last movement nothing is drawn any more, tested. On December 25, on the seven biggest other pages, moving the mouse, scrolling and leaving gave 1 late picture in Chrome and none in Firefox. Safari's engine shows 30 a second on this Mac, also on an empty page, because the Mac was saving power.
 
 Clean hours takes longest, because its main words are the forecast. They need our code first. The question for the forecast leaves a second earlier since December 25.
 
@@ -48,11 +50,11 @@ The script pictures each page without its words, and compares every pixel behind
 
 | Where                                                                                   | Lines of words | With even one pixel under 4.5 to 1                                                   |
 | --------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------ |
-| First page at rest, 1440 wide                                                           | 307            | 2, less than a thousandth of the space around them                                   |
-| First page at rest, 390 wide                                                            | 204            | 3                                                                                    |
-| First page at places on every way, 1440 wide                                            | 2,010          | 23. The worst is the small label Estimate, far away, with up to a third of its space |
-| First page at places on every way, 390 wide                                             | 1,400          | 22, each with less than a tenth of the space around it                               |
-| The other ten pages, both widths, every answer opened. Of the demo only its first slide | 3,295          | 0                                                                                    |
+| First page at rest, 1440 wide                                                           | 302            | 2, less than a thousandth of the space around them                                   |
+| First page at rest, 390 wide                                                            | 209            | 4                                                                                    |
+| First page at places on every way, 1440 wide                                            | 1,988          | 21. The worst is the small label Estimate, far away, with up to a third of its space |
+| First page at places on every way, 390 wide                                             | 1,417          | 22, each with less than a tenth of the space around it                               |
+| The other ten pages, both widths, every answer opened. Of the demo only its first slide | 3,282          | 0                                                                                    |
 
 **Other versions.** _Tried:_ dark patches behind words. The owner called that see-through and didn't like it. _Tried:_ lights behind words but dimmer, which left some words under the limit. Now lights keep away from words.
 
