@@ -1,6 +1,8 @@
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+/** Less movement asked for, or high contrast colors, where a floor that tilts behind plates of words can't be read. */
 export const stillPlease = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)').matches;
 export const store = {
   get(k: string) {
     try {

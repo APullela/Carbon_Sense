@@ -77,13 +77,15 @@ export function Explore() {
       if (!wide.length) {
         // A name of two lines is narrower than its box, so the words themselves are measured.
         const words = document.createRange();
-        wide = links.map((a) => {
-          words.selectNodeContents(a);
-          return (
-            Math.max(...[...words.getClientRects()].map((q) => q.width).filter((w) => w < a.offsetWidth - 11.9), 40) +
-            12
-          );
-        });
+        wide = links.map(
+          (a) =>
+            Math.max(
+              ...[...a.children].flatMap((e) => {
+                words.selectNodeContents(e);
+                return [...words.getClientRects()].map((q) => q.width);
+              }),
+            ) + 7,
+        );
         high = links.map((a) => a.offsetHeight);
       }
       const pose = stage.pose,
@@ -310,9 +312,19 @@ export function Explore() {
             {ORDER.map((i) => PROJECTS[i]!).map((p) => (
               <li key={p.repo}>
                 <Link href={`/repeats?of=${p.repo}`} prefetch={false} draggable={false}>
-                  <b translate="no">{p.repo.split('/')[1]}</b>
+                  <b translate="no">
+                    {/* freeCodeCamp may break where a new word begins, or it finds no room beside the others. */}
+                    {p.repo
+                      .split('/')[1]!
+                      .split(/(?<=[a-z])(?=[A-Z][a-z])/)
+                      .flatMap((x, i) => (i ? [<wbr key={i} />, x] : [x]))}
+                  </b>
                   <span>
-                    {p.repeats ? `${share(p.repeats, p.checks).replace('less than', 'under')} repeats` : 'no repeats'}
+                    {!p.repeats
+                      ? 'no repeats'
+                      : p.repeats / p.checks < 0.01
+                        ? 'almost none'
+                        : `${share(p.repeats, p.checks)} repeats`}
                   </span>
                 </Link>
               </li>

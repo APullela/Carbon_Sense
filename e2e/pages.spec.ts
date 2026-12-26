@@ -509,6 +509,16 @@ test('in high contrast mode nothing that floats is see-through', async ({ browse
         .evaluate((e) => getComputedStyle(e).backgroundColor),
       s,
     ).toMatch(/^rgb\(/);
+  // The first page stays flat, because the words get plates there and the floor its own dark color.
+  await expect(page.locator('main.story')).toHaveAttribute('data-still', '');
+  await page.evaluate(() => {
+    const [a, b] = [...document.querySelectorAll<HTMLElement>('.stop')];
+    scrollTo({ top: (a!.offsetTop + b!.offsetTop) / 2, behavior: 'instant' });
+  });
+  await page.waitForTimeout(400);
+  expect(
+    await page.locator('.stop .scene').evaluateAll((e) => e.every((x) => !(x as HTMLElement).style.transform)),
+  ).toBe(true);
   // The slider was drawn with backgrounds only, so it was gone.
   await page.goto('/home');
   const line = await page

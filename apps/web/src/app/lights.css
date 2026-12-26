@@ -45,6 +45,15 @@ html:has(.story, .look) {
     top: var(--hang, 0px);
   }
 }
+@media (forced-colors: active) {
+  .story:not(.deck, [data-still]) .stop:not(:last-of-type)::after {
+    display: none;
+  }
+  .story:not(.deck, [data-still]) .scene {
+    position: relative;
+    top: auto;
+  }
+}
 /* A card is a low block on the floor: a visible edge, and a soft shadow beside it. `--tan`: how much of its edge the tilt shows. */
 @property --tall {
   syntax: '<number>';
@@ -897,14 +906,16 @@ li[data-lit] .stamp {
 }
 .explore li a span {
   display: block;
+  white-space: nowrap;
   font-size: 15px;
   font-weight: 500;
   color: #a9b9c0;
 }
 /* On a small laptop the squares are narrower. */
-@media (min-width: 700px) and (max-width: 1439px) {
+@media (min-width: 700px) and (max-width: 1599px) {
   .explore li a {
     font-size: 15px;
+    max-width: 7.9em;
   }
   .explore li a span {
     font-size: 14px;

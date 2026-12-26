@@ -28,7 +28,7 @@ in vec4 pa; in vec4 ca; in vec4 pb; in vec4 cb;
 /* The disc it turns with: middle, how fast, and how far out it is. */
 in vec4 wa; in vec4 wb;
 /* The clock of the discs, and how far below the middle the old and the new section lie while lights travel over the floor. */
-uniform float whirl, trek; uniform vec2 downs, downs0; uniform vec4 tilt0;
+uniform float whirl, trek, only; uniform vec2 downs, downs0; uniform vec4 tilt0;
 /* The floor: how far it tilts, how high the camera is, and how far away the eye. Half the window. How far this section lies below the middle. */
 uniform vec4 tilt; uniform vec2 pane; uniform float off, side, dim;
 /* The tiles somebody points at stand a little higher, and so do their lights. */
@@ -142,6 +142,8 @@ vec3 spot(float T, float n, float n2, float d, out float shade, out float past, 
   return vec3(s,far);
 }
 void main(){
+  /* In the air the repeats are drawn after the others, or the crowd would hide them. */
+  if(only>0.&&(max(ca.x,cb.x)>.5)!=(only>1.5)){ gl_Position=vec4(2.,2.,2.,1.); return; }
   float shade, past, air, a0, a1, a2;
   vec3 s, old;
   s=spot(t,time,whirl,drip,shade,past,air); old=spot(was,time-.05,whirl,drip-.06*pace,a0,a1,a2);
@@ -158,7 +160,7 @@ void main(){
     float air=smoothstep(0.,.12,sin(3.14159*gone(t))), deep=w.z;
     if(deep<.13||bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
     bright*=mix(shade,1.,heat*.85);
-    float r=win.y*.029*size*few/far/deep, least=.85, real=min(max(r*mix(1.,1.+.9*smoothstep(1.2,.3,deep),air),least),win.y*.016);
+    float r=win.y*.029*size*few/far/deep, least=.85, real=min(max(r*mix(1.,(1.+.9*smoothstep(1.2,.3,deep))*sqrt(clamp(asp,.5,1.)),air),least),win.y*.016);
     /* Where the eye sees it over the floor. No light may be over a word. */
     vec3 eye=vec3(0.,-tilt.y*tilt.z*tilt.w,tilt.x*tilt.z*tilt.w);
     if(q.z<eye.z*.97){
@@ -238,7 +240,7 @@ const WORD = ':is(h1, h2, h3, p, label, .dial)',
   TEXT = `[data-lights] ${WORD}`;
 const FLAT = { tilt: 0, high: 1 };
 const U =
-  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl trek downs downs0 tilt tilt0 pane off side dim upBox upZ'.split(
+  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl trek only downs downs0 tilt tilt0 pane off side dim upBox upZ'.split(
     ' ',
   );
 type Now = {
@@ -1305,7 +1307,10 @@ export function start(canvas: HTMLCanvasElement) {
     gl.uniform4fv(at.calm!, w.calm);
     gl.uniform4fv(at.part!, last ? words(last.part, true).calm : w.apart);
     gl.uniform1fv(at.river!, river);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.ceil(N / perCell.get()));
+    for (const only of last ? [1, 2] : [0]) {
+      f('only', only);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, Math.ceil(N / perCell.get()));
+    }
   };
   const frame = (t: number) => {
     raf = 0;

@@ -644,12 +644,19 @@ export function own(v: View, mine: Mine[], box: Room, lit = true): Shape {
 /** The map of Explore: every project has its own square of the floor, in the order of the circles on the page. In front of it its name has room. */
 export function mapped(v: View): { at: Group[]; grid: NonNullable<Shape['grid']> } {
   const vw = typeof innerWidth === 'undefined' ? 1440 : innerWidth,
-    unit = (v.h * 2) / (typeof innerHeight === 'undefined' ? 900 : innerHeight),
-    cols = vw < 600 ? 3 : vw < 1100 ? 6 : 9,
-    rows = Math.ceil(PROJECTS.length / cols),
-    W = (vw * 0.96) / cols,
-    big = W * 0.4,
-    H = big * 2 + (vw < 1800 ? 94 : 116),
+    vh = typeof innerHeight === 'undefined' ? 900 : innerHeight,
+    unit = (v.h * 2) / vh,
+    plan = (cols: number) => {
+      const rows = Math.ceil(PROJECTS.length / cols),
+        W = (vw * 0.96) / cols,
+        big = W * 0.4,
+        H = big * 2 + (vw < 1800 ? 94 : 116);
+      // How wide a square looks once the camera is high enough for all rows.
+      return { cols, rows, W, big, H, seen: W / Math.max(1, (rows * H * 0.85) / (vh - 90)) };
+    },
+    // In a low window four long rows leave more room for the names than five short ones.
+    [nine, eleven] = [plan(9), plan(11)],
+    { cols, rows, W, big, H } = vw < 600 ? plan(3) : vw < 1100 ? plan(6) : eleven.seen > nine.seen ? eleven : nine,
     most = Math.max(...PROJECTS.map((p) => p.checks));
   return {
     grid: [(-cols / 2) * W * unit, (-rows / 2) * H * unit, W * unit, H * unit],
