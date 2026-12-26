@@ -184,6 +184,14 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     if (v.type === 'string' && !/^[a-z]*f/i.test(v.text)) return v.text.length - 2;
     if (['list', 'tuple', 'set', 'array', 'dictionary', 'object'].includes(v.type))
       return kids(v).some((k) => /splat|spread/.test(k.type)) ? null : kids(v).length;
+    // `big ? [300, 500] : [10, 25]` and `[[3, 4], [4, 3]][round]`: one of a few short lists. The longest one counts.
+    const longest = (l: (Node | null)[]) => {
+      const each = l.map((x) => count(x, deep + 1));
+      return !each.length || each.includes(null) ? null : Math.max(...(each as number[]));
+    };
+    if (v.type === 'ternary_expression')
+      return longest([v.childForFieldName('consequence'), v.childForFieldName('alternative')]);
+    if (v.type === 'subscript_expression' && kids(v)[0]?.type === 'array') return longest(kids(kids(v)[0]!));
     if (v.type === CALL) {
       const f = fn(v),
         a = args(v);
@@ -559,9 +567,10 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
   const SLEEP = /(^|\.)(sleep|delay|wait|setTimeout)$/i,
     NET_PY =
       /^(requests|httpx|session|client|http|self\.(session|client|http)|urllib\.request|aiohttp)\.(get|post|put|patch|delete|request|urlopen|head)$/,
-    NET_JS = /^(fetch|axios|got|ky|(axios|got|ky|http|https|client|api)\.(get|post|put|patch|delete|request))$/;
+    NET_JS =
+      /^(fetch|axios|got|ky|(axios\w*|got|ky|http|https|client|api|API|\w+Api|api(Client|Instance|Service))\.(get|post|put|patch|delete|request))$/;
   const DB = py
-    ? /(^|\.)_{0,2}(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalar|fetchrow|fetch_one)$|(?<!^self)\.objects(\.(select_for_update|select_related|prefetch_related|only|defer)\([^()]*\))*\.(get|filter)$/
+    ? /(^|\.)_{0,2}(cursor|cur|db|conn|connection|session|c|database|engine)\.(execute|query|find_one|scalars?|fetchrow|fetch_one)$|(?<!^self)\.objects(\.(select_for_update|select_related|prefetch_related|only|defer)\([^()]*\))*\.(get|filter)$/
     : /(^|\.)(db|pool|client|conn|connection|knex|prisma(\.\w+)?|\w*Model|[A-Z]\w+)\.(query|execute|findOne|findById|findUnique|findFirst|get|raw)$/;
 
   const MORE =
@@ -585,20 +594,48 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       ).test(text)
     );
   };
-  /** `if (!claimed.count) continue`: takes a job before somebody else does. That has to go one at a time. */
+  /** `if (!claimed.count) continue`, or `if (!claimed) continue` after asking for more than an id: takes a job before somebody else does. That has to go one at a time. */
   const claims = (l: Node) =>
     (py
       ? /\bif not [^\n]*\.update\([^\n]*:\s*\n\s*continue\b/
-      : /\b(\w+)\s*=\s*await\s[^;]*?\.updateMany\([\s\S]*?\bif\s*\(\s*(!\s*\1\.count|\1\.count\s*===?\s*0)\b/
+      : /\b(\w+)\s*=\s*await\s[^;]*?\.(updateMany\([\s\S]*?\bif\s*\(\s*(!\s*\1\.count|\1\.count\s*===?\s*0)\b|findOneAndUpdate\(\s*\{[^{}]*,[^{}]*\w[^{}]*\}[\s\S]*?\bif\s*\(\s*!\s*\1\s*\)\s*\{?\s*continue\b)/
     ).test(l.text);
+  /** `lock_payment`, `repo.lock` and `takeLock`, but not `clock` or `unblock`. */
+  const LOCKS = /(^|[._])lock(_\w+|[A-Z]\w*)?$|[a-z]Lock$/;
+  /** Changes to the tables themselves run one after the other. And whoever sends a message notes at once that it's gone, or it could go twice. */
+  const inTurn = (n: Node, l: Loop) => {
+    const said = args(n)[0]?.text ?? '';
+    return (
+      /\b(from|into)\s+["'`]?\w*migrations?\b/i.test(l.node.text) ||
+      (/^[`'"]\s*update\s/i.test(said) &&
+        /\bawait\s+(\w+\.)*(send|enqueue|publish|dispatch)\w*\(/i.test(
+          l.node.text.slice(0, Math.max(0, n.startIndex - l.node.startIndex)),
+        ))
+    );
+  };
   const django = py && /^\s*(from|import) django\b|\.objects\./m.test(text);
   /** `Row.objects.create(…)` whose answer nobody uses, or `row.save()` on the thing the loop goes through. Those can be handed over together. */
   const savesOne = (n: Node, f: string, l: Loop) =>
     n.parent?.type === 'expression_statement' &&
     (/^[A-Z]\w*\.objects\.create$/.test(f) || (/^\w+\.save$/.test(f) && l.vars.has(f.split('.')[0]!)));
+  /** `query('SELECT …')`, whatever the thing before it is called: the words of the question say what it is. */
+  const sql = (n: Node) => /^[`'"]\s*(select|insert|update|delete|with)\s/i.test(args(n)[0]?.text ?? '');
   const asksData = (n: Node, f: string) => {
     if (packaged(f)) return false;
     if (DB.test(f)) return true;
+    if (!py && n.parent?.type === 'await_expression') {
+      if (/^(\w+\.)?(query|execute)$/.test(f) && sql(n)) return true;
+      if (/(^|\.)\w*(Repo|Repository)\.(find|get|count|create|save|insert|update|delete|upsert)\w*$/.test(f))
+        return true;
+      // Drizzle: `db.update(rows).set(…).where(…)`
+      if (
+        /\bdrizzle-orm\b/.test(text) &&
+        /^(tx|trx|db|(this|self)\.\w+)\.(select|insert|update|delete)\([^]*\)\.(from|values|where|limit|returning)$/.test(
+          f,
+        )
+      )
+        return true;
+    }
     // Inside `prisma.$transaction(async (tx) => …)` every question is still one of its own.
     if (
       !py &&
@@ -620,8 +657,10 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
         /^\w+\.(table|from_)\(.*\)\.execute$/.test(f)
       );
     if (n.parent?.type === 'await_expression') {
-      if (/^(getDoc|getDocs|setDoc|addDoc|updateDoc|deleteDoc)$/.test(f)) return /firebase/.test(text);
-      if (/^supabase\w*\.from\(/i.test(f)) return true;
+      if (/^(getDoc|getDocs|setDoc|addDoc|updateDoc|deleteDoc|getCountFromServer)$/.test(f))
+        return /firebase/.test(text);
+      if (/^supabase\w*\.from\(/i.test(f) || (/^\w*client\.from\(\s*['"`]/i.test(f) && /supabase/i.test(text)))
+        return true;
       if (/\.doc\(.*\)\.(get|set|update|delete)$/.test(f)) return true;
     }
     // `prisma.$transaction(rows.map(...))` hands them over together.
@@ -861,6 +900,9 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     if (c && (CLOCK.test(c.text) || /\.(time|mono)\(\)\s*<|<=?\s*\w*(deadline|until)\b/i.test(c.text))) return;
     // The same, said inside: `if now() > deadline: raise`.
     let ends = false;
+    // Or outside: `setTimeout(() => process.exit(1), 25000)` ends the whole program, and the loop with it.
+    for (let p = l.node.parent; p && !ends; p = p.parent)
+      ends = FN.has(p.type) && /\bsetTimeout\(\s*(\(\)\s*=>|function\s*\(\))\s*\{?\s*process\.exit\(/.test(p.text);
     all(body, (x) => {
       if (x.type !== 'if_statement' || ends) return;
       const q = x.childForFieldName('condition')?.text ?? '',
@@ -1023,7 +1065,16 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       });
       if (cell) return;
     }
-    if (eq) out.push({ rule: 'nested-loop', node: i.node, sure: 'medium' });
+    // `const same = a[i] === b[j]`, and then `table[i][j] = …`: it fills a place for every pair.
+    let table = false;
+    if (eq)
+      all(i.node, (n) => {
+        if (!/^(assignment|assignment_expression)$/.test(n.type)) return;
+        const to = n.childForFieldName('left');
+        if (to && /^subscript(_expression)?$/.test(to.type) && some(names(to), outer) && some(names(to), i.vars))
+          table = true;
+      });
+    if (eq && !table) out.push({ rule: 'nested-loop', node: i.node, sure: 'medium' });
   };
   /** Lists that a function inside this function adds to or takes from. The loop may call it. */
   const afar = new Map<number, Set<string>>();
@@ -1425,7 +1476,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
       M.kind === 'for' &&
       !/^(Object|String|Promise|Array|Math|JSON|Map|Set|Reflect|Number)\./.test(f)
     ) {
-      if (notData(f) || claims(M.node)) return;
+      if (notData(f) || claims(M.node) || inTurn(n, M)) return;
       // `inline.model.objects` is another table on every trip.
       const table = /^([\w.]+)\.objects\./.exec(f)?.[1]?.split('.')[0];
       if (table && (M.vars.has(table) || moving(M).has(table))) return;
@@ -1443,6 +1494,8 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     if (own && M.kind === 'for' && !batched && !tries && !address && a.some((x) => some(names(x), M.vars))) {
       const there = (asking ??= askers()).get(own);
       if ((there?.rule === 'network-in-loop' && alone) || (there?.rule === 'n-plus-one-query' && tables)) return;
+      // A message or a file goes one at a time anyway, and so does what has to be locked first.
+      if (there && (/send|download|upload/i.test(own) || LOCKS.test(own))) return;
       if (there && !told.has(own) && !typed(M) && !untilOne(n, M, true) && !once(n, M) && !inside(n, there.node)) {
         told.add(own);
         inLoop(
@@ -1464,6 +1517,7 @@ function read(root: Node, lang: Lang, text: string, uses: Map<string, number> | 
     if (
       far &&
       !/send|download|upload/i.test(n.text.slice(0, 80)) &&
+      !LOCKS.test(f) &&
       !pressed(n) &&
       M.kind === 'for' &&
       !batched &&

@@ -23,6 +23,11 @@ const WASTE: [string, string, string][] = [
     'for (Pupil p : pupils) { Grade g = gradeRepository.findById(p.getId()); show(g); }',
   ],
   [
+    'saves each seat by itself with Spring',
+    'n-plus-one-query',
+    'for (String seat : seats) db.update("INSERT INTO items(id, seat) VALUES (?, ?)", id, seat);',
+  ],
+  [
     'asks in a method of its own',
     'n-plus-one-query',
     'for (Pupil p : pupils) { show(grade(p)); } } Grade grade(Pupil p) { return gradeRepository.findById(p.getId());',
@@ -64,6 +69,8 @@ const WASTE: [string, string, string][] = [
   ],
 ];
 const FINE: [string, string, string?][] = [
+  ['a checksum that takes one more line', 'for (String line : lines) { digest.update(line.getBytes()); }'],
+  ['a bar that shows how far it is', 'for (String line : lines) { bar.update("Working on " + line); }'],
   ['a pause of a second', 'while (!done) { Thread.sleep(1000); }'],
   ['a loop that takes the next piece', 'while (queue.poll() != null) { }'],
   ['a loop with an end in sight', 'while (System.currentTimeMillis() < end) { Thread.sleep(10); }'],

@@ -261,10 +261,10 @@ export default function How() {
             out now.
           </p>
           <p>
-            On {real.fresh.projects} hackathon projects it was {real.fresh.wrong} of {real.fresh.found}. The last four
+            On {real.fresh.projects} hackathon projects it was {real.fresh.wrong} of {real.fresh.found}. The last five
             rounds were {real.newest.projects} small projects with {n(real.newest.files)} files. They gave{' '}
-            {real.newest.all} finds, most of them in four projects, so we picked up to five from each by chance. Of
-            those {real.newest.found}, {real.newest.wrong} were wrong, {real.newest.worth} were worth a look, and{' '}
+            {real.newest.all} finds, nearly half of them in four projects, so we picked up to five from each by chance.
+            Of those {real.newest.found}, {real.newest.wrong} were wrong, {real.newest.worth} were worth a look, and{' '}
             {real.newest.small} were real but too small to matter. Expect about the same on yours. Claude read and
             sorted them, and no person has checked that yet. We also looked for one kind of waste it had missed, found{' '}
             {real.missed.real} cases, and taught it most of them. Nobody knows about the rest.{' '}

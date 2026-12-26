@@ -1240,3 +1240,124 @@ describe('mistakes from the fourth round of 60', () => {
     ]);
   });
 });
+describe('mistakes from the fifth round of 60', () => {
+  it.each([
+    [
+      'a booking that has to be claimed first',
+      '{ _id: b._id, status: "pending" }, { status: "expired" }',
+      'if (!mine) continue;',
+      0,
+    ],
+    ['a booking that is only updated', '{ _id: b._id }, { seen: true }', 'if (!mine) continue;', 1],
+    ['a booking nobody checks', '{ _id: b._id, status: "pending" }, { status: "expired" }', '', 1],
+  ])('%s', async (_, what, then, n) => {
+    const code = `for (const b of late) {\n  const mine = await Booking.findOneAndUpdate(${what});\n  ${then}\n  tell(b, mine);\n}\n`;
+    expect((await look('a.js', code)).rules).toHaveLength(n);
+  });
+  it.each([
+    ['one of two short lists', '(big ? [300, 500] : [10, 25, 50])', 0],
+    ['one of three short lists', '[[300, 400], [400, 300], [500, 300]][round - 1]', 0],
+    ['one of two lists nobody knows', '(big ? users : admins)', 1],
+  ])('a question for each thing in %s', async (_, list, n) => {
+    const code = `for (const x of ${list}) {\n  const r = await pool.query('SELECT * FROM t WHERE a = $1', [x]);\n  show(r);\n}\n`;
+    expect((await look('a.js', code)).rules).toHaveLength(n);
+  });
+  it('says nothing about a wait that ends with the whole program', async () => {
+    const code = (end: string) =>
+      `function stop() {\n  setTimeout(() => ${end}, 25000);\n  server.close(async () => {\n    while (busy) await new Promise((r) => setTimeout(r, 100));\n  });\n}\n`;
+    expect((await look('a.js', code('process.exit(1)'))).rules).toEqual([]);
+    expect((await look('a.js', code('hello()'))).rules).toEqual(['busy-polling']);
+  });
+  it('knows a table with a place for every pair of letters, when the answer gets a name first', async () => {
+    const code = (to: string) =>
+      `function f(a, b) {\n  for (let i = 1; i <= a.length; i++)\n    for (let j = 1; j <= b.length; j++) {\n      const c = a[i - 1] === b[j - 1] ? 0 : 1;\n      ${to}\n    }\n}\n`;
+    expect((await look('a.js', code('d[i][j] = Math.min(d[i - 1][j] + 1, d[i - 1][j - 1] + c);'))).rules).toEqual([]);
+  });
+  it('answers every message by itself, also with a function of the same file', async () => {
+    const code = (name: string) =>
+      `async function ${name}(to, text) {\n  await fetch('https://a.example/x', { method: 'POST', body: text });\n}\nfor (const m of messages) {\n  await ${name}(m.from, m.text);\n}\n`;
+    expect((await look('a.js', code('sendMessage'))).rules).toEqual([]);
+    expect((await look('a.js', code('saveRow'))).rules).toHaveLength(1);
+  });
+  it('knows more tests and load tests by their names', () => {
+    for (const p of ['test.js', 'scripts/test-login.js', 'src/live-benchmark.js', 'tools/load_test.py', 'loadtest.js'])
+      expect([p, isTest(p)]).toEqual([p, true]);
+    for (const p of ['src/latest.js', 'src/test-drive/book.js', 'src/contest.js', 'app/testimonials.js'])
+      expect([p, isTest(p)]).toEqual([p, false]);
+  });
+  it.each([
+    [
+      'a client called API',
+      'for (const e of staff) {\n  const r = await API.get(`/leaves/${e.id}`);\n  show(r);\n}\n',
+      1,
+    ],
+    ['a list called Apis', 'for (const e of staff) {\n  const r = Apis.get(e.id);\n  show(r);\n}\n', 0],
+    [
+      'a repository',
+      'for (const m of members) {\n  const d = await departmentRepo.findById(tx, m.place);\n  show(d);\n}\n',
+      1,
+    ],
+    [
+      'a repository in memory',
+      'for (const m of members) {\n  const d = departmentRepo.findById(m.place);\n  show(d);\n}\n',
+      0,
+    ],
+    [
+      'a function that takes SQL',
+      'for (const u of late) {\n  await query(`UPDATE a SET b = 1 WHERE id = $1`, [u.id]);\n}\n',
+      1,
+    ],
+    ['a function that only sounds like it', 'for (const u of late) {\n  await query(u.name);\n}\n', 0],
+    [
+      'Supabase under another name',
+      "import { createClient } from '@supabase/supabase-js';\nfor (const v of kinds) {\n  await adminClient.from('kinds').insert({ name: v.name });\n}\n",
+      1,
+    ],
+    ['another client', "for (const v of kinds) {\n  await adminClient.from('kinds').insert({ name: v.name });\n}\n", 0],
+    [
+      'Drizzle',
+      "import { eq } from 'drizzle-orm';\nfor (const id of gone) {\n  await tx.delete(notes).where(eq(notes.id, id));\n}\n",
+      1,
+    ],
+    [
+      'counting in Firestore',
+      "import { getCountFromServer } from 'firebase/firestore';\nfor (const c of codes) {\n  const n = await getCountFromServer(where(c));\n  show(n);\n}\n",
+      1,
+    ],
+  ])('a question for every row through %s', async (_, code, n) => {
+    expect((await look('a.js', code)).rules).toHaveLength(n);
+  });
+  it('knows SQLAlchemy’s scalars', async () => {
+    const code = (to: string) =>
+      `for dept in departments:\n    beds = ${to}(select(Bed).where(Bed.dept == dept.id)).all()\n    show(beds)\n`;
+    expect((await look('a.py', code('db.scalars'))).rules).toEqual(['n-plus-one-query']);
+    expect((await look('a.py', code('physics.scalars'))).rules).toEqual([]);
+  });
+  it.each([
+    [
+      'files of changes to the tables',
+      "for (const file of files) {\n  const was = await pool.query('SELECT 1 FROM schema_migrations WHERE id = $1', [file]);\n  show(was);\n}\n",
+      0,
+    ],
+    [
+      'a mark right after its own mail',
+      "for (const r of rows) {\n  await sendMail(r);\n  await query('UPDATE mails SET sent = 1 WHERE id = ?', [r.id]);\n}\n",
+      0,
+    ],
+    [
+      'a mark without a mail',
+      "for (const r of rows) {\n  await query('UPDATE mails SET sent = 1 WHERE id = ?', [r.id]);\n}\n",
+      1,
+    ],
+  ])('what has to go in turn: %s', async (_, code, n) => {
+    expect((await look('a.js', code)).rules).toHaveLength(n);
+  });
+  it('locks one payment at a time', async () => {
+    const code = (name: string) =>
+      `def ${name}(db, id):\n    return db.execute(select(Payment).where(Payment.id == id).with_for_update())\n\nfor p in stale:\n    pay = ${name}(db, p)\n    settle(pay)\n`;
+    expect((await look('a.py', code('lock_payment'))).rules).toEqual([]);
+    expect((await look('a.py', code('_lock'))).rules).toEqual([]);
+    for (const name of ['block_user', 'unblock', 'clock'])
+      expect((await look('a.py', code(name))).rules).toHaveLength(1);
+  });
+});

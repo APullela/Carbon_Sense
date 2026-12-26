@@ -23,7 +23,7 @@ export const isLock = (path: string) =>
   /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|poetry\.lock|Gemfile\.lock)$/.test(path);
 /** Tests ask a server or build text in loops on purpose, and only now and then. */
 export const isTest = (path: string) =>
-  /(^|\/)(tests?|__tests__|specs?|e2e|cypress|bench(marks?)?)\/|(^|\/)(tests?|tests?_\w+|\w+_tests?|conftest)\.py$|\.(test|spec|bench)\.[cm]?[jt]sx?$|(^|\/)smoke[-_]?tests?\.\w+$|(^|\/)(Test[A-Z]\w*|\w+(Test|Tests|IT))\.java$/.test(
+  /(^|\/)(tests?|__tests__|specs?|e2e|cypress|bench(marks?)?)\/|(^|\/)(tests?|tests?_\w+|\w+_tests?|conftest)\.py$|\.(test|spec|bench)\.[cm]?[jt]sx?$|(^|\/)tests?\.[cm]?[jt]sx?$|(^|\/)scripts?\/tests?[-_][\w-]+\.\w+$|(^|\/)([\w-]+[-_])?(smoke|load)[-_]?tests?\.\w+$|(^|\/)([\w-]+[-_])?bench(mark)?s?\.\w+$|(^|\/)(Test[A-Z]\w*|\w+(Test|Tests|IT))\.java$/.test(
     path,
   );
 export const wanted = (path: string, size: number) => !SKIP.test(path) && size <= MB && langOf(path) !== null;

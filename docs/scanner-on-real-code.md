@@ -281,7 +281,7 @@ Seven of the 12 are fixed, each with a test: a job that has to be claimed before
 
 **One more mistake was in plain sight.** In two of the 60 projects it gave advice about GitHub checks in a folder further down, such as `shop/.github/workflows/`. GitHub never runs those. When the scanner knows that it has one whole project, it leaves such files out now and says why. In the 494 projects that took away 4 finds and nothing else.
 
-## A fourth 60, the newest round
+## A fourth 60
 
 Later that afternoon we froze the rules at commit `c427061` and took 60 other projects by chance out of 622, from eight topics such as `inventory management`, `fastapi` and `portfolio website`. They have 2,478 files with 385,515 lines. It ran **once** and gave 132 finds. Up to five from each makes 66.
 
@@ -291,11 +291,27 @@ Later that afternoon we froze the rules at commit `c427061` and took 60 other pr
 | Really there, but too small to matter | 38             |
 | Wrong                                 | 11             |
 
-**The four rounds together say: 53 of 297 finds are wrong, about one in five or six, and more than half are too small to matter.** That's the honest guess for your code. The number has hardly moved from round to round, because each new set of projects brings mistakes of its own. In 40 of these 60 projects it found nothing.
+The four rounds together said that 53 of 297 finds are wrong, and that more than half are too small to matter. The number had hardly moved from round to round, because each new set of projects brings mistakes of its own. In 40 of these 60 projects it found nothing.
 
 Nine of the 11 are fixed, each with a test. Two of them were the same: it told a check that runs once a week to keep its packages, but GitHub throws away what nobody used for 7 days. The others were an empty checksum for each folder, a wait that ends when another job is done, folders made one inside the other, a loop where every trip asks another table (twice), work that only happens for the one field with a certain name, and a script called `smoke-test.js`. The two that are left fetch a different file for every day, and send a message to each webhook. None of the 17 was lost. Six of the small ones were in folders such as `evals/`, so finds there move down in the list too, like those in `scripts/`. In the 561 projects we have here, 11 finds went away. Claude read each one: 10 were wrong, and one was real but too small to matter.
 
 **What it had missed there.** The same word search as last time gave 381 lines. Nearly all are fine, because they look something up in a list the program already has. Three kinds were real misses: a question inside a Prisma transaction (`tx.product.findFirst`), a private connection such as `self._db`, and a Mongoose question with more words behind it, such as `User.find(…).select(…)`. It sees those now. In the 561 projects that gave 30 more finds. Claude read all of them: 29 really ask or save once for each row, though often only a few rows, and one went through a short list of tables. That one is gone, and so is an older find of the same kind. Four finds of loops that wait for something but give up after a few seconds are gone too.
+
+## A fifth 60, the newest round
+
+In the night to December 26 we froze the rules at commit `bddc616` and took 60 other projects by chance out of 638, from eight topics such as `hospital management`, `quiz app` and `food delivery`. They have 2,964 files with 455,274 lines. It ran **once** and gave 75 finds. Up to five from each makes 60.
+
+| Answer                                | How many of 60 |
+| ------------------------------------- | -------------- |
+| Worth a look                          | 19             |
+| Really there, but too small to matter | 33             |
+| Wrong                                 | 8              |
+
+**The five rounds together say: 61 of 357 finds are wrong, about one in six, and more than half are too small to matter.** That's the honest guess for your code. This round was a little better than the others, but 60 finds are too few to say that the scanner is. In 35 of these 60 projects it found nothing.
+
+All eight are fixed, each with a test: a booking that has to be claimed before somebody else takes it, two load tests that go through a few known sizes, two tests called `test.js` and `test-login.js`, an answer to each message, a wait that ends with the whole program, and a table that compares two words letter by letter. None of the 19 was lost. In the 614 small projects we have here 13 finds went away. Claude read each one, and all are tests, messages, uploads or mistakes.
+
+**What it had missed there.** The same word search gave 126 lines. Most are fine, but some ways to ask were new to it: a client called `API`, a repository in TypeScript, `db.scalars` in SQLAlchemy, Drizzle, Supabase under another name, counting in Firestore, a function of the project's own that takes SQL, and Spring's `jdbcTemplate`. It sees those now. That gave 57 more finds in the 614 projects, and Claude read all of them. 52 really ask or save once for each row, though often only a few rows. Five were wrong: files of changes to the tables, which have to run in turn, a mark that's set right after its own message went out, and a payment that has to be locked first. Those five are gone, and so are two older finds of the first kind. In 186 small Java projects it finds 3 more, and all 3 are true.
 
 ## What this doesn't tell
 
