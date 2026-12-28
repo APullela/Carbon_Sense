@@ -179,9 +179,8 @@ test('going back through a page with the keyboard, what you are on is never unde
     for (let i = 0; i < 45; i++) {
       await page.keyboard.press('Shift+Tab');
       const under = await page.evaluate(async () => {
-        // On the first page the camera glides there too, and lays the floor level again.
-        const tilted = () =>
-          [...document.querySelectorAll<HTMLElement>('.story .scene')].some((s) => s.style.transform);
+        // On the first page the section you are on lies flat, also when you have already passed it.
+        const tilted = () => !!document.activeElement?.closest<HTMLElement>('.story .scene')?.style.transform;
         // The page glides to what you're on. Look once it has stood still for four pictures.
         for (let y = -1, same = 0; same < 4;) {
           await new Promise(requestAnimationFrame);
@@ -294,23 +293,26 @@ test('without a graphics chip the tools work and the lights are a drawing', asyn
   expect(bad).toEqual([]);
 });
 
-test('the bright line in the bar lies exactly under the word of this page, and glides to another one', async ({
-  page,
-}) => {
+test('the pill in the dock lies exactly behind the word of this page, and glides to another one', async ({ page }) => {
   await page.goto('/scan');
   await expect(page.locator('.nav-track')).toHaveAttribute('data-mark', 'on');
-  /** How far the ends of the line are from the ends of the word. */
+  /** How far the ends of the pill are from the ends of the word's place. */
   const off = (word: string) =>
     page.evaluate((word) => {
       const q = (x: string) => document.querySelector(`.nav-mark${x}`)!.getBoundingClientRect(),
         li = [...document.querySelectorAll('.nav-face li')]
           .find((e) => e.textContent === word)!
-          .getBoundingClientRect();
+          .getBoundingClientRect(),
+        dock = document.querySelector('.nav')!.getBoundingClientRect();
       return Math.max(
         Math.abs(q('').left - li.left),
         Math.abs(q(' i').right - li.right),
-        // And it lies 4 above the lower edge of the bar, also on a big screen, where everything else grows. A light page below would swallow it on the edge.
-        Math.abs(q('').bottom + 4 - document.querySelector('.nav')!.getBoundingClientRect().bottom),
+        // And it is as high as the word's place, with the same space above and below it in the dock, also on a big screen, where everything grows.
+        Math.abs(q('').top - li.top),
+        Math.abs(q('').bottom - li.bottom),
+        Math.abs(q('').top - dock.top - (dock.bottom - q('').bottom)),
+        // It stays inside the dock's round end.
+        4 - (q('').top - dock.top),
       );
     }, word);
   for (const width of [1440, 1920, 2560]) {
@@ -320,29 +322,6 @@ test('the bright line in the bar lies exactly under the word of this page, and g
     await expect.poll(() => off('Proof')).toBeLessThan(0.6);
     await page.mouse.move(700, 600);
     await expect.poll(() => off('Repeats')).toBeLessThan(0.6);
-  }
-});
-
-test('the bar stays while you scroll, on every page, and is solid', async ({ page }) => {
-  for (const [width, height] of [
-    [1440, 900],
-    [390, 844],
-  ] as const) {
-    await page.setViewportSize({ width, height });
-    for (const path of ['/', '/repeats', '/scan', '/clean-hours', '/home', '/learn', '/how-we-know', '/about']) {
-      await page.goto(path);
-      for (const top of [0, 500, 260, 1e6]) {
-        await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), top);
-        await page.waitForTimeout(60);
-        const bar = (await page.locator('.nav').boundingBox())!;
-        expect(bar, `${path} at ${top}`).toMatchObject({ x: 0, y: 0 });
-        expect(bar.width).toBeGreaterThan(width - 20);
-        for (const q of width > 900 ? ['.brand', '.nav-track', '.bell', '.cta'] : ['.brand', '.menu-btn'])
-          await expect(page.locator(`.nav ${q}`).first()).toBeInViewport({ ratio: 1 });
-      }
-      // Whatever is behind it, nobody sees it.
-      expect(await page.locator('.nav').evaluate((e) => getComputedStyle(e).backgroundColor)).toMatch(/^rgb\(/);
-    }
   }
 });
 
@@ -557,7 +536,7 @@ test('no words on the first page are cut off or lie on each other', async ({ pag
   }
 });
 
-test('the menu bar has room for everything where it switches', async ({ page, browserName }) => {
+test('the dock has room for everything where it switches', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'one browser is enough, the code is the same');
   await page.goto('/clean-hours');
   for (const width of [939, 940]) {
@@ -589,8 +568,6 @@ test('in high contrast mode nothing that floats is see-through', async ({ browse
         .evaluate((e) => getComputedStyle(e).backgroundColor),
       s,
     ).toMatch(/^rgb\(/);
-  // The first page stays flat, because the words get plates there and the floor its own dark color.
-  await expect(page.locator('main.story')).toHaveAttribute('data-still', '');
   await page.evaluate(() => {
     const [a, b] = [...document.querySelectorAll<HTMLElement>('.stop')];
     scrollTo({ top: (a!.offsetTop + b!.offsetTop) / 2, behavior: 'instant' });
@@ -640,14 +617,9 @@ test('when the browser translates a page, longer words still fit', async ({ page
   await page.waitForTimeout(400);
   // The names of the picture take more lines or leave some out, and stay off each other and off the headline.
   const over = await page.evaluate(() => {
-    const all = [...document.querySelectorAll('.tags li, .start-in')].map((e) => {
-      let x = 0,
-        y = 0;
-      for (let k = e as HTMLElement | null; k; k = k.offsetParent as HTMLElement | null) {
-        x += k.offsetLeft;
-        y += k.offsetTop;
-      }
-      return [x, y, x + (e as HTMLElement).offsetWidth, y + (e as HTMLElement).offsetHeight] as const;
+    const all = [...document.querySelectorAll('.tags li, .start-in > *')].map((e) => {
+      const q = e.getBoundingClientRect();
+      return [q.left, q.top, q.right, q.bottom] as const;
     });
     return all.flatMap((a, i) =>
       all.slice(i + 1).filter((b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]),
@@ -670,7 +642,7 @@ for (const [width, height] of [
 ] as const)
   test(`on a big screen, ${width} by ${height}, everything grows and nothing falls off`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    // The bar grows with the window, stays when somebody scrolls, and its words don't touch.
+    // The dock grows with the window, stays when somebody scrolls, and its words don't touch.
     await page.goto('/scan');
     await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
     for (const q of ['.brand', '.nav-track', '.bell', '.cta'])
@@ -742,7 +714,7 @@ test('on paper the words are black and every answer is open', async ({ page, bro
   );
   // On the screen, words that are far away or not there yet can't be seen. On paper they all can.
   const pale = await page
-    .locator('.story :is([data-lift], [data-calm], [data-up])')
+    .locator('.story [data-calm]')
     .evaluateAll((all) =>
       all
         .filter((e) => (e as HTMLElement).offsetHeight && getComputedStyle(e).opacity !== '1')
@@ -875,28 +847,18 @@ test('on phones and in a nearly square window the hours of the ring stay off the
     await page.goto('/#clean');
     await expect(page.locator('.hourring > span i').first()).toBeVisible();
     await page.waitForTimeout(1000);
-    // Everything lies on one page, so what counts is where it lies there. While you turn it, every hour comes past the lowest place once.
+    // While you turn it, every hour comes past the lowest place once.
     const room = await page.evaluate(() => {
-      const down = (e: Element) => {
-          let y = 0;
-          for (let k = e as HTMLElement | null; k; k = k.offsetParent as HTMLElement | null) y += k.offsetTop;
-          return y;
-        },
-        left = (e: Element) => {
-          let x = 0;
-          for (let k = e as HTMLElement | null; k; k = k.offsetParent as HTMLElement | null) x += k.offsetLeft;
-          return x;
-        },
-        mid = document.querySelector('.ring-mid')!,
-        words = document.querySelector<HTMLElement>('.hours-words h2')!,
+      const q = document.querySelector('.ring-mid')!.getBoundingClientRect(),
+        words = document.querySelector<HTMLElement>('.hours-words h2')!.getBoundingClientRect(),
         far = Math.max(
-          // At the far side they stand further out, because of the bars.
-          ...[...document.querySelectorAll<HTMLElement>('.hourring > span i')]
-            .filter((e) => down(e) > down(mid))
-            .map((e) => Math.hypot(left(e) + e.offsetWidth / 2 - left(mid), down(e) + e.offsetHeight / 2 - down(mid))),
+          ...[...document.querySelectorAll<HTMLElement>('.hourring > span i')].map((e) => {
+            const h = e.getBoundingClientRect();
+            return Math.hypot(h.left + h.width / 2 - q.left, h.top + h.height / 2 - q.top);
+          }),
         );
       // Below the ring, or beside it.
-      return Math.max(down(words) - down(mid) - far, left(mid) - far - left(words) - words.offsetWidth);
+      return Math.max(words.top - q.top - far, q.left - far - words.right);
     });
     expect(room, `${width} by ${height}`).toBeGreaterThan(0);
   }

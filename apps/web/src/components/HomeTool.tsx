@@ -13,6 +13,7 @@ import { HowWeKnow } from './HowWeKnow';
 import { Each, Pile, usePiles } from './Pile';
 import { Segment } from './Segment';
 import { Said } from './Said';
+import { Veil } from './Veil';
 const CROWD = [
   ['A street', 40],
   ['A school’s families', 900],
@@ -207,6 +208,7 @@ export function HomeTool() {
             </small>
           </label>
         )}
+        <Veil />
       </header>
       <div className="sheetpage">
         <section className="two" aria-label="Your own machine">
@@ -285,6 +287,7 @@ export function HomeTool() {
             </p>
           </section>
         )}
+        <Veil />
       </div>
     </>
   );

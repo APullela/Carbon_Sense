@@ -16,6 +16,7 @@ import { Main } from './Main';
 import { Segment } from './Segment';
 import { TrimRange } from './TrimRange';
 import { Said } from './Said';
+import { Veil } from './Veil';
 const pad = (n: number) => String(n).padStart(2, '0'),
   stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '');
 /** The next time the clock says this hour. Our copy of the grid can be from yesterday, and nobody can use a reminder in the past. */
@@ -256,6 +257,7 @@ export function CleanTool() {
                 : ''}
           </p>
         </div>
+        <Veil />
       </header>
       <div className="sheetpage">
         {start > 0 && !easy && !none && (
@@ -373,6 +375,7 @@ export function CleanTool() {
             </p>
           </div>
         </section>
+        <Veil />
       </div>
     </>
   );

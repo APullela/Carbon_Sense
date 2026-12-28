@@ -18,7 +18,8 @@ test('the main button of each page is a real button or link, and there is only o
     await expect(page.locator('main').getByRole('button', { name, exact: true }).first(), path).toHaveClass(/\bmain\b/);
     const link = page.locator('.nav .cta').getByRole('link', { name: 'Find repeats', exact: true });
     await expect(link).toHaveAttribute('href', '/repeats');
-    await expect(link).toHaveClass(/\bmain\b/);
+    // The dock is on every page, so its button is a calm one and never competes with the main one.
+    await expect(link).not.toHaveClass(/\bmain\b/);
     // The picture behind the words says nothing to a screen reader.
     for (const e of await page.locator('.main > :not(span)').all())
       await expect(e).toHaveAttribute('aria-hidden', 'true');
@@ -37,7 +38,7 @@ test('Enter and Space press the main button, and the keyboard sees where it is',
   await expect(page.locator('.askbox-bad, [role=alert]').first()).toBeVisible();
 });
 
-test('white words on the main button are easy to read on every color it goes through', async ({ page }) => {
+test('the words on the main button are easy to read wherever its light is', async ({ page }) => {
   await page.goto('/repeats');
   await page.waitForTimeout(1200);
   await page.addStyleTag({ content: '.main > span{color:transparent!important}' });
@@ -53,12 +54,13 @@ test('white words on the main button are easy to read on every color it goes thr
       g.drawImage(img, 0, 0);
       const d = g.getImageData(0, 0, c.width, c.height).data,
         f = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
-      let most = 0;
+      let least = 1;
       for (let k = 0; k < d.length; k += 4)
-        most = Math.max(most, 0.2126 * f(d[k]!) + 0.7152 * f(d[k + 1]!) + 0.0722 * f(d[k + 2]!));
-      return most;
+        least = Math.min(least, 0.2126 * f(d[k]!) + 0.7152 * f(d[k + 1]!) + 0.0722 * f(d[k + 2]!));
+      return least;
     }, shot);
-    expect(1.05 / (light + 0.05), `picture ${i}`).toBeGreaterThan(4.5);
+    // The letters are our ink, #12181b.
+    expect((light + 0.05) / 0.0589, `picture ${i}`).toBeGreaterThan(4.5);
     if (LAB) await page.waitForTimeout(1350);
   }
 });
@@ -74,7 +76,7 @@ const count = () => {
     return draw.apply(this, a);
   };
 };
-test('its colors move, but rest when it is out of sight or less movement is asked for', async ({ page }) => {
+test('its light moves, but rests when it is out of sight or less movement is asked for', async ({ page }) => {
   test.skip(!LAB, 'without the laboratory nothing moves');
   await page.addInitScript(count);
   const drawn = async () => {
@@ -107,8 +109,6 @@ test('without a graphics chip the main button still looks like one', async ({ pa
   await page.goto('/repeats');
   const go = page.locator('.go').first();
   await expect(go).toBeVisible();
-  const drawn = await go.evaluate((e) =>
-    [e, ...e.children].some((x) => getComputedStyle(x).backgroundImage.includes('gradient')),
-  );
-  expect(drawn).toBe(true);
+  const drawn = await go.evaluate((e) => getComputedStyle(e, '::before').backgroundColor);
+  expect(drawn).toBe('rgb(255, 122, 64)');
 });

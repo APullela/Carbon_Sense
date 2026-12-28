@@ -2,11 +2,11 @@
 import study from '@data/repeats.json';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ONE_IN, SMALL } from '@/content/repeats';
-import { clamp, stillPlease } from '@/lib/env';
+import { clamp } from '@/lib/env';
 import { refresh } from '@/lib/grid';
 import { readLast } from '@/lib/last';
-import * as real from '@/lib/lights/figures';
-import { drawnCell, perCell, stage, type Scene } from '@/lib/lights/stage';
+import { eyeAt, past } from '@/lib/lights/floor';
+import { perCell, stage, type Scene } from '@/lib/lights/stage';
 import { clusters, molecule, pilesOf, rope, thirteen, tree } from '@/lib/lights/shapes';
 import { stopCell } from '@/lib/page';
 import { useCell } from '@/lib/use';
@@ -15,7 +15,6 @@ import { ProjectBox } from '../ProjectBox';
 import { AiReads } from './AiReads';
 import { Explore } from './Explore';
 import { Gate } from './Gate';
-import { layDown, SOFT } from './lay';
 import { Names } from './Names';
 import { Picks } from './Picks';
 import { Race } from './Race';
@@ -23,28 +22,27 @@ import { HOURS, Ring } from './Ring';
 import { Tags } from './Tags';
 import { NAME, Yours } from './Yours';
 import { Said } from '../Said';
+import { Veil } from '../Veil';
 /** The parts of the page, from top to bottom. The page scrolls like any other, and whenever a new part comes, the lights fly to its picture. */
 export const SCENES: Record<string, Scene> = {
-  start: { shape: (v) => molecule(v, 'start'), real: real.molecule },
-  projects: { shape: clusters, real: real.discs, fly: 7 },
-  reveal: { shape: (v) => thirteen(v), real: real.thirteen },
-  gate: { shape: rope, real: real.rope, fly: 3, gate: true },
-  reads: { shape: pilesOf('reads'), real: real.stacks },
-  proof: { shape: pilesOf('proof'), real: real.stacks },
+  start: { shape: (v) => molecule(v, 'start') },
+  projects: { shape: clusters, fly: 7 },
+  reveal: { shape: (v) => thirteen(v) },
+  gate: { shape: rope, fly: 3, gate: true },
+  reads: { shape: pilesOf('reads') },
+  proof: { shape: pilesOf('proof') },
   clean: HOURS,
-  give: { shape: (v) => tree(v, 'give'), real: real.tree },
+  give: { shape: (v) => tree(v, 'give') },
   yours: NAME,
 };
 /**
- * One part of the page. In 3D its words lie on the long page and its picture stands over the box `fig`. For less motion it is a flat part of an
- * ordinary page, with a flat picture. `hold`: how long the picture stays when you scroll on, in windows.
+ * One part of the page: its words, and behind them the picture that the lights fly to.
  */
-export function Part({ id, hold, children }: { id: string; hold?: number; children: ReactNode }) {
+export function Part({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <section id={id} className="stop" data-hold={hold}>
+    <section id={id} className="stop">
       <div className={`scene scene-${id}`} data-lights="" data-sky="dark">
         {children}
-        <i className="fig" aria-hidden="true" />
       </div>
     </section>
   );
@@ -54,8 +52,6 @@ export function Each() {
   const per = useCell(perCell);
   return per > 1 ? <>Each light is {per} real checks</> : <>Each light is one real check</>;
 }
-/** Somebody who zooms in to 400% has a window like this. There the page is plain text in one column. */
-const TINY = '(max-width: 520px) and (max-height: 420px) and (pointer: fine)';
 /** The opening picture says what it is. */
 export const Molecule = () => (
   <Tags
@@ -85,16 +81,13 @@ export function Story() {
     readLast();
     const box = main.current!,
       parts = [...box.querySelectorAll<HTMLElement>('.stop')],
-      ending = box.querySelector<HTMLElement>('.ending')!,
       scenes = parts.map((p) => SCENES[p.id]!),
       first = parts[0]!.firstElementChild as HTMLElement;
-    let marks: { id: string; top: number }[] = [],
+    let marks: { id: string; top: number; end: number }[] = [],
       vh = innerHeight,
       wide = document.documentElement.clientWidth,
       // The part somebody is looking at, and how far into it they are.
       kept = { part: parts[0]!, into: 0, top: 0 },
-      // The page in 3D. Nothing: it is an ordinary flat page.
-      ride: ReturnType<typeof layDown> | null = null,
       // The section a link has just brought somebody to, and where that was. Its place is only right once its picture has a size.
       goal: { part: HTMLElement; at: number } | null = null;
     const arrive = (part: HTMLElement) => {
@@ -106,16 +99,13 @@ export function Story() {
         const still = goal && Math.abs(scrollY - goal.at) < 2 ? goal.part : null;
         goal = null;
         vh = innerHeight;
-        first.style.minHeight = '';
-        if (ride) ride.measure();
-        else {
-          // Longer words, in another language or with more room between the letters, make the opening taller instead of lying on each other.
-          const words = first.querySelector<HTMLElement>('.start-in')!,
-            key = first.querySelector<HTMLElement>('.start-key')!;
-          if (words.offsetTop + words.offsetHeight + 12 > key.offsetTop)
-            first.style.minHeight = `${words.offsetTop + words.offsetHeight + 150 + vh - key.offsetTop}px`;
-        }
-        marks = parts.map((p) => ({ id: p.id, top: p.offsetTop }));
+        // Measured lying flat.
+        first.style.transform = first.style.minHeight = '';
+        // Longer words, in another language or with more room between the letters, make the opening taller instead of lying on each other.
+        const low = first.querySelector('.start-in')!.getBoundingClientRect().bottom,
+          key = first.querySelector('.start-key')!.getBoundingClientRect().top;
+        if (low + 12 > key) first.style.minHeight = `${low + 150 + vh - key}px`;
+        marks = parts.map((p) => ({ id: p.id, top: p.offsetTop, end: p.offsetTop + p.offsetHeight }));
         // Turning a phone makes every part another height. You stay with the one you were looking at.
         const now = document.documentElement.clientWidth;
         if (now !== wide) {
@@ -126,20 +116,48 @@ export function Story() {
           scrollTo({ top: scrollY + kept.part.offsetTop - kept.top, behavior: 'instant' });
         }
         // The places for their lights have moved.
-        if (!ride)
-          for (const id of ['start', 'projects', 'reveal', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
+        for (const id of ['start', 'projects', 'reveal', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
         if (still) arrive(still);
         look();
       },
       look = () => {
-        const i = ride ? ride.reading() : marks.findLastIndex((m) => m.top <= scrollY + vh * 0.5);
+        const i = marks.findLastIndex((m) => m.top <= scrollY + vh * 0.5);
         if (i < 0) return;
         const part = parts[Math.min(i, parts.length - 1)]!;
         stopCell.set(part.id);
         kept = { part, into: (scrollY - part.offsetTop) / part.offsetHeight, top: part.offsetTop };
       };
     stage.soon = scenes;
-    // Which part the lights belong to when the page is flat.
+    // The part somebody reads lies flat. What they have scrolled past tilts back a little around its lower edge, and the lights do the same.
+    // Where the Tab key has put somebody lies flat too, or the browser would show them the wrong place.
+    let held = -1;
+    const angle = (i: number, y: number) => (i === held ? 0 : past(vh - (marks[i]!.end - y), vh));
+    stage.past = (top, y) => {
+      const i = marks.findIndex((m) => Math.abs(m.top - top) < 2),
+        m = marks[i];
+      return m ? [angle(i, y), vh / 2 - (m.end - y)] : [0, 0];
+    };
+    stage.tip = (y) =>
+      marks.forEach((m, i) => {
+        const up = m.end - y,
+          turn = up > 0 ? angle(i, y) : 0,
+          to = turn > 0.001 ? `perspective(${eyeAt(vh).toFixed(1)}px) rotateX(${turn.toFixed(4)}rad)` : '',
+          is = (parts[i]!.firstElementChild as HTMLElement).style;
+        if (is.transform !== to) is.transform = to;
+      });
+    // With the Tab key: the browser scrolled to where the tilted words were, so it looks again with that part lying flat.
+    const flat = (e: FocusEvent) => {
+      const el = e.target as HTMLElement,
+        up = el.closest<HTMLElement>('.stop > *');
+      held = up && el.matches(':focus-visible') ? parts.indexOf(up.parentElement!) : -1;
+      if (held < 0 || !up!.style.transform) return;
+      up!.style.transform = '';
+      el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    };
+    const free = () => (held = -1);
+    box.addEventListener('focusin', flat);
+    box.addEventListener('focusout', free);
+    // Which part the lights belong to.
     let here = 0,
       was = scrollY,
       way = 0;
@@ -160,23 +178,6 @@ export function Story() {
       const m = marks[here];
       return { scene: SCENES[m?.id ?? 'start']!, top: m?.top ?? 0 };
     };
-    // Without a graphics chip, and for whoever wants less motion, the page is flat.
-    const drawn = () => {
-      const calm = stillPlease() || drawnCell.get() === 'still' || matchMedia(TINY).matches;
-      box.toggleAttribute('data-still', calm);
-      // `ride.css` gives this box its height. If that file didn't arrive, the words would be nowhere.
-      const flat = calm || box.querySelector<HTMLElement>('.svh')!.offsetHeight < innerHeight / 3;
-      box.toggleAttribute('data-still', flat);
-      if (flat === !ride) return;
-      if (flat) {
-        ride!.stop();
-        ride = null;
-      } else ride = layDown(box, [...parts, ending], scenes, box.querySelector('.svh')!);
-      // The page has another length now, and you stay with what you were looking at.
-      const { part, into } = kept;
-      measure();
-      go(part, into);
-    };
     const go = (part: HTMLElement, into: number) => {
         if (part === parts[0] && !into && scrollY < 2) return;
         scrollTo({ top: part.offsetTop + into * part.offsetHeight, behavior: 'instant' });
@@ -196,15 +197,12 @@ export function Story() {
       };
     // The browser would move the page too, and not every browser does.
     box.style.overflowAnchor = 'none';
-    const quiet = drawnCell.on(drawn),
-      asked = ['(prefers-reduced-motion: reduce), (forced-colors: active)', TINY].map((q) => matchMedia(q)),
-      size = new ResizeObserver(() => measure());
-    // The browser went to the section in the address before the page lay in 3D.
+    const size = new ResizeObserver(() => measure());
+    // The browser went to the section in the address before its picture had a size.
     const asks = location.hash && document.getElementById(location.hash.slice(1)),
       there =
         asks && Math.abs(scrollY - Math.min(asks.offsetTop, document.documentElement.scrollHeight - innerHeight)) < 4;
     kept = lies();
-    drawn();
     measure();
     if (cameBack()) {
       let was: [string?, number?] = [];
@@ -215,14 +213,13 @@ export function Story() {
       }
       const part = parts.find((p) => p.id === was[0]);
       if (part) go(part, was[1] ?? 0);
-    } else if (asks && there && ride) arrive(asks);
+    } else if (asks && there) arrive(asks);
     opened = true;
     // One press on Back counts for one arrival.
     popped = -1e9;
     size.observe(box);
-    for (const p of [...parts, ending]) size.observe(p.firstElementChild!);
+    for (const p of parts) size.observe(p.firstElementChild!);
     size.observe(first.querySelector('.start-in')!);
-    for (const q of asked) q.addEventListener('change', drawn);
     addEventListener('scroll', look, { passive: true });
     addEventListener('resize', measure);
     addEventListener('pagehide', leave);
@@ -230,26 +227,16 @@ export function Story() {
       leave();
       removeEventListener('pagehide', leave);
       size.disconnect();
-      quiet();
-      for (const q of asked) q.removeEventListener('change', drawn);
       removeEventListener('scroll', look);
       removeEventListener('resize', measure);
-      ride?.stop();
-      stage.story = null;
+      box.removeEventListener('focusin', flat);
+      box.removeEventListener('focusout', free);
+      stage.story = stage.past = stage.tip = null;
       stopCell.set('start');
     };
   }, []);
   return (
     <main ref={main} id="main" className="story">
-      {/* For small words far up the page. They are softened only from top to bottom, the way the page squashes them. */}
-      <svg className="soft" width="0" height="0" aria-hidden="true">
-        {Array.from({ length: SOFT - 1 }, (_, i) => (
-          <filter key={i} id={`far${i + 2}`} x="-5%" width="110%" y="-20%" height="150%">
-            <feGaussianBlur stdDeviation={`0 ${(0.4 * (i + 2.5)).toFixed(1)}`} />
-          </filter>
-        ))}
-      </svg>
-      <i className="svh" aria-hidden="true" />
       <Part id="start">
         <div className="start-in">
           <h1 data-calm="">
@@ -268,7 +255,7 @@ export function Story() {
         </p>
         <Explore />
       </Part>
-      <Part id="projects" hold={0.95}>
+      <Part id="projects">
         <Names scene={SCENES.projects!} />
         <h2 data-calm="">
           <Said>{`We read ${n(study.checks)} checks at ${study.projects} projects. Orange means repeat.`}</Said>
@@ -314,6 +301,7 @@ export function Story() {
           <Foot />
         </div>
       </div>
+      <Veil />
     </main>
   );
 }

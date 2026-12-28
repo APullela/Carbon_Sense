@@ -18,7 +18,6 @@ test('the menu takes you to each part, and shows where you are', async ({ page }
   ] as const) {
     await page.locator('.nav-track').getByRole('link', { name, exact: true }).click();
     await expect.poll(() => there(page, id)).toBeLessThan(3);
-    // All of it. In 3D its size is never quite a round number.
     await expect(page.locator(`#${id} h2`)).toBeInViewport({ ratio: 0.999 });
     await expect(page.locator('.nav-track [aria-current]')).toHaveText(name);
   }
@@ -405,23 +404,31 @@ test('the lights can be explored, and Escape brings you back', async ({ page, br
   expect(bad).toEqual([]);
 });
 
-test('the rim of a button turns towards the mouse', async ({ page }) => {
-  await page.goto('/about');
-  const bell = page.getByRole('button', { name: 'Sound' }),
-    turned = () => bell.evaluate((e) => (e as HTMLElement).style.getPropertyValue('--a'));
-  await expect
-    .poll(async () => {
-      await page.mouse.move(200, 600);
-      await page.mouse.move(210, 600);
-      return turned();
-    })
-    .not.toBe('');
-  const a = parseFloat(await turned());
-  await page.mouse.move(1439, 40);
-  await expect.poll(async () => Math.abs(parseFloat(await turned()) - a)).toBeGreaterThan(40);
+test('all buttons but the main one share one calm look, and the outline turns orange under the mouse', async ({
+  page,
+}) => {
+  for (const path of ['/', '/scan', '/about']) {
+    await page.goto(path);
+    await expect(page.locator('.nav')).toHaveAttribute('data-bones', 'fill');
+    const calm = await page.locator(':is(.btn, .go, .explore-btn):not(.main)').evaluateAll((all) =>
+      all.map((e) => ({
+        paint: [getComputedStyle(e).backgroundImage, getComputedStyle(e, '::before').content],
+        round: parseFloat(getComputedStyle(e).borderRadius) >= 20,
+        moving: e.querySelectorAll('canvas').length,
+      })),
+    );
+    expect(calm.length, path).toBeGreaterThan(0);
+    for (const b of calm) expect(b, path).toEqual({ paint: ['none', 'none'], round: true, moving: 0 });
+  }
+  await page.goto('/scan');
+  const b = page.getByRole('button', { name: 'Choose files' }),
+    edge = () => b.evaluate((e) => getComputedStyle(e).boxShadow);
+  expect(await edge()).not.toContain('255, 107, 43');
+  await b.hover();
+  await expect.poll(edge).toContain('255, 107, 43');
 });
 
-test('the headline never blinks while the page turns into 3D', async ({ browser }) => {
+test('the headline never moves while the page loads', async ({ browser }) => {
   for (const [width, height] of [
     [390, 844],
     [1440, 900],
@@ -443,8 +450,8 @@ test('the headline never blinks while the page turns into 3D', async ({ browser 
         requestAnimationFrame(look);
       });
       await page.goto('/');
-      await expect(page.locator('[data-ride="on"]')).toHaveCount(1);
-      await page.waitForTimeout(400);
+      await expect(page.locator('.names a')).toHaveCount(41);
+      await page.waitForTimeout(1200);
       const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
       expect(Math.max(...seen) - Math.min(...seen), `${width}: ${[...new Set(seen)].join(' ')}`).toBeLessThan(6);
       await page.close();
@@ -531,19 +538,7 @@ test('on short phones and in small windows, nothing on the first page lies on to
     await page.goto('/');
     await expect(page.locator('.names a')).toHaveCount(41);
     const hit = await page.evaluate(() => {
-      // Everything lies on one page, so what counts is where it lies there, and not how the window shows it.
-      const ride = document.querySelector<HTMLElement>('.story')!.dataset.ride === 'on',
-        lies = (e: Element) => {
-          let x = 0,
-            // In 3D every section is laid out from the top of the window.
-            y = ride ? e.closest<HTMLElement>('.stop, .ending')!.offsetTop : 0;
-          const h = e as HTMLElement;
-          for (let k: HTMLElement | null = h; k; k = k.offsetParent as HTMLElement | null) {
-            x += k.offsetLeft;
-            y += k.offsetTop;
-          }
-          return { left: x, top: y, right: x + h.offsetWidth, bottom: y + h.offsetHeight, width: h.offsetWidth };
-        },
+      const lies = (e: Element) => e.getBoundingClientRect(),
         box = (q: string) => [...document.querySelectorAll(q)].map(lies),
         over = (a: string, b: string) =>
           box(a).some((x) =>
@@ -606,7 +601,7 @@ test('the menu brings you exactly to a part of the first page', async ({ page })
 
 test('a reload, and coming back from another page, keeps your place on the first page', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('main.story')).toHaveAttribute('data-ride', 'on');
+  await expect(page.locator('.nav')).toHaveAttribute('data-bones', 'fill');
   await page.waitForTimeout(500);
   const y = () => page.evaluate(() => scrollY),
     end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
@@ -627,119 +622,143 @@ test('a reload, and coming back from another page, keeps your place on the first
   // A link to the page itself still begins at the top.
   await page.locator('.nav .cta a').click();
   await page.locator('.brand').click();
-  await expect(page.locator('main.story')).toHaveAttribute('data-ride', 'on');
+  await expect(page.locator('.nav')).toHaveAttribute('data-bones', 'fill');
   await expect.poll(y).toBeLessThan(5);
 });
 
-test('the scrolling is the camera: the same place shows the same picture, and nothing moves by itself', async ({
-  page,
-}) => {
-  const bad = listen(page);
-  await page.goto('/');
-  await page.waitForTimeout(2600);
-  const to = (part: number, far: number) =>
-      page.evaluate(
-        ([i, x]) => {
-          const all = document.querySelectorAll<HTMLElement>('.stop'),
-            a = all[i!]!,
-            end = a.offsetTop + Math.max(0, (a.firstElementChild as HTMLElement).offsetHeight - innerHeight);
-          scrollTo({ top: end + (all[i! + 1]!.offsetTop - end) * x!, behavior: 'instant' });
-        },
-        [part, far],
-      ),
-    look = async (part: number, far: number) => {
-      await to(part, far);
-      await page.waitForTimeout(2200);
-      return (await page.screenshot()).toString('base64');
-    },
-    /** How much two pictures differ below the menu, from 0 to 255 for each dot on average, and how much light is in the first. */
-    differ = (a: string, b: string) =>
-      page.evaluate(
-        async (both) => {
-          const [p, q] = await Promise.all(
-            both.map(async (x) => {
-              const raw = Uint8Array.from(atob(x), (c) => c.charCodeAt(0)),
-                img = await createImageBitmap(new Blob([raw], { type: 'image/png' })),
-                pen = new OffscreenCanvas(360, 225).getContext('2d')!;
-              pen.drawImage(img, 0, 0, 360, 225);
-              return pen.getImageData(0, 25, 360, 200).data;
-            }),
-          );
-          let sum = 0,
-            light = 0;
-          for (let i = 0; i < p!.length; i += 4) {
-            sum += Math.abs(p![i]! - q![i]!);
-            light += p![i]! - 13;
-          }
-          return { sum: sum / (p!.length / 4), light: light / (p!.length / 4) };
-        },
-        [a, b],
-      );
-  const down = await look(1, 0.4),
-    further = await look(1, 0.6);
-  await to(2, 0.2);
-  await page.waitForTimeout(500);
-  const up = await look(1, 0.4),
-    y = await page.evaluate(() => scrollY);
-  await page.waitForTimeout(1500);
-  expect(await page.evaluate(() => scrollY), 'the page never scrolls by itself').toBe(y);
-  const later = (await page.screenshot()).toString('base64'),
-    same = await differ(down, up),
-    waited = await differ(up, later),
-    moved = await differ(down, further);
-  expect(same.light, 'halfway there is something to see').toBeGreaterThan(1.5);
-  expect(moved.sum, 'scrolling on moves the camera').toBeGreaterThan(2);
-  expect(same.sum, 'from above and from below').toBeLessThan(moved.sum / 4);
-  expect(waited.sum, 'stopping halfway').toBeLessThan(moved.sum / 4);
-  expect(bad).toEqual([]);
-});
-
-test('with less movement asked for, the page is flat, and otherwise it lies in 3D from the first screen to the last', async ({
+test('the page never scrolls by itself, what you read lies flat, and only what you have passed tilts back a little', async ({
   browser,
 }) => {
-  const look = async (reducedMotion: 'reduce' | 'no-preference') => {
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
     const c = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } }),
-      p = await c.newPage(),
-      seen: string[][] = [];
+      p = await c.newPage();
     await p.goto('/');
     await p.waitForTimeout(1500);
     const end = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-    for (let k = 0; k <= 16; k++) {
-      await p.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), (end * k) / 16);
+    let most = 0;
+    for (let k = 0; k <= 12; k++) {
+      const y = Math.round((end * k) / 12);
+      await p.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y);
       await p.waitForTimeout(350);
-      seen.push(
-        await p.evaluate(() =>
-          [...document.querySelectorAll<HTMLElement>('.story :is([data-lift], [data-calm])')]
-            .filter((e) => {
-              // Something small in a piece goes along with it.
-              if (e.parentElement!.closest('[data-lift], [data-calm]')) return false;
-              const q = e.getBoundingClientRect();
-              return +getComputedStyle(e).opacity > 0.5 && q.height && q.bottom > 90 && q.top < innerHeight;
+      const seen = await p.evaluate(() => {
+        const shown = (e: Element) => {
+          const q = e.getBoundingClientRect();
+          return q.height && q.bottom > 120 && q.top < innerHeight;
+        };
+        return {
+          words: [...document.querySelectorAll('.story :is(h1, h2, p, a, button, pre, li, figure)')].filter(shown)
+            .length,
+          // Nothing but a whole section may tilt. A flat matrix is [size, 0, 0, size, x, y].
+          slanted: [...document.querySelectorAll('.story :is(h1, h2, p, a, button, pre, li, figure)')]
+            .filter(shown)
+            .flatMap((e) => {
+              const all: string[] = [];
+              for (let k: Element | null = e; k && k.id !== 'main'; k = k.parentElement)
+                if (!k.matches('.scene')) all.push(getComputedStyle(k).transform);
+              return all;
             })
-            .map((e) => getComputedStyle(e).transform),
-        ),
-      );
+            .filter((t) => t !== 'none' && !/^matrix\(([\d.]+), 0, 0, \1,/.test(t)),
+          sections: [...document.querySelectorAll<HTMLElement>('.story .stop')].flatMap((e) => {
+            const t = getComputedStyle(e.querySelector('.scene')!).transform,
+              q = e.getBoundingClientRect(),
+              m = new DOMMatrix(t);
+            if (q.bottom < 0 || q.top > innerHeight) return [];
+            return {
+              id: e.id,
+              by: innerHeight - q.bottom,
+              flat: t === 'none',
+              turn: Math.atan2(m.m23, m.m22),
+              side: m.m12,
+            };
+          }),
+          at: scrollY,
+        };
+      });
+      expect(seen.words, `place ${k} has words`).toBeGreaterThan(0);
+      expect(seen.slanted, `place ${k}`).toEqual([]);
+      expect(Math.abs(seen.at - y), `place ${k}`).toBeLessThan(2);
+      for (const s of seen.sections) {
+        const at = `${s.id} at place ${k}`;
+        // The section that reaches the bottom of the window is the one you read.
+        if (reducedMotion === 'reduce' || s.by <= 0) expect(s.flat, at).toBe(true);
+        // Backwards only, never sideways, and never more than 36 degrees, which only its last bit at the very top has.
+        expect(s.side, at).toBe(0);
+        expect(s.turn, at).toBeGreaterThanOrEqual(0);
+        expect(s.turn, at).toBeLessThan(0.63);
+        if (s.by < 450) expect(s.turn, at).toBeLessThan(0.31);
+        most = Math.max(most, s.turn);
+      }
     }
+    if (reducedMotion === 'reduce') expect(most).toBe(0);
+    else expect(most, 'something tilts').toBeGreaterThan(0.1);
     await c.close();
-    return seen;
-  };
-  const [flat, ride] = await Promise.all([look('reduce'), look('no-preference')]);
-  for (const all of flat) for (const t of all) expect(t).not.toContain('matrix3d');
-  ride.forEach((all, k) => {
-    expect(all.length, `place ${k} has words`).toBeGreaterThan(0);
-    for (const t of all) expect(t, `place ${k}`).toContain('matrix3d');
-    // Everything near you lies at the same angle. What rolls over the far edge is steeper.
-    const steep = all.map((t) => {
-      const m = t.slice(9, -1).split(',').map(Number);
-      return m[7]! / m[0]!;
-    });
-    const near = Math.min(...steep);
-    expect(steep.filter((x) => Math.abs(x - near) < 1e-5).length, `place ${k}`).toBeGreaterThan(0);
-    for (const x of steep) expect(x, `place ${k}`).toBeGreaterThan(near - 1e-5);
-  });
+  }
 });
 
-test('a link to a part shows its headline below the bar, also on a phone held sideways', async ({ page }) => {
+test('lights swirl around the mouse in the circle it points at, and stay inside it', async ({ browser }) => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    const c = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } }),
+      p = await c.newPage();
+    await p.goto('/');
+    await p.waitForTimeout(1500);
+    await p.locator('#projects').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+    await p.waitForTimeout(4500);
+    const ring = (await p.locator('.names a').nth(3).locator('i').boundingBox())!,
+      r = ring.width / 2,
+      [x, y] = [ring.x + r, ring.y + ring.height / 2],
+      clip = { x: Math.round(x - r * 2), y: Math.round(y - r), width: Math.round(r * 4), height: Math.round(r * 2) },
+      /** The middle of the orange lights in this circle, from the middle of the circle, and how many orange lights are beside it. */
+      orange = async () => {
+        const png = (await p.screenshot({ clip })).toString('base64');
+        return p.evaluate(
+          async ([png, r]) => {
+            const img = new Image();
+            img.src = `data:image/png;base64,${png}`;
+            await img.decode();
+            const g = Object.assign(document.createElement('canvas'), {
+              width: img.width,
+              height: img.height,
+            }).getContext('2d')!;
+            g.drawImage(img, 0, 0);
+            const d = g.getImageData(0, 0, img.width, img.height).data;
+            let [n, sx, sy, out] = [0, 0, 0, 0];
+            for (let i = 0; i < d.length; i += 4) {
+              if (d[i]! < 130 || d[i]! < d[i + 2]! * 1.6) continue;
+              const u = ((i / 4) % img.width) - img.width / 2,
+                v = Math.floor(i / 4 / img.width) - img.height / 2;
+              if (Math.hypot(u, v) > (r as number)) out++;
+              else ((n += 1), (sx += u), (sy += v));
+            }
+            return { n, x: sx / n, y: sy / n, out };
+          },
+          [png, r] as const,
+        );
+      };
+    const before = await orange();
+    expect(before.n).toBeGreaterThan(20);
+    await p.mouse.move(x, y);
+    await p.mouse.move(x + r * 0.4, y - r * 0.2, { steps: 5 });
+    await p.waitForTimeout(1200);
+    const on = await orange();
+    if (reducedMotion === 'reduce') {
+      expect(Math.abs(on.x - before.x)).toBeLessThan(1);
+      expect(Math.abs(on.y - before.y)).toBeLessThan(1);
+    } else {
+      // Its heart, the repeats, has come to the mouse, and nothing left the circle.
+      expect(on.x - before.x).toBeGreaterThan(r * 0.2);
+      expect(on.y - before.y).toBeLessThan(-r * 0.08);
+      expect(on.out).toBeLessThanOrEqual(before.out + 4);
+      await p.mouse.move(x, 700);
+      await p.waitForTimeout(2500);
+      const after = await orange();
+      expect(Math.abs(after.x - before.x), 'it goes back').toBeLessThan(2);
+      expect(Math.abs(after.y - before.y), 'it goes back').toBeLessThan(2);
+    }
+    await c.close();
+  }
+});
+
+test('a link to a part shows its headline below the dock, also on a phone held sideways', async ({ page }) => {
   for (const [width, height] of [
     [844, 390],
     [1366, 625],
@@ -747,7 +766,7 @@ test('a link to a part shows its headline below the bar, also on a phone held si
   ] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
-    await expect(page.locator('#main')).toHaveAttribute('data-ride', 'on');
+    await expect(page.locator('.names a')).toHaveCount(41);
     for (const id of ['projects', 'reveal', 'gate', 'reads', 'proof', 'clean', 'give', 'yours']) {
       await page.locator(`#${id}`).evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
       const at = `${id} at ${width}`;
@@ -769,15 +788,24 @@ test('a link to a part shows its headline below the bar, also on a phone held si
   }
 });
 
-test('with less movement asked for, still lines lie beside the page, and with high contrast there are none', async ({
+test('still lines lie beside the page and never under its words, and with high contrast there are none', async ({
   page,
 }) => {
   const lines = () => page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   const file = page.waitForResponse('**/land.svg');
   await page.goto('/');
   expect((await file).status()).toBe(200);
   expect(await lines()).toContain('land.svg');
+  // They end where the words begin, and below the dock.
+  const free = await page.evaluate(() => {
+    const css = getComputedStyle(document.body, '::before');
+    return {
+      side: document.querySelector('h1')!.getBoundingClientRect().left - parseFloat(css.width) * 0.85,
+      top: parseFloat(css.top) - document.querySelector('.nav')!.getBoundingClientRect().bottom,
+    };
+  });
+  expect(free.side).toBeGreaterThan(-45);
+  expect(free.top).toBeGreaterThan(20);
   await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
   await expect.poll(lines).toBe('none');
 });
@@ -832,22 +860,33 @@ test('what you have read moves away evenly, comes back the same way, and the 44 
     from = await page.locator('#projects').evaluate((e) => (e as HTMLElement).offsetTop - innerHeight * 0.45),
     down = [];
   for (let k = 0; k < 6; k++) down.push(await at(from + k * 170));
+  const vh = await page.evaluate(() => innerHeight),
+    low = await page.locator('#projects').evaluate((e) => e.getBoundingClientRect().bottom + scrollY);
   down.slice(1).forEach((q, k) => {
-    expect(q.width, `step ${k}`).toBeLessThan(down[k]!.width);
-    expect(q.y, `step ${k}`).toBeLessThan(down[k]!.y);
-    // It never stands still or slows down for a section.
-    if (k) expect(down[k]!.y - q.y, `step ${k}`).toBeGreaterThan((down[k - 1]!.y - down[k]!.y) * 0.55);
+    const before = down[k]!,
+      gone = before.y - q.y;
+    if (from + (k + 1) * 170 + vh <= low) {
+      // While you read this section, it goes exactly as far as you scroll and keeps its size.
+      expect(Math.abs(q.width - before.width), `step ${k}`).toBeLessThan(1);
+      expect(Math.abs(gone - 170), `step ${k}`).toBeLessThan(2);
+    } else {
+      // After that it also tilts back a little: always on its way up, slower, and only a little smaller each time.
+      expect(gone, `step ${k}`).toBeGreaterThan(40);
+      expect(gone, `step ${k}`).toBeLessThan(172);
+      expect(q.width, `step ${k}`).toBeLessThan(before.width + 0.5);
+      expect(q.width, `step ${k}`).toBeGreaterThan(before.width * 0.88);
+    }
   });
   for (let k = 4; k >= 0; k--) {
     const q = await at(from + k * 170);
     expect(Math.abs(q.y - down[k]!.y), `back at ${k}`).toBeLessThan(1);
     expect(Math.abs(q.width - down[k]!.width), `back at ${k}`).toBeLessThan(1);
   }
-  // Over half a window of scrolling every circle can be pressed.
+  // While its circles are in the window, every one of them can be pressed.
   await page.evaluate(() => document.getElementById('projects')!.scrollIntoView({ behavior: 'instant' }));
   await page.waitForTimeout(900);
   const rest = await page.evaluate(() => scrollY);
-  for (const by of [0, 250, 480]) {
+  for (const by of [0, 60, 110]) {
     await at(rest + by);
     // With a real mouse. The test's own "click" scrolls the page when a circle is just rising towards the mouse.
     for (const k of [0, 8, 20, 40]) {
@@ -865,45 +904,14 @@ test('what you have read moves away evenly, comes back the same way, and the 44 
   }
 });
 
-test('what you point at comes up towards you and settles again, and the keyboard and the browser find words far away', async ({
-  page,
-  browserName,
-}) => {
+test('the keyboard and the browser find words far away', async ({ page, browserName }) => {
   await page.goto('/');
   await page.waitForTimeout(2200);
-  const high = (q: string) =>
-      page
-        .locator(q)
-        .first()
-        .evaluate((e) => parseFloat(e.style.getPropertyValue('--h'))),
-    // The matrix says how steep something lies, and that must not change when it comes up.
-    steep = (q: string) =>
-      page
-        .locator(q)
-        .first()
-        .evaluate((e) => {
-          const m = e.style.transform.slice(9, -1).split(',').map(Number);
-          return m[7]! / m[0]!;
-        });
-  for (const q of ['.start-in h1', '.start-in .big', '.askbox-form', '.explore-btn']) {
-    await page.mouse.move(1430, 300);
-    await expect.poll(() => high(q)).toBeLessThan(27);
-    const rest = await high(q),
-      lies = await steep(q),
-      low = (await page.locator(q).first().boundingBox())!;
-    await page.locator(q).first().hover();
-    await expect.poll(() => high(q), { message: q }).toBeGreaterThan(rest + 15);
-    // One degree would be 1e-5.
-    expect(Math.abs((await steep(q)) - lies), q).toBeLessThan(3e-6);
-    expect((await page.locator(q).first().boundingBox())!.width, q).toBeGreaterThan(low.width);
-  }
   // Tab reaches a link in another section, and the page goes there.
   await page.locator('#proof a').first().focus();
   await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
   await page.waitForTimeout(1200);
-  const seen = page.locator('#proof :focus');
-  await expect(seen).toBeInViewport({ ratio: WHOLE });
-  await expect.poll(() => high('#proof .race-name:has(:focus)')).toBeGreaterThan(35);
+  await expect(page.locator('#proof :focus')).toBeInViewport({ ratio: WHOLE });
   // So does whatever the browser itself wants to show, like a word somebody searches for.
   for (const q of ['#give .picks ol li:last-child', '#gate .gate-code', '#start h1']) {
     await page.locator(q).evaluate((e) => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -912,39 +920,37 @@ test('what you point at comes up towards you and settles again, and the keyboard
   }
 });
 
-test('on a phone a tap lifts words, and a link or button works at the first tap', async ({ browser, browserName }) => {
+test('on a phone the text box works at the first tap, and a tap on a circle chooses it for the button', async ({
+  browser,
+  browserName,
+}) => {
   test.skip(browserName === 'firefox', 'Firefox can’t play a phone here.');
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }),
-    page = await c.newPage(),
-    high = (q: string) => page.locator(q).evaluate((e) => parseFloat(e.style.getPropertyValue('--h')));
+    page = await c.newPage();
   await page.route('https://api.github.com/**', (r) => r.abort());
   await page.goto('/');
   await page.waitForTimeout(2200);
-  const rest = await high('.start-in h1');
-  await page.locator('.start-in h1').tap();
-  await expect.poll(() => high('.start-in h1')).toBeGreaterThan(rest + 10);
-  await expect.poll(() => high('.start-in h1')).toBeLessThan(rest + 1);
   await page.locator('.start-in input').tap();
   await expect(page.locator('.start-in input')).toBeFocused();
   await page.locator('#projects').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
   await page.waitForTimeout(1500);
   await page.locator('.names a').nth(2).tap();
+  await expect(page.locator('.names-say')).toContainText('bootstrap');
+  await page.locator('.names-say a').tap();
   await expect(page).toHaveURL(/\/repeats\?of=twbs\/bootstrap$/);
   await c.close();
 });
 
-test('on the way the lights fly in 3D: near ones are large, far ones are small, and none lies on words', async ({
-  page,
-}) => {
+test('on the way the lights fly in one stream, and none lies on words', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(2600);
   await page.evaluate(() => {
-    scrollTo({ top: innerHeight * 1.8, behavior: 'instant' });
+    document.getElementById('reveal')!.scrollIntoView({ behavior: 'instant' });
   });
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(450);
   const seen = await page.evaluate(
     () =>
-      new Promise<{ small: number; large: number; near: number }>((ok) => {
+      new Promise<{ all: number; near: number }>((ok) => {
         document.dispatchEvent(new Event('visibilitychange'));
         requestAnimationFrame(() => {
           const c = document.createElement('canvas');
@@ -953,36 +959,14 @@ test('on the way the lights fly in 3D: near ones are large, far ones are small, 
           const x = c.getContext('2d', { willReadFrequently: true })!;
           x.drawImage(document.querySelector<HTMLCanvasElement>('.lights')!, 0, 0, innerWidth, innerHeight);
           const d = x.getImageData(0, 0, innerWidth, innerHeight).data,
-            lit = (i: number) => d[i * 4]! > 95,
-            done = new Uint8Array(innerWidth * innerHeight),
-            // How many dots each light has.
-            sizes: number[] = [];
-          for (let i = 0; i < done.length; i++) {
-            if (done[i] || !lit(i)) continue;
-            const go = [i];
-            let n = 0;
-            done[i] = 1;
-            for (let k; (k = go.pop()) !== undefined; n++)
-              for (const j of [k - 1, k + 1, k - innerWidth, k + innerWidth])
-                if (j >= 0 && j < done.length && !done[j] && lit(j)) {
-                  done[j] = 1;
-                  go.push(j);
-                }
-            sizes.push(n);
-          }
-          const w = document.querySelector('#projects h2')!.getBoundingClientRect(),
-            // Further away the lines are shorter, so the corners of this box have no words.
-            behind = x.getImageData(w.left + w.width * 0.05, w.top, w.width * 0.9, Math.max(1, w.height)).data;
-          ok({
-            small: sizes.filter((n) => n < 12).length,
-            large: sizes.filter((n) => n > 60 && n < 900).length,
-            near: behind.filter((v, i) => i % 4 === 0 && v > 95).length,
-          });
+            w = document.querySelector('#reveal h2')!.getBoundingClientRect(),
+            behind = x.getImageData(w.left, w.top, w.width, Math.max(1, w.height)).data,
+            lit = (v: Uint8ClampedArray) => v.filter((v, i) => i % 4 === 0 && v > 95).length;
+          ok({ all: lit(d), near: lit(behind) });
         });
       }),
   );
-  expect(seen.small, 'far away').toBeGreaterThan(200);
-  expect(seen.large, 'close by').toBeGreaterThan(20);
+  expect(seen.all, 'on their way').toBeGreaterThan(2000);
   expect(seen.near, 'behind the words').toBe(0);
 });
 
@@ -1073,10 +1057,14 @@ test('on a large screen everything grows with it, and nothing runs into its neig
   const sizes = async (width: number, height: number) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
-    await expect(page.locator('main[data-ride="on"]')).toBeAttached();
+    await expect(page.locator('.names a')).toHaveCount(41);
     return page.evaluate(() => {
       const wide = (s: string) => document.querySelector<HTMLElement>(s)!.offsetWidth,
-        type = (s: string) => parseFloat(getComputedStyle(document.querySelector(s)!).fontSize);
+        // How large the letters really are, also where the whole piece is made larger.
+        type = (s: string) => {
+          const e = document.querySelector<HTMLElement & { currentCSSZoom?: number }>(s)!;
+          return parseFloat(getComputedStyle(e).fontSize) * (e.currentCSSZoom ?? 1);
+        };
       return {
         bar: wide('.gate-line i'),
         over: document.querySelector('.hours-words .lightkey')!.scrollWidth - wide('.hours-words .lightkey'),
@@ -1135,14 +1123,17 @@ test('on a tablet the 44 projects have names, six in a row, and nothing lies on 
   await page.locator('#projects').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
   await page.waitForTimeout(1500);
   const rows = await page.evaluate(() =>
-    [...document.querySelectorAll('.names-row')].map((r) =>
-      [...r.querySelectorAll('a > span')].map((e) => {
-        const words = document.createRange();
-        words.selectNodeContents(e);
-        const q = words.getBoundingClientRect(),
-          box = e.getBoundingClientRect();
-        return { left: Math.max(q.left, box.left), right: Math.min(q.right, box.right), high: q.height };
-      }),
+    [...new Set([...document.querySelectorAll<HTMLElement>('.names a')].map((a) => a.offsetTop))].map((top) =>
+      [...document.querySelectorAll<HTMLElement>('.names a')]
+        .filter((a) => a.offsetTop === top)
+        .map((a) => {
+          const e = a.querySelector('span')!;
+          const words = document.createRange();
+          words.selectNodeContents(e);
+          const q = words.getBoundingClientRect(),
+            box = e.getBoundingClientRect();
+          return { left: Math.max(q.left, box.left), right: Math.min(q.right, box.right), high: q.height };
+        }),
     ),
   );
   expect(rows.map((r) => r.length)).toEqual([6, 6, 6, 6, 6, 6, 5]);

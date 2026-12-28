@@ -5,17 +5,17 @@ import Link from 'next/link';
 import { restCell } from '@/lib/page';
 import { useCell } from '@/lib/use';
 import { useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-/** The owner's settings (December 28, 2026). */
+/** The owner's settings (December 28, 2026), but in the orange of this site and not in all colors. */
 const LOOK = {
-    color: '#f09000',
-    colorMode: 'spectrum',
+    color: '#ff6b2b',
+    colorMode: 'fixed',
     speed: 0.7,
     paused: false,
     phase: 0,
     feather: 100,
     projectionScale: 174.7,
     intensity: 1.4,
-    grain: 0.105,
+    grain: 0,
     seed: 7,
     borderRadius: 50,
   } as const,

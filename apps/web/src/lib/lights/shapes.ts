@@ -32,7 +32,7 @@ export type Shape = {
     r: number,
   ][];
 };
-/** How it moves by itself: waves like cloth, or streams sideways. */
+/** How it moves by itself: sways in the wind, or streams sideways. */
 export type Move = [wave: number, stream: number];
 export type View = {
   /** Half of what the camera sees at distance 10. */ w: number;
@@ -338,7 +338,8 @@ const spacious = (v: View): Room => {
   // The bar below the slides of the demo stands in front of the lights.
   const bar = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.deck-bar'),
     up = bar ? (bar.offsetHeight / innerHeight) * v.h : 0;
-  const words = v.tall && typeof document !== 'undefined' && document.querySelector<HTMLElement>('.names-say');
+  const words =
+    (v.tall || lying()) && typeof document !== 'undefined' && document.querySelector<HTMLElement>('.names-say');
   if (words) {
     // On a phone the circles begin where the words end, and don't stand further apart than they need to.
     const unit = (v.h * 2) / innerHeight,
@@ -348,8 +349,14 @@ const spacious = (v: View): Room => {
   }
   return v.tall ? { x: 0, y: up - 2, w: v.w * 0.9, h: 2.3 - up } : { x: 0, y: up - 1.5, w: v.w * 0.9, h: 3 - up };
 };
+/** A phone held sideways. Below the dock and the words there is only room for the circles. The talk has no dock there. */
+const lying = () =>
+  typeof innerWidth !== 'undefined' &&
+  innerHeight <= 520 &&
+  innerWidth / innerHeight >= 0.95 &&
+  !document.querySelector('.deck');
 /** Names are shown from 700 wide, like in the styles, and then one has to fit under each project. */
-export const hasNames = () => typeof innerWidth === 'undefined' || innerWidth >= 700;
+export const hasNames = () => typeof innerWidth === 'undefined' || (innerWidth >= 700 && !lying());
 /** How far the tile of a project reaches beyond its lights: 5 pixels. */
 const rimOf = (v: View) => (v.h * 2 * 5) / (typeof innerHeight === 'undefined' ? 800 : innerHeight);
 /** On the finder, a row lower than this has no names, because they would leave little room for the circles. In pixels. */
@@ -563,7 +570,6 @@ export const lanes = (v: View): Shape => {
       (x / v.w + 1) * 0.3 + Math.abs(lane) / 60,
     ];
   });
-  s.tiles = [[0, mid, v.w * 1.06, gap * 25, 0, 0, 0]];
   return s;
 };
 /** 4, on a computer: the same lanes wound into a rope that twists towards the gate. Too fine for the few lights of a phone. */
@@ -594,7 +600,6 @@ export const rope = (v: View): Shape => {
       (x + 1) * 0.3,
     ];
   });
-  s.tiles = [[0, -0.35, v.w * 1.06, big * 1.16, 0, 0, 0]];
   return s;
 };
 /** 6. A ring of 24 hours made of fine rays. The cleaner an hour is, the longer its rays. `clean`: 0 to 1 for each hour. */
@@ -668,12 +673,6 @@ export function word(
       [a, b] = ink.dots[k % n] ?? [0.5, 0.5];
     return [(a * 2 - 1) * w, up - (b * 2 - 1) * h, 0, size, 0, k < n ? 0.95 : 0, 0, a * 0.8 + part(i * 0.618) * 0.2];
   });
-  // The same room above the letters as below them, whether or not one hangs down like a p.
-  const b = ink.dots.map((q) => q[1]),
-    [top, low] = b.length ? [Math.min(...b), Math.max(...b)] : [0, 1];
-  s.tiles = [
-    [0, up - (top + low - 1) * h, Math.min(v.w * 0.97, w + h * 0.2), (low - top) * h + h * 0.26, h * 0.22, 0, 0],
-  ];
   return s;
 }
 /** About `count` dots in even rows inside the letters of a word. Needs a browser. */
@@ -747,11 +746,13 @@ export function mapped(v: View): { at: Group[]; grid: NonNullable<Shape['grid']>
     unit = (v.h * 2) / vh,
     plan = (cols: number) => {
       const rows = Math.ceil(PROJECTS.length / cols),
-        W = (vw * 0.96) / cols,
+        // On a wide window the button at the top right stands beside the last circle and not on it.
+        W = (vw * (vw < 1100 ? 0.96 : 0.84)) / cols,
         big = W * 0.4,
-        H = big * 2 + (vw < 1800 ? 146 : 170);
+        // Below each circle there is room for its name on up to three lines, and what part of it was repeats.
+        H = big * 2 + (vw < 1800 ? 104 : 128);
       // How wide a square looks once the camera is high enough for all rows.
-      return { cols, rows, W, big, H, seen: W / Math.max(1, (rows * H * 0.72) / (vh - 90)) };
+      return { cols, rows, W, big, H, seen: W / Math.max(1, (rows * H) / (vh - 90)) };
     },
     // In a low window four long rows leave more room for the names than five short ones.
     [nine, eleven] = [plan(9), plan(11)],
@@ -929,7 +930,8 @@ export function tree(v: View, id = ''): Shape {
   for (const { from, to, wide } of TWIGS)
     sums.push((sum += Math.hypot(...to.map((x, k) => x - from[k]!)) * Math.max(wide, v.few ? 0.006 : 0.013)));
   const s = build(
-    STILL,
+    // A little wind in its crown.
+    [0.02, 0],
     (i) => {
       const k = NTH[i]!,
         hot = LIGHTS[i]!.hot;
@@ -974,7 +976,6 @@ export function tree(v: View, id = ''): Shape {
     },
     [r.x, r.y],
   );
-  s.tiles = [[r.x, r.y + 0.06 * u, 1.2 * u, 1.22 * u, 0.14 * u, 0, 0]];
   return s;
 }
 /** Lights that this page has no use for wait below the window. */

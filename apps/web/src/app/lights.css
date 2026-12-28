@@ -22,15 +22,20 @@ html:has(.story, .look) {
   --quiet: #4d5b61;
   color: var(--color-ink);
 }
+/* The first words of a section stand clear of the dock. In the demo there is none. */
+.scene {
+  --below: calc(var(--bar) + 30px);
+}
+.deck .scene {
+  --below: 0px;
+}
 .scene {
   --side: clamp(20px, 5vw, 84px);
   position: relative;
   min-height: 100svh;
   overflow: clip;
-}
-.fig,
-.svh {
-  display: none;
+  /* What has been scrolled past tilts back around its lower edge. */
+  transform-origin: 50% 100%;
 }
 .scene.paper {
   min-height: 0;
@@ -66,7 +71,8 @@ html:has(.story, .look) {
   font-size: min(6.3vw, 14.5svh);
   line-height: 0.98;
   letter-spacing: -0.03em;
-  white-space: nowrap;
+  /* Two lines here. In another language they may be more, and stay off the picture beside them. */
+  max-width: 8.2em;
   margin: 0 0 0.24em -0.04em;
   width: fit-content;
 }
@@ -112,6 +118,17 @@ html:has(.story, .look) {
   font-size: 1.1875rem;
   font-weight: 600;
   color: var(--color-paper);
+}
+/* Longer words, as in a translated page, break before they reach the next ball. */
+.scene-start .tags li {
+  width: max-content;
+  max-width: 27vw;
+  white-space: normal;
+}
+@media (min-width: 940px) {
+  .scene-start .tags li {
+    max-width: 12.4vw;
+  }
 }
 .judged .overruled {
   padding: 10px 14px;
@@ -294,7 +311,7 @@ html:has(.story, .look) {
   position: absolute;
   left: var(--side);
   right: var(--side);
-  top: clamp(84px, 11svh, 116px);
+  top: max(clamp(84px, 11svh, 116px), var(--below));
   font-size: clamp(30px, 3.2vw, 52px);
   width: fit-content;
   pointer-events: none;
@@ -331,7 +348,7 @@ html:has(.story, .look) {
 .gate-words {
   position: absolute;
   left: var(--side);
-  top: clamp(84px, 13svh, 130px);
+  top: max(clamp(84px, 13svh, 130px), var(--below));
   max-width: calc(100% - 2 * var(--side));
 }
 .gate-words p {
@@ -352,7 +369,8 @@ html:has(.story, .look) {
 }
 .gate-line i {
   position: absolute;
-  inset: 0 36px;
+  /* As wide as before on a laptop, and wider on a big screen. */
+  inset: 0 calc(50% - max(2px, 0.18vw));
   border-radius: 9px;
   background: var(--color-paper);
 }
@@ -396,7 +414,7 @@ html:has(.story, .look) {
   text-align: right;
 }
 .gate-count b {
-  font-size: clamp(56px, 9vw, 150px);
+  font-size: clamp(56px, min(9vw, 15.6svh), 240px);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 0.8;
@@ -967,7 +985,7 @@ li[data-lit] .stamp {
     }
   }
   .scene-projects h2 {
-    top: 72px;
+    top: max(72px, var(--below));
     font-size: clamp(1.75rem, 7.8vw, 40px);
     padding-right: 0;
   }
@@ -2345,7 +2363,7 @@ html:has(.learn) {
 :is(.scene-reads, .scene-proof, .scene-give) {
   display: grid;
   align-content: center;
-  padding: clamp(80px, 13svh, 140px) var(--side);
+  padding: max(clamp(80px, 13svh, 140px), var(--below)) var(--side) clamp(60px, 10svh, 140px);
 }
 .picks ol li {
   border-color: #55666e;
@@ -2383,7 +2401,7 @@ html:has(.learn) {
 /* The smallest phones: the words start higher, and the talk has no menu on top of them, as on a phone held sideways. */
 @media (max-width: 400px) and (max-height: 620px) {
   .gate-words {
-    top: 28px;
+    top: max(28px, var(--below));
   }
   /* Two lines instead of three, so the lights fit between them and the number. */
   .deck .gate-words p {
@@ -2449,7 +2467,7 @@ html:has(.learn) {
     display: none;
   }
   .scene-projects h2 {
-    top: 30px;
+    top: max(30px, var(--below));
   }
   .names-say {
     top: max(138px, var(--after, 0px));
@@ -2533,7 +2551,7 @@ html:has(.learn) {
     font-size: 0.9375rem;
   }
   .scene-projects h2 {
-    top: 18px;
+    top: max(18px, var(--below));
     font-size: min(25px, 3.3vw);
   }
   .names-say {
@@ -2545,7 +2563,7 @@ html:has(.learn) {
     display: none;
   }
   .gate-words {
-    top: 22px;
+    top: max(22px, var(--below));
   }
   .gate-words p {
     font-size: min(19px, 2.4vw);
@@ -2915,7 +2933,7 @@ h1.repo > span {
   }
 }
 @media (max-width: 19.9em) and (max-aspect-ratio: 19/20) {
-  .story:not([data-ride]) .scene-start {
+  .story .scene-start {
     min-height: max(100svh, 430px + 31.5rem);
   }
 }
@@ -2949,5 +2967,147 @@ h1.repo > span {
   }
   .deck .reads-piles b {
     font-size: 30px;
+  }
+}
+/* On a big screen that is also high, the words of the first page grow as much as the window does. */
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .story:not(.deck) {
+    --more: 1.2;
+  }
+}
+@media (min-width: 2300px) and (min-height: 1250px) {
+  .story:not(.deck) {
+    --more: 1.55;
+  }
+}
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .story:not(.deck)
+    :is(
+      .askbox,
+      .start-in > .big,
+      .start-key,
+      .explore-btn,
+      .tags b,
+      .tags span,
+      .names-say > *,
+      .names a > span,
+      .reveal-in > p,
+      .gate-words > p,
+      .gate-code > *,
+      .reads-words > :not(h2, .reads-piles),
+      .reads-piles figcaption,
+      .file,
+      .race-name,
+      .race > p,
+      .hours-words > :not(h2),
+      .ring-in small,
+      .hourring > span i,
+      .picks > :not(h2)
+    ) {
+    zoom: var(--more);
+  }
+  .story:not(.deck) .hours-words > .lightkey {
+    white-space: normal;
+  }
+  .story:not(.deck) .race li small {
+    font-size: calc(1.0625rem * var(--more));
+  }
+  .story:not(.deck) :is(.start-key, .explore-btn, .names a > span) {
+    font-size: 1.0625rem;
+  }
+}
+/* On a low laptop window our own check still fits into one view. */
+@media (min-width: 940px) and (min-height: 521px) and (max-height: 720px) {
+  .story:not(.deck) .scene-proof {
+    padding-bottom: 12px;
+  }
+  .story:not(.deck) .race h2 {
+    font-size: 2.125rem;
+  }
+}
+/* On the smallest phones the sentence is short enough to end above the gate. */
+@media (max-width: 400px) and (max-height: 620px) {
+  .story:not(.deck) .gate-words h2 {
+    font-size: 1.625rem;
+  }
+  .story:not(.deck) .gate-words p {
+    margin-top: 8px;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+}
+/* In a low window the words of "1 in 13" begin below the dock, and not around the middle. */
+@media (min-aspect-ratio: 19/20) and (max-height: 520px) {
+  .story:not(.deck) .reveal-in {
+    top: var(--below);
+    translate: none;
+  }
+  .story:not(.deck) .reveal-n {
+    font-size: 19svh;
+  }
+  .story:not(.deck) .reveal-in p {
+    font-size: 1.0625rem;
+  }
+  .story:not(.deck) .scene {
+    --below: calc(var(--bar) + 16px);
+  }
+  .story .veil {
+    --deep: calc(var(--bar) + 18px);
+    --fade: 8px;
+  }
+  .story:not(.deck) .names span {
+    display: none;
+  }
+  .story:not(.deck) .gate-words p {
+    margin-top: 4px;
+    font-size: 1rem;
+  }
+  .story:not(.deck) .gate-line {
+    top: 150px;
+    bottom: 96px;
+  }
+  .story:not(.deck) .gate-count {
+    top: var(--below);
+  }
+  .story:not(.deck) .gate-count b {
+    display: inline;
+    font-size: 40px;
+  }
+  .story:not(.deck) .gate-code {
+    bottom: 12px;
+    padding: 6px 14px;
+  }
+  .story:not(.deck) .gate-code pre {
+    font-size: 0.78125rem;
+    line-height: 1.35;
+  }
+}
+/* Beside the words on wide windows: the lines of a map, some of them orange, over a faint warm light. They stand still, and end below the dock. */
+@media (min-width: 940px) and (forced-colors: none) and (min-height: 421px) {
+  html:not([data-explore]) body:not(:has(.deck))::before,
+  html:not([data-explore]) body:not(:has(.deck))::after {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    top: calc(var(--bar) + 38px);
+    bottom: 0;
+    left: 0;
+    width: 9vw;
+    background:
+      url('/land.svg') left top / 30vw auto repeat-y,
+      radial-gradient(100% 46% at 0 58%, rgb(255 107 43 / 0.3), transparent);
+    opacity: 0.6;
+    mask:
+      linear-gradient(90deg, #000 20%, rgb(0 0 0 / 0.2) 55%, transparent 85%), linear-gradient(transparent, #000 140px);
+    mask-composite: intersect;
+    pointer-events: none;
+  }
+  html:not([data-explore]) body:not(:has(.deck))::after {
+    left: auto;
+    right: 0;
+    transform: scaleX(-1);
+    background-position:
+      left -40vh,
+      0 0;
   }
 }

@@ -12,6 +12,7 @@ import { LightAnimal } from './LightAnimal';
 import { HowWeKnow } from './HowWeKnow';
 import { Main } from './Main';
 import { Sticker, StickerPicker } from './Sticker';
+import { Veil } from './Veil';
 
 type Who = { color: Color; animal: Animal };
 type Mine = { key: string; owner?: string; sticker: Who };
@@ -93,6 +94,7 @@ export function Club({ ready }: { ready: boolean }) {
               </p>
             </div>
           </section>
+          <Veil />
         </div>
       </>
     );
@@ -129,6 +131,7 @@ function Top({
         </p>
       </div>
       <LightAnimal animal={animal} lit={lit} />
+      <Veil />
     </header>
   );
 }
@@ -213,6 +216,7 @@ function Door({ open }: { open: (code: string) => void }) {
           <Front />
         </div>
         <Shared />
+        <Veil />
       </div>
     </>
   );
@@ -518,6 +522,7 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
             </div>
           )}
         </section>
+        <Veil />
       </div>
     </>
   );

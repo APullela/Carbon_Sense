@@ -20,7 +20,7 @@ void main(){
   FULL = `${HEAD} out vec2 s; void main(){ vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.; s=p*pane; gl_Position=vec4(p,0.,1.); }`,
   TILE_V = `${HEAD}
 in vec4 box; in vec3 more;
-uniform vec4 upBox[2]; uniform vec2 upZ; uniform float off, side, layer, low; uniform vec2 unit;
+uniform vec4 upBox[2]; uniform vec2 upZ; uniform float off, side, layer, low; uniform vec2 unit, bow;
 out vec2 at; out vec2 half_; out float corner, hole, tint, far, deep;
 void main(){
   vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; float up=0.;
@@ -31,6 +31,9 @@ void main(){
   if(layer<0.) p.y-=(low+up)*.5;
   p-=vec2(side,off); far=tilt.z+(p.y*tilt.y-z*tilt.x)/tilt.w;
   gl_Position=vec4(p.x/pane.x,(p.y*tilt.x+z*tilt.y)/pane.y,0.,far);
+  /* What has been scrolled past tilts back a little. */
+  float rise=p.y-bow.y;
+  if(bow.x>0.&&rise>0.){ far=1.+rise*sin(bow.x)/tilt.w; gl_Position=vec4(p.x/pane.x,(bow.y*far+rise*cos(bow.x))/pane.y,0.,far); }
   if(far<.12) gl_Position=vec4(2.,2.,2.,1.);
 }`,
   TILE_F = `${HEAD}
@@ -123,11 +126,13 @@ export function tiler(gl: WebGL2RenderingContext) {
       few: boolean,
       moves = false,
       side = 0,
+      bow: [number, number] = [0, 0],
     ) {
       common(tile, pose, dim);
       gl.bindVertexArray(hold(list, moves));
       gl.uniform1f(tile.at('off'), off);
       gl.uniform1f(tile.at('side'), side);
+      gl.uniform2f(tile.at('bow'), ...bow);
       gl.uniform1f(tile.at('low'), LOOK.low * thick);
       gl.uniform1f(tile.at('rest'), Math.min(1, pose.tilt * 4));
       gl.uniform2f(tile.at('unit'), ...unit);

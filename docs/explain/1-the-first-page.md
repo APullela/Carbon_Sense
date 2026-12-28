@@ -17,46 +17,32 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 - **Ring.** The next 24 hours. A longer bar is a cleaner hour. The scale is the same every day, so on a day when waiting hardly helps, the ring looks nearly even.
 - **Tree.** The repeats are its leaves, and they're green, because a gate can stop them. The other checks are the wood.
 - **Name.** At the end the lights write the project you looked up.
-- **Explore the lights.** The button on the first part. Every project lies on its own low tile on one floor, the most repeats first. It's the same disc as on the page. You drag the floor, come nearer, and press a name to open that project.
+- **Explore the lights.** The button on the first part. Every project lies on one large map, seen from straight above, the most repeats first. It's the same disc as on the page. You drag the map, come nearer, and press a name to open that project.
 
 ## How the lights move
 
 Each picture is a list of 14,303 places (`shapes.ts`). A small program on the graphics chip moves every light from its old place to its new one (`engine.ts`). All lights are drawn with one command, and that's why it stays quick.
 
-Your scrolling is the camera. The whole page is one long sheet that lies in front of you, from the first screen to the last. When you scroll, you travel along it. What you have read moves away and rolls over the far edge, and the next part arrives at the bottom of the window, close to you. Stop, and it stops. Scroll up, and it all comes back. It never scrolls by itself, and it's never faster in one place than in another.
+The page itself is an ordinary page. You scroll it like any other, and it never moves by itself. The part you're reading lies flat. Once its lower edge has left the bottom of the window, it tilts back a little on its way up, like a card leaning away from you (`past` in `floor.ts`). The words and the lights do exactly the same sum, so they stay together.
 
-The words are laid down by the browser, and the lights by the graphics chip. Both use the same few sums (`bend.ts`), so they stay together. Those sums say for every place on the page how high in the window it is and how large. A page that lies down looks shorter than it is, so everything on it is made 1.24 times as long, like words painted on a street. That way the letters look right to you. Up to two window heights away the page is flat. After that it bends down, like paper over the edge of a table.
+The lights lie in one fixed layer behind the words (`stage.ts`). When a new part takes over the window, its picture is called. The old picture unwinds into three strands that turn around each other like a rope, with the orange repeats as its core, and the rope winds up into the new picture. A light shines up for a moment as it lands. That takes about a second and a half, however you scroll. When you go back up, they fly back.
 
-The page is longer to scroll than to travel: with a mouse it moves about a third slower than your scrolling, with a finger a little slower. Two small functions turn one into the other (`travel.ts`), and everything that needs a place on the page asks them.
+There's never more than one light for a check. Words are ordinary text above the lights. The program knows where they are and draws no light there, so a stream goes out softly before it would cross a word.
 
-Beside the page lies dark land in layers, like a map (`beside.ts`). It's only there to look at and shows no data. The orange line in it isn't a repeat: repeats are always round lights.
+Circles turn slowly, each one against its neighbors, and the rope of the gate runs on. Point at a project's circle, and its lights swirl around your mouse until you leave. When nobody has done anything for 45 seconds, they come to rest and nothing is drawn any more (`Rest.tsx`). The first movement wakes them.
 
-Every piece of text, every card and every button lies on the page, a little above it, with a soft shadow. Point at one and it comes up towards you, always parallel to the page, and its shadow moves away and gets softer (`lay.ts`). The Tab key does the same, and so does a finger. It's all ordinary text, so you can select it, type in it and follow its links.
+Going to another page of the site works the same way: the lights fly on to that page's picture.
 
-There's one difficulty. The browser thinks a page is flat, so when it looks for a link that is far down, it scrolls to the wrong place. That's why pieces nobody can see yet wait below the window. When the browser wants to show one, our code notices and brings you there.
-
-The pictures stand on the page as real 3D figures (`figures.ts`): balls, a rope, a ring, piles and a tree. A light on the side that faces away from you is hidden by the figure itself. They turn slowly, and you see them from another side as you pass. The program draws them with a camera of their own that looks straight at them, because a ball near the edge of a wide picture would look like an egg.
-
-A part of the page is long enough that its picture stays for a while. The 44 projects stay longest, because there is the most to look at.
-
-On the way from one picture to the next the lights fly in real 3D, beside or above the page. The old picture opens in order, its lights follow one path in neat lanes, and the new picture builds up in order. Each trip has a path of its own (`motion.ts`). When you stop halfway they hang in the air, and when you scroll back everything happens the other way round.
-
-There's never more than one light for a check. The scrolling decides how far they are. Before a light is drawn, the program looks where it stands from your eye. If a word of the old or the new part lies behind it, that light goes out softly.
-
-Circles turn slowly by themselves, each one against its neighbors, and the rope of the gate runs on. When nobody has done anything for 45 seconds, they come to rest and nothing is drawn any more. Then the page only looks eight times a second if something has changed, and wakes up at your first movement.
-
-Going to another page of the site is different: there the lights fly over by themselves in one stream.
-
-Words are ordinary text on the page. The program knows where they are and draws no light there. The small names under the circles are too many to look at one by one, so each row of names counts as one place. They also have a dark edge, for the few lights that still pass.
+Beside the page lie thin lines like on a map, gray with some orange. They're a still picture (`public/land.svg`) and show no data. Repeats are always round lights, never lines.
 
 **Nothing is drawn twice.** The program compares everything a picture is made of with the one before. When it's all the same, it draws nothing. Until December 25 it drew the same lights 60 times a second while you were reading, which was a repeat of our own.
 
-**Less motion.** Someone who asked their computer for less motion gets a calm, flat page with finished pictures that stand still. Without a graphics chip, the same lights are drawn once with an ordinary pen.
+**Less motion.** Someone who asked their computer for less motion gets finished pictures that stand still. Without a graphics chip, the same lights are drawn once with an ordinary pen.
 
-**What was here before.** A 3D ride with a road, then flat pictures of objects, then a floor that was level at each part and tilted in between. All of them are still in the project's history on GitHub.
+**What was here before.** A 3D ride with a road, flat pictures of objects, a floor that tilted between the parts, and from December 25 to 28 one long page that lay in 3D. Words on a slanted page are harder to read, and with everything beside it the page looked crowded. So the owner asked for a page that's straight where you read, and only leans away a little above that. All of them are still in the project's history on GitHub.
 
 ## Check yourself
 
 1. Why does the page say "each light is 4 checks" on a phone?
 2. What does the molecule show, and what doesn't it show?
-3. Why do words far away have to be larger here than on a flat page?
+3. Why does the page stop drawing when nobody has moved for a while?

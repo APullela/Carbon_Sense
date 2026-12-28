@@ -18,7 +18,7 @@ The Chromatic Button from ReactDrops works on this computer. Its license allows 
 ## Before anybody else sees it
 
 - [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
-- [ ] **Say if the new first page is what you meant.** It's one long page in 3D now, as you asked on December 25: you travel along it by scrolling, and words, cards and buttons lift when you point at them. The old designs are still in the project's history on GitHub, so nothing is lost.
+- [ ] **Say if the first page is what you meant now.** The part you read is flat, and what you have passed leans back a little, as you asked on December 28. The old designs are still in the project's history on GitHub, so nothing is lost.
 - [ ] **Ask one person with a GitHub project to put the gate in it.** So far only this project uses it. The best one to ask is somebody whose changes go in through pull requests. At 750 small projects, 1 in 13 checks was a repeat. The finder on `/repeats` shows what the gate stopped.
 - [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone. Do this at home, not on a public Wi-Fi:
   1. Start the site with `npm run dev`. It prints a line that starts with **Network:** and an address made of numbers.

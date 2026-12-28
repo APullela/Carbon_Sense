@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { LightWord } from '@/components/Pile';
 import { ProjectBox } from '@/components/ProjectBox';
 import { Said } from '@/components/Said';
+import { Veil } from '@/components/Veil';
 export const metadata: Metadata = { title: 'Page not found' };
 export default function NotFound() {
   return (
@@ -11,6 +12,7 @@ export default function NotFound() {
         <Said>This page isn’t here. The repeats are.</Said>
       </h1>
       <ProjectBox />
+      <Veil />
     </main>
   );
 }

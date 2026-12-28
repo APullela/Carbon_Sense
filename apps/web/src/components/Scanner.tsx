@@ -24,6 +24,7 @@ import { Pile, usePiles } from './Pile';
 import { ProjectBox } from './ProjectBox';
 import { HowToHelper, Prove, type Chosen } from './Prove';
 import { Said } from './Said';
+import { Veil } from './Veil';
 type State =
   | { kind: 'empty' }
   | { kind: 'reading'; words: string }
@@ -536,6 +537,7 @@ export function Scanner() {
               wrong. Since then we fixed most of the causes. <a href="/how-we-know#scanner">How we know</a>
             </p>
           </figure>
+          <Veil />
         </header>
         <div className="sheetpage">
           <div className="two">
@@ -609,6 +611,7 @@ export function Scanner() {
             </div>
           </div>
           <Looks />
+          <Veil />
         </div>
       </>
     );
@@ -979,8 +982,12 @@ export function Scanner() {
         <div className="scanned-pile" data-few={pile && pile.n <= 150 ? '' : undefined}>
           {pile && <Pile {...pile} />}
         </div>
+        <Veil />
       </header>
-      <div className="sheetpage">{rest}</div>
+      <div className="sheetpage">
+        {rest}
+        <Veil />
+      </div>
     </>
   );
 }

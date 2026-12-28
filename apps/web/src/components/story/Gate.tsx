@@ -7,8 +7,6 @@ import { stage } from '@/lib/lights/stage';
 import { low, tick } from '@/lib/sound';
 import { CopyButton } from '../Copy';
 const START = 0.06,
-  /** How high the gate stands over the first page, in pixels. */
-  HIGH = 90,
   n = (x: number) => x.toLocaleString('en-US');
 /** Pull the line of light across. Every repeat it passes goes out, and the counter runs down. */
 export function Gate() {
@@ -29,9 +27,8 @@ export function Gate() {
     stage.gate = START;
   }, []);
   const to = (e: React.PointerEvent) => {
-      const r = box.current!.getBoundingClientRect(),
-        x = stage.ride?.under(e.clientX, e.clientY, HIGH).x ?? e.clientX - r.left;
-      go(x / r.width);
+      const r = box.current!.getBoundingClientRect();
+      go((e.clientX - r.left) / r.width);
     },
     share = clamp((at - START) / (0.965 - START)),
     left = Math.round(study.repeats * (1 - share)),
@@ -48,7 +45,6 @@ export function Gate() {
       </div>
       <div
         className="gate-line"
-        data-lift={HIGH}
         data-live=""
         role="slider"
         tabIndex={0}
@@ -95,7 +91,7 @@ export function Gate() {
       <p className="gate-count" data-see="" aria-hidden="true" data-calm="4">
         <b className="num">{n(left)}</b> {left === 1 ? 'repeat' : 'repeats'} left
       </p>
-      <div className="gate-code" data-up="">
+      <div className="gate-code">
         <pre translate="no" aria-label="What you add to a check">
           {GATE.split('\n')
             .slice(1, 4)

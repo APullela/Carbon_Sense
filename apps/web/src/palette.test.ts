@@ -2,11 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 /**
- * The site has cool grays, orange for repeats and green for what is saved or clean. No other color may slip in. The one exception is the main
- * button: the owner asked for all colors there (December 28, 2026). They come from the laboratory's folder, and from one line in `Main.tsx`.
+ * The site has cool grays, orange for repeats and green for what is saved or clean. No other color may slip in.
+ * The laboratory's folder isn't ours. What it draws here is only orange, as `Main.tsx` says.
  */
-const LAB = join(import.meta.dirname, 'lab'),
-  ASKED = 'components/Main.tsx #f09000 hue 36';
+const LAB = join(import.meta.dirname, 'lab');
 const files = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((f) =>
     f.isDirectory()
@@ -36,5 +35,5 @@ test('every color is gray, orange or green', () => {
       const k = family(hex);
       if (k.startsWith('hue')) odd.push(`${f.split('/src/').pop()} ${hex} ${k}`);
     }
-  expect(odd).toEqual([ASKED]);
+  expect(odd).toEqual([]);
 });

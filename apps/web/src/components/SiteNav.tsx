@@ -1,20 +1,20 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { store } from '@/lib/env';
 import { setSound, soundCell } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { stopCell } from '@/lib/page';
-import { Magnet } from './Magnet';
-import { MainLink } from './Main';
+/** `wide`: how wide the word is in our letters, in `em`. It holds the place until the letters are there, so nothing jumps. A test measures them. */
 const ITEMS = [
-  { label: 'Problem', stop: 'reveal', href: '/#reveal' },
-  { label: 'Repeats', stop: 'gate', href: '/repeats' },
-  { label: 'Clean hours', stop: 'clean', href: '/clean-hours' },
-  { label: 'Proof', stop: 'proof', href: '/#proof' },
-  { label: 'Give back', stop: 'give', href: '/#give' },
+  { label: 'Problem', stop: 'reveal', href: '/#reveal', wide: 4 },
+  { label: 'Repeats', stop: 'gate', href: '/repeats', wide: 3.96 },
+  { label: 'Clean hours', stop: 'clean', href: '/clean-hours', wide: 5.71 },
+  { label: 'Proof', stop: 'proof', href: '/#proof', wide: 2.63 },
+  { label: 'Give back', stop: 'give', href: '/#give', wide: 4.76 },
 ];
+const place = (wide: number) => ({ '--wide': `${wide}em` }) as CSSProperties;
 /** Every part of the first page belongs to a word, so the mark has a place to be. At the very top there is none. */
 const WHERE: Record<string, number> = {
     projects: 0,
@@ -29,14 +29,15 @@ const WHERE: Record<string, number> = {
   PAGES: Record<string, number> = { '/repeats': 1, '/scan': 1, '/clean-hours': 2, '/home': 2 };
 /** The browser itself opens and closes the menu, so on a slow phone it works before our code is there. Older ones wait for `onClick`. */
 const asks = (command: 'show-modal' | 'close') => ({ command, commandfor: 'menu' });
-export function Bell() {
+/** `word`: with its name beside it, in the menu of a phone. */
+export function Bell({ word }: { word?: boolean }) {
   const on = useCell(soundCell);
   return (
     <button
       type="button"
       className="bell"
-      aria-pressed={on}
-      aria-label="Sound"
+      aria-pressed={word ? undefined : on}
+      aria-label={word ? undefined : 'Sound'}
       title={on ? 'Sound is on' : 'Sound is off'}
       onClick={() => setSound(!on)}
     >
@@ -55,13 +56,15 @@ export function Bell() {
         <path d="M12 24h4" />
         {!on && <path d="M4 3l20 22" />}
       </svg>
+      {word && <span>{on ? 'Sound on' : 'Sound off'}</span>}
     </button>
   );
 }
 /**
- * One solid bar across the top of every page. It stays while you scroll, and nothing shows through it. A bright line under the word says where you
- * are, and glides there. The line is two windows inside each other: one keeps the left end, one keeps the right end. Only transforms move, so it
- * never stutters. It answers the pointer once the pointer has rested on a word, so crossing the menu doesn't make it jump about.
+ * A dock that floats near the top of every page, with space on every side. It stays while you scroll. No word comes near it, because everything
+ * goes out before (`Veil.tsx`). A small pill behind the word says where you are, and glides there. The pill is two
+ * windows inside each other: one keeps the left end, one keeps the right end. Only transforms move, so it never stutters. It answers the pointer
+ * once the pointer has rested on a word, so crossing the menu doesn't make it jump about.
  */
 export function SiteNav() {
   const path = usePathname(),
@@ -106,6 +109,7 @@ export function SiteNav() {
       ready.current = true;
       go.current(rest.current, true);
       el.dataset.bones = 'fill';
+      el.closest<HTMLElement>('.nav')!.dataset.bones = 'fill';
     });
     const re = () => {
       if (ready.current) go.current(rest.current, true);
@@ -117,7 +121,7 @@ export function SiteNav() {
     if (store.get('cs-sound')) {
       // The bell answers for itself. Turning the sound on just before its own click would turn it off again.
       const f = (e: PointerEvent) => {
-        if (!(e.target as Element).closest?.('.bell[aria-pressed]')) setSound(true);
+        if (!(e.target as Element).closest?.('.bell:not(.menu-btn)')) setSound(true);
       };
       addEventListener('pointerdown', f, { once: true });
     }
@@ -162,17 +166,24 @@ export function SiteNav() {
   const hrefOf = (i: (typeof ITEMS)[number]) => i.href,
     jumps = (i: (typeof ITEMS)[number]) => i.href.startsWith('/#');
   return (
-    <header className="nav">
+    <header className="nav" data-bones="">
       <a href="#main" className="btn small skip">
         Skip the menu
       </a>
-      <Link href="/" className="brand" translate="no" prefetch={false} onClick={(e) => follow(e, 'start')}>
-        CarbonSense
+      <Link
+        href="/"
+        className="brand"
+        translate="no"
+        prefetch={false}
+        style={place(6.25)}
+        onClick={(e) => follow(e, 'start')}
+      >
+        <span>CarbonSense</span>
       </Link>
       <div ref={track} className="nav-track" data-bones="" onPointerLeave={() => soon(null, 140)}>
         <ul className="nav-face">
           {ITEMS.map((i, n) => (
-            <li key={i.label}>
+            <li key={i.label} style={place(i.wide)}>
               <Link
                 href={hrefOf(i)}
                 prefetch={false}
@@ -195,9 +206,11 @@ export function SiteNav() {
       </div>
       <div className="nav-right">
         <Bell />
-        <Magnet main href="/repeats" className="cta">
-          Find repeats
-        </Magnet>
+        <span className="cta">
+          <Link href="/repeats" prefetch={false} className="btn">
+            <span>Find repeats</span>
+          </Link>
+        </span>
         <button
           type="button"
           className="bell menu-btn"
@@ -222,9 +235,12 @@ export function SiteNav() {
         </button>
       </div>
       <dialog ref={menu} id="menu" className="menu" aria-label="Menu">
-        <button type="button" className="btn small x" {...asks('close')} onClick={() => menu.current?.close()}>
-          Close
-        </button>
+        <div className="menu-top">
+          <Bell word />
+          <button type="button" className="btn small x" {...asks('close')} onClick={() => menu.current?.close()}>
+            Close
+          </button>
+        </div>
         <ul>
           <li>
             <Link href="/" onClick={(e) => follow(e, 'start')}>
@@ -255,7 +271,9 @@ export function SiteNav() {
             </li>
           ))}
         </ul>
-        <MainLink href="/repeats">Find repeats</MainLink>
+        <Link href="/repeats" prefetch={false} className="btn">
+          Find repeats
+        </Link>
       </dialog>
     </header>
   );

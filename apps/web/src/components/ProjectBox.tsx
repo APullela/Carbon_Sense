@@ -46,7 +46,6 @@ export function ProjectBox({
       <form
         className="askbox-form"
         data-calm=""
-        data-up=""
         action={go ? '/scan' : '/repeats'}
         onSubmit={(e) => {
           e.preventDefault();

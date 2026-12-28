@@ -3,13 +3,12 @@ import '@fontsource-variable/geist-mono';
 import './globals.css';
 import './buttons.css';
 import './lights.css';
-import './ride.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { preload } from 'react-dom';
 import { Lights } from '@/components/Lights';
 import { Offline } from '@/components/Offline';
-import { Rims } from '@/components/Rims';
+import { Rest } from '@/components/Rest';
 import { SiteNav } from '@/components/SiteNav';
 import { Translated } from '@/components/Translated';
 export const metadata: Metadata = {
@@ -35,7 +34,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Translated />
         <Lights />
         <SiteNav />
-        <Rims />
+        <Rest />
         <Offline />
         {children}
         <noscript>

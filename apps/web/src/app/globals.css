@@ -211,8 +211,10 @@ p > code {
 
 /* ---------- menu ---------- */
 :root {
-  /* How high the bar at the top is. Whatever has to stay clear of it asks for this. */
-  --bar: clamp(60px, 14px + 3.2vw, 92px);
+  /* The dock at the top: how far it is from the edge, how high it is, and where its lower edge lies. Whatever has to stay clear of it asks for that. */
+  --gap: clamp(10px, 5px + 0.7vw, 24px);
+  --dock: clamp(56px, 22px + 2.65vw, 96px);
+  --bar: calc(var(--gap) + var(--dock));
   /* How long everything small takes: a button or a color, something that comes up, and something that travels. `motion.ts` has the same numbers. */
   --quick: 0.2s;
   --calm: 0.3s;
@@ -222,89 +224,140 @@ p > code {
 .nav {
   position: fixed;
   z-index: 60;
-  inset: 0 0 auto;
-  height: var(--bar);
-  padding: 0 clamp(16px, 2.4vw, 60px);
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  inset: var(--gap) 0 auto;
+  width: fit-content;
+  max-width: calc(100% - 2 * var(--gap));
+  margin-inline: auto;
+  height: var(--dock);
+  /* Between the edge of the dock and what lies in it. */
+  --in: calc(var(--dock) * 0.115);
+  padding: 0 var(--in) 0 calc(var(--dock) * 0.2);
+  display: flex;
   align-items: center;
-  background: #0b1114;
+  gap: calc(var(--dock) * 0.2);
+  border: 1px solid rgb(255 150 105 / 0.3);
+  border-radius: 99px;
+  background: rgb(21 30 35 / 0.86);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 14px 34px -14px rgb(3 7 9 / 0.6);
   color: var(--color-paper);
-  font-size: max(1rem, var(--bar) * 0.272);
+  font-size: max(1rem, var(--dock) * 0.272);
 }
-/* The thin line under the bar. The mark lies just above it, so there is dark below it also where a light page passes. White on white it was gone. */
-.nav::after {
-  content: '';
+/* What scrolls up goes out here, in the color of its own section (`Veil.tsx`). */
+:is(.sheetpage, .after-more, .foot, .learn, main.story) {
+  position: relative;
+}
+.veil {
+  --ground: var(--color-night);
+  --deep: calc(var(--bar) + 38px);
   position: absolute;
-  inset: auto 0 0;
-  height: 1px;
-  background: #2f3f47;
+  z-index: 5;
+  /* It waits just above its section, where it is cut off, and only comes down with the upper edge of the window. */
+  inset: calc(-1 * var(--deep)) 0 0;
+  clip-path: inset(var(--deep) 0 0);
+  pointer-events: none;
+}
+:is(.sheetpage, .after, .after-more) > .veil {
+  --ground: var(--color-cream);
+}
+.foot > .veil {
+  --ground: var(--color-ink);
+  z-index: 6;
+}
+.veil b {
+  position: sticky;
+  top: 0;
+  display: block;
+  height: var(--deep);
+  background: linear-gradient(var(--ground) calc(100% - var(--fade, 28px)), transparent);
+}
+main.story.deck .veil {
+  display: none;
 }
 .brand {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: start;
   min-height: 44px;
+  height: calc(100% - 2 * var(--in));
+  padding: 0 0.7em;
   display: flex;
   align-items: center;
   font: 600 1.12em/1 var(--font-word);
   letter-spacing: -0.02em;
   color: inherit;
   text-decoration: none;
+  white-space: nowrap;
+  border-radius: 99px;
 }
 /* The first stop of the Tab key. Nobody else sees it. */
 .nav .skip {
   position: absolute;
-  top: calc(var(--bar) + 10px);
-  left: 14px;
+  top: calc(100% + 10px);
+  left: 0;
 }
 .nav .skip:not(:focus) {
   clip-path: inset(50%);
   pointer-events: none;
 }
 .nav-track {
-  grid-column: 2;
-  grid-row: 1;
   position: relative;
-  height: var(--bar);
+  height: calc(100% - 2 * var(--in));
   --tl: 0s;
   --tr: 0s;
 }
 .nav-right {
-  grid-column: 3;
-  grid-row: 1;
-  justify-self: end;
   display: flex;
-  gap: 12px;
+  gap: calc(var(--dock) * 0.1);
   align-items: center;
 }
-.nav .btn {
-  min-height: max(44px, var(--bar) * 0.66);
+.cta .btn {
+  --body: rgb(255 107 43 / 0.14);
+  --edge: rgb(255 150 105 / 0.55);
+  min-height: max(42px, var(--dock) - 2 * var(--in) - 2px);
   font-size: 1em;
-  padding: 8px max(20px, 1.2em);
+  padding: 4px 1.35em;
+  white-space: nowrap;
+}
+.cta .btn:hover:not(:disabled) {
+  --body: rgb(255 107 43 / 0.26);
 }
 .nav-face {
+  position: relative;
+  z-index: 1;
   display: flex;
+  gap: 4px;
   align-items: center;
   height: 100%;
   list-style: none;
   margin: 0;
   padding: 0;
 }
+.nav-face li {
+  height: 100%;
+}
 .nav-face a {
+  --beside: 1.05em;
   display: flex;
   align-items: center;
-  padding: 0 1.05em;
-  height: calc(var(--bar) - 12px);
+  justify-content: center;
+  padding: 0 var(--beside);
+  min-width: calc(var(--wide) + 2 * var(--beside));
+  height: 100%;
   font-weight: 600;
-  color: #a9b9c1;
+  color: #b4c3ca;
   white-space: nowrap;
   text-decoration: none;
-  border-radius: 10px;
+  border-radius: 99px;
 }
 .nav-face a:is(:hover, [aria-current]) {
   color: var(--color-paper);
 }
+.cta {
+  /* "Find repeats", as the numbers in `SiteNav.tsx`. */
+  --wide: 5.96em;
+}
+.nav :is(.brand, .cta .btn) > span {
+  min-width: var(--wide);
+}
+/* The pill behind the word. */
 .nav-mark,
 .nav-mark :is(div, i) {
   position: absolute;
@@ -313,9 +366,7 @@ p > code {
   pointer-events: none;
 }
 .nav-mark {
-  inset: auto 0 4px;
-  z-index: 1;
-  height: 3px;
+  border-radius: 99px;
   opacity: 0;
   transition:
     transform var(--tl) var(--ease),
@@ -328,7 +379,8 @@ p > code {
   transform: translateX(calc(-1 * var(--l, 0px)));
 }
 .nav-mark i {
-  background: var(--color-paper);
+  border-radius: 99px;
+  background: rgb(196 214 222 / 0.17);
   transition: transform var(--tr) var(--ease);
   transform: translateX(var(--r, 0));
 }
@@ -343,34 +395,43 @@ p > code {
 .nav-track[data-mark='on'] .nav-mark {
   opacity: 1;
 }
-/* The bones of the menu: empty shapes first, and then the words come in from left to right. */
-.nav-track > .nav-face li {
+/* While the page loads: an empty pill for each thing in the dock, exactly as large as the thing. Then they fill from left to right. */
+.nav :is(.brand, .nav-face li, .bell, .cta) {
   position: relative;
 }
-.nav-track > .nav-face li::after {
+.nav :is(.brand, .nav-face li, .nav-right > .bell, .cta)::after {
   content: '';
   position: absolute;
-  inset: calc(50% - 11px) 15px;
-  background: #2b3a42;
+  inset: 0;
+  background: rgb(196 214 222 / 0.12);
   border-radius: 99px;
   pointer-events: none;
-  transition: opacity var(--quick) calc(var(--n, 0) * 60ms);
+  transition: opacity var(--calm) calc(var(--n, 0) * 50ms);
 }
-.nav-track > .nav-face li a {
+.nav :is(.brand > span, .nav-face li a, .nav-right > .bell svg, .cta .btn) {
   opacity: 0;
-  transition: opacity var(--quick) calc(var(--n, 0) * 60ms);
+  transition: opacity var(--calm) calc(var(--n, 0) * 50ms);
 }
-.nav-track[data-bones='fill'] > .nav-face li a {
+/* Until our letters are there, another font may be wider. It holds the same place. */
+.nav[data-bones=''] :is(.brand > span, .nav-face li a, .cta .btn > span) {
+  width: var(--wide);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.nav[data-bones=''] .nav-face li a {
+  width: calc(var(--wide) + 2 * var(--beside));
+}
+.nav[data-bones='fill'] :is(.brand > span, .nav-face li a, .nav-right > .bell svg, .cta .btn) {
   opacity: 1;
 }
-.nav-track[data-bones='fill'] > .nav-face li::after {
+.nav[data-bones='fill'] :is(.brand, .nav-face li, .nav-right > .bell, .cta)::after {
   opacity: 0;
 }
 /* If our code is slow or never arrives, the words of the menu come by themselves. */
-.nav-track:not([data-bones='fill']) > .nav-face li a {
+.nav[data-bones=''] :is(.brand > span, .nav-face li a, .nav-right > .bell svg, .cta .btn) {
   animation: come var(--quick) 0.6s both;
 }
-.nav-track:not([data-bones='fill']) > .nav-face li::after {
+.nav[data-bones=''] :is(.brand, .nav-face li, .nav-right > .bell, .cta)::after {
   animation: come var(--quick) 0.6s reverse both;
 }
 @keyframes come {
@@ -382,11 +443,13 @@ p > code {
   }
 }
 @media (scripting: none) {
-  .nav-track > .nav-face li a {
+  .nav[data-bones=''] :is(.brand > span, .nav-face li a, .cta .btn) {
     opacity: 1;
+    width: auto;
+    overflow: visible;
     animation: none !important;
   }
-  .nav-track > .nav-face li::after {
+  .nav[data-bones=''] :is(.brand, .nav-face li, .cta)::after {
     display: none;
   }
   .segment [aria-current] {
@@ -413,23 +476,32 @@ p > code {
     padding: 12px 20px;
   }
 }
-.nav-face li:nth-child(2) {
+.nav-face li:nth-child(1) {
   --n: 1;
 }
-.nav-face li:nth-child(3) {
+.nav-face li:nth-child(2) {
   --n: 2;
 }
-.nav-face li:nth-child(4) {
+.nav-face li:nth-child(3) {
   --n: 3;
 }
-.nav-face li:nth-child(5) {
+.nav-face li:nth-child(4) {
   --n: 4;
 }
+.nav-face li:nth-child(5) {
+  --n: 5;
+}
+.nav-right > * {
+  --n: 6;
+}
+.nav-right > .cta {
+  --n: 7;
+}
 .bell {
-  width: max(46px, var(--bar) * 0.66);
+  width: max(44px, var(--dock) - 2 * var(--in, 0px) - 2px);
   aspect-ratio: 1;
   border: 0;
-  border-radius: 10px;
+  border-radius: 99px;
   background: none;
   color: inherit;
   display: grid;
@@ -437,13 +509,13 @@ p > code {
   transition: background-color var(--quick);
 }
 .bell:hover {
-  background: #1a262c;
+  background: rgb(196 214 222 / 0.12);
 }
 .bell:active {
-  background: #24333b;
+  background: rgb(196 214 222 / 0.2);
 }
 .bell svg {
-  width: max(25px, var(--bar) * 0.36);
+  width: max(23px, var(--dock) * 0.36);
   height: auto;
 }
 .menu-btn {
@@ -463,7 +535,7 @@ p > code {
 }
 .menu ul {
   list-style: none;
-  margin: 56px 0 28px;
+  margin: 40px 0 28px;
   padding: 0;
   display: grid;
   gap: 14px;
@@ -479,28 +551,39 @@ p > code {
   font: 600 1.375rem/1.3 var(--font-body);
   letter-spacing: 0;
 }
-.menu .x {
-  position: absolute;
-  right: 16px;
-  top: 8px;
+.menu-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-inline: -12px -4px;
+}
+.menu-top .bell {
+  width: auto;
+  min-height: 46px;
+  padding: 0 16px 0 10px;
+  aspect-ratio: auto;
+  grid-auto-flow: column;
+  gap: 8px;
+  font-weight: 600;
+}
+.nav .menu .btn {
+  min-height: 54px;
+  padding: 12px 28px;
+  font-size: 1.125rem;
 }
 @media (max-width: 1080px) {
   .nav-face a {
-    padding: 0 11px;
+    --beside: 12px;
   }
 }
 @media (max-width: 939px) {
+  /* The name and the menu. Sound is in the menu, at the top. */
   .nav-track,
-  .nav-right .cta {
+  .nav-right > :is(.cta, .bell:not(.menu-btn)) {
     display: none;
   }
-  .nav {
-    grid-template-columns: 1fr auto;
-  }
-  .nav-right {
-    grid-column: 2;
-    gap: 4px;
-    margin-right: -8px;
+  :root {
+    --dock: 54px;
   }
   .menu-btn {
     display: grid;
@@ -1376,7 +1459,6 @@ table.plain {
   background: linear-gradient(#3b4f58, #3b4f58) no-repeat 0 0 / 0% 100% var(--body);
   transition:
     background-size var(--quick),
-    --a var(--calm),
     box-shadow var(--quick);
 }
 .hold[data-on] {
@@ -1937,7 +2019,10 @@ main .stop[id] {
 @media (forced-colors: active) {
   .nav {
     background: Canvas !important;
-    border-bottom: 1px solid;
+    border: 1px solid;
+  }
+  .veil b {
+    background: linear-gradient(Canvas calc(100% - var(--fade, 28px)), transparent);
   }
   :is(.bell, .nav .btn) {
     background: Canvas !important;
@@ -1999,7 +2084,21 @@ main .stop[id] {
     animation: none !important;
   }
   /* Buttons do nothing on paper. */
-  :is(.lights, .nav, .foot, .explore-btn, .askbox, .pile, .wall, .look-field, .names, .tags, .race .how, .hourring),
+  :is(
+    .lights,
+    .nav,
+    .veil,
+    .foot,
+    .explore-btn,
+    .askbox,
+    .pile,
+    .wall,
+    .look-field,
+    .names,
+    .tags,
+    .race .how,
+    .hourring
+  ),
   :is(.gate-line, .btn, .go, dialog) {
     display: none !important;
   }
@@ -2020,11 +2119,6 @@ main .stop[id] {
     width: auto !important;
     opacity: 1 !important;
     padding-inline: 40px !important;
-  }
-  /* What was far away on the screen, or not in the window yet, counts just as much on paper. */
-  [data-ride] :is([data-lift], [data-calm], [data-up]) {
-    opacity: 1 !important;
-    filter: none !important;
   }
   :is(.reveal-n, .gate-count b) {
     font-size: 72px !important;

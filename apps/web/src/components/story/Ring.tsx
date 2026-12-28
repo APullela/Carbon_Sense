@@ -4,9 +4,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
 import { aheadLabel, gridCell, isFlat, noAdvice, WORTH } from '@/lib/grid';
-import { ring as bars } from '@/lib/lights/figures';
 import { cloth, ring } from '@/lib/lights/shapes';
-import { TALL } from '@/lib/lights/bend';
 import { stage, type Scene } from '@/lib/lights/stage';
 import { tick } from '@/lib/sound';
 import { useCell } from '@/lib/use';
@@ -35,7 +33,6 @@ export const HOURS: Scene = {
     const { clean, best: from, length } = day();
     return best().v.length === 24 ? ring(v, clean, from, length) : cloth(v);
   },
-  real: bars(day),
   fly: 5,
   turns: true,
 };
@@ -125,12 +122,8 @@ export function Ring() {
     return () => void stage.rides.delete(ride);
   }, []);
   const angle = (e: React.PointerEvent) => {
-    const r = box.current!.querySelector('.ring-mid')!.getBoundingClientRect(),
-      on = (x: number, y: number) => stage.ride?.under(x, y, 12) ?? { x, y },
-      mid = on(r.left, r.top),
-      at = on(e.clientX, e.clientY);
-    // The page lies longer than it is laid out.
-    return Math.atan2((at.y - mid.y) * (stage.ride ? TALL : 1), at.x - mid.x);
+    const r = box.current!.querySelector('.ring-mid')!.getBoundingClientRect();
+    return Math.atan2(e.clientY - r.top, e.clientX - r.left);
   };
   return (
     <div ref={box} className="hours">
@@ -160,13 +153,12 @@ export function Ring() {
           Longer bars are cleaner hours in Virginia, on the same scale every day. <b>Green</b> is the cleanest {JOB} in
           a row. <Away />
         </p>
-        <Link href="/clean-hours" className="btn" data-lift="">
+        <Link href="/clean-hours" className="btn">
           Plan a job
         </Link>
       </div>
       <div
         className="hourring"
-        data-lift="12"
         data-asking={s.asking ? '' : undefined}
         role="slider"
         tabIndex={0}

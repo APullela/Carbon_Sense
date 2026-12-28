@@ -1,22 +1,14 @@
 /*
- * The main button of each page is `.main`, further down: it has moving colors. All others are calm:
- * a solid pill, sharp words, and a thin rim of light around it. The rim is brightest on the side of the mouse
- * (`--a`, set by Rims.tsx) and runs from orange over cool white to green. What a button stands on only says which colors it takes.
+ * The main button of each page is `.main`, further down: orange light that moves slowly. All others are calm: a dark pill
+ * with one thin outline that turns orange when you point at it. What a button stands on only says which colors it takes.
  */
-@property --a {
-  syntax: '<angle>';
-  inherits: true;
-  initial-value: 315deg;
-}
 :root {
   /* The body is dark everywhere, so the light on the rim can be seen. */
   --btn: #1a262c;
   --btn-text: #ffffff;
   --btn-quiet: #0f171b;
   --btn-quiet-text: #ffffff;
-  --rim-rest: #4a5b64;
-  --rim-cool: #ffffff;
-  --rim-green: var(--color-clean);
+  --edge: rgb(255 255 255 / 0.2);
   --ring: var(--color-ink);
 }
 :is([data-sky='dark'], .nav, .foot, .card.dark, .explore, .menu) {
@@ -31,58 +23,14 @@
 :is(.btn, .go, .explore-btn) {
   --body: var(--btn);
   --text: var(--btn-text);
-  /* How far out the rim is, how thick, and how much of it glows. */
-  --off: 1px;
-  --rim: 1.5px;
-  --glow: 0.14;
-  --round: 99px;
   border: 0;
-  border-radius: var(--round);
+  border-radius: 99px;
   background: var(--body);
   color: var(--text);
-  /* Orange and green leave the edge at two sides of the streak, like light through the edge of a lens. */
-  box-shadow:
-    calc(sin(var(--a) - 28deg) * 8px) calc(cos(var(--a) - 28deg) * -8px) 20px -3px
-      rgb(255 107 43 / calc(var(--glow) * 0.9)),
-    calc(sin(var(--a) + 28deg) * 8px) calc(cos(var(--a) + 28deg) * -8px) 20px -3px
-      rgb(61 204 163 / calc(var(--glow) * 0.9));
+  box-shadow: inset 0 0 0 1px var(--edge);
   transition:
-    --a var(--calm) var(--ease),
     box-shadow var(--quick),
     background-color var(--quick);
-}
-/* One bright streak on the side of the mouse, split into its colors, and a weaker one on the other side. */
-:is(.btn, .go, .explore-btn)::before {
-  content: '';
-  position: absolute;
-  inset: calc(var(--off) * -1);
-  padding: var(--rim);
-  border-radius: calc(var(--round) + var(--off));
-  background: conic-gradient(
-    from calc(var(--a) - 180deg),
-    var(--rim-green) 0deg,
-    #9fb4be 14deg,
-    var(--rim-rest) 50deg,
-    var(--rim-rest) 84deg,
-    var(--color-heat) 122deg,
-    var(--color-peach) 152deg,
-    var(--rim-cool) 172deg,
-    var(--rim-cool) 188deg,
-    var(--rim-green) 210deg,
-    var(--rim-green) 236deg,
-    var(--rim-rest) 276deg,
-    var(--rim-rest) 310deg,
-    var(--color-heat) 346deg,
-    var(--rim-green) 360deg
-  );
-  mask:
-    linear-gradient(#000 0 0) content-box exclude,
-    linear-gradient(#000 0 0);
-  pointer-events: none;
-  transition:
-    inset var(--quick) var(--ease),
-    padding var(--quick),
-    opacity var(--quick);
 }
 .btn {
   display: inline-flex;
@@ -107,33 +55,23 @@
   padding: 0 34px;
   font-size: 1.3125rem;
 }
-/* The quieter kind: a thinner rim, and hardly any glow until you point at it. */
+/* The quieter kind. */
 :is(.btn[data-kind='line'], .explore-btn) {
   --body: var(--btn-quiet);
   --text: var(--btn-quiet-text);
-  --rim: 1px;
-  --glow: 0;
 }
 :is(.btn, .go, .explore-btn):hover:not(:disabled, [aria-disabled='true']) {
-  --glow: 0.55;
-  --rim: 2.5px;
-  --off: 1.5px;
+  --edge: var(--color-heat);
+  --body: #22313a;
   text-decoration: none;
 }
-:is(.btn[data-kind='line'], .explore-btn):hover:not(:disabled, [aria-disabled='true']) {
-  --glow: 0.3;
-  --rim: 2px;
-  --off: 1px;
+:is(.btn, .go, .explore-btn):active:not(:disabled, [aria-disabled='true']) {
+  --body: #101a1f;
 }
-:is(.btn, .btn[data-kind='line'], .go, .explore-btn):active:not(:disabled, [aria-disabled='true']) {
-  --glow: 0.35;
-  --rim: 2.5px;
-  --off: -3px;
-}
-/* The ring for keyboards is a second line, outside the rim. */
+/* The ring for keyboards is a second line, outside the outline. */
 :is(.btn, .go, .explore-btn):focus-visible {
   outline: 3px solid var(--ring);
-  outline-offset: 7px;
+  outline-offset: 4px;
 }
 .btn[aria-pressed='true'] {
   --body: var(--color-yellow);
@@ -143,11 +81,7 @@
   opacity: 0.55;
   cursor: default;
 }
-:is(.btn, .go):is([aria-disabled='true'], :disabled)::before {
-  background: var(--rim-rest);
-}
 .go {
-  --round: 12px;
   margin: 5px;
   padding: 0 30px;
   min-height: 54px;
@@ -155,7 +89,6 @@
   font-size: 1.1875rem;
 }
 .explore-btn {
-  --round: 14px;
   min-height: 48px;
   padding: 0 22px;
   font-weight: 600;
@@ -165,16 +98,16 @@
  * Without the laboratory, `.main-plain` below is a still version of our own.
  */
 :is(.btn, .go).main {
-  --round: 99px;
   --body: transparent;
-  --text: #ffffff;
-  --glow: 0;
+  --text: var(--color-ink);
+  box-shadow: none;
+  color: var(--text);
   position: relative;
   isolation: isolate;
   width: auto;
   min-width: 0;
   height: auto;
-  border-radius: var(--round);
+  border-radius: 99px;
   font-family: inherit;
   font-weight: 600;
   line-height: 1.15;
@@ -193,42 +126,32 @@
   padding: 0 30px;
   font-size: 1.1875rem;
 }
-:is(.nav, .nav .menu) .btn.main {
-  font-size: 1em;
-}
-/* The colors go around once in 19 seconds, also through bright yellow and green. This soft shade under the words keeps white easy to read on all of them. */
-:is(.btn, .go).main::before {
-  inset: 4px;
-  z-index: 0;
-  padding: 0;
-  border-radius: var(--round);
-  background: rgb(7 11 13 / 0.57);
-  filter: blur(4px);
-  mask: none;
-  transition: opacity var(--calm);
-}
-:is(.btn, .go).main:is(:hover, :focus-visible)::before {
-  opacity: 0.94;
+/* Its light moves over plain orange, so it stays clean and the dark words are easy to read. */
+.main::before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  border-radius: inherit;
+  background: #ff7a40;
 }
 .main > canvas {
   z-index: -1;
+  opacity: 0.45;
 }
 .main-plain {
   position: absolute;
   z-index: -1;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(ellipse at 35% 0, #7a3410, #1a0d07 70%);
-  box-shadow:
-    inset 0 -2px 7px rgb(255 107 43 / 0.5),
-    inset 2px 0 6px rgb(255 107 43 / 0.3);
+  background: linear-gradient(#ff8a52, #ff6b2b);
 }
 .main:is(:hover, :focus-visible) .main-plain {
-  background: radial-gradient(ellipse at 65% 70%, #8a3a12, #1a0d07 70%);
+  background: linear-gradient(#ff9b69, #ff7a3f);
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.btn, .go, .explore-btn),
-  :is(.btn, .go, .explore-btn)::before {
+  .main::before {
     transition: none;
   }
 }

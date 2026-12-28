@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Magnet } from './Magnet';
+import { Veil } from './Veil';
 export const LINKS = [
   ['Repeats', '/repeats'],
   ['Scan code', '/scan'],
@@ -19,10 +20,8 @@ export function Foot({ ask }: { ask?: boolean }) {
       <div className="wrap">
         {ask && (
           <div className="foot-ask">
-            <p className="word" data-lift="">
-              What does your project run twice?
-            </p>
-            <span data-lift="">
+            <p className="word">What does your project run twice?</p>
+            <span>
               <Magnet main href="/repeats">
                 Find out
               </Magnet>
@@ -32,7 +31,7 @@ export function Foot({ ask }: { ask?: boolean }) {
         <nav aria-label="More pages">
           <ul>
             {LINKS.map(([a, b]) => (
-              <li key={b} data-lift="">
+              <li key={b}>
                 <Link href={b} prefetch={false}>
                   {a}
                 </Link>
@@ -40,8 +39,9 @@ export function Foot({ ask }: { ask?: boolean }) {
             ))}
           </ul>
         </nav>
-        <p data-lift="">Made for Technovation 2027.</p>
+        <p>Made for Technovation 2027.</p>
       </div>
+      <Veil />
     </footer>
   );
 }

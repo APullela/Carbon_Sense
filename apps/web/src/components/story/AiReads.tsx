@@ -35,7 +35,7 @@ export function AiReads() {
           A check is a list of jobs. The AI quotes the words that decide each one. If our code can’t find them, the job
           runs.
         </p>
-        <Link href="/repeats#gate" className="btn" data-lift="">
+        <Link href="/repeats#gate" className="btn">
           Try it on a real check
         </Link>
         <div className="reads-piles">

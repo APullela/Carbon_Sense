@@ -9,9 +9,9 @@ import { drawnCell, show, stage, type Eye, type Scene } from '@/lib/lights/stage
 import { useCell } from '@/lib/use';
 import { share } from '../RepeatFinder';
 const MAP: Scene = { shape: map };
-/** How far the floor tilts when you see all of it, and how far in front of one circle, which you then see from the side a little. */
-const TILT = (40 * Math.PI) / 180,
-  CLOSE = (30 * Math.PI) / 180;
+/** You look straight down on the floor, so nothing on it is slanted. */
+const TILT = 0,
+  CLOSE = 0;
 /** How near you can come. */
 const NEAR = 0.2;
 /** How much smaller than the others the names furthest away may be. */
@@ -313,7 +313,7 @@ export function Explore() {
   if (drawn !== 'live') return null;
   return (
     <>
-      <button ref={from} type="button" className="explore-btn" data-lift="" onClick={() => set(true)}>
+      <button ref={from} type="button" className="explore-btn" onClick={() => set(true)}>
         Explore the lights
       </button>
       {on && (

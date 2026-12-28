@@ -21,6 +21,7 @@ import { low, tick } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { ProjectBox, TRY } from './ProjectBox';
 import { RunField } from './RunField';
+import { Veil } from './Veil';
 export const share = (n: number, of: number) => {
   const p = (n / Math.max(1, of)) * 100;
   return p > 0 && p < 1 ? 'less than 1%' : `${Math.round(p)}%`;
@@ -528,6 +529,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
         )}
         <ProjectBox onLook={(t) => void look(t)} busy={state === 'busy'} value={typed} />
       </div>
+      <Veil />
     </section>
   );
 }

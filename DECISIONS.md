@@ -2,14 +2,24 @@
 
 ## The main button and the dock, afternoon of December 28, 2026
 
-The owner asked for two visual changes. Where this disagrees with something further down, this counts.
+The owner asked for two visual changes, and a little later for a cleaner page, a gentle lean, circles that swirl and a better change between pictures. Where this disagrees with something further down, this counts.
 
 - **The main button of each page is the Chromatic Button from ReactDrops**, with the owner's settings. The code isn't in this repo, because its license doesn't clearly allow that (see `NEEDS_OWNER.md`). It lies in `apps/web/src/lab/`, which git leaves out. A fresh copy of the repo uses a plain still button of our own from `src/spare/`. `Main.tsx` is the only file that knows about it.
 - **We installed it in an empty folder first**, read all five files, and then copied them. It brings no packages, asks no other server for anything, and changed no settings or styles of ours. The installer leaves out the license text, so we took the files with it.
-- **A soft dark shade lies under the words.** The settings make the middle as bright as pure yellow or green, and white words on it had a contrast of only 1.3 to 1. With the shade it's at least 4.5 to 1 on every color it goes through, and the rim keeps its full light. A test watches one whole round.
+- **It's orange, not all colors of the rainbow.** The owner looked at the first version and asked for buttons that match the site. So the color is our orange and stays orange, only the light in it moves, and the grain is off. Its words are dark, which is easy to read on orange without a shade.
+- **Only one button on a page has it.** All others are calm dark pills with a thin outline.
+- **Its colors rest** when nobody has done anything for 45 seconds, like the lights.
 - **Main buttons:** Find repeats (first page, Repeats, the page for wrong addresses, the menu), Choose a folder, or Scan it on a phone (Scan code), Get the calendar file (Clean hours), Make a club (Clubs) and Open the list (the owner's page). Pages without one of their own have Find repeats at the top. Next in the demo stays calm, because it's pressed seven times while somebody talks.
 - **Links with this look are still links.** The laboratory's part only listens to buttons, so on a link the colors flow faster while you point at it.
-- **All other buttons are quieter now:** a thinner rim, and hardly any glow until you point at them. The text box is fully round, like the button in it.
+- **The menu is a floating dock.** It has a thin outline, a dark see-through fill and a soft blur, and it keeps its size. A strip in the color of the page (`Veil.tsx`) lies under it and fades out below, so words go out before they reach the dock. This replaces the one solid bar further down.
+- **While it loads, the dock shows empty pills in their exact final size**, so nothing jumps.
+- **The page in 3D is gone.** The owner found it slanted and dirty. The land beside it is a still picture of thin lines again, now with some orange ones. The dark boxes behind the rope, the tree and the name are gone too. This replaces "One long page in 3D" and most of "One calm film".
+- **What you read is flat, and what you have passed leans back a little.** First the owner asked for flat, then for this. A section starts to lean only when its lower edge has left the bottom of the window. It leans around that edge, by 35 degrees at most, and by then it's nearly out of the window. We first tried 46 degrees, and words looked italic. With less motion or high contrast nothing leans.
+- **With the Tab key, a section that leans lies flat again** as long as something in it has the focus.
+- **The tree sways a little in the wind.** With the 3D page gone it stood completely still, unlike the circles and the rope.
+- **Lights change pictures as a rope.** Before, they just flew across. Now the old picture unwinds into three strands that turn around each other, the repeats are the core, and the rope winds up into the new picture. Tails are long only within the rope, because long tails everywhere looked like hair.
+- **Circles swirl around the mouse.** Point at one of the 44 projects, and its lights turn around your mouse. They never leave their circle, and they go back when you leave. A finger can't point without pressing, so phones don't have this.
+- **Explore looks at the lights from above**, because there is no 3D page to travel along any more.
 
 ## One calm film, December 28, 2026
 

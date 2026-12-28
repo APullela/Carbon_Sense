@@ -1,6 +1,5 @@
 /**
  * A flat floor that can tilt back. Explore lays its map on it, and every other page looks straight down on it.
- * The first page has a bend of its own, in `bend.ts`.
  */
 export type Pose = {
   /** How far the floor tilts back, in radians. */ tilt: number;
@@ -22,4 +21,18 @@ export const sight = (p: Pose, x: number, y: number, z: number, vh: number) => {
 export const under = (p: Pose, x: number, y: number, vh: number) => {
   const Y = (y * p.high) / Math.max(0.05, Math.cos(p.tilt) - (y * Math.sin(p.tilt)) / eyeAt(vh));
   return { x: x * (p.high + (Y * Math.sin(p.tilt)) / eyeAt(vh)), y: Y };
+};
+/**
+ * What somebody has scrolled past tilts back a little, around the lower edge of its section, and the section they read lies flat.
+ * `by`: how far the lower edge of a section stands above the lower edge of the window, in pixels. The answer is an angle.
+ */
+export const past = (by: number, vh: number) => {
+  const k = Math.min(1, Math.max(0, (by / vh - 0.06) / 0.94));
+  return 0.62 * k * k * (3 - 2 * k);
+};
+/** Where a place `x` from the middle and `up` pixels above that lower edge is then seen. CSS does the same sum with `perspective() rotateX()`. */
+export const tipped = (turn: number, x: number, up: number, vh: number) => {
+  if (turn <= 0 || up <= 0) return { x, up, far: 1 };
+  const far = 1 + (up * Math.sin(turn)) / eyeAt(vh);
+  return { x: x / far, up: (up * Math.cos(turn)) / far, far };
 };

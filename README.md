@@ -2,7 +2,7 @@
 
 **When people change code, computers test it. Then they test the very same files again. CarbonSense finds those repeats, stops them, and runs what's left when Virginia's power is cleaner.**
 
-![The first page: the words Stop testing the same code twice under a molecule of CO₂ made of small lights. Its carbon is orange, for the checks that had already passed.](docs/pictures/start.jpg)
+![The first page: the words Stop testing the same code twice beside a molecule of CO₂ made of small lights. Its carbon is orange, for the checks that had already passed.](docs/pictures/start.jpg)
 
 ## The problem
 
@@ -40,7 +40,7 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 
 ## The first page
 
-It's drawn with 14,303 lights, one for each check we read. They start as a molecule of CO₂ whose carbon is the repeats. The page itself lies in 3D, and you travel along it by scrolling. What you have read rolls over the far edge, and the lights fly past you into the next picture: one circle for each project, thirteen balls of which one is all repeats, a rope with a gate you drag yourself, the next 24 hours, and a tree. Orange is a repeat, green is saved or clean. Phones draw every fourth light. [How it's made](docs/explain/1-the-first-page.md)
+It's drawn with 14,303 lights, one for each check we read. They start as a molecule of CO₂ whose carbon is the repeats. The part you read is flat, and what you have passed leans back a little. As you scroll, each picture unwinds into a rope of light and winds up into the next one: one circle for each project, thirteen balls of which one is all repeats, a rope with a gate you drag yourself, the next 24 hours, and a tree. Orange is a repeat, green is saved or clean. Phones draw every fourth light. [How it's made](docs/explain/1-the-first-page.md)
 
 It is made for Technovation 2027. The idea and the grid API come from the 804 Hacks CarbonSense team, October 2026, and are used with their yes.
 

@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { lastCell } from '@/lib/last';
 import { N } from '@/lib/lights/data';
-import { letters } from '@/lib/lights/figures';
 import { cloth, inkOf, word } from '@/lib/lights/shapes';
 import { perCell, stage, type Scene } from '@/lib/lights/stage';
 import { useCell } from '@/lib/use';
@@ -14,7 +13,6 @@ export const NAME: Scene = {
     const ink = inkOf(nameNow(), v.tall, Math.floor(N / perCell.get()));
     return ink.dots.length ? word(v, ink, undefined, undefined, undefined, 'yours') : cloth(v);
   },
-  real: letters(nameNow),
 };
 /** The end: the lights write the name of the project you looked up. */
 export function Yours() {

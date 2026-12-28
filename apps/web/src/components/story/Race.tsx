@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { OWN } from '@/content/gate';
-import { landedCell, stage } from '@/lib/lights/stage';
+import { stopCell } from '@/lib/page';
+import { stage } from '@/lib/lights/stage';
 import { Pile } from '../Pile';
 import { Said } from '../Said';
 /** Our own check on GitHub, with and without the gate. A button plays it at the speed it really ran. */
@@ -32,9 +33,8 @@ export function Race() {
     // You see how it ended. The bars fill second by second as you scroll there, and empty again when you scroll back.
     stage.drip = OWN.full;
     // Whoever leaves in the middle sees the end, and no lights hanging in the air.
-    const quiet = landedCell.on(() => {
-      const at = landedCell.get();
-      if (at === null || at === 'proof' || !raf.current) return;
+    const quiet = stopCell.on(() => {
+      if (stopCell.get() === 'proof' || !raf.current) return;
       cancelAnimationFrame(raf.current);
       raf.current = 0;
       stage.drip = OWN.full;
