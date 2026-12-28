@@ -143,13 +143,15 @@ test('the projects can be chosen by mouse and by keyboard, and open their own pa
   const names = page.locator('.names a'),
     open = page.locator('.names-say .btn');
   await expect(names).toHaveCount(41);
-  await page.locator('#projects').evaluate((e) => scrollTo(0, (e as HTMLElement).offsetTop));
+  await page.locator('#projects').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
   // The rings land together with the lights. Before they take off they look landed too, so they have to stay down for a moment.
   let down = 0;
   await expect
     .poll(
       async () => {
-        const all = await names.evaluateAll((l) => l.every((e) => !(e as HTMLElement).style.transform));
+        const all = await names.evaluateAll((l: HTMLElement[]) =>
+          l.every(({ style: s }: HTMLElement) => !s.transform && !s.translate && !s.scale),
+        );
         if (!all) down = 0;
         else down ||= Date.now();
         return down > 0 && Date.now() - down > 600;
@@ -626,71 +628,153 @@ test('a reload, and coming back from another page, keeps your place on the first
   await expect.poll(y).toBeLessThan(5);
 });
 
-test('the page never scrolls by itself, what you read lies flat, and only what you have passed tilts back a little', async ({
+test('the page never scrolls by itself, what you read is flat, and what you have passed only gets smaller, never squashed or slanted', async ({
   browser,
 }) => {
-  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-    const c = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } }),
-      p = await c.newPage();
+  test.slow();
+  for (const [reducedMotion, width, height] of [
+    ['reduce', 1440, 900],
+    ['no-preference', 1440, 900],
+    ['no-preference', 820, 1180],
+    ['no-preference', 390, 844],
+  ] as const) {
+    const c = await browser.newContext({ reducedMotion, viewport: { width, height } }),
+      p = await c.newPage(),
+      road = reducedMotion !== 'reduce';
     await p.goto('/');
     await p.waitForTimeout(1500);
     const end = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-    let most = 0;
+    let smaller = 0,
+      stands = 0;
     for (let k = 0; k <= 12; k++) {
       const y = Math.round((end * k) / 12);
       await p.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y);
       await p.waitForTimeout(350);
       const seen = await p.evaluate(() => {
-        const shown = (e: Element) => {
-          const q = e.getBoundingClientRect();
-          return q.height && q.bottom > 120 && q.top < innerHeight;
-        };
+        const bend = parseFloat(getComputedStyle(document.querySelector('.story')!).paddingTop) || 0,
+          dock = document.querySelector('.nav')!.getBoundingClientRect().bottom;
         return {
-          words: [...document.querySelectorAll('.story :is(h1, h2, p, a, button, pre, li, figure)')].filter(shown)
-            .length,
-          // Nothing but a whole section may tilt. A flat matrix is [size, 0, 0, size, x, y].
-          slanted: [...document.querySelectorAll('.story :is(h1, h2, p, a, button, pre, li, figure)')]
-            .filter(shown)
-            .flatMap((e) => {
-              const all: string[] = [];
-              for (let k: Element | null = e; k && k.id !== 'main'; k = k.parentElement)
-                if (!k.matches('.scene')) all.push(getComputedStyle(k).transform);
-              return all;
-            })
-            .filter((t) => t !== 'none' && !/^matrix\(([\d.]+), 0, 0, \1,/.test(t)),
-          sections: [...document.querySelectorAll<HTMLElement>('.story .stop')].flatMap((e) => {
-            const t = getComputedStyle(e.querySelector('.scene')!).transform,
-              q = e.getBoundingClientRect(),
-              m = new DOMMatrix(t);
-            if (q.bottom < 0 || q.top > innerHeight) return [];
+          at: scrollY,
+          bend,
+          words: [
+            ...document.querySelectorAll<HTMLElement>('.story :is(h1, h2, p, a, button, pre, li, figure, .hourring)'),
+          ].flatMap((e) => {
+            // What lies in a closed "More" isn't drawn at all.
+            if (!e.checkVisibility()) return [];
+            // A circle can be taller than its link, or lower.
+            const boxes = [e, ...e.querySelectorAll(':scope > i')].map((x) => x.getBoundingClientRect()),
+              q = {
+                width: boxes[0]!.width,
+                height: boxes[0]!.height,
+                top: Math.min(...boxes.map((b) => b.top)),
+                bottom: Math.max(...boxes.map((b) => b.bottom)),
+              };
+            if (q.width < 0.5 || q.height < 0.5 || q.bottom < 0 || q.top > innerHeight) return [];
+            let clear = 1,
+              // How much of that the road did. An answer that is still being read isn't there yet, on any page.
+              byRoad = 1;
+            // A circle that is still flying in isn't where it belongs yet.
+            if (e.closest<HTMLElement>('.names a')?.style.scale) return [];
+            const all: DOMMatrix[] = [];
+            // A card moves up the road as one piece, so it counts from its upper edge on.
+            let plate = q.top;
+            for (let n: HTMLElement | null = e; n && n.id !== 'main'; n = n.parentElement) {
+              const css = getComputedStyle(n);
+              clear *= +css.opacity;
+              byRoad *= +(n.style.opacity || 1);
+              if (css.transform === 'none') continue;
+              all.push(new DOMMatrix(css.transform));
+              // The large card goes away from its far edge on.
+              const [gone, whole] = [...css.maskImage.matchAll(/([-\d.]+)px/g)].map((m) => +m[1]!);
+              if (whole !== undefined) {
+                let low = e.offsetHeight / 2;
+                for (let o: HTMLElement | null = e; o && o !== n; o = o.offsetParent as HTMLElement) low += o.offsetTop;
+                // Of the card itself, only what can be seen counts: from the place on where its mask lets 1 in 10 through.
+                if (n === e) {
+                  const m = all.at(-1)!,
+                    zoom = (e as { currentCSSZoom?: number }).currentCSSZoom ?? 1,
+                    place = (down: number) => {
+                      const q = m.transformPoint({ x: 0, y: down - e.offsetHeight / 2 });
+                      return (q.y / q.w) * zoom;
+                    };
+                  q.top += place(gone! + (whole - gone!) * 0.1) - place(0);
+                } else clear *= Math.min(1, Math.max(0, (low - gone!) / (whole - gone!)));
+              }
+              plate = Math.min(plate, n.getBoundingClientRect().top);
+            }
             return {
-              id: e.id,
-              by: innerHeight - q.bottom,
-              flat: t === 'none',
-              turn: Math.atan2(m.m23, m.m22),
-              side: m.m12,
+              name: `${e.closest('.stop')?.id} ${e.tagName} ${e.textContent!.trim().slice(0, 24)}`,
+              ring: e.matches('.hourring, .hourring *'),
+              // The names under the molecule, or the ring. Such a high thing gets smaller before its foot has left where you read.
+              stood: e.matches('.tags *, .hourring, .hourring *'),
+              top: q.top,
+              bottom: q.bottom,
+              plate,
+              clear,
+              byRoad,
+              dock,
+              // Just as the page wrote it: not smaller, not bigger.
+              full: all.every((m) => Math.abs(m.a - 1) < 1e-4),
+              // Parallel to the page: as much smaller in height as in width, not leaning, and never like in a mirror.
+              shape: all.every((m) => m.is2D && !m.b && !m.c && Math.abs(m.a - m.d) < 1e-4 && m.a > 0),
+              // Only smaller, never bigger.
+              away: all.every((m) => m.a <= 1 + 1e-4),
             };
           }),
-          at: scrollY,
         };
       });
-      expect(seen.words, `place ${k} has words`).toBeGreaterThan(0);
-      expect(seen.slanted, `place ${k}`).toEqual([]);
-      expect(Math.abs(seen.at - y), `place ${k}`).toBeLessThan(2);
-      for (const s of seen.sections) {
-        const at = `${s.id} at place ${k}`;
-        // The section that reaches the bottom of the window is the one you read.
-        if (reducedMotion === 'reduce' || s.by <= 0) expect(s.flat, at).toBe(true);
-        // Backwards only, never sideways, and never more than 36 degrees, which only its last bit at the very top has.
-        expect(s.side, at).toBe(0);
-        expect(s.turn, at).toBeGreaterThanOrEqual(0);
-        expect(s.turn, at).toBeLessThan(0.63);
-        if (s.by < 450) expect(s.turn, at).toBeLessThan(0.31);
-        most = Math.max(most, s.turn);
+      const at = `place ${k} at ${width}`;
+      expect(seen.words.length, `${at} has words`).toBeGreaterThan(0);
+      expect(Math.abs(seen.at - y), at).toBeLessThan(2);
+      if (road) expect(seen.bend, at).toBeGreaterThan(height * 0.15);
+      else expect(seen.bend, at).toBe(0);
+      for (const w of seen.words) {
+        const what = `${w.name}, ${at}`;
+        if (!road || (w.plate >= seen.bend && !w.stood)) expect(w.full, what).toBe(true);
+        expect(w.shape && w.away, what).toBe(true);
+        // Gone before it comes to the dock.
+        if (road && w.top < w.dock + 2) expect(w.clear, what).toBeLessThan(0.12);
+        if (road && w.plate >= seen.bend) expect(w.byRoad, what).toBeGreaterThan(0.99);
+        if (!w.full) smaller++;
+        if (w.ring && w.bottom < seen.bend) stands++;
       }
     }
-    if (reducedMotion === 'reduce') expect(most).toBe(0);
-    else expect(most, 'something tilts').toBeGreaterThan(0.1);
+    if (road) expect(smaller, 'something is further up the road').toBeGreaterThan(5);
+    else expect(smaller + stands).toBe(0);
+    await c.close();
+  }
+});
+
+test('words hover over the road with a soft shadow, and rise a little under the mouse', async ({ browser }) => {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    const c = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } }),
+      p = await c.newPage(),
+      road = reducedMotion !== 'reduce';
+    await p.goto('/');
+    await p.waitForTimeout(1500);
+    for (const at of ['#start h1', '#start .askbox-form']) {
+      const it = p.locator(at),
+        look = () =>
+          it.evaluate((e) => {
+            const s = getComputedStyle(e);
+            return { top: e.getBoundingClientRect().top, shadow: s.textShadow + s.boxShadow };
+          }),
+        box = (await it.boundingBox())!;
+      await p.mouse.move(5, 5);
+      await p.waitForTimeout(400);
+      const still = await look();
+      // Its lower edge, too: if it rose away from the mouse there, it would shake.
+      for (const y of [box.y + box.height / 2, box.y + box.height - 1]) {
+        await p.mouse.move(box.x + 40, y);
+        await p.waitForTimeout(400);
+        const up = await look();
+        if (road) {
+          expect(still.top - up.top, at).toBeGreaterThan(2);
+          expect(still.top - up.top, at).toBeLessThan(9);
+          expect(up.shadow, at).not.toBe(still.shadow);
+        } else expect(up, at).toEqual(still);
+      }
+    }
     await c.close();
   }
 });
@@ -788,12 +872,22 @@ test('a link to a part shows its headline below the dock, also on a phone held s
   }
 });
 
-test('still lines lie beside the page and never under its words, and with high contrast there are none', async ({
+test('lines lie beside the page and never under its words: with the road, on the flat page, and none with high contrast', async ({
   page,
 }) => {
-  const lines = () => page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
-  const file = page.waitForResponse('**/land.svg');
+  const lines = () =>
+    page.evaluate(() => {
+      const css = getComputedStyle(document.body, '::before');
+      return css.display === 'none' ? 'none' : css.backgroundImage;
+    });
+  // The road draws its own.
   await page.goto('/');
+  await expect.poll(() => page.locator('.names a').count()).toBe(41);
+  expect(await lines()).toBe('none');
+  // The flat page has a still picture of them.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const file = page.waitForResponse('**/land.svg');
+  await page.reload();
   expect((await file).status()).toBe(200);
   expect(await lines()).toContain('land.svg');
   // They end where the words begin, and below the dock.
@@ -808,6 +902,53 @@ test('still lines lie beside the page and never under its words, and with high c
   expect(free.top).toBeGreaterThan(20);
   await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
   await expect.poll(lines).toBe('none');
+});
+
+test('the road is drawn: wide at the bottom, narrow far away, with an orange edge on both sides', async ({
+  browser,
+}) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [820, 1180],
+    [390, 844],
+  ] as const) {
+    const c = await browser.newContext({ viewport: { width, height } }),
+      p = await c.newPage();
+    await p.goto('/');
+    await expect.poll(() => p.locator('.names a').count()).toBe(41);
+    await p.waitForTimeout(1500);
+    // Where the outermost orange pixel near the road's edge is, in rows at the bend, further up, and over the dock.
+    const src = (await p.screenshot()).toString('base64'),
+      bend = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.story')!).paddingTop)),
+      wide = await p.evaluate(
+        async ([src, rows]) => {
+          const img = new Image();
+          img.src = `data:image/png;base64,${src}`;
+          await img.decode();
+          const c = document.createElement('canvas');
+          c.width = img.width;
+          c.height = img.height;
+          const g = c.getContext('2d')!;
+          g.drawImage(img, 0, 0);
+          return (rows as number[]).map((y) => {
+            const d = g.getImageData(0, Math.round(y), c.width, 1).data,
+              hot = (x: number) => d[x * 4]! > 50 && d[x * 4]! > d[x * 4 + 2]! * 1.8;
+            // From the middle outwards: the first orange pixel is the edge of the road.
+            let a = c.width >> 1,
+              b = a;
+            while (a > 0 && !hot(a)) a--;
+            while (b < c.width - 1 && !hot(b)) b++;
+            return b - a;
+          });
+        },
+        [src, [bend - 4, bend * 0.7, 5]] as const,
+      );
+    expect(wide[0], `at the bend, ${width}`).toBeGreaterThan(width * 0.7);
+    expect(wide[1], `further up, ${width}`).toBeLessThan(wide[0]!);
+    expect(wide[2], `far away, ${width}`).toBeLessThan(wide[1]!);
+    expect(wide[2], `far away, ${width}`).toBeLessThan(wide[0]! * 0.8);
+    await c.close();
+  }
 });
 
 test('with less movement asked for, a jump to another section also changes the still picture', async ({ page }) => {
@@ -855,30 +996,37 @@ test('what you have read moves away evenly, comes back the same way, and the 44 
     at = async (y: number) => {
       await page.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y);
       await page.waitForTimeout(600);
-      return (await h2.boundingBox())!;
+      return { ...(await h2.boundingBox())!, clear: await h2.evaluate((e) => +getComputedStyle(e).opacity) };
     },
     from = await page.locator('#projects').evaluate((e) => (e as HTMLElement).offsetTop - innerHeight * 0.45),
     down = [];
-  for (let k = 0; k < 6; k++) down.push(await at(from + k * 170));
-  const vh = await page.evaluate(() => innerHeight),
-    low = await page.locator('#projects').evaluate((e) => e.getBoundingClientRect().bottom + scrollY);
-  down.slice(1).forEach((q, k) => {
+  for (let k = 0; k <= 12; k++) down.push(await at(from + k * 60));
+  const bend = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.story')!).paddingTop));
+  expect(bend).toBeGreaterThan(100);
+  let last = 60;
+  // Once it can't be seen any more, it has gone.
+  const far = down.findIndex((q) => q.clear < 0.02);
+  expect(far, 'far away it goes').toBeGreaterThan(5);
+  expect(down[far - 1]!.y, 'it has gone a long way by then').toBeLessThan(bend * 0.75);
+  down.slice(1, far).forEach((q, k) => {
     const before = down[k]!,
       gone = before.y - q.y;
-    if (from + (k + 1) * 170 + vh <= low) {
-      // While you read this section, it goes exactly as far as you scroll and keeps its size.
+    if (q.y >= bend) {
+      // While you read it, it goes exactly as far as you scroll and keeps its size.
       expect(Math.abs(q.width - before.width), `step ${k}`).toBeLessThan(1);
-      expect(Math.abs(gone - 170), `step ${k}`).toBeLessThan(2);
+      expect(Math.abs(gone - 60), `step ${k}`).toBeLessThan(2);
     } else {
-      // After that it also tilts back a little: always on its way up, slower, and only a little smaller each time.
-      expect(gone, `step ${k}`).toBeGreaterThan(40);
-      expect(gone, `step ${k}`).toBeLessThan(172);
+      // On the road it goes on up, slower every time, and gets smaller. Only far away, where the road turns up, it gains a little again.
+      expect(gone, `step ${k}`).toBeGreaterThan(3);
+      expect(gone, `step ${k}`).toBeLessThan(last + (q.y > bend * 0.7 ? 2 : 6));
+      expect(gone, `never faster than you scroll, step ${k}`).toBeLessThan(60);
       expect(q.width, `step ${k}`).toBeLessThan(before.width + 0.5);
-      expect(q.width, `step ${k}`).toBeGreaterThan(before.width * 0.88);
+      last = gone;
     }
   });
-  for (let k = 4; k >= 0; k--) {
-    const q = await at(from + k * 170);
+  expect(down[far - 1]!.width, 'far away it is small').toBeLessThan(down[0]!.width * 0.9);
+  for (let k = 11; k >= 0; k--) {
+    const q = await at(from + k * 60);
     expect(Math.abs(q.y - down[k]!.y), `back at ${k}`).toBeLessThan(1);
     expect(Math.abs(q.width - down[k]!.width), `back at ${k}`).toBeLessThan(1);
   }

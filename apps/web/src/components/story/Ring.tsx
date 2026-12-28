@@ -29,6 +29,8 @@ const day = () => {
   };
 };
 export const HOURS: Scene = {
+  stands: true,
+  over: 40,
   shape: (v) => {
     const { clean, best: from, length } = day();
     return best().v.length === 24 ? ring(v, clean, from, length) : cloth(v);
@@ -99,13 +101,16 @@ export function Ring() {
       ride = {
         scene: HOURS,
         top: () => part.offsetTop,
-        go: (at: null | ((x: number, y: number, late: number) => [number, number, number])) => {
+        go: (at: null | ((x: number, y: number, late: number) => [number, number, number, ...number[]])) => {
           // Another part has the lights, and the hours have left already.
           if (!at && was.length && was.every((k) => k === 0)) return;
           const marks = el.querySelectorAll<HTMLElement>(':scope > i, :scope > span > i'),
             q = el.getBoundingClientRect(),
             x = q.left + q.width / 2,
             y = q.top + q.height / 2;
+          // On the road the hour in the middle goes with its ring, too.
+          el.querySelector<HTMLElement>('.ring-in')!.style.opacity =
+            stage.road && at ? at(x, y, 0.5)[2].toFixed(2) : stage.road ? '0' : '';
           marks.forEach((m, i) => {
             // From left to right, the way the stream comes in.
             const a = i ? parseFloat(m.parentElement!.style.getPropertyValue('--a')) * (Math.PI / 180) : 0,

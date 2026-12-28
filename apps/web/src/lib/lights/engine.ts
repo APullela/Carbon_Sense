@@ -2,7 +2,8 @@ import { clamp, stillPlease } from '../env';
 import { REST } from '../page';
 import { ball } from './ball';
 import { FEW, N } from './data';
-import { eyeAt, LOOK, sight, square, thick as thickAt, tipped, under, type Pose } from './floor';
+import { eyeAt, LOOK, sight, square, thick as thickAt, under, type Pose } from './floor';
+import { onRoad, PATH, paver, stepOf, stood, type Paved, type Stone, type Way } from './road';
 import { leaned, remeasure, view, type Shape, type View } from './shapes';
 import { drawnCell, perCell, stage, type Eye, type Scene } from './stage';
 import { tiler, type Lifted, type Tile } from './tiles';
@@ -46,8 +47,8 @@ uniform vec3 front;
 uniform vec2 win, scale, middleA, middleB, mouse, lift, spin;
 /* Waves, and streaming. */
 uniform vec2 moveA, moveB;
-/* The part of the page each picture belongs to: how far it tilts back, and how high its lower edge is, in pixels over the middle. */
-uniform vec4 bow;
+/* The road of the first page: how each picture is on it, and how clear one that stands is. Half the width of the picture. Its light size. How much larger the old picture's numbers are. */
+uniform vec3 standA, standB; uniform vec2 clears; uniform float belt, seat, fit;
 /* Discs under the mouse: their middles, how far the mouse is from there, how strongly they swirl, and how far they have turned. */
 uniform vec4 stir[${STIRS}]; uniform vec2 stirs[${STIRS}];
 /* The words: where no light may be, and around what the travelling lights part. */
@@ -58,6 +59,8 @@ out float heat, mint, bright, run, sharp; out vec2 at, here;
 const float HALO=3.4;
 /* 1 while we ask where a light was a moment ago. */
 float ago=0.;
+/* How small the road makes this light. */
+float zoom=1., clear=1.;${PATH}
 /* Leaves softly, and takes its time to settle. */
 float land(float k){ k=k*k*(3.-2.*k); return 1.-pow(1.-k,1.7); }
 vec2 turn(vec2 p,float a){ float c=cos(a), s=sin(a); return vec2(c*p.x-s*p.y,s*p.x+c*p.y); }
@@ -66,7 +69,7 @@ vec3 disc(vec3 p, vec4 w, float n, float coil, vec2 l, out float lit){
   lit=1.; if(w.z==0.) return p;
   float more=0.; vec2 to=vec2(0.);
   /* Around the mouse, not around its own middle. The rim stays where it is, so nothing leaves its circle. */
-  for(int j=0;j<${STIRS};j++) if(stirs[j].x>0.&&distance(w.xy,stir[j].xy)<.02){ more=sign(w.z)*(stirs[j].y+stirs[j].x*(${WIND}*(1.-w.w)-ago*${QUICK}*.05)); to=stir[j].zw*(1.-w.w); }
+  for(int j=0;j<${STIRS};j++) if(stirs[j].x>0.&&distance(w.xy,stir[j].xy)<.02){ more=sign(w.z)*(stirs[j].y+stirs[j].x*(${WIND}*(1.-w.w)-ago*${QUICK}*.05)); to=stir[j].zw*(1.-pow(w.w,1.5)); }
   vec2 q=turn(p.xy-w.xy,w.z*n+sign(w.z)*coil*(1.25-w.w)*4.2+more)+to;
   if(l.x==0.) return vec3(q+w.xy,p.z);
   float C=cos(l.x), S=sin(l.x); vec3 m=vec3(q.x,q.y*C+p.z*S,p.z*C-q.y*S), d=m/max(length(m),1e-4);
@@ -89,7 +92,7 @@ vec3 alive(vec3 p, float late, vec2 m, vec2 mid, float turned, float n, float d,
     /* Wind: what stands higher sways further, and the foot stays where it is. */
     p.x+=m.x*max(0.,p.y-mid.y)*(sin(n*1.1+p.y*.5)+.5*sin(n*2.3+p.x*1.7));
   }
-  if(m.y!=0.){ p.x=mod(p.x+wide+m.y*n,2.*wide)-wide; }
+  if(m.y!=0.){ p.x=mod(p.x+belt+m.y*n,2.*belt)-belt; if(belt<wide*.99) crest=1.-smoothstep(belt*.93,belt*.99,abs(p.x)); }
   p.xy=turn(p.xy-mid,turned)+mid;
   return p;
 }
@@ -104,9 +107,9 @@ float gone(float T){
   return clamp(T*1.55-late*.55,0.,1.);
 }
 vec3 spot(float T, float n, float n2, float d, out float shade, out float past, out float air){
-  float k=gone(T), ha, hb, la, lb, L, glow=1.; vec2 back;
+  float k=gone(T), ha, hb, la, lb, L, glow=1.; vec2 hold;
   vec3 a=alive(disc(pa.xyz,wa,n2,k,lean.xy,la),ca.w,moveA,middleA,spin.x,n,d,ha), b=alive(disc(pb.xyz,wb,n2,1.-k,lean.zw,lb),cb.w,moveB,middleB,spin.y,n,d,hb), p;
-  a.z*=1.-puff.x; b.z*=1.-puff.y;
+  a.xy*=fit; a.z*=1.-puff.x; b.z*=1.-puff.y;
   if(flow==0.){
     k=land(k);
     /* What was here comes past the camera, and what is next comes from far away. */
@@ -116,7 +119,7 @@ vec3 spot(float T, float n, float n2, float d, out float shade, out float past, 
     float arc=sin(3.14159*k); vec2 way=b.xy-a.xy;
     /* One that stays where it is keeps still. */
     float trip=length(way); p.z+=arc*(1.1*smoothstep(0.,.6,trip)+min(1.6,trip*.22)); p.xy+=vec2(-way.y,way.x)*arc*.17;
-    L=mix(lift.x,lift.y,k); air=0.; back=mix(bow.xy,bow.zw,k);
+    L=mix(lift.x,lift.y,k); air=0.; hold=vec2(1.-k,k);
   } else {
     /* The old picture unwinds into three strands, each of a few fine threads. They turn around each other like a rope with the repeats as its core, and wind up into the new picture. */
     k=mix(k,k*k*(3.-2.*k),.5);
@@ -130,7 +133,7 @@ vec3 spot(float T, float n, float n2, float d, out float shade, out float past, 
     /* In a curve, so it curls off the one and onto the other. */
     d3.xy=turn(d3.xy,flow*${CURL}*(down>0.?down:up-1.));
     p=down>0.?b+d3*(1.-down):a+d3*up;
-    back=down>0.?vec2(bow.z*down,bow.w):vec2(bow.x*(1.-up),bow.y);
+    hold=vec2(1.-up,down);
     /* The strands in front are lighter, and a light shines up for a moment as it lands. */
     glow=mix(1.,.62+.38*sin(twist)+.25*hot,up*(1.-down))+.5*smoothstep(.7,.92,down)*(1.-smoothstep(.92,1.,down));
     L=mix(lift.x*(1.-up),lift.y,down);
@@ -151,8 +154,16 @@ vec3 spot(float T, float n, float n2, float d, out float shade, out float past, 
   float far=10.-p.z;
   vec2 s=p.xy*scale/max(far,.3);
   s.y+=2.*L;
-  float rise=s.y*pane.y-back.y;
-  if(back.x>0.&&rise>0.){ float f=1.+rise*sin(back.x)/tilt.w; s=vec2(s.x/f,(back.y+rise*cos(back.x)/f)/pane.y); far*=f; }
+  /* The road takes it along, for as long as it belongs to its picture. */
+  zoom=1.; clear=1.;
+  if(hinge.y>0.){
+    vec2 q=s*pane, Q=q; float z, c;
+    /* The middles of the circles it leaves and comes to. */
+    vec2 A0=vec2((wa.y*fit*scale.y*.1+2.*lift.x)*pane.y,abs(wa.z)), B0=vec2((wb.y*scale.y*.1+2.*lift.y)*pane.y,abs(wb.z));
+    if(hold.x>0.){ vec2 A=path(q,standA,clears.x,A0,z,c); Q+=(A-q)*hold.x; zoom+=(z-1.)*hold.x; clear*=1.+(c-1.)*hold.x; }
+    if(hold.y>0.){ vec2 B=path(q,standB,clears.y,B0,z,c); Q+=(B-q)*hold.y; zoom+=(z-1.)*hold.y; clear*=1.+(c-1.)*hold.y; }
+    s=Q/pane;
+  }
   /* On its way a light goes around the words. */
   if(air>0.) for(int i=0;i<${WORDS};i++) if(part[i].z>0.){
     vec2 q=s-part[i].xy; float room=part[i].w+.45, y;
@@ -164,20 +175,22 @@ vec3 spot(float T, float n, float n2, float d, out float shade, out float past, 
     vec2 d=(s-mouse)*vec2(asp,1.); float q=length(d)/.3;
     if(q<1.&&q>1e-3) s+=mouseOn*(d/length(d))/vec2(asp,1.)*.075*sin(3.14159*sqrt(q))*(1.-q);
   }
+  /* It stays away from the dock, also where it goes around words or the mouse. */
+  if(hinge.y>0.) clear*=1.-smoothstep(hinge.z*.5,hinge.z*.8,s.y*pane.y-hinge.x);
   return vec3(s,far);
 }
 void main(){
   float shade, past, air, a0, a1, a2;
   vec3 s, old;
-  s=spot(t,time,whirl,drip,shade,past,air); ago=1.; old=spot(was,time-.05,whirl,drip-.06*pace,a0,a1,a2);
+  s=spot(t,time,whirl,drip,shade,past,air); float small=zoom*seat, seen=clear; ago=1.; old=spot(was,time-.05,whirl,drip-.06*pace,a0,a1,a2);
   float k=gone(t); k=flow==0.?land(k):smoothstep(.3,.85,k);
   vec4 c=mix(ca,cb,k);
   heat=c.x; bright=c.y; mint=c.z;
-  float size=mix(mix(pa.w,pb.w,k),.43+heat*.3,air*.8), far=s.z;
+  float size=mix(mix(pa.w*fit,pb.w,k),.43+heat*.3,air*.8), far=s.z;
   bool words=false;
   for(int i=0;i<${WORDS};i++) if(calm[i].z>0.){ vec2 q=abs(s.xy-calm[i].xy); if(q.x<calm[i].z&&q.y<calm[i].w) words=true; }
   if(words||far<.3||bright<.004){ gl_Position=vec4(2.,2.,2.,1.); return; }
-  bright*=mix(shade,1.,heat*.85*(1.-mix(lean.y,lean.w,k)));
+  bright*=mix(shade,1.,heat*.85*(1.-mix(lean.y,lean.w,k)))*seen;
   /* Where the floor is seen: small and far, or near. */
   vec2 there=s.xy*pane; float up=0.;
   for(int j=0;j<2;j++) if(upZ[j]>0.){ vec2 q=abs(there-upBox[j].xy); if(q.x<upBox[j].z&&q.y<upBox[j].w){ up=upZ[j]; there-=upBox[j].xy*up*tilt.x*tilt.x*tilt.x/tilt.w; } }
@@ -185,7 +198,7 @@ void main(){
   there-=vec2(side,off); float deep=tilt.z+(there.y*tilt.y-up*tilt.x)/tilt.w;
   if(deep<.12){ gl_Position=vec4(2.,2.,2.,1.); return; }
   if(gateOn>0.&&heat>.5&&past>0.){ float left=max(0.,1.-past), on=gateOn*(1.-air); bright*=mix(1.,left*left,on); size*=1.+on*.9*left; }
-  float r=win.y*.029*size*few/far, least=.85*deep, real=max(r,least);
+  float r=win.y*.029*size*few*small/far, least=.85*deep, real=max(r,least);
   bright*=min(1.,r/least)*smoothstep(.3,2.2,far)*smoothstep(46.,20.,far)*smoothstep(${LOOK.fog.toFixed(2)},${(LOOK.fog - 0.65).toFixed(2)},deep)*dim;
   /* A stream ends where its tile ends. */
   if(moveB.y!=0.) bright*=mix(1.,smoothstep(1.05,1.02,abs(s.x)),smoothstep(0.,.1,tilt.y));
@@ -237,7 +250,7 @@ const WORD = ':is(h1, h2, h3, p, label, .dial)',
   TEXT = `[data-lights] ${WORD}`;
 const FLAT = { tilt: 0, high: 1 };
 const U =
-  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl tilt pane off side dim upBox upZ puff lean bow stir stirs'.split(
+  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl tilt pane off side dim upBox upZ puff lean standA standB clears belt seat fit along hinge stir stirs'.split(
     ' ',
   );
 type Now = {
@@ -250,11 +263,15 @@ type Now = {
   open: number;
   spin: [number, number];
   lift: [number, number];
-  /** How far the parts of the page behind both pictures tilt back, and where their lower edges are. */
-  bow: [number, number, number, number];
+  /** The road of the first page, and how both pictures are on it. */
+  road: Paved | null;
+  ways: [Way, Way];
+  /** The part of the window the new picture has, and how much larger the numbers of the old one are. */ of: View;
+  fit: number;
   time: number;
-  wide: number;
-  /** Half the height of the picture. */ tall: number;
+  /** Half the width of the window and of the picture, and half the height of the window, in the numbers of the new picture. */ wide: number;
+  belt: number;
+  tall: number;
   /** The clock of the turning discs, in seconds. */ whirl: number;
   /** Which way the stream runs: 1 to the right, -1 to the left, 0 when the lights fly straight to their places. */ flow: number;
   /** How high the stream runs. */ river: Float32Array;
@@ -317,10 +334,14 @@ function freeze({
   fly,
   spin,
   lift,
-  bow,
+  road,
+  ways,
+  of,
+  fit,
   time,
   whirl,
   wide,
+  belt,
   tall,
   flow,
   river,
@@ -331,23 +352,31 @@ function freeze({
   const p = new Float32Array(N * 4),
     c = new Float32Array(N * 4),
     LATE = 0.55,
+    // Asked once: the browser answers this one slowly.
+    vh = innerHeight,
+    // This runs once for every light when a flight starts in the middle of another one, so nothing in it makes lists it can do without.
+    swirls = discs.filter((d) => d.k > 0),
+    turn = (u: number, w: number, r: number): [number, number] => {
+      const C = Math.cos(r),
+        S = Math.sin(r);
+      return [C * u - S * w, S * u + C * w];
+    },
     alive = (s: Shape, i: number, turned: number, coil: number): [number, number, number, number] => {
       let lit = 1;
       let x = s.p[i]!,
         y = s.p[i + 1]!,
         z = s.p[i + 2]!;
       const late = s.c[i + 3]!,
-        [wave, stream] = s.move,
-        [mx, my] = s.middle ?? [0, 0],
-        turn = (u: number, w: number, r: number): [number, number] => {
-          const C = Math.cos(r),
-            S = Math.sin(r);
-          return [C * u - S * w, S * u + C * w];
-        };
+        wave = s.move[0],
+        stream = s.move[1],
+        mx = s.middle?.[0] ?? 0,
+        my = s.middle?.[1] ?? 0;
       if (s.whirl?.[i + 2]) {
-        const [cx, cy, quick, out] = s.whirl.subarray(i, i + 4) as unknown as [number, number, number, number],
-          j = discs.findIndex((d) => d.k > 0 && Math.hypot(d.x - cx, d.y - cy) < 0.02),
-          d = discs[j],
+        const cx = s.whirl[i]!,
+          cy = s.whirl[i + 1]!,
+          quick = s.whirl[i + 2]!,
+          out = s.whirl[i + 3]!,
+          d = swirls.length ? swirls.find((d) => Math.hypot(d.x - cx, d.y - cy) < 0.02) : undefined,
           more = d ? Math.sign(quick) * (d.turn + d.k * +WIND * (1 - out)) : 0,
           [u, w] = turn(x - cx, y - cy, quick * whirl + Math.sign(quick) * coil * (1.25 - out) * 4.2 + more);
         x = u + cx + (d ? d.to[0] * (1 - out) : 0);
@@ -370,8 +399,8 @@ function freeze({
       if (wave)
         x += wave * Math.max(0, y - my) * (Math.sin(time * 1.1 + y * 0.5) + 0.5 * Math.sin(time * 2.3 + x * 1.7));
       if (stream) {
-        const m = x + wide + stream * time;
-        x = m - 2 * wide * Math.floor(m / (2 * wide)) - wide;
+        const m = x + belt + stream * time;
+        x = m - 2 * belt * Math.floor(m / (2 * belt)) - belt;
       }
       if (turned) {
         [x, y] = turn(x - mx, y - my, turned);
@@ -383,13 +412,15 @@ function freeze({
   for (let i = 0; i < N * 4; i += 4) {
     const own = b.c[i + 3]!,
       late = own >= 2 ? part(own * 6.18) : own,
-      far0 = flow ? way(flow, front, t, late, a.p[i]!).raw : clamp(t * (1 + LATE) - late * LATE),
-      [ax, ay, z0, la] = alive(a, i, spin[0], far0),
+      w = flow ? way(flow, front, t, late, a.p[i]!) : null,
+      far0 = w ? w.raw : clamp(t * (1 + LATE) - late * LATE),
+      [a0, a1, z0, la] = alive(a, i, spin[0], far0),
+      ax = a0 * fit,
+      ay = a1 * fit,
       [bx, by, z1, lb] = alive(b, i, spin[1], 1 - far0);
-    let x, y, z, L, k, turn, edge;
-    if (flow) {
-      const w = way(flow, front, t, late, a.p[i]!),
-        X = mix(mix(ax, -flow * wide, 0.3), mix(bx, flow * wide, 0.6), w.k) / wide,
+    let x, y, z, L, k, hold: [number, number];
+    if (w) {
+      const X = mix(mix(ax, -flow * wide, 0.3), mix(bx, flow * wide, 0.6), w.k) / wide,
         lane = (Math.floor(part((i / 4) * 0.61803398875) * THREADS) * 2 + 1) / THREADS - 1,
         hot = mix(a.c[i]!, b.c[i]!, step(0.3, 0.8, w.k)),
         thick = mix(1, 0.34, hot),
@@ -408,8 +439,7 @@ function freeze({
       x = ox + dx * left;
       y = oy + dy * left;
       z = oz + (rz - oz) * left;
-      turn = lands ? bow[2] * w.down : bow[0] * (1 - w.up);
-      edge = lands ? bow[3] : bow[1];
+      hold = [1 - w.up, w.down];
       L = mix(lift[0] * (1 - w.up), lift[1], w.down);
       k = step(0.3, 0.85, w.raw);
     } else {
@@ -425,30 +455,43 @@ function freeze({
       x = ax + wx * k - wy * arc * 0.17;
       y = ay + wy * k + wx * arc * 0.17;
       L = mix(lift[0], lift[1], k);
-      turn = mix(bow[0], bow[2], k);
-      edge = mix(bow[1], bow[3], k);
+      hold = [1 - k, k];
     }
-    if (turn > 0) {
-      // Its part of the page tilts back, so it leaves from where the window shows it.
-      const px = innerHeight / 2 / tall,
-        near = 10 / Math.max(0.3, 10 - z),
-        up = y * near * px + L * innerHeight - edge,
-        q = tipped(turn, x * near * px, up, innerHeight);
-      x = q.x / near / px;
-      y = (edge + q.up - L * innerHeight) / near / px;
+    // It leaves from where the window shows it.
+    const px = of.H / 2 / of.h,
+      near = 10 / Math.max(0.3, 10 - z);
+    let X = x * near * px,
+      Y = y * near * px + L * vh,
+      small = 1,
+      shine = 1;
+    if (road) {
+      const mid = vh / 2 - road.road.top,
+        X0 = X,
+        Y0 = Y - mid;
+      for (let j = 0; j < 2; j++) {
+        const held = hold[j]!;
+        if (!held) continue;
+        // The middle of the circle it leaves or comes to.
+        const disc = (j ? b : a).whirl,
+          high = disc?.[i + 2] ? disc[i + 1]! * (j ? 1 : fit) * px + lift[j]! * vh - mid : null,
+          on = onRoad(road.road, ways[j]!, X0, Y0, high);
+        X += (on[0] - X0) * held;
+        Y += (on[1] - Y0) * held;
+        small += (on[2] - 1) * held;
+        shine += (on[3] - 1) * held;
+      }
     }
-    p[i] = x;
-    p[i + 1] = y + (2 * (L - lift[1]) * Math.max(0.3, 10 - z) * tall) / 10;
+    p[i] = X / near / px;
+    p[i + 1] = (Y - lift[1] * vh) / near / px;
     p[i + 2] = z;
-    p[i + 3] = mix(a.p[i + 3]!, b.p[i + 3]!, k);
+    p[i + 3] = mix(a.p[i + 3]! * fit, b.p[i + 3]!, k) * small;
     for (let j = 0; j < 3; j++) c[i + j] = mix(a.c[i + j]!, b.c[i + j]!, k);
     if (a.lean || b.lean) c[i + 1] = mix(a.c[i + 1]! * la, b.c[i + 1]! * lb, k);
+    c[i + 1] = c[i + 1]! * shine;
     c[i + 3] = late;
     if (floor) {
       // It lay on the tilted floor. Now it leaves from where the window shows it.
-      const near = 10 / (10 - z),
-        px = innerHeight / 2 / tall,
-        q = sight(floor, x * near * px - floor.side, y * near * px - floor.mine.down, 0, innerHeight),
+      const q = sight(floor, x * near * px - floor.side, y * near * px - floor.mine.down, 0, vh),
         r = q.far > 0.12 ? 1 : 0;
       p[i] = q.x / px;
       p[i + 1] = q.y / px - 2 * lift[1] * tall;
@@ -486,6 +529,9 @@ type Trip = {
   /** How far it is, from 0 to 1, and which way it goes: 1, or -1 when somebody turns round halfway. */ k: number;
   way: 1 | -1;
   secs: number;
+  /** The scene of `a`, if it is on the road, and is the new one on it? How high the pictures are, in pixels. */ of: Scene | null;
+  on: boolean;
+  ha: number;
   /** Where on the page the two pictures hang, in pixels from its top. */ from: number;
   top: number;
   /** What the first picture had: the gate, an open sky, and a turned ring. */ gate: number;
@@ -506,6 +552,7 @@ export function start(canvas: HTMLCanvasElement) {
     buffers = new WeakMap<Shape, WebGLBuffer[]>(),
     bound: [Shape | null, Shape | null] = [null, null],
     lay3: ReturnType<typeof tiler> | null = null,
+    pave3: ReturnType<typeof paver> | null = null,
     /** The places of the lights' own numbers. */
     set: WebGLVertexArrayObject | null = null;
   /** Shapes nobody needs any more. Their memory is given back once something else is drawn. */
@@ -515,6 +562,8 @@ export function start(canvas: HTMLCanvasElement) {
     pen = canvas.getContext('2d');
     // The pen draws a quarter of the lights, so the shapes and the words have to know.
     perCell.set(FEW);
+    // And there is no road without one.
+    document.documentElement.dataset.flat = '';
   }
   const ready = () => {
     if (!gl) return;
@@ -535,6 +584,7 @@ export function start(canvas: HTMLCanvasElement) {
     gl.useProgram(prog);
     at = Object.fromEntries(U.map((u) => [u, gl!.getUniformLocation(prog, u)]));
     lay3 = tiler(gl);
+    pave3 = paver(gl);
     set = gl.createVertexArray();
     gl.bindVertexArray(set);
     gl.useProgram(prog);
@@ -589,6 +639,14 @@ export function start(canvas: HTMLCanvasElement) {
     /** How many dots the picture may have. A slow computer gets half. */
     most = 5_400_000,
     shapes = new WeakMap<Scene, Shape>(),
+    /** The same for the road of the first page, where a picture has less than the whole window. */
+    ground: View = v,
+    lain = new WeakMap<Scene, Shape>(),
+    paved: Paved | null = null,
+    /** How far the road has come up out of the dark, and how far the page had scrolled on it. */
+    lit = 0,
+    last3: Paved | null = null,
+    along0 = 0,
     raf = 0,
     time = 0,
     /** The clock of the turning discs, and how fast it goes. Nobody there for a while: they come to rest, and nothing is drawn. */
@@ -638,18 +696,77 @@ export function start(canvas: HTMLCanvasElement) {
     busy = true,
     /** The tiles that stand higher, because somebody points at them or did a moment ago. */
     raised: { box: Tile; k: number }[] = [];
-  const shapeOf = (s: Scene) => {
-      let x = shapes.get(s);
-      if (!x) shapes.set(s, (x = s.shape(v)));
+  const shapeOf = (s: Scene, on = !!trip?.on) => {
+      const all = on ? lain : shapes;
+      let x = all.get(s);
+      if (!x) all.set(s, (x = s.shape(on ? ground : v)));
       return x;
+    },
+    /** From the top of its part of the page to its foot, how high it is, its middle, and half its width: a picture that stands, in pixels. */
+    feet = new WeakMap<Shape, [number, number, number, number]>(),
+    footOf = (s: Scene) => {
+      const x = shapeOf(s, true);
+      let f = feet.get(x);
+      if (!f) {
+        const px = ground.H / 2 / ground.h;
+        let [l, r, b, t] = [1e9, -1e9, 1e9, -1e9];
+        for (let i = 0; i < N * 4; i += 4)
+          if (x.c[i + 1]! > 0.05) {
+            l = Math.min(l, x.p[i]!);
+            r = Math.max(r, x.p[i]!);
+            b = Math.min(b, x.p[i + 1]!);
+            t = Math.max(t, x.p[i + 1]!);
+          }
+        f = [ground.H / 2 - b * px, (t - b) * px + (s.over ?? 0), ((l + r) / 2) * px, ((r - l) / 2) * px];
+        feet.set(x, f);
+      }
+      return f;
+    },
+    /** How a scene that begins at `top` is on the road right now. */
+    wayOf = (s: Scene | null, top: number): Way => {
+      if (!paved || !s) return null;
+      if (!s.stands) return 'lies';
+      const [foot, high] = footOf(s),
+        u = paved.road.top - top + scrollY + drift - foot;
+      return { foot: u, at: stood(paved.road, u, high, s.bare ? 0.6 : 1) };
+    },
+    /** The first page has a road, or another one. */
+    pave = (few = false) => {
+      paved = stage.story ? stage.road : null;
+      if (!paved) return;
+      const { w, h } = paved.road,
+        n = view(w, h, perCell.get() > 1, v.tall),
+        other =
+          few ||
+          n.tall !== ground.tall ||
+          n.few !== ground.few ||
+          Math.abs(n.w - ground.w) > 0.2 ||
+          Math.abs(n.H / ground.H - 1) > 0.12;
+      if (!other && n.W === ground.W && n.H === ground.H) return;
+      ground = n;
+      if (!other) return;
+      lain = new WeakMap();
+      ahead();
+      if (trip?.on) settle();
+    },
+    /** The old picture belongs to another window size. */
+    settle = () => {
+      if (!trip) return;
+      trip.a = shapeOf(trip.to);
+      trip.of = trip.on ? trip.to : null;
+      trip.ha = trip.on ? ground.H : innerHeight;
+      trip.mine = false;
+      trip.k = 1;
+      trip.way = 1;
     },
     /** One coming scene at a time, whenever the browser has nothing else to do. */
     idle = globalThis.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 60)),
     ahead = () => {
-      const next = stage.soon.find((x) => !shapes.has(x));
+      const on = !!paved,
+        next = stage.soon.find((x) => !(on ? lain : shapes).has(x));
       if (!next) return;
       idle(() => {
-        const x = shapeOf(next);
+        const x = shapeOf(next, on);
         if (gl && !gl.isContextLost()) held(x);
         ahead();
       });
@@ -673,13 +790,8 @@ export function start(canvas: HTMLCanvasElement) {
         v = n;
         shapes = new WeakMap();
         ahead();
-        if (trip) {
-          // The old picture belongs to another window size.
-          trip.a = shapeOf(trip.to);
-          trip.mine = false;
-          trip.k = 1;
-          trip.way = 1;
-        }
+        settle();
+        pave(true);
         key = '';
       }
       wake();
@@ -744,7 +856,17 @@ export function start(canvas: HTMLCanvasElement) {
       const spot = stage.story?.(),
         want = spot ? spot.scene : stage.scene,
         top = spot ? spot.top : stage.eye ? scrollY : 0;
+      pave();
       if (!want) return null;
+      const on = !!paved,
+        drift0 = drift,
+        // Where the middle of a picture is, that begins at `y` and is `h` high. The browser shows it together with the page of the next moment.
+        lift = (y: number, h: number) => (scrollY + (still ? 0 : drift0) - y - h / 2) / innerHeight + 0.5;
+      // The same picture, and the page has just got a road or lost it.
+      if (trip && trip.on !== on && trip.to === want && turn === stage.turn) {
+        trip.on = on;
+        settle();
+      }
       // Turning round halfway plays the same trip backwards, so nothing starts again.
       if (trip && spot && turn === stage.turn && trip.last && !trip.mine && trip.k < 1) {
         if (trip.way > 0 && want === trip.last && trip.to !== want) trip.way = -1;
@@ -756,6 +878,7 @@ export function start(canvas: HTMLCanvasElement) {
         trip = {
           ...s,
           a: s.a,
+          of: on ? want : null,
           to: want,
           last: null,
           flow: 0,
@@ -767,20 +890,28 @@ export function start(canvas: HTMLCanvasElement) {
           turned: !!want.turns,
         };
       } else if (!trip || (trip.to !== want && !back) || turn !== stage.turn) {
-        const b = shapeOf(want),
-          there = !now || (now.t === 1 && !now.floor?.map),
+        const b = shapeOf(want, on),
+          // Another page, or the map of Explore: what lay on the road, or didn't, leaves from where it is in the window.
+          leaves = !!now && (!!now.road !== on || page !== location.pathname),
+          there = !now || (now.t === 1 && !now.floor?.map && !(leaves && now.road)),
           // A shape that has arrived can leave as it is, so nothing jumps.
-          a = !now ? (still ? b : distant(b)) : there ? now.b : now.t === 0 ? now.a : freeze(now),
+          a = !now ? (still ? b : distant(b)) : there ? now.b : now.t === 0 && !leaves ? now.a : freeze(now),
           old = trip;
         if (old) {
           if (old.mine && old.a !== a) stale.add(old.a);
-          if (old.to.once && old.to !== want && shapes.has(old.to) && shapeOf(old.to) !== a) stale.add(shapeOf(old.to));
+          if (old.to.once && old.to !== want && shapes.has(old.to) && shapeOf(old.to, false) !== a)
+            stale.add(shapeOf(old.to, false));
         }
         const flow =
           still || !now ? 0 : spot ? (top < (old?.top ?? 0) ? -1 : 1) : page !== location.pathname ? 1 : stage.flow;
         page = location.pathname;
+        const first = !!now && a === now.a && a !== now.b,
+          ha = !old ? (on ? ground.H : innerHeight) : first ? old.ha : now!.of.H;
         trip = {
           a,
+          of: !on || leaves ? null : !old ? want : a === now?.b ? old.to : first ? old.of : null,
+          on,
+          ha,
           mine: !now || !there || !!old?.to.once,
           to: want,
           last: old?.to ?? null,
@@ -789,7 +920,13 @@ export function start(canvas: HTMLCanvasElement) {
           k: still ? 1 : 0,
           way: 1,
           secs: !now ? SOON : flow ? Math.max(LONG, stage.scene === want ? stage.secs : 0) : stage.secs,
-          from: !old ? top : now?.t === 0 ? old.from : old.top,
+          from: !old
+            ? top
+            : leaves
+              ? scrollY + drift - ha / 2 - (now!.lift[1] - 0.5) * innerHeight
+              : first
+                ? old.from
+                : old.top,
           top,
           gate: now?.gate ?? 0,
           open: now?.open ?? (want.open ? 1 : 0),
@@ -803,23 +940,25 @@ export function start(canvas: HTMLCanvasElement) {
       trip.k = clamp(trip.k + (trip.way * passed) / trip.secs);
       const k = trip.k,
         to = (a: number, on?: boolean) => a + ((on ? 1 : 0) - a) * k,
-        // The browser shows this picture together with the page of the next moment.
-        lift = (y: number) => (scrollY + (still ? 0 : drift) - y) / innerHeight,
-        bow = (y: number) => (still || !gl || !spot ? [0, 0] : (stage.past?.(y, scrollY + drift) ?? [0, 0]));
+        of = on ? ground : v;
       return {
         a: trip.a,
-        b: shapeOf(trip.to),
+        b: shapeOf(trip.to, on),
         t: k,
         fly: trip.flow ? 0 : (trip.to.fly ?? 0),
         gate: to(trip.gate, trip.to.gate),
         open: to(trip.open, trip.to.open),
         spin: [trip.turned ? stage.spin : 0, trip.to.turns ? stage.spin : 0],
-        lift: [lift(trip.from), lift(trip.top)],
-        bow: [...bow(trip.from), ...bow(trip.top)] as Now['bow'],
+        lift: [lift(trip.from, trip.ha), lift(trip.top, of.H)],
+        road: paved,
+        ways: [wayOf(trip.of, trip.from), wayOf(on ? trip.to : null, trip.top)],
+        of,
+        fit: trip.ha / of.H,
         time,
         whirl,
-        wide: v.w * 1.04,
-        tall: v.h,
+        wide: (of.w * 1.04 * innerWidth) / of.W,
+        belt: of.w * 1.04,
+        tall: (of.h * innerHeight) / of.H,
         flow: trip.flow,
         river,
         front: trip.front,
@@ -852,7 +991,9 @@ export function start(canvas: HTMLCanvasElement) {
         open: 0,
         spin: [0, 0],
         lift: [0, 0],
-        bow: [0, 0, 0, 0],
+        road: null,
+        ways: [null, null],
+        fit: 1,
         time,
         whirl,
         flow: 0,
@@ -881,8 +1022,9 @@ export function start(canvas: HTMLCanvasElement) {
     /** The lights of the circle under the mouse swirl around the mouse. When it leaves, they finish their turn, and lie as they lay before. */
     swirl = (dt: number) => {
       const s = still || stage.eye ? null : stage.stir,
-        px = innerHeight / 2 / v.h,
-        [x, y] = s ? [(s.x - innerWidth / 2) / px, (innerHeight / 2 - s.y) / px] : [1e9, 1e9];
+        of = now?.of ?? v,
+        px = of.H / 2 / of.h,
+        [x, y] = s ? [(s.x - of.W / 2) / px, (of.H / 2 - s.y) / px] : [1e9, 1e9];
       let on = discs.find((d) => Math.hypot(d.x - x, d.y - y) < 0.02);
       if (s && !on) {
         // Never more than the chip has places for: the one that has almost stopped goes.
@@ -899,28 +1041,48 @@ export function start(canvas: HTMLCanvasElement) {
       }
       discs = discs.filter((d) => d === on || d.k > 0.004);
     },
-    /** Things on the page that travel with the lights of a scene. For a place in pixels: how far it is from there, and how large, from 0 to 1. */
+    /**
+     * Things on the page that travel with the lights of a scene. For a place in its part of the page, in pixels: how far it is from where it lies,
+     * and how large, from 0 to 1. Then where it is in the window, from the middle, and how small and how clear the road makes it.
+     */
     along = (scene: Scene, top: number) => {
       const n = now;
       const came = trip?.to === scene,
         left = trip?.last === scene && !came;
       if (!n || (!came && !left)) return null;
-      return (x: number, y: number, late: number): [number, number, number] => {
-        if (n.t === 1) return [0, 0, came ? 1 : 0];
-        const W = n.wide,
-          X = (x / innerWidth) * 2 - 1,
-          Y = 1 - (y / innerHeight) * 2;
+      const of = n.of,
+        r = n.road?.road,
+        mid = r ? innerHeight / 2 - r.top : 0,
+        path = n.ways[came ? 1 : 0],
+        laid = (x: number, y: number, disc: number) => {
+          if (!r) return [x, y, 1, 1] as const;
+          const [X, u, size, clear] = onRoad(r, path, x, y - mid, (came ? n.b : n.a).whirl ? disc - mid : null);
+          return [X, u + mid, size, clear] as const;
+        };
+      return (x: number, y: number, late: number): [number, number, number, number, number, number, number] => {
+        const x0 = x - of.W / 2,
+          y0 = innerHeight / 2 - (y + top - scrollY - (still ? 0 : drift)),
+          [X, Y, size, clear] = laid(x0, y0, y0),
+          is = (dx: number, dy: number, k: number) =>
+            [dx, dy, k, X, Y, size, clear] as [number, number, number, number, number, number, number];
+        if (n.t === 1) return is(0, 0, came ? 1 : 0);
         if (!n.flow) {
           const k = land(clamp(n.t * 1.55 - late * 0.55));
-          return [0, 0, came ? k : 1 - k];
+          return is(0, 0, came ? k : 1 - k);
         }
         // The lights of one circle come from everywhere, so it goes with the middle of them.
-        const w = came ? way(n.flow, n.front, n.t, late, 0) : way(n.flow, n.front, n.t, late, X * W),
-          sx = came ? mix(-n.flow, mix(X, n.flow, 0.6), w.k) : mix(mix(X, -n.flow, 0.3), n.flow, w.k),
+        const at = (x0 * 2) / innerWidth,
+          w = came
+            ? way(n.flow, n.front, n.t, late, 0)
+            : way(n.flow, n.front, n.t, late, (x0 * 2 * of.h) / of.H / (n.fit || 1)),
+          sx = came ? mix(-n.flow, mix(at, n.flow, 0.6), w.k) : mix(mix(at, -n.flow, 0.3), n.flow, w.k),
           far = came ? 1 - w.down : w.up,
-          [dx, dy] = curl(((sx - X) / 2) * innerWidth, ((high(river, sx) - Y) / 2) * innerHeight, n.flow, w);
-        // The page has scrolled, and the stream has not.
-        return [dx * far, (scrollY - top - dy) * far, 1 - far];
+          [dx, dy] = curl((sx * innerWidth) / 2 - x0, (high(river, sx) * innerHeight) / 2 - y0, n.flow, w),
+          qx = x0 + dx * far,
+          qy = y0 + dy * far,
+          [mx, my] = laid(qx, qy, y0);
+        // On its way it leaves the road just as its lights do.
+        return is(qx + (mx - qx) * (1 - far) - X, Y - qy - (my - qy) * (1 - far), 1 - far);
       };
     },
     carry = () => {
@@ -936,20 +1098,24 @@ export function start(canvas: HTMLCanvasElement) {
         }
         g.go(
           s.tags.map(([x, y, z, r]) => {
-            const q = project(x, y, z),
-              Y = q.y + (r * q.near * innerHeight) / v.h / 2 + 12,
-              [dx, dy, size] = still ? [0, 0, 1] : go(q.x, Y, 0.7);
-            // Words fill a narrow window from side to side, so there a name shrinks where it stands and never crosses them.
-            return v.tall ? { x: q.x, y: Y, size } : { x: q.x + dx, y: Y + dy, size };
+            const q = project(x, y, z, n.of),
+              [dx, dy, k, X, Y, size, clear] = go(q.x, q.y + (r * q.near * n.of.H) / v.h / 2 + 20, 0.7),
+              // Words fill a narrow window from side to side, so there a name shrinks where it stands and never crosses them.
+              by = still || v.tall ? 0 : 1;
+            return {
+              x: X + n.of.W / 2 + dx * by,
+              y: innerHeight / 2 - Y + scrollY + (still ? 0 : drift) - g.top() + dy * by,
+              size: (still ? 1 : k) * size * clear,
+            };
           }),
         );
       }
     },
-    project = (x: number, y: number, z: number) => {
+    project = (x: number, y: number, z: number, of = v) => {
       const far = 10 - z;
       return {
-        x: ((((x / v.w) * 10) / far + 1) / 2) * innerWidth,
-        y: ((1 - ((y / v.h) * 10) / far) / 2) * innerHeight,
+        x: ((((x / of.w) * 10) / far + 1) / 2) * of.W,
+        y: ((1 - ((y / of.h) * 10) / far) / 2) * of.H,
         near: far < 0.3 ? 0 : 10 / far,
       };
     };
@@ -995,10 +1161,12 @@ export function start(canvas: HTMLCanvasElement) {
   };
   /** Under the lights of every other page lie the same low tiles, seen from straight above. They come when the lights land, and go when they leave. */
   const slabs = (n: Now) => {
+    // The road is ground enough.
+    if (n.road || (lit > 0.02 && n.a !== n.b)) return;
     const a = n.a === n.b ? undefined : n.a.tiles,
       b = n.b.tiles,
       px = innerHeight / 2 / v.h,
-      lay = (list: Tile[], dim: number, lift: number, moves = false, bow: [number, number] = [0, 0]) => {
+      lay = (list: Tile[], dim: number, lift: number, moves = false) => {
         if (list.length && dim > 0.004)
           lay3!.tiles(
             list,
@@ -1010,8 +1178,6 @@ export function start(canvas: HTMLCanvasElement) {
             thickAt(innerWidth, innerHeight),
             false,
             moves,
-            0,
-            bow,
           );
       };
     if (!a && !b) return;
@@ -1027,15 +1193,15 @@ export function start(canvas: HTMLCanvasElement) {
         true,
       );
     }
-    if (a) lay(a, clamp(1 - n.t / (n.flow ? 0.07 : 0.22)), n.lift[0], false, [n.bow[0], n.bow[1]]);
-    if (b) lay(b, n.a === n.b ? 1 : clamp((n.t - 0.72) / 0.28), n.lift[1], false, [n.bow[2], n.bow[3]]);
+    if (a) lay(a, clamp(1 - n.t / (n.flow ? 0.07 : 0.22)), n.lift[0]);
+    if (b) lay(b, n.a === n.b ? 1 : clamp((n.t - 0.72) / 0.28), n.lift[1]);
   };
   /** Everything the picture is made of. As long as none of it changes, the picture in the window is right, and drawing it again would be a repeat. */
   const same = () => {
     const n = now!,
       f = n.floor,
       moves = (n.t < 1 && !f) || n.a.move.some(Boolean) || n.b.move.some(Boolean),
-      of: unknown[] = [n.a, n.b, ...raised.map((x) => x.box)],
+      of: unknown[] = [n.a, n.b, last3, ...raised.map((x) => x.box)],
       round = (x: number) => Math.round(x * 5000),
       sum = [
         ...[
@@ -1046,7 +1212,10 @@ export function start(canvas: HTMLCanvasElement) {
           n.open,
           ...n.spin,
           ...n.lift,
-          ...n.bow,
+          ...n.ways.flatMap((w) => (w && w !== 'lies' ? [w.foot, ...w.at] : [])),
+          lit,
+          lit > 0.002 ? along0 : 0,
+          n.fit,
           n.wide,
           n.tall,
           n.flow,
@@ -1078,6 +1247,22 @@ export function start(canvas: HTMLCanvasElement) {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const floor = n.floor;
+    if (last3 && lit > 0.002) {
+      const stone = (s: Scene | null, w: Way, on: number): Stone | null => {
+        if (!s || s.bare || !w || w === 'lies' || on < 0.004) return null;
+        const [, high, x, half] = footOf(s),
+          // Something high stands on less than its own width.
+          wide = half * (half < high * 0.6 ? 0.5 : 0.8),
+          [y, size, clear] = w.at;
+        return [x * size, last3!.road.top - y, wide * size, wide * 0.105 * size, clear * on];
+      };
+      gl.disable(gl.BLEND);
+      pave3!(last3, along0, lit, [
+        n.a === n.b ? null : stone(trip?.of ?? null, n.ways[0], 1 - clamp(n.t / 0.3)),
+        stone(trip?.to ?? null, n.ways[1], n.a === n.b ? 1 : clamp((n.t - 0.6) / 0.4)),
+      ]);
+      gl.enable(gl.BLEND);
+    }
     if (!floor) {
       slabs(n);
       return lights(n, null);
@@ -1100,7 +1285,7 @@ export function start(canvas: HTMLCanvasElement) {
       up: r.k * (LOOK.top - LOOK.low) * (1 + 2 * clamp(1 - floor.tilt * 3)),
     }));
     if (p.shape.tiles) lay3!.tiles(p.shape.tiles, floor, p.down, 1, [px, px], up, thick, few, false, floor.side);
-    lights({ ...n, a: p.shape, b: p.shape, gate: 0, spin: [0, 0], lift: [0, 0], bow: [0, 0, 0, 0] }, p, up);
+    lights({ ...n, a: p.shape, b: p.shape, gate: 0, spin: [0, 0], lift: [0, 0] }, p, up);
   };
   const lights = (n: Now, p: Place | null, up: Lifted[] = []) => {
     if (!gl) return;
@@ -1125,11 +1310,14 @@ export function start(canvas: HTMLCanvasElement) {
     f('gate', gateAt);
     f('gateOn', n.gate);
     f('win', canvas.width, canvas.height);
-    f('wide', v.w * 1.04);
+    f('wide', n.wide);
+    f('belt', n.belt);
+    f('seat', n.of.H / innerHeight);
+    f('fit', n.fit);
     f('few', perCell.get() > 1 ? 1.5 : 1);
     f('lift', ...n.lift);
     f('open', n.open);
-    f('scale', 10 / v.w, 10 / v.h);
+    f('scale', 10.4 / n.wide, 10 / n.tall);
     f('moveA', ...n.a.move);
     f('moveB', ...n.b.move);
     f('spin', ...n.spin);
@@ -1160,7 +1348,17 @@ export function start(canvas: HTMLCanvasElement) {
     f('off', p?.down ?? 0);
     f('side', (p && n.floor?.side) || 0);
     f('dim', 1);
-    gl.uniform4f(at.bow!, ...n.bow);
+    const r = p ? undefined : n.road?.road,
+      stand = (w: Way): [number, number, number] =>
+        !w ? [0, 0, -1] : w === 'lies' ? [0, 0, 0] : [w.foot, w.at[0], Math.max(1e-4, w.at[1])],
+      shine = (w: Way) => (w && w !== 'lies' ? w.at[2] : 1);
+    if (r) {
+      gl.uniform2fv(at.along!, r.along);
+      gl.uniform3f(at.standA!, ...stand(n.ways[0]));
+      gl.uniform3f(at.standB!, ...stand(n.ways[1]));
+      f('clears', shine(n.ways[0]), shine(n.ways[1]));
+    }
+    f('hinge', r ? innerHeight / 2 - r.top : 0, r ? stepOf(r) : 0, r?.end ?? 0);
     const slot = Array.from({ length: STIRS }, (_, i) => discs[i]);
     gl.uniform4fv(
       at.stir!,
@@ -1214,7 +1412,7 @@ export function start(canvas: HTMLCanvasElement) {
     mouseOn += ((stage.eye ? 0 : stage.mouse.on) - mouseOn) * (1 - Math.exp(-dt * 5));
     mx += (stage.mouse.x - mx) * (1 - Math.exp(-dt * 14));
     my += (stage.mouse.y - my) * (1 - Math.exp(-dt * 14));
-    const there = (stage.gate * 2 - 1) * v.w * 1.04,
+    const there = (stage.gate * 2 - 1) * (now?.belt ?? v.w * 1.04),
       had = gateAt;
     gateAt = still ? there : had + (there - had) * (1 - Math.exp(-dt * 24));
     pull += (clamp((gateAt - had) / dt / 14, -1, 1) - pull) * (1 - Math.exp(-dt * 7));
@@ -1225,6 +1423,12 @@ export function start(canvas: HTMLCanvasElement) {
       behind.t += (now.t - behind.t) * (1 - Math.exp(-dt * 13));
       now.was = behind.t;
     }
+    if (paved) {
+      last3 = paved;
+      along0 = scrollY + drift;
+    }
+    lit += ((paved && !still ? 1 : 0) - lit) * (1 - Math.exp(-dt * 6));
+    if (Math.abs(lit - (paved ? 1 : 0)) < 0.004) lit = paved ? 1 : 0;
     point(dt);
     swirl(dt);
     carry();
@@ -1282,31 +1486,17 @@ export function start(canvas: HTMLCanvasElement) {
     if (!raf && seen && !document.hidden) raf = requestAnimationFrame(frame);
   };
   stage.forget = (s) => {
-    const old = shapes.get(s);
-    if (old) stale.add(old);
-    shapes.delete(s);
+    for (const all of [shapes, lain]) {
+      const old = all.get(s);
+      if (old) stale.add(old);
+      all.delete(s);
+    }
     key = '';
     wake();
   };
-  stage.place = (x, y, z = 0) => project(x, y, z);
-  stage.pick = (x, y, reach = 16) => {
-    if (!now) return -1;
-    const s = now.t < 0.5 ? now.a : now.b,
-      n = Math.ceil(N / perCell.get());
-    let best = -1,
-      least = reach * reach;
-    for (let i = 0; i < n; i++) {
-      const j = i * 4;
-      if (s.c[j + 1]! < 0.1) continue;
-      const q = project(s.p[j]!, s.p[j + 1]!, s.p[j + 2]!);
-      if (!q.near || q.near > 5) continue;
-      const d = (q.x - x) ** 2 + (q.y - now.lift[now.t < 0.5 ? 0 : 1] * innerHeight - y) ** 2;
-      if (d < least) {
-        least = d;
-        best = i;
-      }
-    }
-    return best;
+  stage.foot = (s) => {
+    const [foot, high] = footOf(s);
+    return [foot, high];
   };
   if (innerWidth < 700 || matchMedia('(pointer: coarse)').matches) perCell.set(FEW);
   size();

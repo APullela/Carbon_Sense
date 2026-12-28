@@ -11,6 +11,160 @@
   z-index: -1;
   pointer-events: none;
 }
+/*
+ * How large a hundredth of the place of a section is. That is the whole window, except on the road of the first page: there a section lies at the
+ * bottom of the window, and what has been read goes away up the road over it (`road.ts`, `Story.tsx`).
+ */
+:root {
+  --pw: 1vw;
+  --ph: 1svh;
+}
+@media screen and (scripting: enabled) and (forced-colors: none) and (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) and (min-height: 521px) {
+  html:not([data-flat]) .story:not(.deck) {
+    --road: 1;
+    --tall: max(67svh, 560px);
+    --hinge: max(21svh, 100svh - var(--tall));
+    --wide: max(80vw, min(94vw, 940px));
+    --pw: calc(var(--wide) / 100);
+    --ph: calc(var(--tall) / 100);
+    padding-top: var(--hinge);
+    /* Nothing beside the road makes a phone show a wider page. */
+    overflow-x: clip;
+    .stop {
+      pointer-events: none;
+      scroll-margin-top: var(--hinge);
+    }
+    .scene {
+      --below: 26px;
+      width: var(--wide);
+      margin-left: calc(50vw - var(--wide) / 2);
+      overflow: visible;
+    }
+    .scene :is(a, button, input, label, summary, form, h1, h2, p, li, pre, figure, .file, .gate-line, .hourring) {
+      pointer-events: auto;
+    }
+    .stop :is(a, button, input, summary, [tabindex]) {
+      scroll-margin-top: calc(var(--hinge) + 12px);
+    }
+    > .veil {
+      display: none;
+    }
+    /* Words and cards hover a little over the road, parallel to the page. Their soft shadow lies on it. Under the mouse they rise. */
+    --far: rgb(0 0 0 / 0.5);
+    .scene :is(h1, h2, .big) {
+      text-shadow:
+        0 0.03em 0.03em rgb(0 0 0 / 0.6),
+        0 0.14em 0.2em var(--far);
+    }
+    .scene :is(p, label, .gate-count, .picks li, .race li) {
+      text-shadow:
+        0 1px 1px rgb(0 0 0 / 0.6),
+        0 5px 7px var(--far);
+    }
+    .askbox-form,
+    .file,
+    .gate-code {
+      box-shadow:
+        0 3px 0 #8b9ba3,
+        0 16px 24px -4px rgb(0 0 0 / 0.55);
+    }
+    .file * {
+      text-shadow: none;
+    }
+    .scene :is(h1, h2, .askbox-form, .file, .gate-code) {
+      transition:
+        translate var(--quick) ease-out,
+        text-shadow var(--quick) ease-out,
+        box-shadow var(--quick) ease-out;
+    }
+    @media (hover: hover) {
+      /* Below what rises, its old place still counts, or it would shake when the mouse is at its lower edge. */
+      .scene :is(h1, h2, .askbox-form, .gate-code):hover::after {
+        content: '';
+        position: absolute;
+        inset: 100% 0 auto;
+        height: 9px;
+      }
+      .scene :is(h1, h2):hover {
+        translate: 0 -0.08em;
+        text-shadow:
+          0 0.03em 0.03em rgb(0 0 0 / 0.5),
+          0 0.26em 0.3em var(--far);
+      }
+      .askbox-form:hover,
+      .gate-code:hover {
+        translate: 0 -5px;
+      }
+      /* The large card stays where it is, because it has no place below it for the mouse. */
+      .askbox-form:hover,
+      .file:hover,
+      .gate-code:hover {
+        box-shadow:
+          0 3px 0 #8b9ba3,
+          0 26px 32px -4px rgb(0 0 0 / 0.6);
+      }
+    }
+    /* Where the large card goes away, `Story.tsx` gives it a mask. That leaves its shadow alone. */
+    .file {
+      mask-position: -60px 0;
+      mask-size: calc(100% + 120px) calc(100% + 70px);
+      mask-repeat: no-repeat;
+      mask-clip: no-clip;
+    }
+    .explore-btn,
+    .hours-words .btn,
+    .reads-words .btn,
+    .names-say .btn {
+      --body: #22313a;
+      box-shadow:
+        inset 0 0 0 1px var(--edge),
+        0 8px 14px -2px rgb(0 0 0 / 0.5);
+    }
+  }
+  html:not([data-flat]):has(.story:not(.deck)) body:is(*, .x)::before,
+  html:not([data-flat]):has(.story:not(.deck)) body:is(*, .x)::after {
+    display: none;
+  }
+  @media (min-width: 940px) {
+    /* The molecule beside it needs room for its three names. */
+    html:not([data-flat]) .story:not(.deck) .start-in .askbox {
+      max-width: min(660px, calc(48 * var(--pw)));
+    }
+  }
+  @media (max-width: 939px) {
+    html:not([data-flat]) .story:not(.deck) {
+      --tall: max(74svh, 600px);
+    }
+  }
+  @media (max-width: 599px) {
+    html:not([data-flat]) .story:not(.deck) {
+      --tall: max(78svh, 600px);
+      .scene {
+        --side: clamp(12px, calc(6.4 * var(--pw)) - 4px, 84px);
+      }
+      /* The ring first, and its words under it, however long they are. `ring()` in shapes.ts uses the same numbers. */
+      .hours {
+        position: relative;
+        padding-top: calc(26 * var(--ph) + 35.7 * var(--pw) + 26px);
+      }
+      .hours-words {
+        position: relative;
+        inset: auto;
+        margin: 0 var(--side) 32px;
+      }
+      .hourring {
+        --r: calc(21 * var(--pw));
+        top: calc(26 * var(--ph));
+      }
+      .hourring > span {
+        --out: calc(var(--r) * 1.7);
+      }
+      .ring-in b {
+        font-size: calc(9.4 * var(--pw));
+      }
+    }
+  }
+}
 html:has(.story, .look) {
   background: var(--color-night);
 }
@@ -30,17 +184,15 @@ html:has(.story, .look) {
   --below: 0px;
 }
 .scene {
-  --side: clamp(20px, 5vw, 84px);
+  --side: clamp(20px, calc(5 * var(--pw)), 84px);
   position: relative;
-  min-height: 100svh;
+  min-height: calc(100 * var(--ph));
   overflow: clip;
-  /* What has been scrolled past tilts back around its lower edge. */
-  transform-origin: 50% 100%;
 }
 .scene.paper {
   min-height: 0;
   background: var(--color-cream);
-  padding: clamp(80px, 15svh, 160px) var(--side);
+  padding: clamp(80px, calc(15 * var(--ph)), 160px) var(--side);
 }
 .scene h1,
 .scene h2 {
@@ -50,13 +202,13 @@ html:has(.story, .look) {
   line-height: 1.02;
 }
 .scene h2 {
-  font-size: clamp(34px, 4.4vw, 68px);
+  font-size: clamp(34px, calc(4.4 * var(--pw)), 68px);
 }
 .scene p {
   max-width: 34em;
 }
 .big {
-  font-size: clamp(1.1875rem, 1.5vw, 23px);
+  font-size: clamp(1.1875rem, calc(1.5 * var(--pw)), 23px);
   line-height: 1.45;
   text-wrap: balance;
 }
@@ -64,11 +216,11 @@ html:has(.story, .look) {
 .start-in {
   position: absolute;
   left: var(--side);
-  top: max(104px, 17svh);
+  top: max(104px, calc(17 * var(--ph)));
   width: min(1050px, 100% - 2 * var(--side));
 }
 .scene .start-in h1 {
-  font-size: min(6.3vw, 14.5svh);
+  font-size: min(calc(6.3 * var(--pw)), calc(14.5 * var(--ph)));
   line-height: 0.98;
   letter-spacing: -0.03em;
   /* Two lines here. In another language they may be more, and stay off the picture beside them. */
@@ -122,12 +274,12 @@ html:has(.story, .look) {
 /* Longer words, as in a translated page, break before they reach the next ball. */
 .scene-start .tags li {
   width: max-content;
-  max-width: 27vw;
+  max-width: calc(27 * var(--pw));
   white-space: normal;
 }
 @media (min-width: 940px) {
   .scene-start .tags li {
-    max-width: 12.4vw;
+    max-width: calc(12.4 * var(--pw));
   }
 }
 .judged .overruled {
@@ -150,7 +302,7 @@ html:has(.story, .look) {
   margin: 26px 0 0;
 }
 .askbox {
-  margin-top: clamp(18px, 3svh, 30px);
+  margin-top: clamp(18px, calc(3 * var(--ph)), 30px);
   max-width: 660px;
 }
 .askbox label {
@@ -186,7 +338,7 @@ html:has(.story, .look) {
   /* The letters stand a little high in their line, and the button beside them shows it. */
   padding: 4px 18px 0 24px;
   height: 56px;
-  font-size: clamp(1.125rem, 1.6vw, 22px);
+  font-size: clamp(1.125rem, calc(1.6 * var(--pw)), 22px);
 }
 .askbox-form input::placeholder {
   color: #5b696f;
@@ -300,7 +452,10 @@ html:has(.story, .look) {
   right: var(--side);
   width: fit-content;
   /* `--after` is where the headline really ends. A translated one can be longer. */
-  top: max(calc(clamp(84px, 11svh, 116px) + clamp(44px, 4.3vw, 70px)), var(--after, 0px));
+  top: max(
+    calc(clamp(84px, calc(11 * var(--ph)), 116px) + clamp(44px, calc(4.3 * var(--pw)), 70px)),
+    var(--after, 0px)
+  );
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -311,8 +466,8 @@ html:has(.story, .look) {
   position: absolute;
   left: var(--side);
   right: var(--side);
-  top: max(clamp(84px, 11svh, 116px), var(--below));
-  font-size: clamp(30px, 3.2vw, 52px);
+  top: max(clamp(84px, calc(11 * var(--ph)), 116px), var(--below));
+  font-size: clamp(30px, calc(3.2 * var(--pw)), 52px);
   width: fit-content;
   pointer-events: none;
 }
@@ -322,15 +477,15 @@ html:has(.story, .look) {
   left: var(--side);
   top: 54%;
   translate: 0 -50%;
-  width: min(47vw, 760px);
+  width: min(calc(47 * var(--pw)), 760px);
 }
 .scene-reveal h2 {
-  font-size: clamp(30px, 3.4vw, 56px);
+  font-size: clamp(30px, calc(3.4 * var(--pw)), 56px);
   line-height: 1.04;
 }
 .reveal-n {
   display: block;
-  font-size: min(12vw, 28svh);
+  font-size: min(calc(12 * var(--pw)), calc(28 * var(--ph)));
   line-height: 0.9;
   letter-spacing: -0.03em;
   margin: 0 0 0.12em -0.05em;
@@ -348,18 +503,18 @@ html:has(.story, .look) {
 .gate-words {
   position: absolute;
   left: var(--side);
-  top: max(clamp(84px, 13svh, 130px), var(--below));
+  top: max(clamp(84px, calc(13 * var(--ph)), 130px), var(--below));
   max-width: calc(100% - 2 * var(--side));
 }
 .gate-words p {
   margin-top: 12px;
-  font-size: clamp(1.1875rem, 1.6vw, 24px);
+  font-size: clamp(1.1875rem, calc(1.6 * var(--pw)), 24px);
   font-weight: 550;
 }
 .gate-line {
   position: absolute;
-  top: max(31svh, 226px);
-  bottom: max(20svh, 146px);
+  top: max(calc(31 * var(--ph)), 226px);
+  bottom: max(calc(20 * var(--ph)), 146px);
   width: 76px;
   margin-left: -38px;
   cursor: ew-resize;
@@ -370,7 +525,7 @@ html:has(.story, .look) {
 .gate-line i {
   position: absolute;
   /* As wide as before on a laptop, and wider on a big screen. */
-  inset: 0 calc(50% - max(2px, 0.18vw));
+  inset: 0 calc(50% - max(2px, calc(0.18 * var(--pw))));
   border-radius: 9px;
   background: var(--color-paper);
 }
@@ -383,7 +538,9 @@ html:has(.story, .look) {
   height: var(--d);
   margin: calc(var(--d) / -2);
   /* At the edges of the window it leans in, so all of it can be grabbed. */
-  translate: calc(max(0px, var(--d) / 2 + 6px - var(--at)) - max(0px, var(--at) + var(--d) / 2 + 6px - 100vw));
+  translate: calc(
+    max(0px, var(--d) / 2 + 6px - var(--at)) - max(0px, var(--at) + var(--d) / 2 + 6px - calc(100 * var(--pw)))
+  );
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -409,12 +566,12 @@ html:has(.story, .look) {
 .gate-count {
   position: absolute;
   right: var(--side);
-  bottom: clamp(24px, 5svh, 48px);
-  font: 600 clamp(20px, 2vw, 30px) / 1 var(--font-word);
+  bottom: clamp(24px, calc(5 * var(--ph)), 48px);
+  font: 600 clamp(20px, calc(2 * var(--pw)), 30px) / 1 var(--font-word);
   text-align: right;
 }
 .gate-count b {
-  font-size: clamp(56px, min(9vw, 15.6svh), 240px);
+  font-size: clamp(56px, min(calc(9 * var(--pw)), calc(15.6 * var(--ph))), 240px);
   font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 0.8;
@@ -422,7 +579,7 @@ html:has(.story, .look) {
 .gate-code {
   position: absolute;
   left: var(--side);
-  bottom: clamp(24px, 5svh, 48px);
+  bottom: clamp(24px, calc(5 * var(--ph)), 48px);
   display: flex;
   align-items: center;
   gap: 18px;
@@ -441,11 +598,11 @@ html:has(.story, .look) {
 .reads {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  gap: clamp(28px, 5vw, 90px);
+  gap: clamp(28px, calc(5 * var(--pw)), 90px);
   align-items: center;
 }
 .reads-words h2 {
-  font-size: clamp(34px, 3.8vw, 72px);
+  font-size: clamp(34px, calc(3.8 * var(--pw)), 72px);
 }
 .reads-words p {
   margin: 20px 0 26px;
@@ -568,19 +725,19 @@ li[data-lit] .stamp {
   left: var(--side);
   top: 54%;
   translate: 0 -50%;
-  width: min(40vw, 620px);
+  width: min(calc(40 * var(--pw)), 620px);
 }
 .hours-words h2 {
-  font-size: clamp(34px, 4.6vw, 76px);
+  font-size: clamp(34px, calc(4.6 * var(--pw)), 76px);
 }
 .hours-answer {
   margin: 20px 0 26px;
-  font-size: clamp(1.1875rem, 1.6vw, 23px);
+  font-size: clamp(1.1875rem, calc(1.6 * var(--pw)), 23px);
 }
 /* The same place and size as the ring in shapes.ts. */
 .hourring {
   /* Never wider than the space right of the words, or the hours at the side leave the window. */
-  --r: min(22svh, (29vw - 56px) / 1.54);
+  --r: min(calc(22 * var(--ph)), (calc(29 * var(--pw)) - 56px) / 1.54);
   position: absolute;
   left: 71%;
   top: 53.75%;
@@ -649,7 +806,7 @@ li[data-lit] .stamp {
   justify-items: center;
 }
 .ring-in b {
-  font: 600 min(8.6svh, 5.4vw) / 1 var(--font-word);
+  font: 600 min(calc(8.6 * var(--ph)), calc(5.4 * var(--pw))) / 1 var(--font-word);
   letter-spacing: -0.03em;
 }
 .ring-in small {
@@ -660,7 +817,7 @@ li[data-lit] .stamp {
 /* The tree stands beside the list in every window that isn't tall. */
 @media (min-aspect-ratio: 19/20) {
   .picks {
-    max-width: 54vw;
+    max-width: calc(54 * var(--pw));
   }
 }
 .race h2,
@@ -669,14 +826,14 @@ li[data-lit] .stamp {
 }
 .race ul {
   list-style: none;
-  margin: clamp(16px, 4.8svh, 44px) 0 clamp(10px, 2svh, 18px);
+  margin: clamp(16px, calc(4.8 * var(--ph)), 44px) 0 clamp(10px, calc(2 * var(--ph)), 18px);
   padding: 0;
   display: grid;
-  gap: clamp(10px, 2.8svh, 26px);
+  gap: clamp(10px, calc(2.8 * var(--ph)), 26px);
 }
 .race li {
   display: grid;
-  grid-template-columns: clamp(88px, 6.6vw, 190px) 1fr;
+  grid-template-columns: clamp(88px, calc(6.6 * var(--pw)), 190px) 1fr;
   gap: 6px 24px;
   align-items: center;
 }
@@ -691,7 +848,7 @@ li[data-lit] .stamp {
 }
 .race-bar {
   position: relative;
-  height: clamp(84px, 26svh - 48px, 340px);
+  height: clamp(84px, calc(26 * var(--ph)) - 48px, 340px);
 }
 .race-bar .pile {
   width: calc(var(--long) * 100%);
@@ -701,7 +858,7 @@ li[data-lit] .stamp {
   color: inherit;
 }
 .race li b {
-  font: 600 clamp(40px, 5vw, 110px) / 1 var(--font-word);
+  font: 600 clamp(40px, calc(5 * var(--pw)), 110px) / 1 var(--font-word);
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
@@ -728,7 +885,7 @@ li[data-lit] .stamp {
     font-size: 1.0625rem;
   }
   .race-bar {
-    height: 23svh;
+    height: calc(23 * var(--ph));
   }
 }
 /* On a phone the bar gets the whole width, so each column can still be a second. */
@@ -740,7 +897,7 @@ li[data-lit] .stamp {
     display: inline;
   }
   .race-bar {
-    height: clamp(80px, 25vw, 200px);
+    height: clamp(80px, calc(25 * var(--pw)), 200px);
   }
 }
 .picks ol {
@@ -757,7 +914,7 @@ li[data-lit] .stamp {
   padding: 20px 0;
 }
 .picks ol a {
-  font: 600 clamp(24px, 2.7vw, 42px) / 1.1 var(--font-word);
+  font: 600 clamp(24px, calc(2.7 * var(--pw)), 42px) / 1.1 var(--font-word);
   letter-spacing: -0.025em;
   text-decoration-thickness: 2px;
 }
@@ -783,13 +940,13 @@ li[data-lit] .stamp {
 .yours {
   grid-template-columns: minmax(0, 1fr);
   position: absolute;
-  inset: auto var(--side) clamp(60px, 13svh, 130px);
+  inset: auto var(--side) clamp(60px, calc(13 * var(--ph)), 130px);
   display: grid;
   justify-items: center;
   text-align: center;
 }
 .yours h2 {
-  font-size: clamp(34px, 5vw, 80px);
+  font-size: clamp(34px, calc(5 * var(--pw)), 80px);
 }
 .yours .askbox {
   width: 100%;
@@ -921,14 +1078,14 @@ li[data-lit] .stamp {
     display: none;
   }
   .start-in .askbox {
-    max-width: 50vw;
+    max-width: calc(50 * var(--pw));
   }
 }
 /* ---------- phones ---------- */
 @media (max-aspect-ratio: 19/20) {
   /* The tree stands between the list and the line about it. */
   .picks .lightkey {
-    margin-top: min(100vw, 46svh);
+    margin-top: min(calc(100 * var(--pw)), calc(46 * var(--ph)));
   }
   .tags b {
     font-size: 1.0625rem;
@@ -937,7 +1094,7 @@ li[data-lit] .stamp {
     display: none;
   }
   .scene .start-in h1 {
-    font-size: 11.2vw;
+    font-size: calc(11.2 * var(--pw));
     white-space: normal;
   }
   .start-in {
@@ -961,16 +1118,16 @@ li[data-lit] .stamp {
   }
   .reveal-in {
     top: auto;
-    bottom: 7svh;
+    bottom: calc(7 * var(--ph));
     translate: none;
     width: auto;
     right: var(--side);
   }
   .reveal-n {
-    font-size: 26vw;
+    font-size: calc(26 * var(--pw));
   }
   .names-say {
-    top: max(clamp(182px, 88px + 24.5vw, 194px), var(--after, 0px));
+    top: max(clamp(182px, 88px + calc(24.5 * var(--pw)), 194px), var(--after, 0px));
     font-size: 1.125rem;
     line-height: 1.35;
     gap: 10px 16px;
@@ -986,32 +1143,32 @@ li[data-lit] .stamp {
   }
   .scene-projects h2 {
     top: max(72px, var(--below));
-    font-size: clamp(1.75rem, 7.8vw, 40px);
+    font-size: clamp(1.75rem, calc(7.8 * var(--pw)), 40px);
     padding-right: 0;
   }
   .gate-line span {
     --d: 58px;
   }
   .gate-line {
-    top: max(31svh, 230px);
-    bottom: max(38svh, 248px);
+    top: max(calc(31 * var(--ph)), 230px);
+    bottom: max(calc(38 * var(--ph)), 248px);
   }
   .gate-count {
-    bottom: calc(3svh + 164px);
+    bottom: calc(calc(3 * var(--ph)) + 164px);
     left: var(--side);
     right: auto;
     text-align: left;
   }
   .gate-code {
     right: var(--side);
-    bottom: 3svh;
+    bottom: calc(3 * var(--ph));
     flex-direction: column;
     align-items: stretch;
     gap: 14px;
     padding: 12px 14px;
   }
   .gate-code pre {
-    font-size: min(13px, 3.15vw);
+    font-size: min(13px, calc(3.15 * var(--pw)));
   }
   .reads {
     grid-template-columns: minmax(0, 1fr);
@@ -1050,7 +1207,7 @@ li[data-lit] .stamp {
   }
   .hours-words {
     top: auto;
-    bottom: 5svh;
+    bottom: calc(5 * var(--ph));
     translate: none;
     width: auto;
     right: var(--side);
@@ -1063,10 +1220,10 @@ li[data-lit] .stamp {
     font-size: 1rem;
   }
   .hours-words h2 {
-    font-size: clamp(1.75rem, 8vw, 40px);
+    font-size: clamp(1.75rem, calc(8 * var(--pw)), 40px);
   }
   .hourring {
-    --r: 25vw;
+    --r: calc(25 * var(--pw));
     left: 50%;
     top: 36.05%;
   }
@@ -1074,13 +1231,13 @@ li[data-lit] .stamp {
     --out: calc(var(--r) * 1.58);
   }
   .ring-in b {
-    font-size: 11vw;
+    font-size: calc(11 * var(--pw));
   }
   .picks ol li {
     grid-template-columns: minmax(0, 1fr);
   }
   .yours {
-    bottom: 12svh;
+    bottom: calc(12 * var(--ph));
   }
 }
 /* ---------- the finder: their lights fill the upper half ---------- */
@@ -2363,7 +2520,8 @@ html:has(.learn) {
 :is(.scene-reads, .scene-proof, .scene-give) {
   display: grid;
   align-content: center;
-  padding: max(clamp(80px, 13svh, 140px), var(--below)) var(--side) clamp(60px, 10svh, 140px);
+  padding: max(clamp(80px, calc(13 * var(--ph)), 140px), var(--below)) var(--side)
+    clamp(60px, calc(10 * var(--ph)), 140px);
 }
 .picks ol li {
   border-color: #55666e;
@@ -2371,11 +2529,11 @@ html:has(.learn) {
 .reads-piles {
   display: grid;
   grid-template-columns: 3fr 7fr;
-  gap: clamp(18px, 2.4vw, 40px);
-  margin-top: clamp(18px, 3.8svh, 34px);
+  gap: clamp(18px, calc(2.4 * var(--pw)), 40px);
+  margin-top: clamp(18px, calc(3.8 * var(--ph)), 34px);
 }
 .reads-piles .pile {
-  height: clamp(76px, 40svh - 172px, 230px);
+  height: clamp(76px, calc(40 * var(--ph)) - 172px, 230px);
 }
 .reads-piles figcaption {
   margin-top: 14px;
@@ -2384,7 +2542,7 @@ html:has(.learn) {
 }
 .reads-piles b {
   display: block;
-  font: 600 clamp(34px, 3.4vw, 60px) / 1 var(--font-word);
+  font: 600 clamp(34px, calc(3.4 * var(--pw)), 60px) / 1 var(--font-word);
   letter-spacing: -0.03em;
 }
 .file {
@@ -2430,13 +2588,13 @@ html:has(.learn) {
 /* The molecule and the name need room beside the words. So on a short phone these two parts are taller than the window. */
 @media (max-aspect-ratio: 19/20) {
   .deck .hourring {
-    top: 36.05svh;
+    top: calc(36.05 * var(--ph));
   }
   .scene-start {
-    min-height: max(100svh, 850px);
+    min-height: max(calc(100 * var(--ph)), 850px);
   }
   .scene-yours {
-    min-height: max(100svh, min(730px, 113svh));
+    min-height: max(calc(100 * var(--ph)), min(730px, calc(113 * var(--ph))));
   }
 }
 @media (max-width: 840px) {
@@ -2482,7 +2640,7 @@ html:has(.learn) {
     display: none;
   }
   .hours-words {
-    bottom: 2svh;
+    bottom: calc(2 * var(--ph));
   }
   .hours-answer {
     margin: 8px 0 10px;
@@ -2492,12 +2650,12 @@ html:has(.learn) {
 /* On a small wide window the ring's hours come close to the words. */
 @media (min-aspect-ratio: 19/20) and (max-width: 1100px) {
   .hours-words {
-    width: 34vw;
+    width: calc(34 * var(--pw));
   }
 }
 @media (min-aspect-ratio: 19/20) and (max-width: 999px) {
   .scene-projects h2 {
-    font-size: 3.2vw;
+    font-size: calc(3.2 * var(--pw));
     white-space: nowrap;
   }
   .gate-count {
@@ -2505,7 +2663,7 @@ html:has(.learn) {
   }
   .gate-count b {
     display: block;
-    font-size: 7.4vw;
+    font-size: calc(7.4 * var(--pw));
     margin-bottom: 8px;
   }
 }
@@ -2513,11 +2671,11 @@ html:has(.learn) {
 /* Half a laptop window: nearly square. `ring()` in shapes.ts uses the same numbers. */
 @media (max-aspect-ratio: 19/20) and (min-width: 600px) {
   .hourring {
-    --r: min(25vw, (56.2svh - 258px) / 1.58);
+    --r: min(calc(25 * var(--pw)), (calc(56.2 * var(--ph)) - 258px) / 1.58);
   }
   /* One line. A second one would reach the hours. */
   .hours-words h2 {
-    font-size: min(40px, 5.3vw);
+    font-size: min(40px, calc(5.3 * var(--pw)));
     text-wrap: nowrap;
   }
 }
@@ -2538,7 +2696,7 @@ html:has(.learn) {
     top: 50%;
   }
   .hours-words h2 {
-    font-size: min(30px, 4vw);
+    font-size: min(30px, calc(4 * var(--pw)));
   }
   .hours-answer {
     margin: 12px 0 16px;
@@ -2552,7 +2710,7 @@ html:has(.learn) {
   }
   .scene-projects h2 {
     top: max(18px, var(--below));
-    font-size: min(25px, 3.3vw);
+    font-size: min(25px, calc(3.3 * var(--pw)));
   }
   .names-say {
     top: max(58px, var(--after, 0px));
@@ -2566,10 +2724,10 @@ html:has(.learn) {
     top: max(22px, var(--below));
   }
   .gate-words p {
-    font-size: min(19px, 2.4vw);
+    font-size: min(19px, calc(2.4 * var(--pw)));
   }
   .start-in .big {
-    max-width: 50vw;
+    max-width: calc(50 * var(--pw));
     font-size: 1.0625rem;
   }
   .gate-line {
@@ -2608,7 +2766,7 @@ html:has(.learn) {
     flex: 1;
   }
   .scene-reveal .reveal-n {
-    font-size: min(10vw, 22svh);
+    font-size: min(calc(10 * var(--pw)), calc(22 * var(--ph)));
   }
   .reveal-in p {
     margin-top: 14px;
@@ -2616,7 +2774,7 @@ html:has(.learn) {
   /* `ring()` in shapes.ts uses the same numbers. */
   .hourring,
   .deck .hourring {
-    --r: min(19.5svh, (29vw - 56px) / 1.54);
+    --r: min(calc(19.5 * var(--ph)), (calc(29 * var(--pw)) - 56px) / 1.54);
     top: 50%;
   }
   /* The talk on a phone held sideways: one low bar, and no menu on top of the words. */
@@ -2934,7 +3092,7 @@ h1.repo > span {
 }
 @media (max-width: 19.9em) and (max-aspect-ratio: 19/20) {
   .story .scene-start {
-    min-height: max(100svh, 430px + 31.5rem);
+    min-height: max(calc(100 * var(--ph)), 430px + 31.5rem);
   }
 }
 /* Without our code no answer will ever come, so nothing says that one is on its way. */
@@ -3043,7 +3201,7 @@ h1.repo > span {
     translate: none;
   }
   .story:not(.deck) .reveal-n {
-    font-size: 19svh;
+    font-size: calc(19 * var(--ph));
   }
   .story:not(.deck) .reveal-in p {
     font-size: 1.0625rem;

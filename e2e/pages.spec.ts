@@ -179,12 +179,18 @@ test('going back through a page with the keyboard, what you are on is never unde
     for (let i = 0; i < 45; i++) {
       await page.keyboard.press('Shift+Tab');
       const under = await page.evaluate(async () => {
-        // On the first page the section you are on lies flat, also when you have already passed it.
-        const tilted = () => !!document.activeElement?.closest<HTMLElement>('.story .scene')?.style.transform;
+        // On the first page the section you are on is as large as it was written, also when you have already passed it.
+        const far = () => {
+          for (let e = document.activeElement; e?.closest('.story'); e = e.parentElement) {
+            const m = new DOMMatrix(getComputedStyle(e).transform);
+            if (!m.is2D || Math.abs(m.a - m.d) > 1e-3 || Math.abs(m.a - 1) > 1e-3) return true;
+          }
+          return false;
+        };
         // The page glides to what you're on. Look once it has stood still for four pictures.
         for (let y = -1, same = 0; same < 4;) {
           await new Promise(requestAnimationFrame);
-          same = scrollY === y && !tilted() ? same + 1 : 0;
+          same = scrollY === y && !far() ? same + 1 : 0;
           y = scrollY;
         }
         const e = document.activeElement as HTMLElement;
@@ -352,7 +358,9 @@ test('the lights follow the slides of the demo, and nothing ends below the bar',
   await expect(page.locator('.tags b').first()).toBeVisible();
   await next.click();
   // The names ride on the lights, so they only arrive if the lights do.
-  await expect.poll(() => first.evaluate((e) => (e as HTMLElement).style.transform), { timeout: 12_000 }).toBe('');
+  await expect
+    .poll(() => first.evaluate(({ style: s }: HTMLElement) => s.transform + s.translate + s.scale), { timeout: 12_000 })
+    .toBe('');
   const bar = (await page.locator('.deck-bar').boundingBox())!.y;
   for (const id of ['projects', 'reveal', 'gate', 'reads', 'clean', 'yours']) {
     await expect(page.locator(`#${id}`)).toBeVisible();
@@ -574,7 +582,12 @@ test('in high contrast mode nothing that floats is see-through', async ({ browse
   });
   await page.waitForTimeout(400);
   expect(
-    await page.locator('.stop .scene').evaluateAll((e) => e.every((x) => !(x as HTMLElement).style.transform)),
+    await page.locator('.stop .scene, .stop .scene *').evaluateAll((e) =>
+      e.every((x) => {
+        const m = new DOMMatrix(getComputedStyle(x).transform);
+        return m.is2D && Math.abs(m.a - m.d) < 1e-3 && Math.abs(m.a - 1) < 1e-3;
+      }),
+    ),
   ).toBe(true);
   // The slider was drawn with backgrounds only, so it was gone.
   await page.goto('/home');

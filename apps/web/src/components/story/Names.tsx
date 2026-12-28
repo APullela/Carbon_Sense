@@ -36,17 +36,19 @@ export function Names({ scene }: { scene: Scene }) {
       // The page is being left.
       if (!box.current) return;
       part.style.setProperty('--after', `${title.offsetTop + title.offsetHeight + 6}px`);
-      const v = view(innerWidth, innerHeight),
+      const r = stage.road?.road,
+        // On the road a section has less than the whole window.
+        v = view(r?.w ?? innerWidth, r?.h ?? innerHeight, false, innerWidth < innerHeight * 0.95),
         g = groups(v),
-        px = innerHeight / 2 / v.h,
+        px = v.H / 2 / v.h,
         // The first two stand side by side, so their distance is the width of a place.
         w = (g[1]!.x - g[0]!.x) * px,
         h = (g[0]!.y - g.find((q) => q.y < g[0]!.y)!.y) * px;
       setSpots(
         g.map((q) => ({
           project: q.project,
-          x: innerWidth / 2 + q.x * px,
-          y: innerHeight / 2 - q.y * px,
+          x: v.W / 2 + q.x * px,
+          y: v.H / 2 - q.y * px,
           r: Math.max(q.r * px + 5, 13),
           w,
           h,
@@ -80,7 +82,7 @@ export function Names({ scene }: { scene: Scene }) {
     const ride = {
       scene,
       top: () => part.offsetTop,
-      go: (at: null | ((x: number, y: number, late: number) => [number, number, number])) => {
+      go: (at: null | ((x: number, y: number, late: number) => [number, number, number, ...number[]])) => {
         const links = el.querySelectorAll('a');
         // By the clock, not by the picture, so a slow computer isn't left waiting.
         const t = performance.now(),
@@ -99,8 +101,10 @@ export function Names({ scene }: { scene: Scene }) {
         if (sum === rest) return;
         rest = sum;
         now.forEach(([x, y, k], i) => {
-          links[i]!.style.transform =
-            k === 1 && !x && !y ? '' : `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${k.toFixed(3)})`;
+          // `transform` is for the road, which lays every circle on itself.
+          const is = links[i]!.style;
+          is.translate = x || y ? `${x.toFixed(1)}px ${y.toFixed(1)}px` : '';
+          is.scale = k === 1 ? '' : k.toFixed(3);
         });
       },
     };

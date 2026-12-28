@@ -37,12 +37,15 @@ export type Move = [wave: number, stream: number];
 export type View = {
   /** Half of what the camera sees at distance 10. */ w: number;
   h: number;
+  /** The part of the window the picture has, in pixels. On the road of the first page that is less than all of it. */ W: number;
+  H: number;
   /** A tall, narrow window. */ tall: boolean;
   /** Only every 4th light is drawn. */ few: boolean;
 };
-export const view = (width: number, height: number, few = false): View => {
+/** `tall`: the shape of the whole window, which is what the styles go by too. */
+export const view = (width: number, height: number, few = false, tall = width < height * 0.95): View => {
   const h = 4.663;
-  return { w: (h * width) / Math.max(1, height), h, tall: width < height * 0.95, few };
+  return { w: (h * width) / Math.max(1, height), h, W: width, H: height, tall, few };
 };
 /** How fast a disc turns, in radians a second. Neighbours turn against each other, and small ones are quicker. */
 const speed = (k: number, r: number) => ((k & 1 ? -1 : 1) * 0.26) / Math.sqrt(Math.max(0.12, r));
@@ -166,12 +169,12 @@ export function cloth(v: View, id = ''): Shape {
   const words = wordsOf(id),
     // How far the words reach to the right, for every 8 pixels from the top, and smooth so it looks like one shore.
     STEP = 8,
-    n = Math.ceil((innerHeight * 1.8) / STEP),
+    n = Math.ceil((v.H * 1.8) / STEP),
     // On a phone the words fill the whole width, so the cloth lies in the largest gap between them.
     gap = v.tall && words.length ? room(words, partOf(id)!.offsetHeight) : null,
     reach = Array.from({ length: n }, (_, i) =>
       Math.max(
-        -0.06 * innerWidth,
+        -0.06 * v.W,
         ...(gap ? [] : words).filter(([, t, , b]) => i * STEP > t! - 110 && i * STEP < b! + 110).map((w) => w[2]! + 44),
       ),
     ),
@@ -186,11 +189,9 @@ export function cloth(v: View, id = ''): Shape {
       return sum / all;
     }),
     // A narrower cloth has fewer columns and more rows.
-    share =
-      shore.slice(0, Math.ceil(innerHeight / STEP)).reduce((a, x) => a + 1 - x / innerWidth, 0) /
-      Math.ceil(innerHeight / STEP),
+    share = shore.slice(0, Math.ceil(v.H / STEP)).reduce((a, x) => a + 1 - x / v.W, 0) / Math.ceil(v.H / STEP),
     half = gap
-      ? Math.round(Math.sqrt((QUARTER * innerWidth * 1.12) / Math.max(60, gap[1] - gap[0])))
+      ? Math.round(Math.sqrt((QUARTER * v.W * 1.12) / Math.max(60, gap[1] - gap[0])))
       : Math.round((v.tall ? 54 : 88) * Math.sqrt(Math.max(0.2, Math.min(1, share)))),
     tall = Math.ceil(QUARTER / half);
   return build([gap ? 0.09 : v.tall ? 0.42 : 0.5, 0], (i) => {
@@ -201,11 +202,9 @@ export function cloth(v: View, id = ''): Shape {
       z = gap ? 2 - 8 * far : 5.2 - 25 * far ** 1.7,
       wide = (10 - z) / 10,
       y = gap
-        ? (1 - ((gap[1] + (gap[0] - gap[1]) * far) / innerHeight) * 2) * v.h * wide
+        ? (1 - ((gap[1] + (gap[0] - gap[1]) * far) / v.H) * 2) * v.h * wide
         : (v.tall ? -4.1 : -3.5) + far * (v.tall ? 9.4 : 5.6),
-      from =
-        shore[Math.max(0, Math.min(n - 1, Math.round(((1 - y / wide / v.h) / 2) * (innerHeight / STEP))))]! /
-        innerWidth,
+      from = shore[Math.max(0, Math.min(n - 1, Math.round(((1 - y / wide / v.h) / 2) * (v.H / STEP))))]! / v.W,
       x = from + (1.06 - from) * ((a + 0.5) / (half * 2)),
       hot = LIGHTS[i]!.hot;
     return [
@@ -223,23 +222,23 @@ export function cloth(v: View, id = ''): Shape {
 /** Where the first picture has room: beside the words, or between them on a phone. In units of the picture. */
 function free(v: View, id: string): Room {
   const words = wordsOf(id),
-    unit = (v.h * 2) / innerHeight;
+    unit = (v.h * 2) / v.H;
   if (v.tall) {
-    const [a, b] = words.length ? room(words, partOf(id)!.offsetHeight) : [innerHeight * 0.55, innerHeight * 0.8];
+    const [a, b] = words.length ? room(words, partOf(id)!.offsetHeight) : [v.H * 0.55, v.H * 0.8];
     return { x: 0, y: v.h - ((a + b) / 2) * unit, w: v.w * 0.94, h: ((b - a) / 2) * unit };
   }
   const left =
       Math.max(
-        innerWidth * 0.5,
+        v.W * 0.5,
         // Only words beside the picture count, not a line far below it.
-        ...words.filter((w) => w[1]! < innerHeight * 0.72).map((w) => w[2]!),
+        ...words.filter((w) => w[1]! < v.H * 0.72).map((w) => w[2]!),
       ) + 50,
-    right = innerWidth - 40;
+    right = v.W - 40;
   return {
     x: ((left + right) / 2) * unit - v.w,
-    y: v.h - innerHeight * 0.5 * unit,
+    y: v.h - v.H * 0.5 * unit,
     w: ((right - left) / 2) * unit,
-    h: innerHeight * 0.4 * unit,
+    h: v.H * 0.4 * unit,
   };
 }
 /** Every light's number among the repeats, or among the others. */
@@ -257,7 +256,7 @@ export function molecule(v: View, id = ''): Shape {
   const r = free(v, id),
     few = v.few ? 0.72 : 1,
     // Its names stand under it.
-    label = ((v.h * 2) / innerHeight) * (v.tall ? 34 : 62),
+    label = ((v.h * 2) / v.H) * (v.tall ? 34 : 62),
     u = Math.min(r.w / 1.96, (r.h - label / 2) * 0.95),
     O = 0.64 * u,
     C = 0.5 * u,
@@ -337,17 +336,22 @@ export type Room = { x: number; y: number; w: number; h: number };
 const spacious = (v: View): Room => {
   // The bar below the slides of the demo stands in front of the lights.
   const bar = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.deck-bar'),
-    up = bar ? (bar.offsetHeight / innerHeight) * v.h : 0;
+    up = bar ? (bar.offsetHeight / v.H) * v.h : 0;
   const words =
     (v.tall || lying()) && typeof document !== 'undefined' && document.querySelector<HTMLElement>('.names-say');
   if (words) {
     // On a phone the circles begin where the words end, and don't stand further apart than they need to.
-    const unit = (v.h * 2) / innerHeight,
+    const unit = (v.h * 2) / v.H,
       a = words.offsetTop + words.offsetHeight + 22,
-      b = Math.min(innerHeight - (bar?.offsetHeight ?? 0) - 30, a + innerWidth * 1.3);
+      b = Math.min(v.H - (bar?.offsetHeight ?? 0) - 30, a + v.W * 1.3);
     return { x: 0, y: v.h - ((a + b) / 2) * unit, w: v.w * 0.9, h: ((b - a) / 2) * unit };
   }
-  return v.tall ? { x: 0, y: up - 2, w: v.w * 0.9, h: 2.3 - up } : { x: 0, y: up - 1.5, w: v.w * 0.9, h: 3 - up };
+  // In a low, narrow window the words need two lines, so the circles begin a bit further down.
+  const say = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.names-say'),
+    roof = say ? v.h - ((say.offsetTop + say.offsetHeight + 16) * v.h * 2) / v.H : 9,
+    [low, high] = v.tall ? [up * 2 - 4.3, 0.3] : [up * 2 - 4.5, 1.5],
+    top = Math.max(low + 2, Math.min(high, roof));
+  return { x: 0, y: (top + low) / 2, w: v.w * 0.9, h: (top - low) / 2 };
 };
 /** A phone held sideways. Below the dock and the words there is only room for the circles. The talk has no dock there. */
 const lying = () =>
@@ -358,7 +362,7 @@ const lying = () =>
 /** Names are shown from 700 wide, like in the styles, and then one has to fit under each project. */
 export const hasNames = () => typeof innerWidth === 'undefined' || (innerWidth >= 700 && !lying());
 /** How far the tile of a project reaches beyond its lights: 5 pixels. */
-const rimOf = (v: View) => (v.h * 2 * 5) / (typeof innerHeight === 'undefined' ? 800 : innerHeight);
+const rimOf = (v: View) => (v.h * 2 * 5) / v.H;
 /** On the finder, a row lower than this has no names, because they would leave little room for the circles. In pixels. */
 export const NAMED = 60;
 /** Where each project stands: in rows, the most repeats first. Its size is how many checks we read. */
@@ -370,7 +374,8 @@ export function groups(v: View, room = spacious(v), least = 0): Group[] {
     roomFor = (c: number) => Math.min(room.w / c, room.h / Math.ceil(n / c)),
     cols = !names
       ? [5, 6, 7, 8, 9, 10, 11, 14, 21].reduce((a, b) => (roomFor(b) > roomFor(a) ? b : a))
-      : room.w / room.h < 1.1
+      : // A tablet has room for six long names in a row, also where the road is over them.
+        room.w / room.h < (v.tall && !least ? 1.7 : 1.1)
         ? 6
         : room.w / room.h < 1.9
           ? 9
@@ -379,7 +384,7 @@ export function groups(v: View, room = spacious(v), least = 0): Group[] {
     W = (room.w * 2) / cols,
     H = (room.h * 2) / rows,
     most = Math.max(...PROJECTS.map((p) => p.checks)),
-    named = names && (H * innerHeight) / 2 / v.h >= least,
+    named = names && (H * v.H) / 2 / v.h >= least,
     // Never so large that two tiles touch.
     big = Math.min(
       // A name is 20 pixels high, or 17 on the finder, and stands under the tile, not on it.
@@ -388,7 +393,7 @@ export function groups(v: View, room = spacious(v), least = 0): Group[] {
             W * 0.46,
             H * 0.355,
             H * 0.59 - rimOf(v) * 4.4,
-            H * 0.59 - rimOf(v) - ((least ? 18 : 24) * v.h * 2) / innerHeight,
+            H * 0.59 - rimOf(v) - ((least ? 18 : 24) * v.h * 2) / v.H,
           )
         : Math.min(W, H) * 0.44,
       (Math.min(W, H) / 2 - rimOf(v)) * 0.94,
@@ -540,7 +545,7 @@ export const lanes = (v: View): Shape => {
     .sort((a, b) => b.n - a.n)
     .forEach(({ i }, k) => place.set(i, (k % 2 ? 1 : -1) * Math.ceil(k / 2)));
   const words = wordsOf('gate'),
-    unit = (v.h * 2) / innerHeight,
+    unit = (v.h * 2) / v.H,
     // On a phone its tile lies between the sentence above it and the number below it.
     top = (words[1]?.[3] ?? 0) + 14,
     room = v.tall && words[2] ? words[2][1]! - 12 - top : 0,
@@ -607,11 +612,13 @@ export function ring(v: View, clean: number[], best: number, length: number): Sh
   const x = v.tall ? 0 : v.w * 0.42,
     // A phone held sideways. The same as in the styles, like `--r` below.
     low = !v.tall && innerHeight <= 520,
-    y = v.tall ? 1.3 : low ? 0 : -0.35,
+    // A phone with a road, where a section has less than the whole window.
+    less = v.tall && v.W < 600 && v.H < innerHeight * 0.97,
+    y = less ? 0.48 * v.h : v.tall ? 1.3 : low ? 0 : -0.35,
     inner = v.tall
       ? // In a window that is nearly square, the hours below the ring need room above the words.
-        Math.min(v.w * 0.5, innerWidth < 600 ? 99 : ((0.562 * innerHeight - 258) / 1.58) * ((v.h * 2) / innerHeight))
-      : Math.min(low ? 1.817 : 2.05, ((0.29 * innerWidth - 56) / 1.54) * ((v.h * 2) / innerHeight)),
+        Math.min(v.w * (less ? 0.42 : 0.5), innerWidth < 600 ? 99 : ((0.562 * v.H - 258) / 1.58) * ((v.h * 2) / v.H))
+      : Math.min(low ? 1.817 : 2.05, ((0.29 * v.W - 56) / 1.54) * ((v.h * 2) / v.H)),
     RAYS = 9;
   const s = build(
     STILL,
@@ -657,7 +664,7 @@ export function word(
   const below = v.tall ? [] : wordsOf(id).map((q) => q[1]!);
   if (below.length) {
     // In a low window it has to fit between the menu and the first words below it.
-    const unit = (v.h * 2) / innerHeight,
+    const unit = (v.h * 2) / v.H,
       end = v.h - (Math.min(...below) - 26) * unit,
       top = v.h - 40 * unit,
       TILE = 1.15;
@@ -825,7 +832,7 @@ export function piles(v: View, inside: HTMLElement | Document = document): Shape
         ? e.w / e.cols
         : Math.sqrt((e.w * e.h) / e.full);
     while (!e.cols && !e.rows && Math.floor(e.w / g) * Math.floor(e.h / g) < e.full) g *= 0.985;
-    gaps.set(e.group, Math.min(gaps.get(e.group) ?? Math.max(34, innerWidth / 42), g));
+    gaps.set(e.group, Math.min(gaps.get(e.group) ?? Math.max(34, v.W / 42), g));
   }
   for (const e of all) {
     const gap = e.points ? Math.min(e.w, e.h) / 34 : gaps.get(e.group)!,
@@ -837,7 +844,7 @@ export function piles(v: View, inside: HTMLElement | Document = document): Shape
         .map((q, k) => Math.hypot((q[0] - e.points![k]![0]) * e.w, (q[1] - e.points![k]![1]) * e.h)),
       near = next.length ? Math.min(gap, next.sort((a, b) => a - b)[next.length >> 1]! * 1.35) : gap,
       from = at.length,
-      size = (near * 0.34) / (0.0029 * innerHeight) / (v.few ? 1.5 : 1);
+      size = (near * 0.34) / (0.0029 * v.H) / (v.few ? 1.5 : 1);
     for (let k = 0; k < e.n && at.length < N; k++) {
       const row = Math.floor(k / cols),
         q = e.points?.[k],
@@ -853,21 +860,21 @@ export function piles(v: View, inside: HTMLElement | Document = document): Shape
         hot = !q && k >= e.n - e.hot,
         mint = q ? k < e.mint : !hot && k >= e.n - e.hot - e.mint;
       at.push([
-        ((x / innerWidth) * 2 - 1) * v.w,
-        (1 - (y / innerHeight) * 2) * v.h,
+        ((x / v.W) * 2 - 1) * v.w,
+        (1 - (y / v.H) * 2) * v.h,
         0,
         size * (hot || (q && mint) ? 1.12 : 1),
         hot ? 1 : 0,
         hot || mint ? 1 : e.dim ? 0.3 : 0.75,
         mint ? 1 : 0,
         // One that lands at its own moment, or all of them from left to right.
-        e.drip ? 2 + (k + 1) * e.drip : (x / innerWidth) * 0.6 + part(k * 0.618) * 0.2,
+        e.drip ? 2 + (k + 1) * e.drip : (x / v.W) * 0.6 + part(k * 0.618) * 0.2,
       ]);
     }
     const mine = at.slice(from),
       side = (k: 0 | 1, most: boolean) => Math[most ? 'max' : 'min'](...mine.map((o) => o[k])),
       [l, r, b, t] = [side(0, false), side(0, true), side(1, false), side(1, true)],
-      edge = (gap * 0.85 * v.h * 2) / innerHeight;
+      edge = (gap * 0.85 * v.h * 2) / v.H;
     slabs.push([
       (l + r) / 2,
       (b + t) / 2,

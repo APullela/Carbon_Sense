@@ -1,5 +1,6 @@
 import { cell } from '../env';
 import type { Pose } from './floor';
+import type { Paved } from './road';
 import type { Shape, View } from './shapes';
 export type Scene = {
   shape: (v: View) => Shape;
@@ -11,6 +12,12 @@ export type Scene = {
   gate?: boolean;
   /** The lights are the answer here, so they may shine right up to the menu. */
   open?: boolean;
+  /** On the road of the first page this picture stands up and doesn't lie. */
+  stands?: boolean;
+  /** It stands without a round stone under it, such as a word. */
+  bare?: boolean;
+  /** Its words stand this many pixels higher than its lights, such as the hours around the ring. */
+  over?: number;
   /** Made for this one moment. Its memory is given back afterwards. */
   once?: boolean;
 };
@@ -22,10 +29,12 @@ export type Eye = Pose & { x: number; y: number };
 export const stage = {
   /** The first page: which part is in the window. */
   story: null as null | (() => Spot),
-  /** The first page, too: how far the section that begins at `top` tilts back when the page has scrolled to `y`, and how high over the middle of the window its lower edge is. */
-  past: null as null | ((top: number, y: number) => [turn: number, at: number]),
-  /** Tilts the words of those sections just as far. */
+  /** The first page, too: its road, where nothing asks for a flat page. */
+  road: null as null | Paved,
+  /** Lays the words on that road, for a page that has scrolled to `y`. */
   tip: null as null | ((y: number) => void),
+  /** Set by the engine. For a picture that stands: how far its foot is from the top of its part of the page, and how high it is, in pixels. */
+  foot: null as null | ((s: Scene) => [foot: number, high: number]),
   /** The disc the mouse is on, in pixels of its part of the page, and where on it, from -1 to 1. Its lights swirl around the mouse. */
   stir: null as null | { x: number; y: number; r: number; at: [x: number, y: number] },
   /** Every other page: one scene, and the lights travel there by themselves. */
@@ -43,7 +52,9 @@ export const stage = {
   rides: new Set<{
     scene: Scene;
     top: () => number;
-    go: (at: null | ((x: number, y: number, late: number) => [dx: number, dy: number, size: number])) => void;
+    go: (
+      at: null | ((x: number, y: number, late: number) => [dx: number, dy: number, size: number, ...more: number[]]),
+    ) => void;
   }>(),
   /** The names of the things in a picture (`Shape.tags`). For each: where it stands in its part of the page, in pixels, and how large, from 0 to 1. */
   tags: new Set<{
@@ -63,12 +74,8 @@ export const stage = {
   pose: null as null | Eye,
   /** The pointer, from -1 to 1, and how strongly the lights part for it. */
   mouse: { x: 0, y: 0, on: 0 },
-  /** Set by the engine. Which light is under this spot of the window? */
-  pick: null as null | ((x: number, y: number, reach?: number) => number),
   /** Set by the engine. This scene's shape has changed, so work it out again. */
   forget: null as null | ((s: Scene) => void),
-  /** Set by the engine. Where does a place in the picture lie in the window? */
-  place: null as null | ((x: number, y: number, z?: number) => { x: number; y: number; near: number }),
 };
 export function show(scene: Scene, secs = 1.6, flow = 0) {
   stage.flow = flow;

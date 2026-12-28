@@ -1,5 +1,25 @@
 # Decisions
 
+## The road is back, afternoon of December 28, 2026
+
+The owner asked for the first page to be one long road again, with the shape and depth of a picture they gave us, but in our own colors and clean. Where this disagrees with something further down, this counts.
+
+- **The part you read isn't in 3D at all.** It stands straight at the bottom of the window, as sharp as on any page. The road bends above it. Only what you have scrolled past goes away. In the picture the whole page leans, and our older pages in 3D did that too, but it makes letters hard to read.
+- **On a computer about a third of the window belongs to the road ahead, on a tablet a quarter, on a phone a bit less than that** (`--hinge` in `lights.css`). So a section has less room than before, and the molecule and the ring are a bit smaller.
+- **The dock hangs over the far end.** Words fade out before they reach it. Nothing had to be covered with a strip of color, so the strip is gone on this page.
+- **Words hover over the road, parallel to the page.** Our first two tries pressed them flat with the road, first leaning, then only lower than wide. The owner found both strange. Now a word gets as much smaller in height as in width, and never leans.
+- **Each word and card has one soft shadow under it**, so you see that it hovers. The request for the road said no heavy shadows, and the owner's later message asked for shadows, so they are small and lie only below things. The thick front edges of the titles are gone. Cards keep a thin one.
+- **Under the mouse a title, the box to type in and the white box of code rise a little.** The large card only gets a deeper shadow. There is no place below it for the mouse, so it would shake at its lower edge.
+- **Big things stand on it.** The molecule, the ring and the tree stay upright on a flat round stone and only get smaller. When there's no more room below the dock, they go away. The last word, CarbonSense, has no stone.
+- **The road curves up at its far end, like a ramp.** At first it curved the other way, and the owner said it was backwards. Its edges run straight from the bottom and turn upwards below the dock.
+- **The large card goes away from its upper edge on**, so the rest of it can still be read.
+- **No dark tiles under the pictures on the road.** The road itself is the calm dark ground behind them.
+- **Every other stretch is a little lighter**, with a light line and a dark front edge where the next begins. The curbs are two grays, not red and white.
+- **The lines of the map are drawn with the road**, so they move along with it. Every third one is orange. They show no data.
+- **The lights leave a section later than before**, once it's on its way up. So you see the molecule, the ring and the tree go up the road before their lights fly on. After that only its words are left on it.
+- **The page is flat, as it was this morning, with less motion, more contrast, forced colors, without a graphics chip, and in windows lower than 521 pixels.** A phone on its side has no room for a road above the words.
+- **One set of numbers for everything** (`road.ts`). The road, the words and the lights use it, and a test compares all three.
+
 ## The main button and the dock, afternoon of December 28, 2026
 
 The owner asked for two visual changes, and a little later for a cleaner page, a gentle lean, circles that swirl and a better change between pictures. Where this disagrees with something further down, this counts.

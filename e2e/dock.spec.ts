@@ -48,6 +48,33 @@ test('the dock floats with space on every side, and stays the same while you scr
   }
 });
 
+/** How much the dots in one line of a picture differ, at most, from `from` to `to` of its width. */
+const uneven = (page: Page, png: string, from: number, to: number) =>
+  page.evaluate(
+    async ([s, from, to]) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${s}`;
+      await img.decode();
+      const c = new OffscreenCanvas(img.width, img.height),
+        g = c.getContext('2d')!;
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      let most = 0;
+      for (let y = 0; y < c.height; y++) {
+        let low = 255,
+          high = 0;
+        for (let x = Math.round(c.width * from); x < c.width * to; x++) {
+          const v = d[(y * c.width + x) * 4 + 1]!;
+          low = Math.min(low, v);
+          high = Math.max(high, v);
+        }
+        most = Math.max(most, high - low);
+      }
+      return most;
+    },
+    [png, from, to] as const,
+  );
+
 test('nothing of a page is behind the dock or beside it, wherever you stop', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'it compares dots, and one browser is enough for that');
   test.slow();
@@ -74,28 +101,31 @@ test('nothing of a page is behind the dock or beside it, wherever you stop', asy
         const shot = (
           await page.screenshot({ clip: { x: 0, y: 0, width, height: Math.ceil(down.y + down.height) } })
         ).toString('base64');
-        // Every line of dots has one color from the left to the right edge of the window.
-        const most = await page.evaluate(async (s) => {
-          const img = new Image();
-          img.src = `data:image/png;base64,${s}`;
-          await img.decode();
-          const c = new OffscreenCanvas(img.width, img.height),
-            g = c.getContext('2d')!;
-          g.drawImage(img, 0, 0);
-          const d = g.getImageData(0, 0, c.width, c.height).data;
-          let most = 0;
-          for (let y = 0; y < c.height; y++) {
-            let low = 255,
-              high = 0;
-            for (let x = 0; x < c.width; x++) {
-              const v = d[(y * c.width + x) * 4 + 1]!;
-              low = Math.min(low, v);
-              high = Math.max(high, v);
-            }
-            most = Math.max(most, high - low);
-          }
-          return most;
-        }, shot);
+        // The first page is a road there, with lines beside it. Without its picture, the words have to pass the same check as everywhere.
+        // And with the picture alone, the middle of the road is empty: no light flies behind the dock.
+        if (path === '/') {
+          const alone = async (hide: string) => {
+            const tag = await page.addStyleTag({ content: `${hide}{visibility:hidden!important}` });
+            await page.waitForTimeout(60);
+            const png = (
+              await page.screenshot({ clip: { x: 0, y: 0, width, height: Math.ceil(down.y + down.height) } })
+            ).toString('base64');
+            await tag.evaluate((e) => (e as Element).remove());
+            return png;
+          };
+          const words = await uneven(page, await alone('canvas'), 0, 1),
+            lights = await uneven(
+              page,
+              await alone('.story, .story *'),
+              width > 939 ? 0.42 : 0.4,
+              width > 939 ? 0.68 : 0.72,
+            );
+          expect(words, `words on ${path}, ${width} wide, stop ${i}`).toBeLessThanOrEqual(6);
+          expect(lights, `lights on ${path}, ${width} wide, stop ${i}`).toBeLessThanOrEqual(12);
+          continue;
+        }
+        // On every other page each line of dots has one color from the left to the right edge of the window.
+        const most = await uneven(page, shot, 0, 1);
         expect(most, `${path}, ${width} wide, stop ${i}`).toBeLessThanOrEqual(6);
       }
     }

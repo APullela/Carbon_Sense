@@ -23,7 +23,9 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 
 Each picture is a list of 14,303 places (`shapes.ts`). A small program on the graphics chip moves every light from its old place to its new one (`engine.ts`). All lights are drawn with one command, and that's why it stays quick.
 
-The page itself is an ordinary page. You scroll it like any other, and it never moves by itself. The part you're reading lies flat. Once its lower edge has left the bottom of the window, it tilts back a little on its way up, like a card leaning away from you (`past` in `floor.ts`). The words and the lights do exactly the same sum, so they stay together.
+The page itself is an ordinary page. You scroll it like any other, and it never moves by itself. The part you're reading stands straight at the bottom of the window. Above it the page bends and becomes a road that goes away from you: it gets narrower and curves up at its far end, like a ramp. What you have scrolled past slides up that road, gets smaller and fades out before it reaches the menu.
+
+The road is one list of numbers (`road.ts`): for each step along it, how high it's seen, and how large. The words, the lights and the road itself all use that list, so they stay together. Words hover over the road with a soft shadow under them. They stay parallel to the page, so letters are never squashed or slanted. The molecule, the ring and the tree stand on it.
 
 The lights lie in one fixed layer behind the words (`stage.ts`). When a new part takes over the window, its picture is called. The old picture unwinds into three strands that turn around each other like a rope, with the orange repeats as its core, and the rope winds up into the new picture. A light shines up for a moment as it lands. That takes about a second and a half, however you scroll. When you go back up, they fly back.
 
@@ -33,16 +35,10 @@ Circles turn slowly, each one against its neighbors, and the rope of the gate ru
 
 Going to another page of the site works the same way: the lights fly on to that page's picture.
 
-Beside the page lie thin lines like on a map, gray with some orange. They're a still picture (`public/land.svg`) and show no data. Repeats are always round lights, never lines.
+Beside the road lie thin lines like on a map, gray with some orange. They show no data. On the first page they are drawn together with the road, and on the other pages they're a still picture (`public/land.svg`). Repeats are always round lights, never lines.
 
 **Nothing is drawn twice.** The program compares everything a picture is made of with the one before. When it's all the same, it draws nothing. Until December 25 it drew the same lights 60 times a second while you were reading, which was a repeat of our own.
 
-**Less motion.** Someone who asked their computer for less motion gets finished pictures that stand still. Without a graphics chip, the same lights are drawn once with an ordinary pen.
+**Less motion.** Someone who asked their computer for less motion gets finished pictures that stand still, on a flat page without a road. So does someone who asked for more contrast. Without a graphics chip, the same lights are drawn once with an ordinary pen.
 
-**What was here before.** A 3D ride with a road, flat pictures of objects, a floor that tilted between the parts, and from December 25 to 28 one long page that lay in 3D. Words on a slanted page are harder to read, and with everything beside it the page looked crowded. So the owner asked for a page that's straight where you read, and only leans away a little above that. All of them are still in the project's history on GitHub.
-
-## Check yourself
-
-1. Why does the page say "each light is 4 checks" on a phone?
-2. What does the molecule show, and what doesn't it show?
-3. Why does the page stop drawing when nobody has moved for a while?
+**What was here before.** A 3D ride with a road, flat pictures of objects, a floor that tilted between the parts, from December 25 to 28 one long page that lay in 3D, and for a few hours a flat page. On the page in 3D even the words you were reading were slanted, and it looked crowded. The road we have now is flat where you read and has far fewer things beside it. All of them are still in the project's history on GitHub.
