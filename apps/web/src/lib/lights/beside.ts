@@ -75,8 +75,10 @@ void main(){
   float next=mix(lit.x,lit.y,mood)+rise, shade=smoothstep(need+step_-.03,need+step_+.01,next)*(1.-step(need+step_,f));
   vec3 c=mix(vec3(.026,.037,.044),vec3(.135,.175,.195),min(1.,layer/6.))*(1.-.62*shade);
   /* A thin line of light on the edge, and far away it goes out before it could flicker. */
-  float line=layer>0.?1.-smoothstep(w*.6,w*2.2,abs(f-need-w)):0., hot=layer>2.5&&layer<4.5?smoothstep(.62,.68,texture(land,q.yx*vec2(1.7,.23)+.3).x*.9):0.;
-  c=mix(c,mix(mix(vec3(.22,.28,.31),vec3(.46,.55,.59),min(1.,layer/6.)),vec3(.95,.40,.16),hot),line*(.62+.38*hot)*min(1.,.012/w));
+  /* On ground that is almost level a line would be a ragged blot. */
+  float calm=smoothstep(.03,.11,w/max(length(fwidth(on)),1e-5));
+  float line=layer>0.?1.-smoothstep(w*.6,w*2.2,abs(f-need-w)):0., hot=layer>2.5&&layer<4.5?smoothstep(.66,.72,texture(land,q.yx*vec2(1.7,.23)+.3).x*.9):0.;
+  c=mix(c,mix(mix(vec3(.22,.28,.31),vec3(.46,.55,.59),min(1.,layer/6.)),vec3(.95,.40,.16),hot),line*calm*(.62+.2*hot)*min(1.,.012/w));
   /* Less than one step of color of noise, so the dark shows no bands. */
   c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
   /* Where it ends, it goes over into the dark of the page behind it, so no sheet shows through another one. */

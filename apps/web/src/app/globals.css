@@ -180,6 +180,10 @@ p > code {
 .how:hover {
   text-decoration-thickness: 3px;
 }
+/* Never broken at the end of a line. */
+.whole {
+  white-space: nowrap;
+}
 .tag {
   display: inline-block;
   border-radius: 99px;

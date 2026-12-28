@@ -268,7 +268,7 @@ export function Story() {
         </p>
         <Explore />
       </Part>
-      <Part id="projects" hold={0.6}>
+      <Part id="projects" hold={0.95}>
         <Names scene={SCENES.projects!} />
         <h2 data-calm="">
           <Said>{`We read ${n(study.checks)} checks at ${study.projects} projects. Orange means repeat.`}</Said>

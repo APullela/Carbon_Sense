@@ -141,7 +141,7 @@ export function Ring() {
             none
           ) : b.start === 0 ? (
             <>
-              Now is the cleanest start for a {JOB}-hour job. <b>Run it now.</b>
+              Now is the cleanest start for a <span className="whole">{JOB}-hour</span> job. <b>Run it now.</b>
             </>
           ) : now ? (
             <>
@@ -150,8 +150,8 @@ export function Ring() {
             </>
           ) : (
             <>
-              Cleanest start for a {JOB}-hour job: <b>{clock(h[b.start]!.at)}</b>, about {Math.round(b.cleanerBy)}%
-              cleaner than now.
+              Cleanest start for a <span className="whole">{JOB}-hour</span> job: <b>{clock(h[b.start]!.at)}</b>, about{' '}
+              {Math.round(b.cleanerBy)}% cleaner than now.
             </>
           )}{' '}
           {!s.asking && <span className="tag">{aheadLabel(s)}</span>}

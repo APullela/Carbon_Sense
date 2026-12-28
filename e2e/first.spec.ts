@@ -736,6 +736,49 @@ test('with less movement asked for, the page is flat, and otherwise it lies in 3
   });
 });
 
+test('a link to a part shows its headline below the bar, also on a phone held sideways', async ({ page }) => {
+  for (const [width, height] of [
+    [844, 390],
+    [1366, 625],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expect(page.locator('#main')).toHaveAttribute('data-ride', 'on');
+    for (const id of ['projects', 'reveal', 'gate', 'reads', 'proof', 'clean', 'give', 'yours']) {
+      await page.locator(`#${id}`).evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+      const at = `${id} at ${width}`;
+      await expect
+        .poll(
+          () =>
+            page
+              .locator(`#${id} h2`)
+              .first()
+              .evaluate((e) => {
+                const q = e.getBoundingClientRect(),
+                  bar = document.querySelector('.nav')!.getBoundingClientRect().bottom;
+                return q.top > bar && q.bottom < innerHeight && +getComputedStyle(e).opacity > 0.9;
+              }),
+          { message: at },
+        )
+        .toBe(true);
+    }
+  }
+});
+
+test('with less movement asked for, still lines lie beside the page, and with high contrast there are none', async ({
+  page,
+}) => {
+  const lines = () => page.evaluate(() => getComputedStyle(document.body, '::before').backgroundImage);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const file = page.waitForResponse('**/land.svg');
+  await page.goto('/');
+  expect((await file).status()).toBe(200);
+  expect(await lines()).toContain('land.svg');
+  await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
+  await expect.poll(lines).toBe('none');
+});
+
 test('with less movement asked for, a jump to another section also changes the still picture', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
@@ -803,7 +846,18 @@ test('what you have read moves away evenly, comes back the same way, and the 44 
   const rest = await page.evaluate(() => scrollY);
   for (const by of [0, 250, 480]) {
     await at(rest + by);
-    for (const k of [0, 8, 20, 40]) await page.locator('.names a').nth(k).click({ trial: true });
+    // With a real mouse. The test's own "click" scrolls the page when a circle is just rising towards the mouse.
+    for (const k of [0, 8, 20, 40]) {
+      const a = page.locator('.names a').nth(k),
+        q = (await a.boundingBox())!,
+        [x, y] = [q.x + q.width / 2, q.y + q.height / 2];
+      await page.mouse.move(x, y);
+      await page.waitForTimeout(250);
+      expect(
+        await a.evaluate((e, [x, y]) => document.elementFromPoint(x!, y!)?.closest('a') === e, [x, y]),
+        `circle ${k} after ${by}`,
+      ).toBe(true);
+    }
     expect(await page.evaluate(() => scrollY), 'pressing moved nothing').toBe(rest + by);
   }
 });

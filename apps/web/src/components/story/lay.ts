@@ -153,7 +153,9 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
           sum = r.querySelector<HTMLElement>('[data-see]'),
           whole = last - top < H * 1.05 ? last : sum ? boxIn(sum, r)[3] : 0,
           read = tops[i]! + Math.max(low + H * 0.36, whole + H * 0.05);
-        return { from: end + H * 0.08, stay: Number(sections[i]!.dataset.hold ?? STAY) * H, read };
+        // Any further and the headline is under the menu. Only in a very low window that comes before the picture is complete.
+        const seen = tops[i]! + top + (Math.min(1.6, under(0, (bar + MENU[1] + 6) / H - 0.5).s) * H) / TALL;
+        return { from: end + H * 0.08, stay: Number(sections[i]!.dataset.hold ?? STAY) * H, read, seen };
       });
       stays = at.map((s, i) => ({
         from: i ? s.from : -1e9,
@@ -162,7 +164,8 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
       // The menu, and a link to a section, stop where its picture is complete and its words are near you.
       sections.forEach((s, i) => {
         const q = at[i],
-          y = i && q ? Math.max(q.from + H * 0.03, Math.min(q.read, stays[i]!.till - H * 0.06)) - H : 0;
+          y =
+            i && q ? Math.min(q.seen, Math.max(q.from + H * 0.03, Math.min(q.read, stays[i]!.till - H * 0.06))) - H : 0;
         s.style.scrollMarginTop = `${s.offsetTop - trip.scroll(Math.max(0, y))}px`;
       });
       rooms.slice(0, scenes.length).forEach((r, i) => {

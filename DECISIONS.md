@@ -16,6 +16,10 @@ The owner asked for the first page to feel like one calm, expensive film that is
 - **The project circles are flat discs again**, as asked: clear rings, the repeats in the middle, two soft arms so you see them turn. They lie almost on the page, exactly in their rings. Same on Repeats and in Explore. About as much of a disc is orange as there are repeats.
 - **Beside the page lies dark land in layers, like a map.** We built three versions (`docs/pictures/proof/beside-versions.jpg`): woven bands, blocks of a circuit board, and this one. The bands were loud, with large orange areas next to the orange repeats. The blocks looked like boxes in a cellar. The land has real depth, because each layer is a sheet of its own. It's black and gray with a thin orange line here and there, dark next to the page, and slow computers get half of the layers. Its mood goes from round hills to long ridges and back, from section to section.
 - **Small lights on both edges of the page wake as you come to them.** They are white, so nobody takes them for repeats. We also tried thin arches where a section begins. They crossed names and buttons, so they're gone. With the land and these lights there is enough beside the page, so we left out the low blocks too.
+- **The calm flat page has the same land as thin still lines** at its two outer edges, drawn from the same heights (`tools/still-land.mts`). With high contrast colors there is none, because it would only be in the way there.
+- **The lights at the edges are only in wide windows.** On a phone words begin right beside them, and each light looked like a bullet point.
+- **An hour in the ring is one solid block.** It was three rings behind each other, and at the sides they looked like loose threads.
+- **A link always shows the headline of its part.** On a phone held sideways the bar covered it. There it may stop while the picture is still being built.
 
 ## One long page in 3D, night of December 25 to 26, 2026
 

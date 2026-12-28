@@ -190,10 +190,10 @@ void main(){
   float side=win.x*.5-abs(on.x), a=deep*1.4/px;
   /* A bright line where the page ends. */
   c=mix(c,vec3(.47,.57,.61),1.-smoothstep(.0022,.0022+a,side));
-  /* Small lights on both edges. They wake as you come to them, and go to sleep behind you. */
-  float beads=(on.y-edges[0])/.31, bead=length(vec2(side-.016,(fract(beads)-.5)*.31/${TALL.toFixed(2)})), awake=smoothstep(1.35,.75,on.y)*smoothstep(-.1,.2,on.y);
-  c=mix(c,mix(vec3(.17,.23,.26),vec3(.86,.93,.96),awake),1.-smoothstep(.0042,.0042+a,bead));
-  c+=vec3(.30,.38,.42)*awake*exp(-bead*bead*2600.)*.5;
+  /* Small lights on both edges. They wake as you come to them, and go to sleep behind you. On a phone words begin right there, and a light would look like a bullet point. */
+  float beads=(on.y-edges[0])/.31, bead=length(vec2(side-.016,(fract(beads)-.5)*.31/${TALL.toFixed(2)})), awake=smoothstep(1.35,.75,on.y)*smoothstep(-.1,.2,on.y), some=step(.7,win.x);
+  c=mix(c,mix(vec3(.17,.23,.26),vec3(.86,.93,.96),awake),(1.-smoothstep(.0042,.0042+a,bead))*some);
+  c+=vec3(.30,.38,.42)*awake*some*exp(-bead*bead*2600.)*.5;
   /* The far end goes out below the menu. */
   float down=win.y-gl_FragCoord.y/px, fade=smoothstep(bar+.004,bar+.11,down);
   o=vec4(c,1.)*fade*dim;

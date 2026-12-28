@@ -33,7 +33,7 @@ const arc = (side: 1 | -1): Way => ({
   }),
   spiral = (side: 1 | -1): Way => ({
     one: [side * 0.92, 0.3, 1.8],
-    two: [side * 0.96, -0.16, 1.2],
+    two: [side * 0.96, -0.16, 1.35],
     wide: 0.045,
     apart: 0.1,
     turns: 1.5,

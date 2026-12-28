@@ -359,7 +359,7 @@ export const stacks: Maker = ({ scene, H, few }) => {
         // The upper lights are bright and the lower ones dim, so you see how high it is.
         bright: (isHot || isMint ? 1 : 0.9) * (rows ? (z < 0 ? 0.6 : 1) : k + cols * deep >= n ? 1 : 0.34),
         // One that lands at its own moment, or all of them from left to right.
-        late: drip ? 2 + (k + 1) * drip : (0.5 + x / 2) * 0.6 + part(k * 0.618) * 0.3,
+        late: drip ? 2 + (k + 1) * drip : (0.5 + x / 2) * 0.85 + part(k * 0.618) * 0.1,
       });
     }
     const mine = at.slice(from);
@@ -388,7 +388,9 @@ export const ring = (clean: () => { clean: number[]; best: number; length: numbe
           level = (Math.floor(k / (RAYS * DEEP)) + 0.5) / Math.ceil(n / (RAYS * DEEP)),
           // Hour 0, which is now, is at the far end. The hours go round like on a clock.
           a = ((h + 0.5 + (((col % RAYS) + 0.5) / RAYS - 0.5) * 0.74) / 24) * TAU,
-          d = r * (0.9 + 0.1 * Math.floor(col / RAYS)),
+          // As close behind each other as beside each other, so an hour is one block and not three rings.
+          deep = Math.floor(col / RAYS),
+          d = r * (0.93 + 0.042 * deep),
           mine = h >= best && h < best + length;
         return {
           x: box.x + Math.sin(a) * d,
@@ -396,7 +398,7 @@ export const ring = (clean: () => { clean: number[]; best: number; length: numbe
           up: 0.02 + level * r * (0.1 + 0.36 * good[h]!),
           size: (mine ? 0.9 : 0.72) * (few > 1 ? 1.2 : 1),
           mint: mine,
-          bright: (mine ? 0.75 : 0.42) + 0.4 * level,
+          bright: (mine ? 0.75 : 0.42) + 0.4 * level - 0.09 * (DEEP - 1 - deep),
           late: h / 26,
         };
       },

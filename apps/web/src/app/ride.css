@@ -45,6 +45,10 @@
       height: 100lvh;
       overflow: hidden;
     }
+    /* Until then nothing may make the page wider than the window, also not letters that somebody has spaced out. */
+    &:not([data-ride]) {
+      overflow-x: clip;
+    }
     /* Before our code is there, the opening lies at the angle of the page already, with the same sums as in bend.ts. */
     &:not([data-ride]) .scene-start {
       transform-origin: 50% 50svh;
@@ -137,6 +141,8 @@
     }
     .tag {
       padding: 0.1em 0.7em;
+      text-shadow: none;
+      box-shadow: var(--dx) var(--dy) var(--blur) rgb(3 7 9 / 0.5);
       font-size: max(1.125rem, 0.78em);
     }
     /* ---------- the molecule ---------- */
@@ -213,7 +219,8 @@
       .explore-btn {
         right: var(--side);
         bottom: auto;
-        top: 90svh;
+        /* Whole in the window, also in a low one. */
+        top: min(90svh, calc(100svh - 82px));
       }
     }
     .askbox label {
@@ -480,6 +487,10 @@
           line-height: 1.2;
         }
       }
+      /* The hours and the number in the middle come and go with the ring they belong to. */
+      .hourring > * {
+        opacity: var(--lit, 1);
+      }
       /* A ring that is round on the page. */
       .hourring {
         height: calc(var(--r) * 3 / var(--tall));
@@ -602,8 +613,15 @@
           position: static;
           width: auto;
         }
+        .fig {
+          width: 66svh;
+          left: calc(50vw - 33svh);
+          top: calc(var(--bar) + 1svh);
+        }
         .tags li {
-          top: 16svh;
+          --wide: 22svh;
+          left: calc(50vw + 66svh * var(--at));
+          top: 23.5svh;
         }
         .start-key {
           position: static;
@@ -618,6 +636,10 @@
           margin-top: 4svh;
         }
       }
+      /* The bar takes a sixth of so low a window, so each part begins further down. Then a link shows its headline. */
+      :is(.scene-projects, .scene-reads) {
+        padding-top: 40svh;
+      }
       .scene-projects .names {
         height: 135svh;
       }
@@ -630,23 +652,24 @@
         }
       }
       .scene-gate {
-        height: 200svh;
+        height: 222svh;
         .gate-words {
+          top: 40svh;
           max-width: none;
         }
         .fig {
-          top: 80svh;
+          top: 102svh;
         }
         .gate-line {
-          top: 74svh;
+          top: 96svh;
         }
         .gate-code {
-          top: 122svh;
+          top: 144svh;
         }
         .gate-count {
           left: var(--side);
           right: auto;
-          top: 172svh;
+          top: 194svh;
           white-space: nowrap;
         }
       }
@@ -877,4 +900,19 @@
 }
 .soft {
   position: absolute;
+}
+/* The calm flat page: the same land beside the words, as thin lines that stand still. Words and lights lie over it. */
+@media (min-width: 940px) and (forced-colors: none) and (min-height: 421px) {
+  body:has(#main.story[data-still]:not(.deck))::before {
+    content: '';
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background:
+      url('/land.svg') left top / 30vw auto repeat-y,
+      url('/land.svg') right 60% / 30vw auto repeat-y;
+    opacity: 0.42;
+    mask: linear-gradient(90deg, #000, rgb(0 0 0 / 0.3) 5%, transparent 12%, transparent 86%, #000);
+    pointer-events: none;
+  }
 }
