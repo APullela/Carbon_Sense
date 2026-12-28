@@ -7,14 +7,19 @@ import { clamp } from '../env';
  * Everything is counted in window heights. `s`: how far something lies up the page from the lower edge of the window. `h`: how high it floats.
  */
 export const RIDE = {
-  fov: 45,
-  /** How steeply the camera looks down, in degrees. The demo has 30. Ours is a little higher, so small words are less flat. */ look: 39,
-  /** So far the page is flat, then it bends with this radius, up to this angle. The same as in the demo. */ flat: 2,
+  fov: 42,
+  /** How steeply the camera looks down, in degrees. The demo has 30. Ours is higher, so words are less flat and lean less. */ look: 45,
+  /** So far the page is flat, then it bends with this radius, up to this angle. It happens just below the menu. */ flat: 1.7,
   radius: 0.6,
   arc: (88 * Math.PI) / 180,
   /** How high words and cards float, and how high what you point at, in pixels of a window that is 900 high. */ rest: 26,
   up: 44,
 };
+/**
+ * Everything on the page is so much longer than it is wide, like the letters painted on a street. Seen from the camera they then have their usual
+ * shape again. The browser lays out the words in ordinary pixels, and only on their way to the page they get longer.
+ */
+export const TALL = 1.24;
 const P = (RIDE.look * Math.PI) / 180,
   HALF = ((RIDE.fov / 2) * Math.PI) / 180;
 /** How far away the window is. */
@@ -55,7 +60,8 @@ export function under(x: number, y: number, h = 0) {
 }
 /**
  * What the browser has to do with a box of words, so it lies on the page. In pixels: `x`, `y` where the box stands in the window without this,
- * `w`, `tall` its size, `s` how far up the page its middle is, `h` how high it floats, and the window. Nothing: it is behind the camera.
+ * `tall` how high it is before it gets longer, `s` how far up the page its middle is, `h` how high it floats, and the window. Nothing: it is behind
+ * the camera.
  */
 export function css(x: number, y: number, tall: number, s: number, h: number, W: number, H: number): string | null {
   const at = bend(s / H, h / H),
@@ -63,18 +69,29 @@ export function css(x: number, y: number, tall: number, s: number, h: number, W:
     cos = Math.cos(at.a),
     D = DEEP * H,
     // The upper edge of the box, and what changes with each pixel down.
-    y0 = at.y * H + (tall / 2) * sin - EYE.up * H,
-    z0 = at.z * H - (tall / 2) * cos - EYE.back * H,
+    y0 = at.y * H + ((TALL * tall) / 2) * sin - EYE.up * H,
+    z0 = at.z * H - ((TALL * tall) / 2) * cos - EYE.back * H,
     far = -y0 * EYE.sin - z0 * EYE.cos,
-    dfar = sin * EYE.sin - cos * EYE.cos,
+    dfar = TALL * (sin * EYE.sin - cos * EYE.cos),
     v = y0 * EYE.cos - z0 * EYE.sin,
-    dv = -sin * EYE.cos - cos * EYE.sin;
+    dv = -TALL * (sin * EYE.cos + cos * EYE.sin);
   if (far < 0.12 * H || far + dfar * tall < 0.12 * H) return null;
   const n = (q: number) => (q / far).toFixed(9),
     X = W / 2 - x,
     Y = H / 2 - y;
   return `matrix3d(${n(D)},0,0,0,${n(X * dfar)},${n(Y * dfar - D * dv)},0,${n(dfar)},0,0,1,0,${n(X * far - D * X)},${n(Y * far - D * v)},0,1)`;
 }
+/** The circles of the projects lie almost on the page: so high over it, in pixels of a window that is 900 high. */
+export const LOW = 5;
+/**
+ * The same place for the opening before our code is there, as a style: its first window height lies at the lower edge of the window. `ride.css` has
+ * these numbers written down, and a test compares them.
+ */
+export const opening = () => {
+  const back = TALL / 2 + EYE.back,
+    n = (x: number) => (x * 100).toFixed(3);
+  return `perspective(${n(DEEP)}svh) translate3d(0, ${n(EYE.up * EYE.cos - back * EYE.sin)}svh, ${n(DEEP - EYE.up * EYE.sin - back * EYE.cos)}svh) rotateX(${90 - RIDE.look}deg) translateZ(${n(RIDE.rest / 900)}svh) scaleY(${TALL})`;
+};
 /** Between two pictures: where the first one starts to leave, and where the next one is complete. Counted as the place on the page at the lower edge of the window. */
 export type Stay = { from: number; till: number };
 /** Which picture the lights are in, and how far they are on the way to the next one. */

@@ -288,15 +288,48 @@ test('without a graphics chip the tools work and the lights are a drawing', asyn
   expect(bad).toEqual([]);
 });
 
-test('the white words in the bar sit exactly on the dark ones', async ({ page }) => {
+test('the bright line in the bar lies exactly under the word of this page, and glides to another one', async ({
+  page,
+}) => {
   await page.goto('/scan');
-  const off = await page.evaluate(() => {
-    const [a, b] = ['> .nav-face li', '.nav-pill li'].map((q) =>
-      [...document.querySelectorAll(`.nav-track ${q}`)].map((l) => l.getBoundingClientRect().left),
-    );
-    return Math.max(...a!.map((x, i) => Math.abs(x - b![i]!)));
-  });
-  expect(off).toBeLessThan(0.6);
+  await expect(page.locator('.nav-track')).toHaveAttribute('data-mark', 'on');
+  /** How far the ends of the line are from the ends of the word. */
+  const off = (word: string) =>
+    page.evaluate((word) => {
+      const q = (x: string) => document.querySelector(`.nav-mark${x}`)!.getBoundingClientRect(),
+        li = [...document.querySelectorAll('.nav-face li')]
+          .find((e) => e.textContent === word)!
+          .getBoundingClientRect();
+      return Math.max(Math.abs(q('').left - li.left), Math.abs(q(' i').right - li.right));
+    }, word);
+  await expect.poll(() => off('Repeats')).toBeLessThan(0.6);
+  await page.locator('.nav-track').getByRole('link', { name: 'Proof', exact: true }).hover();
+  await expect.poll(() => off('Proof')).toBeLessThan(0.6);
+  await page.mouse.move(700, 600);
+  await expect.poll(() => off('Repeats')).toBeLessThan(0.6);
+});
+
+test('the bar stays while you scroll, on every page, and is solid', async ({ page }) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const path of ['/', '/repeats', '/scan', '/clean-hours', '/home', '/learn', '/how-we-know', '/about']) {
+      await page.goto(path);
+      for (const top of [0, 500, 260, 1e6]) {
+        await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), top);
+        await page.waitForTimeout(60);
+        const bar = (await page.locator('.nav').boundingBox())!;
+        expect(bar, `${path} at ${top}`).toMatchObject({ x: 0, y: 0 });
+        expect(bar.width).toBeGreaterThan(width - 20);
+        for (const q of width > 900 ? ['.brand', '.nav-track', '.bell', '.cta'] : ['.brand', '.menu-btn'])
+          await expect(page.locator(`.nav ${q}`).first()).toBeInViewport({ ratio: 1 });
+      }
+      // Whatever is behind it, nobody sees it.
+      expect(await page.locator('.nav').evaluate((e) => getComputedStyle(e).backgroundColor)).toMatch(/^rgb\(/);
+    }
+  }
 });
 
 test('nothing jumps while a page loads', async ({ page, browserName }) => {
@@ -487,7 +520,7 @@ test('the menu bar has room for everything where it switches', async ({ page, br
     await expect(page.locator('.brand')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible({ visible: small });
     await expect(find).toBeVisible({ visible: !small });
-    // On one line, and beside the pill.
+    // On one line, and beside the words.
     if (!small) {
       const a = (await page.locator('.nav-track').boundingBox())!,
         b = (await find.boundingBox())!;
@@ -501,7 +534,7 @@ test('in high contrast mode nothing that floats is see-through', async ({ browse
   test.skip(browserName !== 'chromium', 'only this browser can imitate it');
   const page = await browser.newPage({ forcedColors: 'active' });
   await page.goto('/');
-  for (const s of ['.nav-track', '.nav-right .cta > *', '.bell', '.brand'])
+  for (const s of ['.nav', '.nav-right .cta > *', '.bell'])
     expect(
       await page
         .locator(s)
@@ -590,19 +623,12 @@ for (const [width, height] of [
 ] as const)
   test(`on a big screen, ${width} by ${height}, everything grows and nothing falls off`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    // The menu fills the window, so growing it would push its own Close button outside.
+    // The bar grows with the window, stays when somebody scrolls, and its words don't touch.
     await page.goto('/scan');
-    const menu = page.getByRole('button', { name: 'Menu', exact: true });
-    // The page may not be listening yet at the first try.
-    await expect(async () => {
-      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
-      await page.waitForTimeout(100);
-      await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
-      await expect(menu).toBeVisible({ timeout: 500 });
-    }).toPass();
-    await menu.click();
-    await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 });
-    await page.keyboard.press('Escape');
+    await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+    for (const q of ['.brand', '.nav-track', '.bell', '.cta'])
+      await expect(page.locator(`.nav ${q}`).first()).toBeInViewport({ ratio: 1 });
+    expect((await page.locator('.nav').boundingBox())!.height).toBeGreaterThan(72);
     // The AI slide has to hold the whole file, down to its last line.
     await page.goto('/demo');
     for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Next', exact: true }).click();

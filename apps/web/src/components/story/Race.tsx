@@ -1,19 +1,14 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { OWN } from '@/content/gate';
-import { stillPlease } from '@/lib/env';
 import { landedCell, stage } from '@/lib/lights/stage';
 import { Pile } from '../Pile';
 import { Said } from '../Said';
-const FAST = 10;
-/** Our own check on GitHub, with and without the gate. First quickly, and at the speed it really ran for whoever wants to feel it. */
+/** Our own check on GitHub, with and without the gate. A button plays it at the speed it really ran. */
 export function Race() {
   const [t, set] = useState(OWN.full),
     [real, setReal] = useState(false),
-    raf = useRef(0),
-    // It starts by itself only once, and not when somebody was quicker.
-    ran = useRef(false),
-    box = useRef<HTMLDivElement>(null);
+    raf = useRef(0);
   /** Moves the clock from `from` to `to`, `speed` times as fast as real time. Each light lands when its moment comes. */
   const run = (from: number, to: number, speed: number, then?: () => void) => {
     cancelAnimationFrame(raf.current);
@@ -26,50 +21,26 @@ export function Race() {
         stage.drip = over ? to : s;
         set(stage.drip);
         if (!over) raf.current = requestAnimationFrame(step);
-        else then?.();
+        else {
+          raf.current = 0;
+          then?.();
+        }
       };
     raf.current = requestAnimationFrame(step);
   };
   useEffect(() => {
-    if (stillPlease()) {
-      stage.drip = OWN.full;
-      return set(OWN.full);
-    }
-    // From far away you see how it ended.
+    // You see how it ended. The bars fill second by second as you scroll there, and empty again when you scroll back.
     stage.drip = OWN.full;
-    let near = false,
-      here = false;
-    const go = () => {
-        const at = landedCell.get();
-        if (at !== null && at !== 'proof') {
-          // Whoever leaves in the middle sees the end, and no lights hanging in the air.
-          if (here) {
-            here = false;
-            cancelAnimationFrame(raf.current);
-            stage.drip = OWN.full;
-            set(OWN.full);
-          }
-          return;
-        }
-        here = near || at !== null;
-        if (!here || ran.current) return;
-        ran.current = true;
-        // Ten times as fast as it was, so nobody has to wait for the point. Who wants to feel the 39 seconds can.
-        // Everything goes back to the start first.
-        run(OWN.full, -1, 60, () => run(-1, OWN.full, FAST));
-      },
-      // Only once you have landed there. Before, half of it was over while you were still flying.
-      quiet = landedCell.on(go),
-      see = new IntersectionObserver(
-        (e) => {
-          near = e.at(-1)!.isIntersecting;
-          go();
-        },
-        { rootMargin: '0px 0px -72% 0px' },
-      );
-    see.observe(box.current!.closest('.stop') ?? box.current!);
+    // Whoever leaves in the middle sees the end, and no lights hanging in the air.
+    const quiet = landedCell.on(() => {
+      const at = landedCell.get();
+      if (at === null || at === 'proof' || !raf.current) return;
+      cancelAnimationFrame(raf.current);
+      raf.current = 0;
+      stage.drip = OWN.full;
+      set(OWN.full);
+    });
     return () => {
-      see.disconnect();
       quiet();
       cancelAnimationFrame(raf.current);
     };
@@ -97,7 +68,7 @@ export function Race() {
       </li>
     );
   return (
-    <div ref={box} className="race">
+    <div className="race">
       <h2 data-calm="">
         <Said>{`We tried it on ourselves. ${OWN.full} seconds became ${OWN.skipped}.`}</Said>
       </h2>
@@ -106,13 +77,11 @@ export function Race() {
         {bar('With the gate', OWN.skipped, 'mint', OWN.second)}
       </ul>
       <p data-calm="">
-        Each column is one second.{' '}
-        {over ? 'Same files both times.' : real ? 'This is the real speed.' : 'This is ten times the real speed.'}{' '}
+        Each column is one second. {over ? 'Same files both times.' : 'This is the real speed.'}{' '}
         <button
           type="button"
           className="how"
           onClick={() => {
-            ran.current = true;
             // For the real speed they all fly off first. To skip, the rest comes in one go.
             if (real && !over) return run(stage.drip, OWN.full, 24);
             setReal(true);

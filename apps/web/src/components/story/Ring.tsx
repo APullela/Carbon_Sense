@@ -6,6 +6,7 @@ import { clamp, stillPlease } from '@/lib/env';
 import { aheadLabel, gridCell, isFlat, noAdvice, WORTH } from '@/lib/grid';
 import { ring as bars } from '@/lib/lights/figures';
 import { cloth, ring } from '@/lib/lights/shapes';
+import { TALL } from '@/lib/lights/bend';
 import { stage, type Scene } from '@/lib/lights/stage';
 import { tick } from '@/lib/sound';
 import { useCell } from '@/lib/use';
@@ -128,7 +129,8 @@ export function Ring() {
       on = (x: number, y: number) => stage.ride?.under(x, y, 12) ?? { x, y },
       mid = on(r.left, r.top),
       at = on(e.clientX, e.clientY);
-    return Math.atan2(at.y - mid.y, at.x - mid.x);
+    // The page lies longer than it is laid out.
+    return Math.atan2((at.y - mid.y) * (stage.ride ? TALL : 1), at.x - mid.x);
   };
   return (
     <div ref={box} className="hours">

@@ -1,8 +1,10 @@
 import { clamp, Spring } from '@/lib/env';
-import { bend, between, css, EYE, RIDE, see, under, type Stay } from '@/lib/lights/bend';
+import { bend, between, css, EYE, RIDE, see, TALL, under, type Stay } from '@/lib/lights/bend';
+import { MOTION } from '@/lib/lights/motion';
 import { boxIn } from '@/lib/lights/shapes';
 import { landedCell, stage, type Lying, type Scene } from '@/lib/lights/stage';
 import { BOXES } from '@/lib/lights/ride';
+import { heights, tripOf } from '@/lib/lights/travel';
 /**
  * Lays the words of the first page on the page in 3D. Every heading, line, button and card is one piece that lies at the page's angle, floats a
  * little above it and throws a soft shadow. What you point at comes up towards you. It stays ordinary HTML: links, typing, selecting and the
@@ -12,8 +14,8 @@ import { BOXES } from '@/lib/lights/ride';
 const PIECES = '[data-lift], [data-calm], [data-up]',
   /** Something small in a piece that rises by itself. */
   LOOSE = '[data-p]',
-  /** From here to there, in pixels from the top of the window, words go out before they come to the menu. */
-  MENU = [82, 108] as const,
+  /** From here to there, in pixels below the menu, words go out before they come to it. */
+  MENU = [10, 46] as const,
   /** So many windows further down words wait while nobody can see them. */
   WAIT = 1.5,
   /** How long a picture stays, in window heights, if its section doesn't say. */
@@ -50,8 +52,12 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
     tops: number[] = [],
     H = 1,
     W = 1,
-    // Where the camera is, as if somebody had scrolled there. It follows the real scrolling at once, only softer than the clicks of a wheel.
-    went = scrollY,
+    /** How high the menu is. */
+    bar = 64,
+    // The page is longer to scroll than to travel. All places here are travelled, and only `scrollY` and `scrollTo` are scrolled.
+    trip = tripOf(matchMedia('(pointer: coarse)').matches),
+    // Where the camera is. It follows the real scrolling at once, only softer than the clicks of a wheel.
+    went = trip.travel(scrollY),
     lag = went,
     clear = 1,
     away = false,
@@ -65,15 +71,20 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
     fresh = true,
     coarse = false;
   /** Where the pictures stood the last time. Only a picture whose place has changed is worked out again. */
-  const stood: string[] = [];
+  const stood: string[] = [],
+    lit: string[] = [];
   /** The lines of words in a piece that has more than one. */
   const rowsOf = (el: HTMLElement) => [...el.querySelectorAll<HTMLElement>('[data-row]')].map((q) => boxIn(q, el));
-  const spring = (x: number) => new Spring(x, x, 210, 21),
+  const tall = rooms.map((r) => r.offsetHeight),
+    /** Makes the page as long as it is to scroll. */
+    long = () => heights(tall, H, trip).forEach((h, i) => (sections[i]!.style.height = `${h.toFixed(2)}px`));
+  const spring = (x: number) => new Spring(x, x, ...MOTION.spring),
     /** Sizes in the ride are for a window that is 900 high. */
     unit = () => clamp(H / 900, 0.6, 1.25),
     measure = () => {
       H = svh.offsetHeight || innerHeight;
       W = box.clientWidth;
+      bar = document.querySelector<HTMLElement>('.nav')?.offsetHeight ?? 0;
       // Firefox would lose pictures over it: 12 of 598 came late when we measured.
       coarse = devicePixelRatio < 1.5 && !CSS.supports('-moz-appearance', 'none');
       const old = new Map(pieces.map((p) => [p.el, p]));
@@ -94,10 +105,13 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
       }
       rooms.forEach((r, i) => {
         r.style.width = `${W}px`;
-        sections[i]!.style.height = `${r.offsetHeight}px`;
+        tall[i] = r.offsetHeight;
       });
+      trip = tripOf(matchMedia('(pointer: coarse)').matches);
+      long();
       box.dataset.ride = 'on';
-      tops = sections.map((s) => s.offsetTop);
+      let sum = 0;
+      tops = tall.map((h) => (sum += h) - h);
       pieces = rooms.flatMap((r, i) =>
         [...r.querySelectorAll<HTMLElement>(PIECES)]
           .filter((el) => !el.parentElement!.closest(PIECES) && el.offsetWidth)
@@ -149,7 +163,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
       sections.forEach((s, i) => {
         const q = at[i],
           y = i && q ? Math.max(q.from + H * 0.03, Math.min(q.read, stays[i]!.till - H * 0.06)) - H : 0;
-        s.style.scrollMarginTop = `${tops[i]! - Math.max(0, y)}px`;
+        s.style.scrollMarginTop = `${s.offsetTop - trip.scroll(Math.max(0, y))}px`;
       });
       rooms.slice(0, scenes.length).forEach((r, i) => {
         const now =
@@ -202,9 +216,10 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
       let n = 0;
       for (const p of pieces) {
         if (p.live) p.x = p.el.offsetLeft;
-        const s = near - tops[p.i]! - p.y - p.h / 2,
+        const s = TALL * (near - tops[p.i]! - p.y - p.h / 2),
+          half = (TALL * p.h) / 2,
           // Nobody can see it. It waits below the window, so when the browser wants to show it, it scrolls the section, and `found` hears that.
-          out = s + p.h / 2 < -0.3 * H || s - p.h / 2 > 2.75 * H,
+          out = s + half < -0.3 * H || s - half > 2.75 * H,
           h = p.rest + p.up.x,
           m = out ? null : css(p.x, p.y, p.h, s, h, W, H);
         if (!m) {
@@ -222,13 +237,13 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
         }
         const edge = (up: number) => {
             const at = bend(s / H, h / H),
-              d = up * (p.h / 2 / H);
+              d = up * (half / H);
             return { y: at.y + d * Math.sin(at.a), z: at.z - d * Math.cos(at.a) };
           },
           far = edge(1),
           close = edge(-1),
           y = (see(0, far).y + 0.5) * H,
-          o = clamp((y - MENU[0]) / (MENU[1] - MENU[0])) * clear;
+          o = clamp((y - bar - MENU[0]) / (MENU[1] - MENU[0])) * clear;
         if (m !== p.done) {
           p.el.style.transform = m;
           p.done = m;
@@ -274,7 +289,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
         const e = EYE.up * H - p.rest,
           c = e / (e - s.x),
           x = p.x + el.offsetLeft + el.offsetWidth / 2 - W / 2,
-          y = near - tops[p.i]! - p.y - el.offsetTop - el.offsetHeight / 2 + EYE.back * H;
+          y = near - tops[p.i]! - p.y - el.offsetTop - el.offsetHeight / 2 + (EYE.back * H) / TALL;
         el.style.transform = `translate(${(x * (c - 1)).toFixed(2)}px,${(-y * (c - 1)).toFixed(2)}px) scale(${c.toFixed(4)})`;
         el.style.setProperty('--h', (p.rest + s.x).toFixed(1));
       }
@@ -283,20 +298,20 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
   const at = (t: number): Lying => {
       if (lying && t === last) return lying;
       const dt = last < 0 ? 0.016 : clamp((t - last) / 1000, 0.001, 0.05),
-        y = clamp(scrollY, 0, Math.max(0, document.documentElement.scrollHeight - innerHeight)),
+        y = trip.travel(clamp(scrollY, 0, Math.max(0, document.documentElement.scrollHeight - innerHeight))),
         was = went;
       last = t;
       // Somebody jumped with the menu. Rushing past every section would only be a blur, so it goes out and comes up just before the goal.
       if (Math.abs(y - went) > H * 2.4) away = true;
       const before = clear;
-      clear = clamp(clear + (away ? -dt / 0.13 : dt / 0.28));
+      clear = clamp(clear + (away ? -dt / MOTION.out : dt / MOTION.up));
       if (away && !clear) {
         went = y + clamp(went - y, -0.45 * H, 0.45 * H);
         lag = went;
         away = false;
       }
       if (!away) {
-        went += (y - went) * (1 - Math.exp(-dt * 14));
+        went += (y - went) * (1 - Math.exp(-dt * MOTION.follow));
         if (Math.abs(y - went) < 0.4) went = y;
       }
       lag += (went - lag) * (1 - Math.exp(-dt * 16));
@@ -307,6 +322,12 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
         old = between(stays, lag + H);
       if (fresh || lifting || went !== was || clear !== before || pieces.some((p) => p.live)) place(near);
       fresh = false;
+      // What only holds a picture, like the rings of the circles, comes and goes with its lights.
+      rooms.forEach((r, k) => {
+        const on = k === i ? 1 - way * 2.6 : k === i + 1 ? way * 2.6 - 1.6 : 0,
+          now = Math.max(0, Math.min(1, on)).toFixed(2);
+        if (lit[k] !== now) r.style.setProperty('--lit', (lit[k] = now));
+      });
       landedCell.set(way > 0 && way < 1 ? '' : (sections[way ? i + 1 : i]?.id ?? ''));
       const el = [...loose].sort((a, b) => b[1].x - a[1].x)[0],
         ring = el && (el[0].firstElementChild as HTMLElement),
@@ -322,10 +343,11 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
         dim: clear,
         up: ends,
         low: lows,
+        bar,
         lift: p
           ? [
               (boxIn(ring, rooms[p.i]!)[0] + ring.offsetWidth / 2 - W / 2) / H,
-              (boxIn(ring, rooms[p.i]!)[1] + ring.offsetHeight / 2) / H,
+              (TALL * (boxIn(ring, rooms[p.i]!)[1] + ring.offsetHeight / 2)) / H,
               el[1].x / H,
             ]
           : [0, 0, 0],
@@ -380,9 +402,9 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
       if (!p) return;
       // The keyboard brings what it reaches near you.
       requestAnimationFrame(() => {
-        const s = scrollY + H - tops[p.i]! - p.y - p.h / 2;
-        if (s < Math.min(0.16 * H, p.h / 2 + 8) || s > 0.85 * H)
-          scrollTo({ top: scrollY + 0.4 * H - s, behavior: 'instant' });
+        const s = TALL * (trip.travel(scrollY) + H - tops[p.i]! - p.y - p.h / 2);
+        if (s < Math.min(0.16 * H, (TALL * p.h) / 2 + 8) || s > 0.85 * H)
+          scrollTo({ top: scrollY + trip.scroll((0.4 * H - s) / TALL), behavior: 'instant' });
       });
     },
     blur = () => {
@@ -402,7 +424,10 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
     // What has the keyboard comes near by itself.
     if (!by || performance.now() - keyed < 200) return;
     // What waits is far down, so a short way means something that is in the window already, but not quite.
-    scrollTo({ top: by < (WAIT - 1.1) * H ? scrollY + by : tops[i]! + by - (WAIT - 0.14) * H, behavior: 'instant' });
+    scrollTo({
+      top: by < (WAIT - 1.1) * H ? scrollY + trip.scroll(by) : trip.scroll(tops[i]! + by - (WAIT - 0.14) * H),
+      behavior: 'instant',
+    });
   };
   box.addEventListener('scroll', found, true);
   document.addEventListener('pointerover', point, { passive: true });
@@ -412,7 +437,8 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
   box.addEventListener('focusout', blur);
   addEventListener('scroll', wake, { passive: true });
   // The sections are as high as their words. That has to be so before the words leave them, or the browser would lose its place in the page.
-  rooms.forEach((r, i) => (sections[i]!.style.height = `${r.offsetHeight}px`));
+  H = svh.offsetHeight || innerHeight;
+  long();
   box.dataset.ride = 'on';
   // Something new on the page, like an answer or a button, is a new piece.
   const news = new MutationObserver((all) => {
@@ -440,7 +466,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
     H: () => H,
     under: (x, y, high = 0) => {
       const q = under((x - W / 2) / H, y / H - 0.5, (high * unit()) / H);
-      return { x: q.x * H + W / 2, y: went + H - q.s * H };
+      return { x: q.x * H + W / 2, y: went + H - (q.s * H) / TALL };
     },
   };
   return {
@@ -449,7 +475,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
     reading: () =>
       Math.max(
         0,
-        tops.findLastIndex((y) => y <= scrollY + H * 0.62),
+        tops.findLastIndex((y) => y <= trip.travel(scrollY) + H - (H * 0.38) / TALL),
       ),
     stop() {
       news.disconnect();
@@ -471,6 +497,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
       for (const p of pieces) clean(p.el);
       rooms.forEach((r, i) => {
         r.style.width = '';
+        r.style.removeProperty('--lit');
         sections[i]!.style.height = sections[i]!.style.scrollMarginTop = '';
       });
     },

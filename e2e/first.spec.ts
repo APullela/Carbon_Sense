@@ -10,15 +10,12 @@ const WHOLE = 0.999;
 test('the menu takes you to each part, and shows where you are', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.nav-track')).toHaveAttribute('data-bones', 'fill');
-  await expect(page.locator('.nav-track')).toHaveAttribute('data-pill', '');
+  await expect(page.locator('.nav-track')).toHaveAttribute('data-mark', '');
   for (const [name, id] of [
     ['Problem', 'reveal'],
     ['Proof', 'proof'],
     ['Give back', 'give'],
   ] as const) {
-    // Scrolling down puts the bar away, and pointing at its place brings it back.
-    await page.mouse.move(720, 40);
-    await page.evaluate(() => scrollBy(0, -30));
     await page.locator('.nav-track').getByRole('link', { name, exact: true }).click();
     await expect.poll(() => there(page, id)).toBeLessThan(3);
     // All of it. In 3D its size is never quite a round number.
@@ -188,14 +185,13 @@ test('the gate takes the repeats out, by hand and by keyboard', async ({ page })
   await expect(page.getByText('Done. Every check that was needed still runs.')).toBeVisible();
 });
 
-test('our own check is shown quickly, then at its real speed for whoever asks, and that can be skipped', async ({
+test('our own check stands there finished, plays at its real speed for whoever asks, and that can be skipped', async ({
   page,
 }) => {
   await page.goto('/');
   const race = page.locator('.race');
   await page.locator('#proof').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
   // The 39 is there before the code has arrived, so first the quick show has to begin and end.
-  await expect(race).toContainText('This is ten times the real speed', { timeout: 15_000 });
   await expect(race).toContainText('Same files both times', { timeout: 12_000 });
   await expect(race.locator('b').nth(0)).toContainText('39', { timeout: 9_000 });
   await expect(race.locator('b').nth(1)).toContainText('6');
@@ -462,11 +458,11 @@ test('the menu opens as big words on a phone and gives focus back', async ({ pag
   // Nothing covers the words on the way down, and one step up brings the button back.
   await b.blur();
   const main = page.locator('#main');
-  await main.evaluate(() => scrollTo({ top: 900, behavior: 'instant' }));
-  await expect(b).toBeHidden();
-  await main.evaluate(() => scrollTo({ top: 700, behavior: 'instant' }));
-  await expect(b).toBeVisible();
-  await main.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }));
+  for (const top of [900, 700, 1e6]) {
+    await main.evaluate((_, top) => scrollTo({ top, behavior: 'instant' }), top);
+    await page.waitForTimeout(400);
+    await expect(b).toBeInViewport({ ratio: 1 });
+  }
   await expect(b).toBeVisible();
 });
 
@@ -603,6 +599,33 @@ test('the menu brings you exactly to a part of the first page', async ({ page })
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await page.locator('.nav').getByRole('link', { name: 'Problem' }).first().click();
   await expect.poll(() => there(page, 'reveal')).toBeLessThan(3);
+});
+
+test('a reload, and coming back from another page, keeps your place on the first page', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('main.story')).toHaveAttribute('data-ride', 'on');
+  await page.waitForTimeout(500);
+  const y = () => page.evaluate(() => scrollY),
+    end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  // Also near the end, where the page is longer than it was before our code had arrived.
+  for (const part of [0.3, 0.85]) {
+    await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), end * part);
+    await page.waitForTimeout(400);
+    await page.reload();
+    await expect.poll(async () => Math.abs((await y()) - end * part)).toBeLessThan(6);
+    await page.waitForTimeout(700);
+    expect(Math.abs((await y()) - end * part)).toBeLessThan(6);
+    await page.locator('.nav .cta a').click();
+    await expect(page).toHaveURL(/repeats/);
+    await expect.poll(y).toBeLessThan(5);
+    await page.goBack();
+    await expect.poll(async () => Math.abs((await y()) - end * part)).toBeLessThan(6);
+  }
+  // A link to the page itself still begins at the top.
+  await page.locator('.nav .cta a').click();
+  await page.locator('.brand').click();
+  await expect(page.locator('main.story')).toHaveAttribute('data-ride', 'on');
+  await expect.poll(y).toBeLessThan(5);
 });
 
 test('the scrolling is the camera: the same place shows the same picture, and nothing moves by itself', async ({
@@ -859,7 +882,7 @@ test('on the way the lights fly in 3D: near ones are large, far ones are small, 
   await page.goto('/');
   await page.waitForTimeout(2600);
   await page.evaluate(() => {
-    scrollTo({ top: innerHeight * 1.05, behavior: 'instant' });
+    scrollTo({ top: innerHeight * 1.8, behavior: 'instant' });
   });
   await page.waitForTimeout(1500);
   const seen = await page.evaluate(

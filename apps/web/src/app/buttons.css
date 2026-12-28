@@ -18,16 +18,16 @@
   --rim-green: var(--color-clean);
   --ring: var(--color-ink);
 }
-:is([data-sky='dark'], .foot, .card.dark, .explore, .menu) {
+:is([data-sky='dark'], .nav, .foot, .card.dark, .explore, .menu) {
   --ring: var(--color-cream);
 }
 :is(.card:not(.dark), .box, .tk, .sheet, .sheetpage, .file, .gate-code, .askbox-form, dialog:not(.explore, .menu)) {
   --ring: var(--color-ink);
 }
-:where(.btn, .go, .explore-btn, .bell, .brand) {
+:where(.btn, .go, .explore-btn) {
   position: relative;
 }
-:is(.btn, .go, .explore-btn, .bell, .brand) {
+:is(.btn, .go, .explore-btn) {
   --body: var(--btn);
   --text: var(--btn-text);
   /* How far out the rim is, how thick, and how much of it glows. */
@@ -51,7 +51,7 @@
     background-color 0.2s;
 }
 /* One bright streak on the side of the mouse, split into its colors, and a weaker one on the other side. */
-:is(.btn, .go, .explore-btn, .bell, .brand)::before {
+:is(.btn, .go, .explore-btn)::before {
   content: '';
   position: absolute;
   inset: calc(var(--off) * -1);
@@ -107,36 +107,32 @@
   font-size: 1.3125rem;
 }
 /* The quieter kind: a thinner rim, and hardly any glow until you point at it. */
-:is(.btn[data-kind='line'], .explore-btn, .bell, .brand) {
+:is(.btn[data-kind='line'], .explore-btn) {
   --body: var(--btn-quiet);
   --text: var(--btn-quiet-text);
   --rim: 1.5px;
   --glow: 0.12;
 }
-:is(.btn, .go, .explore-btn, .bell, .brand):hover:not(:disabled, [aria-disabled='true']) {
+:is(.btn, .go, .explore-btn):hover:not(:disabled, [aria-disabled='true']) {
   --glow: 1;
   --rim: 3.5px;
   --off: 2px;
   text-decoration: none;
 }
-:is(.btn[data-kind='line'], .explore-btn, .bell, .brand):hover:not(:disabled, [aria-disabled='true']) {
+:is(.btn[data-kind='line'], .explore-btn):hover:not(:disabled, [aria-disabled='true']) {
   --glow: 0.6;
   --rim: 2.5px;
   --off: 1.5px;
 }
-:is(.btn, .btn[data-kind='line'], .go, .explore-btn, .bell, .brand):active:not(:disabled, [aria-disabled='true']) {
+:is(.btn, .btn[data-kind='line'], .go, .explore-btn):active:not(:disabled, [aria-disabled='true']) {
   --glow: 0.35;
   --rim: 2.5px;
   --off: -3px;
 }
 /* The ring for keyboards is a second line, outside the rim. */
-:is(.btn, .go, .explore-btn, .bell, .brand):focus-visible {
+:is(.btn, .go, .explore-btn):focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 7px;
-}
-/* The menu floats over dark and light parts, so its ring has both. */
-.nav :is(.btn, .bell, .brand):focus-visible {
-  box-shadow: 0 0 0 8px var(--color-paper);
 }
 .btn[aria-pressed='true'] {
   --body: var(--color-yellow);
@@ -164,13 +160,13 @@
   font-weight: 600;
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.btn, .go, .explore-btn, .bell, .brand),
-  :is(.btn, .go, .explore-btn, .bell, .brand)::before {
+  :is(.btn, .go, .explore-btn),
+  :is(.btn, .go, .explore-btn)::before {
     transition: none;
   }
 }
 @media (forced-colors: active) {
-  :is(.btn, .go, .explore-btn, .bell, .brand) {
+  :is(.btn, .go, .explore-btn) {
     border: 2px solid ButtonText;
   }
 }

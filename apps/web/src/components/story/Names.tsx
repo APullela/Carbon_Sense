@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { PROJECTS } from '@/lib/lights/data';
 import { groups, hasNames, ORDER, view } from '@/lib/lights/shapes';
+import { LOW } from '@/lib/lights/bend';
 import { drawnCell, stage, type Scene } from '@/lib/lights/stage';
 import { stillPlease } from '@/lib/env';
 import { share } from '../RepeatFinder';
@@ -14,10 +15,20 @@ const FIRST = PROJECTS.reduce((a, x, i) => (x.repeats > PROJECTS[a]!.repeats ? i
       (sum, x) => sum + (/[mwMW]/.test(x) ? 0.92 : /[A-Z]/.test(x) ? 0.72 : /[fijlrt.-]/.test(x) ? 0.42 : 0.61),
       0,
     );
-type Spot = { project: number; x: number; y: number; r: number; w: number; h: number; up: number; row: number };
+type Spot = {
+  project: number;
+  x: number;
+  y: number;
+  r: number;
+  w: number;
+  h: number;
+  up: number;
+  row: number;
+  /** How large the letters of the names are. */ letter?: number;
+};
 const MOST = Math.max(...PROJECTS.map((p) => p.checks));
 /** On the long page: rows of circles, each row one strip that lies at the page's angle. `tall`: how much room there is for all of them. */
-function rows(wide: number, tall: number): Spot[] {
+function rows(wide: number, tall: number, letter: number): Spot[] {
   const cols = wide < 700 && innerHeight > wide ? 6 : 9,
     lines = Math.ceil(PROJECTS.length / cols),
     w = wide / cols,
@@ -33,6 +44,7 @@ function rows(wide: number, tall: number): Spot[] {
     w,
     h,
     up: names ? 0.42 : 0.5,
+    letter,
   }));
 }
 /** Every disc is a link with a ring and a name, so it looks like something you can press. The bar above says what the chosen one had. */
@@ -50,7 +62,13 @@ export function Names({ scene }: { scene: Scene }) {
       if (!box.current) return;
       // On the long page the lights ask the circles where they are. On a flat one it's the other way round.
       if (!part.closest('.deck') && !stillPlease() && drawnCell.get() !== 'still')
-        return setSpots(rows(box.current!.offsetWidth, box.current!.offsetHeight));
+        return setSpots(
+          rows(
+            box.current!.offsetWidth,
+            box.current!.offsetHeight,
+            parseFloat(getComputedStyle(part.querySelector('.names-say .btn')!).fontSize),
+          ),
+        );
       part.style.setProperty('--after', `${title.offsetTop + title.offsetHeight + 6}px`);
       const v = view(innerWidth, innerHeight),
         g = groups(v),
@@ -174,6 +192,7 @@ export function Names({ scene }: { scene: Scene }) {
         <span
           aria-hidden="true"
           translate="no"
+          data-long={long(short(q.repo)) * (s.letter ?? 0) > s.w - 8 || undefined}
           style={{ '--fits': `${((s.w - 8) / long(short(q.repo))).toFixed(1)}px` } as React.CSSProperties}
         >
           {short(q.repo)}
@@ -193,7 +212,7 @@ export function Names({ scene }: { scene: Scene }) {
             <div
               key={row}
               className="names-row"
-              data-lift=""
+              data-lift={LOW}
               data-free={hasNames() ? undefined : ''}
               style={{ top: row * mine[0]!.h, height: mine[0]!.h }}
             >

@@ -6,9 +6,16 @@
 @media screen and (prefers-reduced-motion: no-preference) and (scripting: enabled) and (forced-colors: none) and (not ((max-width: 520px) and (max-height: 420px) and (pointer: fine))) {
   #main.story:not(.deck, [data-still]) {
     /* One window height, and sizes that follow the smaller side of the window. */
-    --side: clamp(18px, 5.2vw, 110px);
-    --big: min(5.8vw, 10.6svh);
+    /* The page is longer than it is laid out here, by so much. `TALL` in bend.ts is the same number. */
+    --tall: 1.24;
+    --side: clamp(18px, 8.4vw, 190px);
+    /* Six sizes and two weights for all words: notes and buttons, text, a line that leads, headlines, numbers, and the two largest numbers. */
     --type: clamp(1.4375rem, min(2.05vw, 3.65svh), 64px);
+    --small: max(1.125rem, var(--type) * 0.78);
+    --lead: calc(var(--type) * 1.45);
+    --big: min(5.4vw, 9.6svh);
+    --number: calc(var(--big) * 1.25);
+    --giant: calc(var(--big) * 1.8);
     overflow-anchor: none;
     .svh {
       display: block;
@@ -41,7 +48,14 @@
     /* Before our code is there, the opening lies at the angle of the page already, with the same sums as in bend.ts. */
     &:not([data-ride]) .scene-start {
       transform-origin: 50% 50svh;
-      transform: perspective(120.711svh) translate3d(0, 18.534svh, -38.857svh) rotateX(51deg) translateZ(2.889svh);
+      transform: perspective(130.254svh) translate3d(0, 6.159svh, -43.841svh) rotateX(45deg) translateZ(2.889svh)
+        scaleY(1.24);
+    }
+    /* The next section waits below the window from the first moment, as it does later. */
+    @media (scripting: enabled) {
+      .stop:first-of-type {
+        min-height: 101svh;
+      }
     }
     .fig {
       display: block;
@@ -95,6 +109,13 @@
     :is(h1, h2) {
       text-wrap: balance;
     }
+    :is(b, strong) {
+      font-weight: 600;
+    }
+    .gate-words p {
+      font-weight: 400;
+      font-size: var(--type);
+    }
     h2 {
       font-size: var(--big);
       line-height: 1.04;
@@ -107,24 +128,24 @@
       line-height: 1.42;
     }
     .btn {
-      font-size: clamp(1.25rem, min(1.6vw, 2.9svh), 48px);
-      min-height: max(62px, 2.7em);
+      font-size: var(--small);
+      min-height: max(56px, 2.7em);
       padding-inline: max(30px, 1.3em);
     }
     .btn.small {
-      font-size: max(1.125rem, var(--type) * 0.61);
+      font-size: var(--small);
     }
     .tag {
-      padding: 0.07em 0.73em;
-      font-size: max(0.9375rem, 0.51em);
+      padding: 0.1em 0.7em;
+      font-size: max(1.125rem, 0.78em);
     }
     /* ---------- the molecule ---------- */
     .scene-start {
-      height: 116svh;
+      height: 118svh;
       .fig {
-        left: 31vw;
-        width: min(62vw, 100svh);
-        top: 0;
+        width: min(54vw, 86svh);
+        left: calc(50vw - min(27vw, 43svh));
+        top: calc(var(--bar) + 2.4svh);
         height: 8svh;
       }
       .tags {
@@ -132,94 +153,103 @@
         overflow: visible;
         li {
           transform: none;
-          width: 12em;
-          margin-left: -6em;
-          left: calc(31vw + min(62vw, 100svh) * var(--at));
-          top: 18svh;
-          font-size: clamp(1.25rem, 1.7vw, 50px);
+          --wide: calc(min(54vw, 86svh) * 0.32);
+          width: var(--wide);
+          margin-left: calc(var(--wide) / -2);
+          left: calc(50vw + min(54vw, 86svh) * var(--at));
+          top: calc(var(--bar) + 17.5svh);
+          font-size: var(--small);
           &:nth-child(1) {
-            --at: 0.165;
+            --at: -0.335;
           }
           &:nth-child(2) {
-            --at: 0.5;
+            --at: 0;
           }
           &:nth-child(3) {
-            --at: 0.835;
+            --at: 0.335;
           }
         }
-        b {
-          font-size: 1.15em;
+        b,
+        span {
+          font-size: 1em;
         }
       }
+      /* In the middle the letters lean least, and the first thing to do is the text box. */
       .start-in {
         position: absolute;
-        top: 31svh;
+        top: calc(var(--bar) + 26.5svh);
+        left: var(--side);
         width: calc(100% - 2 * var(--side));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
       }
       h1 {
-        font-size: min(7.6vw, 13.6svh);
+        font-size: calc(var(--big) * 1.32);
         line-height: 0.96;
-        margin: 0 0 0 -0.04em;
+        margin: 0;
         width: fit-content;
         white-space: nowrap;
       }
       .big {
         max-width: 34em;
-        margin-top: 2.6svh;
-        font-size: calc(var(--type) * 0.98);
+        margin-top: 1.8svh;
       }
       .askbox {
-        margin-top: 2.4svh;
-        max-width: max(min(760px, 53vw), min(var(--type) * 25.8, 53vw));
+        margin-top: 1.6svh;
+        width: max(min(760px, 53vw), min(var(--type) * 25.8, 53vw));
+        max-width: none;
+      }
+      .askbox :is(label, .askbox-try) {
+        margin-inline: auto;
       }
       .start-key {
-        left: auto;
-        right: var(--side);
-        bottom: auto;
-        top: 78svh;
-        width: 17em;
-        font-size: calc(var(--type) * 0.87);
+        inset: 104svh var(--side) auto;
+        width: fit-content;
+        margin-inline: auto;
+        font-size: var(--small);
       }
       .explore-btn {
         right: var(--side);
         bottom: auto;
-        top: 92svh;
-        font-size: clamp(1.25rem, 1.5vw, 40px);
+        top: 90svh;
       }
     }
     .askbox label {
-      margin-bottom: 16px;
-      font-size: calc(var(--type) * 0.86);
+      margin-bottom: min(14px, 1.6svh);
+      font-size: var(--small);
       width: fit-content;
     }
     .askbox-form input {
-      font-size: calc(var(--type) * 1.05);
-      height: max(64px, 2.1em);
+      font-size: var(--type);
+      height: max(min(64px, 9svh), 2.1em);
     }
     .askbox-form .go {
       padding-inline: max(30px, 1.6em);
-      font-size: max(1.125rem, var(--type) * 0.61);
+      font-size: var(--small);
     }
     .askbox-try {
-      gap: 0 max(18px, 0.7em);
-      font-size: calc(var(--type) * 0.9);
+      gap: 0 max(18px, 0.8em);
+      font-size: var(--small);
       width: fit-content;
     }
     /* ---------- the 44 projects ---------- */
     .scene-projects {
       display: flex;
       flex-direction: column;
-      padding-top: 18svh;
+      padding-top: 14svh;
       h2 {
         position: static;
         order: 0;
-        max-width: 21em;
-        font-size: min(5vw, 9.2svh);
+        max-width: 24em;
+        /* The longest headline of all, so it is a little smaller. */
+        font-size: calc(var(--big) * 0.86);
       }
       .names-say {
         order: 1;
         position: static;
-        margin: 2.6svh 0 7svh;
+        margin: 2.2svh 0 5svh;
         font-size: var(--type);
         width: 100%;
       }
@@ -230,7 +260,7 @@
         order: 2;
         position: relative;
         inset: auto;
-        height: 86svh;
+        height: 76svh;
       }
     }
     .names-row {
@@ -243,15 +273,18 @@
         right: 0;
         bottom: 0;
         height: 1.3em;
-        font-size: clamp(1.125rem, 1.6vw, 44px);
+        font-size: var(--small);
       }
     }
     .names span {
-      --name: clamp(18px, 1.6vw, 44px);
-      font-size: clamp(var(--name) * 0.76, var(--fits, 99px), var(--name));
+      font-size: var(--small);
+      &[data-long] {
+        font-size: calc(var(--small) * 0.78);
+      }
       line-height: 1.3;
     }
     .names a i {
+      opacity: var(--lit, 1);
       border-width: 2.5px;
       border-color: #6d818b;
     }
@@ -261,29 +294,29 @@
     }
     /* ---------- 1 in 13 ---------- */
     .scene-reveal {
-      height: 113svh;
+      height: 98svh;
       .reveal-in {
         position: absolute;
-        top: 35svh;
+        top: 24svh;
         translate: none;
-        width: 47vw;
+        width: 44vw;
       }
       .reveal-n {
-        font-size: min(13vw, 25svh);
+        font-size: var(--giant);
       }
       p {
         margin-top: 3.4svh;
       }
       .fig {
-        right: calc(var(--side) * 0.8);
-        width: min(41vw, 84svh);
-        top: 49svh;
-        height: 52svh;
+        right: var(--side);
+        width: min(38vw, 76svh);
+        top: 34svh;
+        height: 43svh;
       }
     }
     /* ---------- the gate ---------- */
     .scene-gate {
-      height: 132svh;
+      height: 112svh;
       .gate {
         position: relative;
         inset: auto;
@@ -291,18 +324,18 @@
         margin: 0 calc(var(--side) * -1);
       }
       .gate-words {
-        top: 17svh;
+        top: 14svh;
       }
       .fig {
         left: 0;
         right: 0;
-        top: 66svh;
-        height: 25svh;
+        top: 50svh;
+        height: 22svh;
       }
       .gate-line {
-        top: 60svh;
+        top: 45svh;
         bottom: auto;
-        height: 38svh;
+        height: 32svh;
         span {
           --d: max(92px, 5.6vw);
         }
@@ -315,98 +348,113 @@
         }
       }
       .gate-code {
-        top: 102svh;
+        top: 83svh;
         bottom: auto;
         pre {
-          font-size: clamp(1.1875rem, 1.5vw, 42px);
+          font-size: var(--small);
         }
       }
       .gate-count {
-        top: 102svh;
+        top: 83svh;
         bottom: auto;
-        font-size: max(1.25rem, min(2vw, 3.6svh));
+        font-size: var(--type);
         b {
-          font-size: max(56px, min(9vw, 16svh));
+          font-size: var(--giant);
         }
       }
     }
     /* ---------- the AI reads ---------- */
     .scene-reads {
-      padding-top: 17svh;
-      padding-bottom: 10svh;
+      padding-top: 14svh;
+      padding-bottom: 9svh;
+      /* The question over the whole width, and below it the answer beside its file. */
       .reads {
-        align-items: end;
-        grid-template-columns: minmax(0, 6fr) minmax(0, 7fr);
-        gap: 5vw;
+        align-items: start;
+        grid-template: auto auto auto 1fr / minmax(0, 6fr) minmax(0, 7fr);
+        gap: 0 4.4vw;
       }
-      h2 {
-        font-size: min(5vw, 9.2svh);
+      .reads-words {
+        display: contents;
+        h2 {
+          grid-column: 1 / -1;
+          margin-bottom: 3svh;
+        }
+        p {
+          margin-top: 0;
+        }
+      }
+      .file {
+        grid-area: 2 / 2 / span 3;
+      }
+      .reads-piles {
+        align-self: end;
+        grid-template-columns: 5fr 6fr;
       }
       .file figcaption {
-        font-size: calc(var(--type) * 0.8);
+        font-size: var(--small);
       }
       .file li {
-        font-size: clamp(1.0625rem, min(1.45vw, 2.45svh), 44px);
-        min-height: 1.75em;
+        font-size: calc(var(--small) * 0.9);
+        min-height: 1.52em;
       }
       .stamp {
-        font-size: 0.95em;
+        font-size: 1em;
       }
       .file-foot {
-        font-size: calc(var(--type) * 0.86);
+        font-size: var(--small);
       }
     }
     .reads-piles {
-      margin-top: 17svh;
-      font-size: calc(var(--type) * 0.86);
+      margin-top: 14svh;
+      font-size: var(--small);
       figcaption {
         margin-top: 0.8em;
-        font-size: max(1.125rem, var(--type) * 0.61);
+        font-size: 1em;
       }
       b {
-        font-size: max(34px, var(--type) * 1.66);
+        font-size: var(--lead);
       }
     }
     /* ---------- our own check ---------- */
     .scene-proof {
-      padding-top: 17svh;
-      padding-bottom: 9svh;
+      padding-top: 14svh;
+      padding-bottom: 8svh;
       .race ul {
         margin: 3svh 0;
-        gap: 6svh;
+        gap: 4.5svh;
       }
       .race li {
         grid-template-columns: clamp(120px, 11vw, 230px) 1fr;
-        gap: 9svh 28px;
+        gap: 7svh 28px;
         align-items: end;
       }
       .race-name {
         font-size: var(--type);
         width: fit-content;
         a {
-          font-size: 0.92em;
+          font-size: 1em;
         }
       }
       .race li b {
-        font-size: min(7vw, 13svh);
+        font-size: var(--number);
       }
       .race li small {
-        font-size: calc(var(--type) * 0.85);
+        font-size: var(--small);
       }
       .race-bar {
-        height: 8svh;
+        height: 6.5svh;
       }
     }
     /* ---------- cleaner hours ---------- */
     .scene-clean {
-      height: 115svh;
+      height: 98svh;
       .hours {
         position: static;
       }
       .hours-words {
-        top: 22svh;
+        top: 17svh;
         translate: none;
-        width: 44vw;
+        width: 41vw;
       }
       .hours-answer {
         margin: 3svh 0;
@@ -417,39 +465,44 @@
       .hourring {
         --r: min(24svh, 14.2vw);
         left: 74%;
-        top: 64svh;
+        top: 56svh;
         translate: none;
         margin: calc(var(--r) * -1.5) 0 0 calc(var(--r) * -1.5);
       }
       .hourring > span {
         --out: calc(var(--r) * 1.5);
         /* At the far side the bars stand in front of the page behind them, so the hours there are a bit further out. */
-        top: calc(50% - cos(var(--a)) * var(--out) - max(0, cos(var(--a))) * var(--r) * 0.42);
+        top: calc(50% - (cos(var(--a)) * var(--out) + max(0, cos(var(--a))) * var(--r) * 0.42) / var(--tall));
         i {
-          font-size: clamp(1.375rem, 1.6vw, 40px);
+          font-size: var(--small);
           width: 4em;
           margin: -0.6em -2em;
           line-height: 1.2;
         }
       }
+      /* A ring that is round on the page. */
+      .hourring {
+        height: calc(var(--r) * 3 / var(--tall));
+        margin-top: calc(var(--r) * -1.5 / var(--tall));
+      }
       .ring-in b {
-        font-size: calc(var(--r) * 0.38);
+        font-size: min(var(--number), var(--r) * 0.42);
       }
       .ring-in :is(small, .num) {
-        font-size: calc(var(--r) * 0.115);
+        font-size: min(var(--small), var(--r) * 0.13);
       }
       .fig {
         --r: min(24svh, 14.2vw);
         left: calc(74% - var(--r));
-        top: calc(64svh - var(--r));
+        top: calc(56svh - var(--r) / var(--tall));
         width: calc(var(--r) * 2);
-        height: calc(var(--r) * 2);
+        height: calc(var(--r) * 2 / var(--tall));
       }
     }
     /* ---------- give ---------- */
     .scene-give {
-      padding-top: 27svh;
-      padding-bottom: 12svh;
+      padding-top: 21svh;
+      padding-bottom: 10svh;
       .picks {
         max-width: 56vw;
       }
@@ -458,36 +511,39 @@
         margin: 4svh 0 3svh;
       }
       .picks details {
-        font-size: max(1.125rem, var(--type) * 0.76);
+        font-size: var(--small);
       }
       .picks ol li {
         border-color: rgb(255 255 255 / 0.35);
       }
       .picks ol a {
-        font-size: min(3.1vw, 5.6svh);
+        font-size: var(--lead);
       }
       .fig {
-        right: 5vw;
-        width: 34vw;
-        top: 59svh;
-        height: 52svh;
+        right: 6vw;
+        width: 32vw;
+        top: 47svh;
+        height: 42svh;
       }
     }
     /* ---------- yours ---------- */
     .scene-yours {
-      height: 116svh;
+      height: 98svh;
       .fig {
-        left: 8vw;
-        right: 8vw;
-        top: 28svh;
-        height: 30svh;
+        left: 12vw;
+        right: 12vw;
+        top: 22svh;
+        height: 25svh;
       }
       .yours {
         bottom: auto;
-        top: 69svh;
+        top: 55svh;
       }
       .askbox {
         max-width: max(760px, var(--type) * 25.8);
+      }
+      .askbox label {
+        margin-inline: auto;
       }
       .askbox-try {
         margin-inline: auto;
@@ -495,13 +551,13 @@
     }
     .ending .foot {
       background: none;
-      padding-block: 16svh 5svh;
+      padding-block: 13svh 5svh;
       p,
       a:not(.btn) {
         font-size: var(--type);
       }
       .word {
-        font-size: min(7vw, 12svh);
+        font-size: var(--number);
       }
     }
   }
@@ -533,7 +589,7 @@
         padding-inline: 20px;
       }
       .gate-code pre {
-        font-size: min(19px, 2.2vw);
+        font-size: min(var(--small), 2.2vw);
       }
       .start-in .askbox {
         max-width: max(58vw, 420px);
@@ -548,7 +604,6 @@
         }
         .tags li {
           top: 16svh;
-          font-size: 1.0625rem;
         }
         .start-key {
           position: static;
@@ -616,54 +671,51 @@
   @media (max-aspect-ratio: 19/20), (max-width: 860px) and (max-aspect-ratio: 11/10) and (min-height: 521px) {
     #main.story:not(.deck, [data-still]) {
       --side: 5vw;
-      --big: min(10.4vw, 58px);
-      --type: clamp(1.1875rem, 5.9vw, 32px);
+      --big: min(9.6vw, 54px);
+      --type: clamp(1.1875rem, 5.7vw, 32px);
+      --lead: calc(var(--type) * 1.36);
+      --number: calc(var(--big) * 1.6);
+      --giant: calc(var(--big) * 2.3);
       .btn {
         min-height: 58px;
       }
       .askbox-form input {
         padding-inline: clamp(10px, 4vw, 24px) 4px;
-        font-size: calc(var(--type) * 0.86);
+        font-size: calc(var(--type) * 0.88);
       }
       .askbox-form .go {
         padding-inline: 3.4vw;
-        font-size: calc(var(--type) * 0.8);
       }
       .askbox-try {
-        gap: 0 min(2.8vw, 16px);
-        font-size: min(4.45vw, 28px);
+        gap: 0 min(2.5vw, 16px);
+        font-size: min(4.3vw, 27px);
       }
       .scene-start {
         height: auto;
         padding-top: 21svh;
         padding-bottom: 9svh;
         .fig {
-          left: -9vw;
-          width: 118vw;
+          left: -4vw;
+          width: 108vw;
         }
         .tags li {
-          width: 5em;
-          margin-left: -2.5em;
-          left: calc(-9vw + 118vw * var(--at));
-          top: 13.5svh;
-          font-size: 1.3125rem;
-          b {
-            font-size: 1em;
-          }
+          --wide: 5em;
+          left: calc(50vw + 108vw * var(--at));
+          top: 16svh;
         }
         .start-in {
           position: static;
           width: auto;
         }
         h1 {
-          font-size: min(10.5vw, 64px);
+          font-size: calc(var(--big) * 1.12);
           white-space: normal;
         }
         .big {
           margin-top: 2svh;
         }
         .askbox {
-          max-width: none;
+          width: 100%;
         }
         .start-key {
           position: static;
@@ -681,9 +733,6 @@
       .scene-projects {
         padding-top: 15svh;
         /* Three lines, broken where one would take a breath. */
-        h2 {
-          font-size: min(8.3vw, 52px);
-        }
         .names-say {
           margin-bottom: 6svh;
           p {
@@ -701,9 +750,6 @@
         .reveal-in {
           position: static;
           width: auto;
-        }
-        .reveal-n {
-          font-size: 24vw;
         }
         .fig {
           left: 1vw;
@@ -734,34 +780,31 @@
           right: auto;
           top: 107svh;
           white-space: nowrap;
-          font-size: min(4.8vw, 34px);
-          b {
-            font-size: min(22vw, 15svh);
-          }
         }
         .gate-code {
           left: var(--side);
           right: var(--side);
           top: 128svh;
           pre {
-            font-size: 3.3vw;
+            font-size: 3.4vw;
           }
         }
       }
       .scene-reads {
         padding-top: 18svh;
         .reads {
-          grid-template-columns: minmax(0, 1fr);
-          gap: 7svh;
+          grid-template: none / minmax(0, 1fr);
+          gap: 0;
         }
-        h2 {
-          font-size: var(--big);
+        .file {
+          grid-area: auto;
+          margin-top: 7svh;
         }
         .reads-piles {
           margin-top: 14svh;
         }
         .file li {
-          font-size: 3.9vw;
+          font-size: calc(var(--small) * 0.86);
           padding: 0 14px;
         }
       }
@@ -773,9 +816,6 @@
         .race li {
           grid-template-columns: 1fr;
           gap: 1svh 0;
-          b {
-            font-size: 17vw;
-          }
         }
         .race-bar {
           margin-top: 6svh;
@@ -795,23 +835,19 @@
           top: 51svh;
         }
         .hourring > span i {
-          font-size: 1.25rem;
           width: 3.6em;
           margin-inline: -1.8em;
         }
         .fig {
           --r: min(27vw, 19svh);
           left: calc(50% - var(--r));
-          top: calc(51svh - var(--r));
+          top: calc(51svh - var(--r) / var(--tall));
         }
       }
       .scene-give {
-        padding-top: 107svh;
+        padding-top: 103svh;
         .picks {
           max-width: none;
-        }
-        .picks ol a {
-          font-size: min(8vw, 44px);
         }
         .picks .lightkey {
           margin-top: 3svh;
@@ -820,8 +856,8 @@
           left: 4vw;
           right: 4vw;
           width: auto;
-          top: 47svh;
-          height: 50svh;
+          top: 50svh;
+          height: 44svh;
         }
       }
       .scene-yours {
@@ -835,9 +871,6 @@
         .yours {
           top: 73svh;
         }
-      }
-      .ending .foot .word {
-        font-size: 14vw;
       }
     }
   }

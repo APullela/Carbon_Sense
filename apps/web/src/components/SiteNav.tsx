@@ -14,7 +14,7 @@ const ITEMS = [
   { label: 'Proof', stop: 'proof', href: '/#proof' },
   { label: 'Give back', stop: 'give', href: '/#give' },
 ];
-/** Every part of the first page belongs to a word, so the pill has a place to be. At the very top there is none. */
+/** Every part of the first page belongs to a word, so the mark has a place to be. At the very top there is none. */
 const WHERE: Record<string, number> = {
     projects: 0,
     reveal: 0,
@@ -58,9 +58,9 @@ export function Bell() {
   );
 }
 /**
- * An outline with one solid pill. The pill is two windows inside each other: one keeps the left end, one keeps the right end, and the white
- * words behind them stand still. Only transforms move, so it never stutters.
- * It answers the pointer once the pointer has rested on a word, so crossing the menu doesn't make it jump about.
+ * One solid bar across the top of every page. It stays while you scroll, and nothing shows through it. A bright line under the word says where you
+ * are, and glides there. The line is two windows inside each other: one keeps the left end, one keeps the right end. Only transforms move, so it
+ * never stutters. It answers the pointer once the pointer has rested on a word, so crossing the menu doesn't make it jump about.
  */
 export function SiteNav() {
   const path = usePathname(),
@@ -68,7 +68,6 @@ export function SiteNav() {
     stop = useCell(stopCell),
     track = useRef<HTMLDivElement>(null),
     menu = useRef<HTMLDialogElement>(null),
-    head = useRef<HTMLElement>(null),
     go = useRef<(i: number, jump?: boolean) => void>(() => {}),
     ready = useRef(false),
     wait = useRef(0);
@@ -84,19 +83,21 @@ export function SiteNav() {
       off = false;
     go.current = (i, jump) => {
       if (!el.offsetWidth) return;
-      const was = el.dataset.pill === 'on';
-      el.dataset.pill = i < 0 ? '' : 'on';
+      const was = el.dataset.mark === 'on';
+      el.dataset.mark = i < 0 ? '' : 'on';
       if (i < 0) return;
-      const n = el.querySelectorAll<HTMLElement>(':scope > .nav-face > li')[i]!,
-        x = n.offsetLeft,
-        y = x + n.offsetWidth;
+      // Whole pixels aren't exact enough: a word can end at two thirds of one.
+      const all = el.getBoundingClientRect(),
+        n = el.querySelectorAll('.nav-face > li')[i]!.getBoundingClientRect(),
+        x = n.left - all.left,
+        y = n.right - all.left;
       if (x === l && y === r) return;
-      // The end that leads is quicker, so the pill stretches the way it's going.
+      // The end that leads is quicker, so the mark stretches the way it's going.
       el.dataset.way = jump || !was ? 'jump' : x + y > l + r ? 'right' : 'left';
       l = x;
       r = y;
       el.style.setProperty('--l', `${x}px`);
-      el.style.setProperty('--r', `${y - el.clientWidth}px`);
+      el.style.setProperty('--r', `${y - all.width}px`);
     };
     // The empty outlines fill with their words one after another.
     void document.fonts.ready.then(() => {
@@ -111,7 +112,7 @@ export function SiteNav() {
     addEventListener('resize', re);
     // The letters can arrive after the first measuring, and then every word sits a little further along.
     const wider = new ResizeObserver(re);
-    el.querySelectorAll(':scope > .nav-face > li').forEach((li) => wider.observe(li));
+    el.querySelectorAll('.nav-face > li').forEach((li) => wider.observe(li));
     if (store.get('cs-sound')) {
       // The bell answers for itself. Turning the sound on just before its own click would turn it off again.
       const f = (e: PointerEvent) => {
@@ -132,22 +133,6 @@ export function SiteNav() {
   useEffect(() => {
     menu.current?.close();
   }, [path]);
-  // On the way down the menu gets out of the way, and one step back up brings it back.
-  useEffect(() => {
-    let y = scrollY,
-      small = false;
-    const see = () => {
-      const d = scrollY - y;
-      if (Math.abs(d) < 8) return;
-      y = scrollY;
-      // At the very end of a page there's nothing left to read, only somewhere else to go. So there a phone shows its button again.
-      head.current!.toggleAttribute('data-end', y + innerHeight > document.documentElement.scrollHeight - 80);
-      const now = d > 0 && y > 120;
-      if (now !== small) head.current!.toggleAttribute('data-small', (small = now));
-    };
-    addEventListener('scroll', see, { passive: true });
-    return () => removeEventListener('scroll', see);
-  }, []);
   const follow = useCallback((e: React.MouseEvent, id: string) => {
     const to = location.pathname === '/' && !e.metaKey && !e.ctrlKey && document.getElementById(id);
     if (!to) return;
@@ -176,7 +161,7 @@ export function SiteNav() {
   const hrefOf = (i: (typeof ITEMS)[number]) => i.href,
     jumps = (i: (typeof ITEMS)[number]) => i.href.startsWith('/#');
   return (
-    <header ref={head} className="nav">
+    <header className="nav">
       <a href="#main" className="btn small skip">
         Skip the menu
       </a>
@@ -201,17 +186,9 @@ export function SiteNav() {
             </li>
           ))}
         </ul>
-        <div className="nav-pill" aria-hidden="true">
+        <div className="nav-mark" aria-hidden="true">
           <div>
-            <div>
-              <ul className="nav-face">
-                {ITEMS.map((i) => (
-                  <li key={i.label}>
-                    <span className="it">{i.label}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <i />
           </div>
         </div>
       </div>

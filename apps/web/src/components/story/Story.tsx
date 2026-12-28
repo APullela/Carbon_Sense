@@ -26,7 +26,7 @@ import { Said } from '../Said';
 /** The parts of the page, from top to bottom. The page scrolls like any other, and whenever a new part comes, the lights fly to its picture. */
 export const SCENES: Record<string, Scene> = {
   start: { shape: (v) => molecule(v, 'start'), real: real.molecule },
-  projects: { shape: clusters, real: real.galaxies, fly: 7 },
+  projects: { shape: clusters, real: real.discs, fly: 7 },
   reveal: { shape: (v) => thirteen(v), real: real.thirteen },
   gate: { shape: rope, real: real.rope, fly: 3, gate: true },
   reads: { shape: pilesOf('reads'), real: real.stacks },
@@ -67,6 +67,17 @@ export const Molecule = () => (
     ]}
   />
 );
+/** Where somebody was on the first page when they left it, for when they come back: the part, and how far into it. */
+const PLACE = 'first-page';
+/** When the Back or Forward button was last pressed. */
+let popped = -1e9;
+if (typeof window !== 'undefined') addEventListener('popstate', () => (popped = performance.now()));
+const cameBack = () => {
+  // This page was reloaded, or somebody came back to it from another site. That counts only for the first page this window shows.
+  const how = (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type;
+  return performance.now() - popped < 2000 || (!opened && (how === 'reload' || how === 'back_forward'));
+};
+let opened = false;
 export function Story() {
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -161,25 +172,63 @@ export function Story() {
         ride!.stop();
         ride = null;
       } else ride = layDown(box, [...parts, ending], scenes, box.querySelector('.svh')!);
+      // The page has another length now, and you stay with what you were looking at.
+      const { part, into } = kept;
       measure();
+      go(part, into);
     };
+    const go = (part: HTMLElement, into: number) => {
+        if (part === parts[0] && !into && scrollY < 2) return;
+        scrollTo({ top: part.offsetTop + into * part.offsetHeight, behavior: 'instant' });
+        look();
+      },
+      /** Which part begins above the upper edge of the window. */
+      lies = () => {
+        const part = parts.findLast((p) => p.offsetTop <= scrollY + 1) ?? parts[0]!;
+        return { part, into: (scrollY - part.offsetTop) / part.offsetHeight, top: part.offsetTop };
+      },
+      leave = () => {
+        try {
+          sessionStorage.setItem(PLACE, JSON.stringify([kept.part.id, kept.into]));
+        } catch {
+          // A browser that keeps nothing starts at the top.
+        }
+      };
     // The browser would move the page too, and not every browser does.
     box.style.overflowAnchor = 'none';
     const quiet = drawnCell.on(drawn),
       asked = ['(prefers-reduced-motion: reduce), (forced-colors: active)', TINY].map((q) => matchMedia(q)),
       size = new ResizeObserver(() => measure());
+    // The browser went to the section in the address before the page lay in 3D.
+    const asks = location.hash && document.getElementById(location.hash.slice(1)),
+      there =
+        asks && Math.abs(scrollY - Math.min(asks.offsetTop, document.documentElement.scrollHeight - innerHeight)) < 4;
+    kept = lies();
     drawn();
     measure();
-    // The browser went to the section in the address before the page lay in 3D.
-    const asks = location.hash && document.getElementById(location.hash.slice(1));
-    if (asks && ride && Math.abs(scrollY - asks.offsetTop) < 4) arrive(asks);
+    if (cameBack()) {
+      let was: [string?, number?] = [];
+      try {
+        was = JSON.parse(sessionStorage.getItem(PLACE) ?? '[]');
+      } catch {
+        // Then it starts where the browser puts it.
+      }
+      const part = parts.find((p) => p.id === was[0]);
+      if (part) go(part, was[1] ?? 0);
+    } else if (asks && there && ride) arrive(asks);
+    opened = true;
+    // One press on Back counts for one arrival.
+    popped = -1e9;
     size.observe(box);
     for (const p of [...parts, ending]) size.observe(p.firstElementChild!);
     size.observe(first.querySelector('.start-in')!);
     for (const q of asked) q.addEventListener('change', drawn);
     addEventListener('scroll', look, { passive: true });
     addEventListener('resize', measure);
+    addEventListener('pagehide', leave);
     return () => {
+      leave();
+      removeEventListener('pagehide', leave);
       size.disconnect();
       quiet();
       for (const q of asked) q.removeEventListener('change', drawn);

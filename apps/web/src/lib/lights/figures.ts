@@ -1,8 +1,9 @@
 import { clamp } from '../env';
+import { LOW, TALL } from './bend';
 import { HOT, LIGHTS, N, PROJECTS } from './data';
-import { APART, boxIn, even, GOLD, inkOf, mixed, NTH, onBall, ORDER, part, star, TAU, TWIGS } from './shapes';
+import { APART, boxIn, even, GOLD, inkOf, mixed, NTH, onBall, ORDER, part, disc, TAU, TWIGS } from './shapes';
 /**
- * The pictures of the first page as real things in a room: balls, small galaxies, a rope, a ring of bars, a tree. They float just above the page.
+ * The pictures of the first page as real things in a room: balls, flat discs, a rope, a ring of bars, a tree. They float just above the page.
  * Every place comes from the page itself: `.fig` and `.pile` boxes say where a picture stands and how wide it is, so words and pictures never drift apart.
  *
  * Everything is counted in window heights. A light has a group, like a ball, and a place in that group. `down`: how far down its section.
@@ -12,7 +13,7 @@ export type Figure = {
   /** The middle of its group: across from the middle of the page, down its section, how high, and how fast the group turns. */ whirl: Float32Array;
   /** Heat, how bright, mint, and how late it leaves. */ c: Float32Array;
   /** What the whole picture turns around. */ middle: [across: number, down: number];
-  /** Shaded like something solid: from 0 to 1. */ solid: number;
+  /** Shaded like something solid: from 0 to 1. Or -1 for discs that lie flat on the page. */ solid: number;
   /** How the whole picture turns by itself: swinging this far to both sides, or round and round this fast. */ sway: number;
   round: number;
   /** It runs sideways this fast, over this half width. */ stream: number;
@@ -100,16 +101,16 @@ const under = (x: number, down: number, r: number, up: number, dark = 0.5): Shad
   0,
   dark,
 ];
-/** Where a box of the page stands in its section, in window heights. */
+/** Where a box of the page stands in its section, in window heights. Down the page it's longer, like the words. */
 export const boxOf = (el: HTMLElement, scene: HTMLElement, H: number): Box => {
   const [l, t, r, b] = boxIn(el, scene);
   return {
     x: ((l + r) / 2 - scene.offsetWidth / 2) / H,
-    y: (t + b) / 2 / H,
+    y: (TALL * (t + b)) / 2 / H,
     w: (r - l) / H,
-    h: (b - t) / H,
-    top: t / H,
-    end: b / H,
+    h: (TALL * (b - t)) / H,
+    top: (TALL * t) / H,
+    end: (TALL * b) / H,
   };
 };
 /** `few`: a phone draws the first quarter of the lights, and that has to be a whole picture too. `H`: how high the window is, in pixels. */
@@ -190,8 +191,8 @@ export const molecule = boxed((box, few) => {
     },
   );
 });
-/** 2. One small galaxy for each project, over its own ring on the page. Its repeats are the bright heart, and every other check is in its arms. */
-export const galaxies: Maker = ({ scene, H, few }) => {
+/** 2. One flat disc for each project, inside its own ring on the page. Its repeats are the rings in the middle, and every other check is around them. */
+export const discs: Maker = ({ scene, H, few }) => {
   const at = new Map<number, Box>();
   scene.querySelectorAll<HTMLElement>('[data-p] > i').forEach((e) => {
     at.set(Number(e.parentElement!.dataset.p), boxOf(e, scene, H));
@@ -210,23 +211,24 @@ export const galaxies: Maker = ({ scene, H, few }) => {
     wide = side('x', true) - side('x', false) || 1,
     nth = new Map(ORDER.map((p, k) => [p, k])),
     some = few ? 4 : 1,
-    float = (r: number) => 0.012 + r * 0.55;
+    /** As high over the page as their rings. */
+    float = (LOW * clamp(H / 900, 0.6, 1.25)) / H;
   return make(
     (i) => {
       const l = LIGHTS[i]!,
         q = at.get(l.project)!,
         p = PROJECTS[l.project]!,
         r = q.w * 0.47,
-        g = star(l, few, nth.get(l.project)! & 1 ? -1 : 1),
+        g = disc(i, few, nth.get(l.project)! & 1 ? -1 : 1),
         turn = (((nth.get(l.project)! & 1 ? -1 : 1) * 0.026) / Math.sqrt(Math.max(0.012, r))) * 1.6,
         late = ((q.x - side('x', false)) / wide) * 0.75 + g.part * 0.25,
         // Never so large that a light touches the next one.
-        room = clamp((r * Math.sqrt((Math.PI * some) / p.checks)) / 0.0072, 0.3, 1);
+        room = clamp((r * Math.sqrt((Math.PI * some) / p.checks)) / 0.0078, 0.3, 1);
       return {
         x: q.x,
         down: q.y,
-        up: float(r),
-        o: [g.at[0] * r, g.at[1] * r, g.at[2] * r],
+        up: float,
+        o: [g.at[0] * r, 0, g.at[1] * r],
         spin: turn,
         size: (l.hot ? 0.95 : 0.72) * room,
         hot: l.hot,
@@ -234,7 +236,7 @@ export const galaxies: Maker = ({ scene, H, few }) => {
         late,
       };
     },
-    { box, shade: all.map((b) => under(b.x, b.y, b.w * 0.42, float(b.w * 0.47), 0.42)) },
+    { box, solid: -1, shade: all.map((b) => under(b.x, b.y, b.w * 0.5, float, 0.4)) },
   );
 };
 /** 3. "1 in 13": thirteen balls with the same number of checks in each, and one of them is all the repeats. */

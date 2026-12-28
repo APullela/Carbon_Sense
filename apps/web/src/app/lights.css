@@ -1320,7 +1320,7 @@ li[data-lit] .stamp {
 @media (min-width: 940px) {
   .after-gate > div:first-child {
     position: sticky;
-    top: 110px;
+    top: calc(var(--bar) + 40px);
   }
 }
 .after-gate > div {

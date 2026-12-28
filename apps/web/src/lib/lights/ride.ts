@@ -1,5 +1,7 @@
 /** The first page's picture: the long page under the words, the soft shadows on it, and the lights that stand over it as real things or fly past you. */
-import { BEND } from './bend';
+import { BEND, TALL } from './bend';
+import { LAYERS, SIDE_F, SIDE_V } from './beside';
+import { MOTION, numbers, type Way } from './motion';
 import type { Figure } from './figures';
 /** How many boxes of words the lights stay away from. */
 export const BOXES = 30;
@@ -16,9 +18,13 @@ export type Ride = {
   b: Standing;
   /** How far the lights are on the way from `a` to `b`, now and a moment ago. */ way: number;
   before: number;
+  /** The way they take. */ path: Way;
   /** Where each section begins, as far up the page as the bend knows. */ edges: number[];
   /** Boxes of words in the window: the upper edge as (y, left, right) and the lower one. */ up: Float32Array;
   low: Float32Array;
+  /** How high the menu is. */ bar: number;
+  /** How much of the land beside the page is there already. */ beside: number;
+  /** A slow computer: fewer lights, and simpler land. */ few: boolean;
   /** The window in window heights, and dots for one window height. */ win: [number, number];
   px: number;
   dim: number;
@@ -39,10 +45,10 @@ const FALL = '0.85',
 precision highp float;
 in vec4 pa; in vec4 ca; in vec4 wa; in vec4 pb; in vec4 cb; in vec4 wb;
 uniform vec4 poseA, poseB; uniform vec4 moreA, moreB; uniform vec2 was, t;
-uniform vec2 win; uniform float px, dim, time, drip, pace, gate, pull; uniform vec3 lift;
+uniform vec2 win; uniform float px, dim, time, drip, pace, gate, pull, bar; uniform vec3 lift, one, two, lanes;
 uniform vec4 up_[${BOXES}], low_[${BOXES}];
 out float heat, mint, bright, run, sharp; out vec2 at, here; out vec4 seen; out vec4 tint;
-const float HALO=3.4;
+const float HALO=3.4, LANES=13., JOIN=${MOTION.join.toFixed(2)};
 ${BEND}
 vec2 turn(vec2 p,float a){ float c=cos(a), s=sin(a); return vec2(c*p.x-s*p.y,s*p.x+c*p.y); }
 float land(float k){ k=k*k*(3.-2.*k); return 1.-pow(1.-k,1.7); }
@@ -50,7 +56,11 @@ float land(float k){ k=k*k*(3.-2.*k); return 1.-pow(1.-k,1.7); }
 vec3 stand(vec4 p, vec4 g, vec4 c, vec4 pose, vec4 more, float wound, out float lit){
   vec3 q=p.xyz; float x=g.x, d=g.y, high=g.z; lit=1.;
   if(lift.z>0.&&abs(x-lift.x)+abs(d-lift.y)<.002) high+=lift.z;
-  if(g.w!=0.){ q.xz=turn(q.xz,g.w*time+sign(g.w)*wound); q.yz=turn(q.yz,.38); q.xy=turn(q.xy,.14); }
+  if(g.w!=0.){
+    q.xz=turn(q.xz,g.w*time+sign(g.w)*wound);
+    /* A disc lies flat, and is as much longer as everything on the page. */
+    if(more.x<0.) q.z*=${TALL.toFixed(3)}; else { q.yz=turn(q.yz,.38); q.xy=turn(q.xy,.14); }
+  }
   if(more.y!=0.) x=mod(x+more.z+more.y*time,2.*more.z)-more.z;
   if(more.y!=0.) lit=smoothstep(more.z,more.z-.05,abs(x));
   if(more.w>0.){
@@ -64,7 +74,7 @@ vec3 stand(vec4 p, vec4 g, vec4 c, vec4 pose, vec4 more, float wound, out float 
   }
   float s=pose.x-d, a=steep(s), S=sin(a), C=cos(a);
   vec3 mid=look(lie(x,s,high)), o=turned(vec3(q.x,q.y*C-q.z*S,q.y*S+q.z*C)), v=mid+o;
-  if(g.w!=0.){
+  if(g.w!=0.&&more.x>=0.){
     /* Every ball is seen from right in front, or those near the edge of the window would look like eggs. */
     vec3 n=normalize(mid), w=vec3(n.y,-n.x,0.);
     o=o*n.z+cross(w,o)+w*dot(w,o)/(1.+n.z);
@@ -76,25 +86,33 @@ vec3 stand(vec4 p, vec4 g, vec4 c, vec4 pose, vec4 more, float wound, out float 
   }
   return v;
 }
-/* How far this light is on its way. */
-float gone(float T){ float n=float(gl_InstanceID), late=cb.w>=2.?fract(cb.w*6.18):cb.w; return clamp(T*1.95-mix(late,fract(n*.61803398875),.3)*.95,0.,1.); }
+/* How far this light is on its way. The old picture opens in its own order, and the new one builds up in its own order. */
+/* Lights with a moment of their own, the seconds of our check, come second by second. */
+float own(float w){ return clamp(w>=2.?(w-2.)/40.:w,0.,1.); }
+float gone(float T){
+  float from=own(ca.w)*${MOTION.leave.toFixed(2)}, till=${MOTION.arrive.toFixed(2)}+own(cb.w)*${(1 - MOTION.arrive).toFixed(2)}, k=clamp((T-from)/(till-from),0.,1.);
+  return mix(k,k*k*(3.-2.*k),.7);
+}
+/* A place in the stream: on the curve from the middle of one picture to the middle of the next, in this light's own lane. */
+vec3 stream(float k, vec3 A, vec3 B){
+  float i=1.-k; vec3 c=i*i*i*A+3.*i*i*k*one+3.*i*k*k*two+k*k*k*B, d=normalize(i*i*(one-A)+2.*i*k*(two-one)+k*k*(B-two)+vec3(0.,0.,1e-4)),
+    side=normalize(cross(d,vec3(.12,1.,.1))), high=cross(side,d);
+  float n=float(gl_InstanceID), lane=floor(fract(n*.61803398875)*LANES)/(LANES-1.)*2.-1., a=k*lanes.z, half_=mod(n,2.)*2.-1.;
+  vec2 q=vec2(cos(a),sin(a));
+  /* It is a little hollow, like a ribbon, so its lanes stay apart when it turns. */
+  vec2 o=lanes.y>0.?half_*lanes.y*q+lane*lanes.x*q:lane*lanes.x*q+vec2(-q.y,q.x)*(lane*lane-.35)*lanes.x*.45;
+  return c+side*o.x+high*o.y;
+}
 vec3 spot(vec4 A, vec4 B, float T, out float shade){
-  float k=gone(T), la=1., lb=1., e=k*k*(3.-2.*k); vec3 a, b;
-  if(k<1.) a=stand(pa,wa,ca,A,moreA,k*k*5.,la);
+  float k=gone(T), la=1., lb=1.; vec3 a, b;
+  if(k<1.) a=stand(pa,wa,ca,A,moreA,k*k*2.5,la);
   if(k<=0.){ shade=la; return a; }
-  b=stand(pb,wb,cb,B,moreB,(1.-k)*(1.-k)*5.,lb);
-  shade=mix(la,lb,e);
+  b=stand(pb,wb,cb,B,moreB,(1.-k)*(1.-k)*2.5,lb);
+  shade=mix(la,lb,k*k*(3.-2.*k));
   if(k>=1.) return b;
-  /* Up from the old picture and past you, on both sides and overhead, and from behind you forward and down into the next one. Neighbours fly together. */
-  float n=float(gl_InstanceID), r=fract(n*.61803398875), q=fract(n*.7548776662)-.5, late=mix(ca.w,cb.w,.5),
-    side=sin(late*9.+q*1.5), way=1.5708-side*1.75+(k-.5)*1.4, wide=.17+1.05*r*r+.2*abs(q);
-  vec2 rim=vec2(cos(way),sin(way)*.8+.08)*wide;
-  if(k<.5){
-    float u=k*2.; u=mix(u,u*u,.45); vec3 m=vec3(rim,-.1), c=vec3(mix(a.x,rim.x*1.25,.55),mix(a.y,rim.y,.6)+.22,a.z*.58);
-    return mix(mix(a,c,u),mix(c,m,u),u);
-  }
-  float u=k*2.-1.; u=mix(u,1.-(1.-u)*(1.-u),.55); vec3 m=vec3(rim.x*1.1,rim.y+.12,-.1), c=vec3(rim.x*1.35,.3+.32*r,1.15);
-  return mix(mix(m,c,u),mix(c,b,u),u);
+  float up=smoothstep(0.,JOIN,k), down=smoothstep(1.-JOIN,1.,k);
+  vec3 q=stream(k,look(lie(A.z,A.x-A.w,.12)),look(lie(B.z,B.x-B.w,.12)));
+  return mix(mix(a,q,up),b,down);
 }
 void main(){
   float shade, s0, k=gone(t.x);
@@ -115,11 +133,11 @@ void main(){
   }
   if(cb.w>=2.&&drip<cb.w-2.-${FALL}*pace) bright*=1.-m;
   vec2 p=v.xy*DEEP/far;
-  float real=.0048*size/far; real=min(real*mix(1.,1.+.7*smoothstep(.9,.25,far),air),.034);
+  float real=.0048*size/far; real=min(real,.034)*mix(1.,.8,air);
   float least=.8/px, edge=max(real,least);
   bright*=min(1.,real/least)*dim*smoothstep(.1,.32,far)*smoothstep(3.5,2.7,far);
-  /* No light may be over a word, and under the menu they are only a shimmer. */
-  float top=.5-p.y; bright*=mix(.12,1.,smoothstep(.05,.13,top));
+  /* No light may be over a word, and they go out before they come to the menu. */
+  bright*=smoothstep(bar+.004,bar+.07,.5-p.y);
   /* In the air each one keeps its own distance, more from large words, so the cloud thins out around them and has no edge like a box. */
   float own=fract(float(gl_InstanceID)*.5698402909), soft=mix(.004,.05,air), room=edge*mix(1.1,2.2,heat); own*=air*sqrt(own);
   for(int i=0;i<${BOXES};i++){
@@ -136,7 +154,7 @@ void main(){
     vec4 A=poseA, B=poseB; A.x=was.x; B.x=was.y; vec3 o=spot(A,B,t.y,s0);
     if(o.z>.1) tail=o.xy*DEEP/o.z-p;
   }
-  float quick=length(tail), most=min(.15,edge*13.); tail*=air*min(1.,most/max(quick,1e-5));
+  float quick=length(tail), most=min(.05,edge*5.); tail*=air*min(1.,most/max(quick,1e-5));
   /* The faster it goes, the thinner its streak. */
   edge=max(least,edge*mix(1.,.6,smoothstep(1.,9.,length(tail)/edge)));
   float len=length(tail); if(len<edge*.6){ tail=vec2(0.,1e-4); len=1e-4; }
@@ -162,7 +180,7 @@ void main(){
 }`,
   ROAD_F = `#version 300 es
 precision highp float;
-uniform vec2 win; uniform float edges[12], dim, px; in vec2 on; in float deep; out vec4 o;
+uniform vec2 win; uniform float edges[12], dim, px, bar; in vec2 on; in float deep; out vec4 o;
 void main(){
   float n=0., rim=9.; for(int i=0;i<12;i++){ if(on.y<edges[i]) n+=1.; rim=min(rim,abs(on.y-edges[i])); }
   /* Every other section has a slightly lighter ground, so you see the page move. */
@@ -172,7 +190,12 @@ void main(){
   float side=win.x*.5-abs(on.x), a=deep*1.4/px;
   /* A bright line where the page ends. */
   c=mix(c,vec3(.47,.57,.61),1.-smoothstep(.0022,.0022+a,side));
-  float fade=smoothstep(3.35,2.5,deep+max(0.,on.y-2.)*.55);
+  /* Small lights on both edges. They wake as you come to them, and go to sleep behind you. */
+  float beads=(on.y-edges[0])/.31, bead=length(vec2(side-.016,(fract(beads)-.5)*.31/${TALL.toFixed(2)})), awake=smoothstep(1.35,.75,on.y)*smoothstep(-.1,.2,on.y);
+  c=mix(c,mix(vec3(.17,.23,.26),vec3(.86,.93,.96),awake),1.-smoothstep(.0042,.0042+a,bead));
+  c+=vec3(.30,.38,.42)*awake*exp(-bead*bead*2600.)*.5;
+  /* The far end goes out below the menu. */
+  float down=win.y-gl_FragCoord.y/px, fade=smoothstep(bar+.004,bar+.11,down);
   o=vec4(c,1.)*fade*dim;
 }`,
   SHADE_V = `#version 300 es
@@ -235,6 +258,7 @@ export function rider(gl: WebGL2RenderingContext, frag: string) {
     road = make(ROAD_V, ROAD_F),
     shade = make(SHADE_V, SHADE_F),
     core = make(CORE_V, CORE_F),
+    side = make(SIDE_V, SIDE_F),
     empty = gl.createVertexArray(),
     set = gl.createVertexArray()!,
     held = new Map<
@@ -248,6 +272,31 @@ export function rider(gl: WebGL2RenderingContext, frag: string) {
     gl.vertexAttribDivisor(i, 1);
   }
   gl.bindVertexArray(null);
+  /** The land beside the page. It comes when the browser has time for it. */
+  let land: WebGLTexture | null = null;
+  const lay = ({ w, h, data }: { w: number; h: number; data: Float32Array }) => {
+    land = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, land);
+    // With short numbers the lines would be ragged. Some phones only have those, and there the land is only a narrow strip.
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.getExtension('OES_texture_float_linear') ? gl.RG32F : gl.RG16F,
+      w,
+      h,
+      0,
+      gl.RG,
+      gl.FLOAT,
+      data,
+    );
+    for (const [k, v] of [
+      [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+      [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.REPEAT],
+      [gl.TEXTURE_WRAP_T, gl.REPEAT],
+    ] as const)
+      gl.texParameteri(gl.TEXTURE_2D, k, v);
+  };
   const hold = (f: Figure) => {
       let h = held.get(f);
       if (h) return h;
@@ -303,9 +352,11 @@ export function rider(gl: WebGL2RenderingContext, frag: string) {
       });
       gl.uniform2f(q.at('was'), r.a.was, r.b.was);
       gl.uniform2f(q.at('t'), r.way, r.before);
+      numbers(r.path, r.win[0] / 2).forEach((n, i) => gl.uniform3fv(q.at(['one', 'two', 'lanes'][i]!), n));
       gl.uniform2f(q.at('win'), ...r.win);
       gl.uniform3f(q.at('lift'), ...r.lift);
-      for (const n of ['px', 'dim', 'time', 'drip', 'pace', 'gate', 'pull'] as const) gl.uniform1f(q.at(n), r[n]);
+      for (const n of ['px', 'dim', 'time', 'drip', 'pace', 'gate', 'pull', 'bar'] as const)
+        gl.uniform1f(q.at(n), r[n]);
       gl.uniform4fv(q.at('up_'), r.up);
       gl.uniform4fv(q.at('low_'), r.low);
     };
@@ -313,15 +364,28 @@ export function rider(gl: WebGL2RenderingContext, frag: string) {
     /** `lit`: without the lights there is only the page and the shadows. */
     draw(r: Ride, lit = true) {
       gl.enable(gl.BLEND);
-      gl.useProgram(road.p);
       gl.bindVertexArray(empty);
+      const edges = Float32Array.from({ length: 12 }, (_, i) => r.edges[i] ?? -99);
+      if (land && r.beside > 0.004) {
+        const many = LAYERS[r.few ? 1 : 0];
+        gl.useProgram(side.p);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, land);
+        gl.uniform1i(side.at('land'), 0);
+        gl.uniform2f(side.at('win'), ...r.win);
+        gl.uniform1f(side.at('dim'), r.dim * r.beside);
+        gl.uniform1f(side.at('px'), r.px);
+        gl.uniform1f(side.at('bar'), r.bar);
+        gl.uniform1f(side.at('many'), many);
+        gl.uniform1fv(side.at('edges'), edges);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 42, many * 2);
+      }
+      gl.useProgram(road.p);
       gl.uniform2f(road.at('win'), ...r.win);
       gl.uniform1f(road.at('dim'), r.dim);
       gl.uniform1f(road.at('px'), r.px);
-      gl.uniform1fv(
-        road.at('edges'),
-        Float32Array.from({ length: 12 }, (_, i) => r.edges[i] ?? -99),
-      );
+      gl.uniform1f(road.at('bar'), r.bar);
+      gl.uniform1fv(road.at('edges'), edges);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 42);
       gl.useProgram(shade.p);
       gl.uniform2f(shade.at('win'), ...r.win);
@@ -380,6 +444,9 @@ export function rider(gl: WebGL2RenderingContext, frag: string) {
       return out;
     },
     warm: hold,
+    lay,
+    /** Whether the land beside the page is there. */
+    laid: () => !!land,
     /** This figure isn't needed any more. */
     drop(f: Figure) {
       const h = held.get(f);

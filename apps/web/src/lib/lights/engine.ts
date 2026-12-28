@@ -1,7 +1,10 @@
 import { clamp, stillPlease } from '../env';
 import { ball } from './ball';
+import { map } from './beside';
+import { TALL } from './bend';
 import { FEW, N } from './data';
 import type { Figure } from './figures';
+import { WAYS } from './motion';
 import { eyeAt, LOOK, sight, square, thick as thickAt, under, type Pose } from './floor';
 import { rider, type Ride } from './ride';
 import { leaned, remeasure, view, type Shape, type View } from './shapes';
@@ -565,6 +568,9 @@ export function start(canvas: HTMLCanvasElement) {
     count = 0,
     /** How far the page moves from one picture to the next. */
     drift = 0,
+    /** The land beside the first page: the one that is being made, and how much of it is there. */
+    making: ReturnType<typeof map> | null = null,
+    beside = 0,
     lastY = scrollY,
     /** Seconds since the last picture. */
     gapNow = 0,
@@ -596,11 +602,24 @@ export function start(canvas: HTMLCanvasElement) {
     },
     /** One coming scene at a time, whenever the browser has nothing else to do. */
     idle = globalThis.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 60)),
+    /** The land beside the page comes last, piece by piece, whenever there is time. */
+    landed = () => {
+      if (making || !road || road.laid()) return;
+      making = map();
+      const next = () => {
+        const q = making!.next();
+        if (!q.done) return void idle(next);
+        making = null;
+        if (gl && !gl.isContextLost()) road!.lay(q.value);
+        wake();
+      };
+      idle(next);
+    },
     ahead = () => {
       const r = !still && road ? stage.ride : null,
         k = r ? r.scenes.findIndex((x) => !real.has(x)) : -1,
         s = r ? undefined : stage.soon.find((x) => !shapes.has(x));
-      if (k < 0 && !s) return;
+      if (k < 0 && !s) return r ? landed() : undefined;
       idle(() => {
         if (k >= 0) {
           const f = stage.ride === r && figure(k);
@@ -635,8 +654,8 @@ export function start(canvas: HTMLCanvasElement) {
       const clock = time + soon,
         stand = (i: number, of: Figure) => ({
           of,
-          base: (l.near - l.tops[i]!) / H,
-          was: (l.before - l.tops[i]!) / H,
+          base: (TALL * (l.near - l.tops[i]!)) / H,
+          was: (TALL * (l.before - l.tops[i]!)) / H,
           turn: r.scenes[i]!.turns ? -stage.spin : of.sway * Math.sin(clock * 0.42) + of.round * clock,
           gate: r.scenes[i]!.gate ? 1 : 0,
         }),
@@ -646,9 +665,13 @@ export function start(canvas: HTMLCanvasElement) {
         b: b === a ? A : stand(l.i + 1, b),
         way: l.way,
         before: l.then,
-        edges: l.tops.map((y) => (l.near - y) / H),
+        path: WAYS[l.i % WAYS.length]!,
+        edges: l.tops.map((y) => (TALL * (l.near - y)) / H),
         up: l.up,
         low: l.low,
+        bar: l.bar / H,
+        beside,
+        few: perCell.get() > 1,
         win: [innerWidth / H, innerHeight / H],
         px: H * sharp,
         dim: 1,
@@ -1088,6 +1111,7 @@ export function start(canvas: HTMLCanvasElement) {
               r.way,
               r.before,
               r.dim,
+              r.beside,
               r.a.base,
               r.a.was,
               r.a.turn,
@@ -1247,6 +1271,7 @@ export function start(canvas: HTMLCanvasElement) {
     gateAt = still ? there : had + (there - had) * (1 - Math.exp(-dt * 24));
     pull += (clamp((gateAt - had) / dt / 14, -1, 1) - pull) * (1 - Math.exp(-dt * 7));
     const next = roam(dt) ?? riding(t, dt) ?? read();
+    if (road?.laid() && beside < 1) beside = Math.min(1, beside + dt / 0.9);
     if (now?.ride && !next?.ride) ghost = now.ride;
     now = next && { ...next, was: next.t };
     if (now?.ride || now?.floor) ghost = null;
@@ -1355,6 +1380,7 @@ export function start(canvas: HTMLCanvasElement) {
       gl = canvas.getContext('webgl2');
       drawn.of = [];
       ready();
+      ahead();
       wake();
     },
     here = () => {

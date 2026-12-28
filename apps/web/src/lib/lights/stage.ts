@@ -32,6 +32,7 @@ export type Lying = {
   dim: number;
   /** The boxes of words in the window. */ up: Float32Array;
   low: Float32Array;
+  /** How high the menu is, in pixels. Everything goes out below it. */ bar: number;
   /** The group of lights somebody points at, and how much higher it is. */ lift: [x: number, down: number, up: number];
 };
 /** What the lights should do. Pages write here, and the engine reads it for each picture. So pages work before the lights are loaded, or without them. */

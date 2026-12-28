@@ -206,44 +206,48 @@ p > code {
 }
 
 /* ---------- menu ---------- */
+:root {
+  /* How high the bar at the top is. Whatever has to stay clear of it asks for this. */
+  --bar: clamp(60px, 14px + 3.2vw, 92px);
+}
 .nav {
   position: fixed;
   z-index: 60;
-  top: 14px;
-  left: clamp(12px, 2vw, 26px);
-  right: clamp(12px, 2vw, 26px);
-  height: 52px;
+  inset: 0 0 auto;
+  height: var(--bar);
+  padding: 0 clamp(16px, 2.4vw, 60px);
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  pointer-events: none;
-}
-.nav > * {
-  pointer-events: auto;
-}
-.nav-track {
-  background: #0f171b;
+  background: #0b1114;
   color: var(--color-paper);
-  border-radius: 99px;
-  box-shadow: inset 0 0 0 1.5px #4a5b64;
+  font-size: max(1rem, var(--bar) * 0.272);
+}
+/* The thin line under the bar. The mark lies on it. */
+.nav::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: #2f3f47;
 }
 .brand {
   grid-column: 1;
   grid-row: 1;
   justify-self: start;
-  height: 52px;
+  min-height: 44px;
   display: flex;
   align-items: center;
-  padding: 0 20px;
-  font: 600 1.125rem/1 var(--font-word);
+  font: 600 1.12em/1 var(--font-word);
   letter-spacing: -0.02em;
+  color: inherit;
   text-decoration: none;
 }
 /* The first stop of the Tab key. Nobody else sees it. */
 .nav .skip {
   position: absolute;
-  top: 62px;
-  left: 0;
+  top: calc(var(--bar) + 10px);
+  left: 14px;
 }
 .nav .skip:not(:focus) {
   clip-path: inset(50%);
@@ -253,8 +257,7 @@ p > code {
   grid-column: 2;
   grid-row: 1;
   position: relative;
-  height: 52px;
-  padding: 0 5px;
+  height: var(--bar);
   --ease: cubic-bezier(0.22, 0.9, 0.28, 1);
   --tl: 0s;
   --tr: 0s;
@@ -264,70 +267,62 @@ p > code {
   grid-row: 1;
   justify-self: end;
   display: flex;
-  gap: 8px;
+  gap: 12px;
   align-items: center;
 }
 .nav .btn {
-  min-height: 52px;
-  font-size: 1.0625rem;
-  padding: 10px 22px;
+  min-height: 44px;
+  font-size: 1em;
+  padding: 8px 20px;
 }
 .nav-face {
   display: flex;
   align-items: center;
-  height: 52px;
+  height: 100%;
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.nav-face a,
-.nav-face span.it {
-  display: block;
-  padding: 0 17px;
-  height: 42px;
-  line-height: 42px;
+.nav-face a {
+  display: flex;
+  align-items: center;
+  padding: 0 1.05em;
+  height: calc(var(--bar) - 12px);
   font-weight: 600;
-  font-size: 1.0625rem;
+  color: #a9b9c1;
   white-space: nowrap;
   text-decoration: none;
-  border-radius: 99px;
+  border-radius: 10px;
 }
-.nav-pill,
-.nav-pill div {
+.nav-face a:is(:hover, [aria-current]) {
+  color: var(--color-paper);
+}
+.nav-mark,
+.nav-mark :is(div, i) {
   position: absolute;
-  inset: 5px 0;
-  overflow: hidden;
-  border-radius: 99px;
-  pointer-events: none;
-  will-change: transform;
-}
-.nav-pill div {
   inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
-.nav-pill {
+.nav-mark {
+  inset: auto 0 0;
+  z-index: 1;
+  height: 3px;
   opacity: 0;
   transition:
     transform var(--tl) var(--ease),
     opacity 0.2s;
   transform: translateX(var(--l, 0));
 }
-.nav-pill > div {
+.nav-mark div {
   overflow: visible;
   transition: transform var(--tl) var(--ease);
   transform: translateX(calc(-1 * var(--l, 0px)));
 }
-.nav-pill > div > div {
+.nav-mark i {
   background: var(--color-paper);
   transition: transform var(--tr) var(--ease);
   transform: translateX(var(--r, 0));
-}
-.nav-pill .nav-face {
-  height: 42px;
-  padding: 0 5px;
-  color: var(--color-ink);
-  will-change: transform;
-  transition: transform var(--tr) var(--ease);
-  transform: translateX(calc(-1 * var(--r, 0px)));
 }
 .nav-track[data-way='right'] {
   --tl: 0.46s;
@@ -337,7 +332,7 @@ p > code {
   --tl: 0.3s;
   --tr: 0.46s;
 }
-.nav-track[data-pill='on'] .nav-pill {
+.nav-track[data-mark='on'] .nav-mark {
   opacity: 1;
 }
 /* The bones of the menu: empty shapes first, and then the words come in from left to right. */
@@ -347,7 +342,7 @@ p > code {
 .nav-track > .nav-face li::after {
   content: '';
   position: absolute;
-  inset: 12px 15px;
+  inset: calc(50% - 11px) 15px;
   background: #2b3a42;
   border-radius: 99px;
   pointer-events: none;
@@ -423,11 +418,25 @@ p > code {
   --n: 4;
 }
 .bell {
-  width: 52px;
-  height: 52px;
+  width: 46px;
+  height: 46px;
   border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
   display: grid;
   place-items: center;
+  transition: background-color 0.18s;
+}
+.bell:hover {
+  background: #1a262c;
+}
+.bell:active {
+  background: #24333b;
+}
+.bell svg {
+  width: 25px;
+  height: auto;
 }
 .menu-btn {
   display: none;
@@ -464,49 +473,26 @@ p > code {
 }
 .menu .x {
   position: absolute;
-  right: 18px;
-  top: 14px;
+  right: 16px;
+  top: 8px;
 }
 @media (max-width: 1080px) {
-  .nav-face a,
-  .nav-face span.it {
+  .nav-face a {
     padding: 0 11px;
-    font-size: 1rem;
   }
-}
-/* Scrolling down: only the round menu button stays, and it's smaller. */
-.nav > *,
-.nav-right > * {
-  transition:
-    translate 0.3s cubic-bezier(0.3, 0.7, 0.2, 1),
-    scale 0.3s,
-    visibility 0.3s;
-}
-.nav[data-small]:not(:focus-within, :hover) :is(.nav-track, .brand, .bell:not(.menu-btn), .cta) {
-  translate: 0 -80px;
-  visibility: hidden;
-}
-.nav[data-small] .menu-btn {
-  display: grid;
-}
-.nav[data-small]:not(:focus-within) .menu-btn {
-  scale: 0.85;
 }
 @media (max-width: 939px) {
   .nav-track,
   .nav-right .cta {
     display: none;
   }
-  /* A phone has no margin where the button could wait, so on the way down it leaves too. */
-  .nav[data-small]:not(:focus-within, [data-end]) .menu-btn {
-    translate: 0 -90px;
-    visibility: hidden;
-  }
   .nav {
     grid-template-columns: 1fr auto;
   }
   .nav-right {
     grid-column: 2;
+    gap: 4px;
+    margin-right: -8px;
   }
   .menu-btn {
     display: grid;
@@ -1863,7 +1849,7 @@ button.sticker[aria-pressed='true'] {
 }
 /* A link to a part of a page stops below the menu, not under it. */
 main [id] {
-  scroll-margin-top: 104px;
+  scroll-margin-top: calc(var(--bar) + 36px);
 }
 /* The parts of the first page fill the window, and leave room for the menu themselves. */
 main .stop[id] {
@@ -1871,13 +1857,13 @@ main .stop[id] {
 }
 /* Going through a page with the Tab key, what you're on stays clear of the menu above. */
 :is(main, footer) :is(a, button, input, select, textarea, summary, [tabindex]) {
-  scroll-margin-block: 104px 84px;
+  scroll-margin-block: calc(var(--bar) + 36px) 84px;
 }
 /* Beside a long answer the question stays in the picture, instead of leaving an empty wall. */
 @media (min-width: 940px) and (min-height: 700px) {
   .two.wide > .stack:first-child {
     position: sticky;
-    top: 104px;
+    top: calc(var(--bar) + 36px);
   }
 }
 @media (max-width: 939px) {
@@ -1941,10 +1927,11 @@ main .stop[id] {
 }
 /* High contrast mode takes away every background color. What floats over the page still has to hide the words behind it. */
 @media (forced-colors: active) {
-  .nav-track,
-  .brand,
-  .bell,
-  .nav .btn {
+  .nav {
+    background: Canvas !important;
+    border-bottom: 1px solid;
+  }
+  :is(.bell, .nav .btn) {
     background: Canvas !important;
     border: 1px solid;
   }

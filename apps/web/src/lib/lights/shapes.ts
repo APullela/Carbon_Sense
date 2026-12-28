@@ -12,7 +12,7 @@ export type Shape = {
   c: Float32Array;
   move: Move;
   /** The disc a light turns with, slowly and by itself: its middle, how fast, and how far out the light is, from 0 to 1. */ whirl?: Float32Array;
-  /** Its discs are real balls or galaxies, and the third number of a light is how high it is over the middle. So far they lean towards you, from 0,
+  /** Its discs are real balls, and the third number of a light is how high it is over the middle. So far they lean towards you, from 0,
    * seen from above, to a quarter turn, seen from the side. `ball`: you can't see through it. */ lean?: {
     by: number;
     ball: boolean;
@@ -398,35 +398,58 @@ export const onBall = (k: number, n: number): [number, number, number] => {
   return [Math.cos(k * GOLD) * q, up, Math.sin(k * GOLD) * q];
 };
 /**
- * The place of one check in the small galaxy of its project, which is 1 wide on each side: across, up, towards you. The repeats are the heart, and
- * the other checks wind outwards in two arms, thick in the middle and thin at the edge. `side`: which way it turns, 1 or -1.
+ * Place `m` of `n` on clear rings between two radii: across, up, and which part of the way out it is. Rings are further apart than the lights on them,
+ * so the eye sees rings and not a cloud, and every ring has as many lights as it is long.
  */
-export function star(l: (typeof LIGHTS)[number], few: boolean, side: number) {
-  const p = PROJECTS[l.project]!,
-    some = few ? 4 : 1,
-    heart = clamp(Math.sqrt(p.repeats / p.checks) * 0.95, 0, 0.8),
-    // Every 4th light is drawn first, and a repeat always counts from the first one.
-    n = l.hot ? p.repeats : p.checks - p.repeats,
-    k = l.hot ? l.nth : l.nth - p.repeats,
-    [a, b] = even(k + l.project * 7);
-  if (l.hot) {
-    const [x, y, z] = onBall(k, n),
-      d = heart * Math.cbrt(0.12 + 0.88 * a);
-    return { at: [x * d, y * d * 0.8, z * d] as const, bright: 1, part: a };
+function ringed(m: number, n: number, from: number, to: number, side: number) {
+  if (n < 2 && !from) return { x: 0, y: 0, angle: 0, out: 0 };
+  const apart = Math.sqrt((1.75 * Math.PI * (to * to - from * from)) / n),
+    all = Math.max(1, Math.round((to - from) / apart)),
+    step = (to - from) / all,
+    /** How many lights the first `j` rings hold. */
+    before = (j: number) => Math.round((n * j * (from + (j * step) / 2)) / (all * (from + (all * step) / 2)));
+  let j = 0;
+  while (j < all - 1 && before(j + 1) <= m) j++;
+  const out = from + (j + 0.5) * step,
+    // Each ring begins a little further round, and that is the swirl.
+    angle = (((m - before(j)) / Math.max(1, before(j + 1) - before(j))) * TAU + j * 0.42) * side;
+  return { x: Math.cos(angle) * out, y: Math.sin(angle) * out, angle, out };
+}
+/** For the lights a phone draws: the how many-th of its project and its color each one is, and how many there are of those. Counted once. */
+const SHARES = (() => {
+  const nth = new Uint16Array(QUARTER),
+    all = new Map<number, number>(),
+    key = (l: (typeof LIGHTS)[number]) => l.project * 2 + +l.hot;
+  for (let i = 0; i < QUARTER; i++) {
+    const n = all.get(key(LIGHTS[i]!)) ?? 0;
+    nth[i] = n;
+    all.set(key(LIGHTS[i]!), n + 1);
   }
-  const d = Math.sqrt((k + 0.5) / n),
-    out = heart + (1 - heart) * d,
-    loose = (b - 0.5) * (1.5 - d * 0.5),
-    angle = (Math.floor(k / some) & 1 ? Math.PI : 0) + out * 4.4 * side + loose * loose * loose * 5.5 + loose * 0.5;
+  return { nth, all: (l: (typeof LIGHTS)[number]) => all.get(key(l)) ?? 1 };
+})();
+/**
+ * The place of one check in the disc of its project, which is 1 wide on each side and lies flat: across and up. The repeats are the rings in the
+ * middle, and the other checks are the rings around them. As much of the disc is orange as there are repeats. `side`: which way it turns, 1 or -1.
+ */
+export function disc(i: number, few: boolean, side: number) {
+  const l = LIGHTS[i]!,
+    p = PROJECTS[l.project]!,
+    share = few && i < QUARTER,
+    heart = p.repeats === p.checks ? 1 : Math.sqrt(p.repeats / p.checks) * 0.96,
+    n = share ? SHARES.all(l) : l.hot ? p.repeats : p.checks - p.repeats,
+    k = share ? SHARES.nth[i]! : l.hot ? l.nth : l.nth - p.repeats,
+    // A dark line keeps the two colors apart.
+    q = ringed(k, n, l.hot || !heart ? 0 : heart + 0.05, l.hot ? heart : 1, side);
   return {
-    at: [Math.cos(angle) * out, (a - 0.5) * (0.6 - 0.42 * d), Math.sin(angle) * out] as const,
-    bright: 0.95 - Math.abs(loose) * 0.45,
-    part: a,
+    at: [q.x, q.y] as const,
+    // Two soft arms, or nobody would see a ring turn.
+    bright: l.hot ? 1 : 0.76 + 0.24 * Math.cos(2 * q.angle - q.out * 5 * side),
+    part: q.out,
   };
 }
-/** 2. One small galaxy for each project. Its repeats are the heart. */
-export const clusters = (v: View, room?: Room, least = 0): Shape => galaxies(v, groups(v, room, least));
-function galaxies(v: View, all: Group[]): Shape {
+/** 2. One flat disc for each project. Its repeats are in the middle. */
+export const clusters = (v: View, room?: Room, least = 0): Shape => discs(v, groups(v, room, least));
+function discs(v: View, all: Group[]): Shape {
   const nth = new Map(all.map((g, k) => [g.project, k])),
     of = (i: number) => {
       const k = nth.get(LIGHTS[i]!.project)!;
@@ -436,23 +459,23 @@ function galaxies(v: View, all: Group[]): Shape {
       const l = LIGHTS[i]!,
         g = of(i),
         some = v.few ? 4 : 1,
-        q = star(l, v.few, speed(g.k, 1) < 0 ? 1 : -1),
+        q = disc(i, v.few, speed(g.k, 1) < 0 ? 1 : -1),
         // Never so large that a light touches the next one.
         gap = g.r * Math.sqrt((Math.PI * some) / PROJECTS[l.project]!.checks),
         room = ((gap / v.h / 2) * 0.4) / 0.0029 / (v.few ? 1.5 : 1);
       return [
         g.x + q.at[0] * g.r,
-        g.y - q.at[2] * g.r,
-        q.at[1] * g.r,
+        g.y + q.at[1] * g.r,
+        0,
         Math.min((l.hot ? 0.74 : 0.56) * (v.few ? 0.8 : 1), room),
         l.hot ? 1 : 0,
-        q.bright,
+        // The graphics chip adds the two arms.
+        0.95,
         0,
         ((g.x / v.w + 1) * 0.5 + q.part * 0.3) / 1.3,
       ];
     });
   whirls(s, of);
-  s.lean = { by: 0.72, ball: false };
   if (!onTiles()) return s;
   const edge = rimOf(v);
   s.tiles = all.map((g) => [g.x, g.y, g.r + edge, g.r + edge, g.r + edge, 0, 0]);
@@ -737,13 +760,9 @@ export function mapped(v: View): { at: Group[]; grid: NonNullable<Shape['grid']>
 }
 export function map(v: View): Shape {
   const m = mapped(v),
-    s = galaxies(v, m.at);
-  // Here the lights lie on a floor, and the third number says how high they are over it.
-  const r = new Map(m.at.map((g) => [g.project, g.r]));
-  LIGHTS.forEach((l, i) => (s.p[i * 4 + 2]! += r.get(l.project)! * 0.5));
-  const edge = rimOf(v);
+    s = discs(v, m.at),
+    edge = rimOf(v);
   s.tiles = m.at.map((g) => [g.x, g.y, g.r + edge, g.r + edge, g.r + edge, 0, 0]);
-  delete s.lean;
   return Object.assign(s, { grid: m.grid });
 }
 /** The lights of the first quarter in another order, so any few of them come from every project. A picture then fills evenly in flight. */

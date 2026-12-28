@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bend, between, css, EYE, RIDE, see, under } from './bend';
+import { bend, between, css, EYE, opening, RIDE, see, TALL, under } from './bend';
 const W = 1440,
   H = 900;
 /** What a browser does with a corner of the box. */
@@ -47,12 +48,30 @@ describe('the page in front of you', () => {
         [0, tall],
         [300, tall],
       ] as const) {
-        const d = (tall / 2 - v) / H,
+        const d = (TALL * (tall / 2 - v)) / H,
           q = see((100 + u - W / 2) / H, { y: at.y + d * Math.sin(at.a), z: at.z - d * Math.cos(at.a) }),
           c = corner(m, 100, 300, u, v);
         expect(c.x).toBeCloseTo(W / 2 + q.x * H, 1);
         expect(c.y).toBeCloseTo(H / 2 + q.y * H, 1);
       }
+    }
+  });
+  it('lays the opening down the same way before our code is there', () => {
+    const css = readFileSync(new URL('../../app/ride.css', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+    expect(css).toContain(`transform: ${opening()};`);
+    expect(css).toContain(`--tall: ${TALL};`);
+  });
+  it('gives letters their usual shape again where you read', () => {
+    const shape = (s: number) => {
+      const a = see(0, bend(s)),
+        b = see(0, bend(s + 0.001)),
+        wide = see(0.001, bend(s)).x;
+      return ((a.y - b.y) * TALL) / wide;
+    };
+    // From the lower edge to two thirds up the window. Before December 28 it was 0.51 up there.
+    for (const s of [0, 0.3, 0.6, 0.9, 1.1]) {
+      expect(shape(s)).toBeGreaterThan(0.72);
+      expect(shape(s)).toBeLessThan(1.25);
     }
   });
   it('is nowhere behind the camera', () => {
