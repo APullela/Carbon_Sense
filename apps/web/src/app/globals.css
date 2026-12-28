@@ -232,7 +232,7 @@ p > code {
   color: var(--color-paper);
   font-size: max(1rem, var(--bar) * 0.272);
 }
-/* The thin line under the bar. The mark lies on it. */
+/* The thin line under the bar. The mark lies just above it, so there is dark below it also where a light page passes. White on white it was gone. */
 .nav::after {
   content: '';
   position: absolute;
@@ -313,7 +313,7 @@ p > code {
   pointer-events: none;
 }
 .nav-mark {
-  inset: auto 0 0;
+  inset: auto 0 4px;
   z-index: 1;
   height: 3px;
   opacity: 0;

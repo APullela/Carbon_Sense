@@ -289,11 +289,9 @@
         font-size: calc(var(--small) * 0.78);
       }
       line-height: 1.3;
-      /* A name comes and goes with its circle. Alone it would be a word about nothing. */
-      opacity: var(--lit, 1);
     }
+    /* A row comes and goes with its lights, in lay.ts. A name alone would be a word about nothing. */
     .names a i {
-      opacity: var(--lit, 1);
       border-width: 2.5px;
       border-color: #6d818b;
     }

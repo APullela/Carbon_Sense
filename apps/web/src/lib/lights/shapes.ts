@@ -530,13 +530,20 @@ export const lanes = (v: View): Shape => {
   PROJECTS.map((p, i) => ({ i, n: p.checks }))
     .sort((a, b) => b.n - a.n)
     .forEach(({ i }, k) => place.set(i, (k % 2 ? 1 : -1) * Math.ceil(k / 2)));
-  const mid = v.tall ? 0.45 : -0.35,
-    // Its tile begins below the words.
-    words = wordsOf('gate')[0],
-    gap = Math.min(
-      v.tall ? 0.082 : 0.079,
-      words ? Math.max(0.03, (v.h - ((words[3]! + 14) / innerHeight) * v.h * 2 - mid) / 25) : 1,
-    );
+  const words = wordsOf('gate'),
+    unit = (v.h * 2) / innerHeight,
+    // On a phone its tile lies between the sentence above it and the number below it.
+    top = (words[1]?.[3] ?? 0) + 14,
+    room = v.tall && words[2] ? words[2][1]! - 12 - top : 0,
+    mid = room > 50 ? v.h - (top + room / 2) * unit : v.tall ? 0.45 : -0.35,
+    gap =
+      room > 50
+        ? Math.min(0.1, (room * unit) / 50)
+        : Math.min(
+            v.tall ? 0.082 : 0.079,
+            // Its tile begins below the words.
+            words[0] ? Math.max(0.03, (v.h - (words[0][3]! + 14) * unit - mid) / 25) : 1,
+          );
   const s = build([0, 0.32], (i) => {
     const l = LIGHTS[i]!,
       lane = place.get(l.project)!,

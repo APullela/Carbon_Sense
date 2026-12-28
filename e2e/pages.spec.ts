@@ -303,8 +303,8 @@ test('the bright line in the bar lies exactly under the word of this page, and g
       return Math.max(
         Math.abs(q('').left - li.left),
         Math.abs(q(' i').right - li.right),
-        // And it lies on the lower edge of the bar, also on a big screen, where everything else grows.
-        Math.abs(q('').bottom - document.querySelector('.nav')!.getBoundingClientRect().bottom),
+        // And it lies 4 above the lower edge of the bar, also on a big screen, where everything else grows. A light page below would swallow it on the edge.
+        Math.abs(q('').bottom + 4 - document.querySelector('.nav')!.getBoundingClientRect().bottom),
       );
     }, word);
   for (const width of [1440, 1920, 2560]) {

@@ -38,7 +38,7 @@ Measured with `tools/measure.mjs` on the finished site. The phone was pretended:
 | About       | 1.12 s           | 0.000                                   | 270 KB     |
 | Privacy     | 1.14 s           | 0.000                                   | 270 KB     |
 
-Travelling down the whole first page drew 1,141 pictures, measured on December 28 with the land beside the page. The middle one took 16.7 ms, which is 60 a second. 99 of 100 took less than 16.8 ms, and none took longer than 25 ms. In a second script that goes from top to bottom in 11 seconds, the slowest of 661 pictures took 19 ms in Firefox. In a phone's window, with this computer's processor slowed down four times, it was 17 ms. That says little about a phone's graphics chip, and no real phone was tried. 45 seconds after the last movement nothing is drawn any more, tested. On December 25, on the seven biggest other pages, moving the mouse, scrolling and leaving gave 1 late picture in Chrome and none in Firefox. Safari's engine shows 30 a second on this Mac, also on an empty page, because the Mac was saving power.
+Travelling down the whole first page was measured seven times on December 28, about 640 pictures each time. The middle one took 16.7 ms, which is 60 a second. In six of the seven trips no picture took longer than 25 ms, and in one trip a single one took 33 ms. After that the Mac's battery ran low and it showed only 30 a second, also on an empty page, so later trips don't count. In a second script that goes from top to bottom in 11 seconds, the slowest of 661 pictures took 19 ms in Firefox, measured shortly before the last small change to the rows of circles. In a phone's window, with this computer's processor slowed down four times, it was 17 ms. That says little about a phone's graphics chip, and no real phone was tried. 45 seconds after the last movement nothing is drawn any more, tested. On December 25, on the seven biggest other pages, moving the mouse, scrolling and leaving gave 1 late picture in Chrome and none in Firefox. Safari's engine shows 30 a second on this Mac, also on an empty page, because the Mac was saving power.
 
 Clean hours takes longest, because its main words are the forecast. They need our code first. The question for the forecast leaves a second earlier since December 25.
 
@@ -50,9 +50,9 @@ The script pictures each page without its words, and compares every pixel behind
 
 | Where                                                                                   | Lines of words | With even one pixel under 4.5 to 1                         |
 | --------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------- |
-| First page at rest, 1440 wide                                                           | 210            | 2, about a thousandth of the space around them             |
-| First page at rest, 390 wide                                                            | 131            | 2, less than a hundredth of the space around them          |
-| First page at places on every way, 1440 wide                                            | 1,361          | 15, each with less than a hundredth of the space around it |
+| First page at rest, 1440 wide                                                           | 196            | 0                                                          |
+| First page at rest, 390 wide                                                            | 126            | 2, less than a hundredth of the space around them          |
+| First page at places on every way, 1440 wide                                            | 1,186          | 9, each with less than a hundredth of the space around it  |
 | First page at places on every way, 390 wide                                             | 889            | 11, each with less than a hundredth of the space around it |
 | The other ten pages, both widths, every answer opened. Of the demo only its first slide | 3,126          | 0                                                          |
 

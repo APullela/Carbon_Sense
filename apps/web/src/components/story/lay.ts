@@ -33,6 +33,7 @@ type Piece = {
   up: Spring;
   /** Where its words are: left, top, right, bottom. */ words: number[][];
   /** The card with the file. It is large and white, so it fades in its own way. */ card: boolean;
+  /** A row of circles with their names. */ row: boolean;
 
   /** Small words, which get ragged far away. */ small: boolean;
   /** How much they are softened now. */ soft: number;
@@ -132,6 +133,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
               up: old.get(el)?.up ?? spring(0),
               words: el.dataset.free === undefined ? (words.length ? words : [[0, 0, right - x, bottom - y]]) : [],
               card: el.matches('.file'),
+              row: el.matches('.names-row'),
               small: !el.querySelector('h1, h2') && !el.matches('h1, h2'),
               soft: old.get(el)?.soft ?? 0,
               live: el.dataset.live !== undefined,
@@ -251,7 +253,9 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
           // The card with the file goes under the soft edge below the menu line by line. Fading as a whole it would only look gray.
           y = (see(0, p.card ? close : far).y + 0.5) * H,
           shows = clamp((y - bar - MENU[0]) / (MENU[1] - MENU[0])),
-          o = shows * clear;
+          // The circles' rings and names come and go with the lights, a whole row at once. One by one, each name would be painted again at every step.
+          // Never quite gone, or the browser would paint all rows in the one moment in which they begin to show, and that picture came late.
+          o = shows * clear * (p.row ? Math.max(0.01, Number(lit[p.i] ?? 1)) : 1);
         if (m !== p.done) {
           p.el.style.transform = m;
           p.done = m;
@@ -272,7 +276,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
           p.soft = flat < 2 ? 1 : Math.min(SOFT, Math.round(flat));
           p.el.style.filter = p.soft > 1 ? `url(#far${p.soft})` : '';
         }
-        if (o < 0.02) continue;
+        if (shows * clear < 0.02) continue;
         // The lights stay away from these. As the words go out, the lights behind them come back little by little, not all at once.
         for (const [l, t, r, b] of p.words) {
           if (n === BOXES) break;
@@ -328,14 +332,16 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
         near = went + H,
         { i, way } = between(stays, near),
         old = between(stays, lag + H);
-      if (fresh || lifting || went !== was || clear !== before || pieces.some((p) => p.live)) place(near);
-      fresh = false;
-      // What only holds a picture, like the rings of the circles, comes and goes with its lights.
+      // What only holds a picture comes and goes with its lights: the rows of circles above, and the hours of the ring in the styles.
       rooms.forEach((r, k) => {
         const on = k === i ? 1 - way * 2.6 : k === i + 1 ? way * 2.6 - 1.6 : 0,
           now = Math.max(0, Math.min(1, on)).toFixed(2);
-        if (lit[k] !== now) r.style.setProperty('--lit', (lit[k] = now));
+        if (lit[k] === now) return;
+        lit[k] = now;
+        if (r.matches('.scene-clean')) r.style.setProperty('--lit', now);
       });
+      if (fresh || lifting || went !== was || clear !== before || pieces.some((p) => p.live)) place(near);
+      fresh = false;
       landedCell.set(way > 0 && way < 1 ? '' : (sections[way ? i + 1 : i]?.id ?? ''));
       const el = [...loose].sort((a, b) => b[1].x - a[1].x)[0],
         ring = el && (el[0].firstElementChild as HTMLElement),
