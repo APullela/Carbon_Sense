@@ -1103,3 +1103,24 @@ test('on a large screen everything grows with it, and nothing runs into its neig
     );
   }
 });
+
+test('the card with the file ends well above the next headline, in every window size', async ({ page }) => {
+  for (const [width, height] of [
+    [1366, 625],
+    [1920, 1080],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.waitForTimeout(2500);
+    await page.locator('#proof').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+    await page.waitForTimeout(1500);
+    const gap = await page.evaluate(() => {
+      const words = document.createRange();
+      words.selectNodeContents(document.querySelector('#proof h2')!);
+      const top = Math.min(...[...words.getClientRects()].map((r) => r.top));
+      return top - document.querySelector('.reads .file')!.getBoundingClientRect().bottom;
+    });
+    expect(gap, `${width} by ${height}`).toBeGreaterThan(12);
+  }
+});

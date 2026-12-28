@@ -23,6 +23,10 @@ The owner asked for the first page to feel like one calm, expensive film that is
 - **Everything small moves in one of three times:** 0.2 seconds for a button or a color, 0.3 for something that comes up, 0.45 for something that travels. There were twelve. `motion.ts` and `globals.css` have the same numbers, and a test compares them.
 - **Few lights fly in thin strands.** The 568 jobs and the seconds of our check were a loose scatter in a stream made for thousands. Lights without a place in the next picture go out early.
 - **The large file card goes under the menu line by line.** It turned gray as a whole before, just when the AI's answers came.
+- **The names of the 44 projects come and go with their circles.** Before, rows of names stood alone on the road after the lights had left.
+- **More road below the file card.** Seen from far away it is one stiff plate on a page that bends, so its lower end touched the next headline in every wide window. A test keeps them apart.
+- **The free space around words fades with the words.** It ended all at once before, and a bundle of lights popped up.
+- **The rope's lights come and go in the order in which they lie now.** The rope runs all the time, so an order fixed at the start was wrong after a few seconds.
 
 ## One long page in 3D, night of December 25 to 26, 2026
 

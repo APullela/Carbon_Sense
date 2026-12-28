@@ -88,9 +88,10 @@ vec3 stand(vec4 p, vec4 g, vec4 c, vec4 pose, vec4 more, float wound, out float 
 }
 /* How far this light is on its way. The old picture opens in its own order, and the new one builds up in its own order. */
 /* Lights with a moment of their own, the seconds of our check, come second by second. */
-float own(float w){ return clamp(w>=2.?(w-2.)/40.:w,0.,1.); }
+/* The rope runs on all the time, so its lights go in the order in which they lie now. */
+float own(float w, float x, vec4 more){ return more.y!=0.?mod(x+more.z+more.y*time,2.*more.z)/(2.*more.z):clamp(w>=2.?(w-2.)/40.:w,0.,1.); }
 float gone(float T){
-  float from=own(ca.w)*${MOTION.leave.toFixed(2)}, till=${MOTION.arrive.toFixed(2)}+own(cb.w)*${(1 - MOTION.arrive).toFixed(2)}, k=clamp((T-from)/(till-from),0.,1.);
+  float from=own(ca.w,wa.x,moreA)*${MOTION.leave.toFixed(2)}, till=${MOTION.arrive.toFixed(2)}+own(cb.w,wb.x,moreB)*${(1 - MOTION.arrive).toFixed(2)}, k=clamp((T-from)/(till-from),0.,1.);
   return mix(k,k*k*(3.-2.*k),.7);
 }
 /* A place in the stream: on the curve from the middle of one picture to the middle of the next, in this light's own lane. */
@@ -109,6 +110,9 @@ vec3 spot(vec4 A, vec4 B, float T, out float shade){
   if(k<=0.){ shade=la; return a; }
   b=stand(pb,wb,cb,B,moreB,(1.-k)*(1.-k)*2.5,lb);
   shade=mix(la,lb,k*k*(3.-2.*k));
+  /* Where the rope begins and ends its lights fade, also those that are on their way. */
+  if(moreA.y!=0.) shade*=la;
+  if(moreB.y!=0.) shade*=lb;
   if(k>=1.) return b;
   float up=smoothstep(0.,JOIN,k), down=smoothstep(1.-JOIN,1.,k);
   vec3 q=stream(k,look(lie(A.z,A.x-A.w,.12)),look(lie(B.z,B.x-B.w,.12)));
@@ -145,7 +149,7 @@ void main(){
     if(up_[i].w<=0.) break;
     float y=clamp((p.y-low_[i].x)/max(1e-4,up_[i].x-low_[i].x),0.,1.), l=mix(low_[i].y,up_[i].y,y), r=mix(low_[i].z,up_[i].z,y),
       e=max(l-p.x,p.x-r), f=max(low_[i].x-p.y,p.y-up_[i].x), d=mix(max(e,f),length(max(vec2(e,f),0.))+min(max(e,f),0.),air)-room-own*min(.19,.03+(up_[i].x-low_[i].x)*.9);
-    bright*=smoothstep(0.,soft,d);
+    bright*=mix(1.,smoothstep(0.,soft,d),up_[i].w);
   }
   if(bright<.004) return;
   vec2 to=vec2(p.x*2./win.x,1.-(.5-p.y)*2./win.y);

@@ -289,6 +289,8 @@
         font-size: calc(var(--small) * 0.78);
       }
       line-height: 1.3;
+      /* A name comes and goes with its circle. Alone it would be a word about nothing. */
+      opacity: var(--lit, 1);
     }
     .names a i {
       opacity: var(--lit, 1);
@@ -373,7 +375,7 @@
     /* ---------- the AI reads ---------- */
     .scene-reads {
       padding-top: 14svh;
-      padding-bottom: 9svh;
+      padding-bottom: 18svh;
       /* The question over the whole width, and below it the answer beside its file. */
       .reads {
         align-items: start;

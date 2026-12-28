@@ -32,6 +32,8 @@ type Piece = {
   /** How high it floats at rest, and how much higher it is now. */ rest: number;
   up: Spring;
   /** Where its words are: left, top, right, bottom. */ words: number[][];
+  /** The card with the file. It is large and white, so it fades in its own way. */ card: boolean;
+
   /** Small words, which get ragged far away. */ small: boolean;
   /** How much they are softened now. */ soft: number;
   /** It can move sideways by itself. */ live: boolean;
@@ -129,6 +131,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
               rest,
               up: old.get(el)?.up ?? spring(0),
               words: el.dataset.free === undefined ? (words.length ? words : [[0, 0, right - x, bottom - y]]) : [],
+              card: el.matches('.file'),
               small: !el.querySelector('h1, h2') && !el.matches('h1, h2'),
               soft: old.get(el)?.soft ?? 0,
               live: el.dataset.live !== undefined,
@@ -245,9 +248,10 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
           },
           far = edge(1),
           close = edge(-1),
-          // A large card goes under the soft edge below the menu line by line. Fading as a whole it would only look gray.
-          y = (see(0, p.h > 0.3 * H ? close : far).y + 0.5) * H,
-          o = clamp((y - bar - MENU[0]) / (MENU[1] - MENU[0])) * clear;
+          // The card with the file goes under the soft edge below the menu line by line. Fading as a whole it would only look gray.
+          y = (see(0, p.card ? close : far).y + 0.5) * H,
+          shows = clamp((y - bar - MENU[0]) / (MENU[1] - MENU[0])),
+          o = shows * clear;
         if (m !== p.done) {
           p.el.style.transform = m;
           p.done = m;
@@ -269,7 +273,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
           p.el.style.filter = p.soft > 1 ? `url(#far${p.soft})` : '';
         }
         if (o < 0.02) continue;
-        // The lights stay away from these.
+        // The lights stay away from these. As the words go out, the lights behind them come back little by little, not all at once.
         for (const [l, t, r, b] of p.words) {
           if (n === BOXES) break;
           const line = (v: number) => {
@@ -280,7 +284,7 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
             c = line(b!),
             x = (u: number) => (p.x + u - W / 2) / H,
             [A, B, C, D] = [see(x(l!), a), see(x(r!), a), see(x(l!), c), see(x(r!), c)];
-          ends.set([-A!.y, A!.x, B!.x, 1], n * 4);
+          ends.set([-A!.y, A!.x, B!.x, Math.max(0.01, clamp(shows * 1.7))], n * 4);
           lows.set([-C!.y, C!.x, D!.x, 1], n * 4);
           n++;
         }
