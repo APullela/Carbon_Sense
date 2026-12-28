@@ -46,9 +46,9 @@
     calc(sin(var(--a) + 28deg) * 8px) calc(cos(var(--a) + 28deg) * -8px) 20px -3px
       rgb(61 204 163 / calc(var(--glow) * 0.9));
   transition:
-    --a 0.28s cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 0.22s,
-    background-color 0.2s;
+    --a var(--calm) var(--ease),
+    box-shadow var(--quick),
+    background-color var(--quick);
 }
 /* One bright streak on the side of the mouse, split into its colors, and a weaker one on the other side. */
 :is(.btn, .go, .explore-btn)::before {
@@ -79,9 +79,9 @@
     linear-gradient(#000 0 0);
   pointer-events: none;
   transition:
-    inset 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    padding 0.2s,
-    opacity 0.2s;
+    inset var(--quick) var(--ease),
+    padding var(--quick),
+    opacity var(--quick);
 }
 .btn {
   display: inline-flex;

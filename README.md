@@ -2,7 +2,7 @@
 
 **When people change code, computers test it. Then they test the very same files again. CarbonSense finds those repeats, stops them, and runs what's left when Virginia's power is cleaner.**
 
-![The first page: the words Stop testing the same code twice beside a molecule of CO₂ made of small lights. Its carbon is orange, for the checks that had already passed.](docs/pictures/start.jpg)
+![The first page: the words Stop testing the same code twice under a molecule of CO₂ made of small lights. Its carbon is orange, for the checks that had already passed.](docs/pictures/start.jpg)
 
 ## The problem
 

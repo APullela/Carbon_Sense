@@ -84,6 +84,8 @@ async function lines(width, height, path, scenes) {
   const look = async (tag) => {
     const lines = await p.evaluate(() => {
       const out = [],
+        // Nothing shows through the bar at the top, so words behind it aren't read there.
+        bar = document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 0,
         walk = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
       for (let n; (n = walk.nextNode());) {
         const e = n.parentElement,
@@ -97,7 +99,7 @@ async function lines(width, height, path, scenes) {
         for (const q of r.getClientRects())
           if (
             q.width > 4 &&
-            q.top > 0 &&
+            q.top >= bar &&
             q.bottom < innerHeight &&
             q.left >= 0 &&
             q.right <= innerWidth &&

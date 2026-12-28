@@ -8,10 +8,12 @@ export const MOTION = {
     210, 21,
   ] as const,
   /** After a jump with the menu the page goes out and comes up again, in seconds. */ out: 0.13,
-  up: 0.28,
+  up: 0.3,
   /** Of the way to the next picture: the last light leaves after this part, and the first one arrives after that part. */ leave: 0.4,
   arrive: 0.6,
   /** Of its own trip, each light needs this part to join its stream, and as much to leave it again. */ join: 0.34,
+  /** How long everything small takes, in seconds: a button or a color, something that comes up, and something that travels. `globals.css` has them too. */
+  css: { quick: 0.2, calm: 0.3, slow: 0.45 },
 };
 /**
  * The way the lights take from one picture to the next. It is a curve through two places in the window, and all lights follow it in neat lanes.

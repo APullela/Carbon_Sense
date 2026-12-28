@@ -213,6 +213,11 @@ p > code {
 :root {
   /* How high the bar at the top is. Whatever has to stay clear of it asks for this. */
   --bar: clamp(60px, 14px + 3.2vw, 92px);
+  /* How long everything small takes: a button or a color, something that comes up, and something that travels. `motion.ts` has the same numbers. */
+  --quick: 0.2s;
+  --calm: 0.3s;
+  --slow: 0.45s;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .nav {
   position: fixed;
@@ -262,7 +267,6 @@ p > code {
   grid-row: 1;
   position: relative;
   height: var(--bar);
-  --ease: cubic-bezier(0.22, 0.9, 0.28, 1);
   --tl: 0s;
   --tr: 0s;
 }
@@ -275,9 +279,9 @@ p > code {
   align-items: center;
 }
 .nav .btn {
-  min-height: 44px;
+  min-height: max(44px, var(--bar) * 0.66);
   font-size: 1em;
-  padding: 8px 20px;
+  padding: 8px max(20px, 1.2em);
 }
 .nav-face {
   display: flex;
@@ -315,7 +319,7 @@ p > code {
   opacity: 0;
   transition:
     transform var(--tl) var(--ease),
-    opacity 0.2s;
+    opacity var(--quick);
   transform: translateX(var(--l, 0));
 }
 .nav-mark div {
@@ -329,12 +333,12 @@ p > code {
   transform: translateX(var(--r, 0));
 }
 .nav-track[data-way='right'] {
-  --tl: 0.46s;
-  --tr: 0.3s;
+  --tl: var(--slow);
+  --tr: var(--calm);
 }
 .nav-track[data-way='left'] {
-  --tl: 0.3s;
-  --tr: 0.46s;
+  --tl: var(--calm);
+  --tr: var(--slow);
 }
 .nav-track[data-mark='on'] .nav-mark {
   opacity: 1;
@@ -350,11 +354,11 @@ p > code {
   background: #2b3a42;
   border-radius: 99px;
   pointer-events: none;
-  transition: opacity 0.24s calc(var(--n, 0) * 60ms);
+  transition: opacity var(--quick) calc(var(--n, 0) * 60ms);
 }
 .nav-track > .nav-face li a {
   opacity: 0;
-  transition: opacity 0.24s calc(var(--n, 0) * 60ms);
+  transition: opacity var(--quick) calc(var(--n, 0) * 60ms);
 }
 .nav-track[data-bones='fill'] > .nav-face li a {
   opacity: 1;
@@ -364,10 +368,10 @@ p > code {
 }
 /* If our code is slow or never arrives, the words of the menu come by themselves. */
 .nav-track:not([data-bones='fill']) > .nav-face li a {
-  animation: come 0.24s 0.6s both;
+  animation: come var(--quick) 0.6s both;
 }
 .nav-track:not([data-bones='fill']) > .nav-face li::after {
-  animation: come 0.24s 0.6s reverse both;
+  animation: come var(--quick) 0.6s reverse both;
 }
 @keyframes come {
   from {
@@ -422,15 +426,15 @@ p > code {
   --n: 4;
 }
 .bell {
-  width: 46px;
-  height: 46px;
+  width: max(46px, var(--bar) * 0.66);
+  aspect-ratio: 1;
   border: 0;
   border-radius: 10px;
   background: none;
   color: inherit;
   display: grid;
   place-items: center;
-  transition: background-color 0.18s;
+  transition: background-color var(--quick);
 }
 .bell:hover {
   background: #1a262c;
@@ -439,7 +443,7 @@ p > code {
   background: #24333b;
 }
 .bell svg {
-  width: 25px;
+  width: max(25px, var(--bar) * 0.36);
   height: auto;
 }
 .menu-btn {
@@ -930,7 +934,7 @@ input[type='range']::-moz-range-thumb {
   width: 100%;
   height: auto;
   max-height: 230px;
-  transition: opacity 0.2s;
+  transition: opacity var(--quick);
 }
 .runs-ok {
   fill: var(--color-green);
@@ -942,7 +946,7 @@ input[type='range']::-moz-range-thumb {
   fill: var(--color-yellow);
   stroke: #171b1d;
   stroke-width: 1.6;
-  transition: fill 0.4s;
+  transition: fill var(--slow);
 }
 .runs-stopped,
 .runs[data-gate] .runs-again {
@@ -1371,15 +1375,15 @@ table.plain {
   -webkit-user-select: none;
   background: linear-gradient(#3b4f58, #3b4f58) no-repeat 0 0 / 0% 100% var(--body);
   transition:
-    background-size 0.16s,
-    --a 0.28s,
-    box-shadow 0.22s;
+    background-size var(--quick),
+    --a var(--calm),
+    box-shadow var(--quick);
 }
 .hold[data-on] {
   background-size: 100% 100%;
   transition:
     background-size 0.75s linear,
-    box-shadow 0.22s;
+    box-shadow var(--quick);
 }
 .code {
   border-radius: 10px;

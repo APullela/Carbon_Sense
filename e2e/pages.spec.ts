@@ -300,13 +300,21 @@ test('the bright line in the bar lies exactly under the word of this page, and g
         li = [...document.querySelectorAll('.nav-face li')]
           .find((e) => e.textContent === word)!
           .getBoundingClientRect();
-      return Math.max(Math.abs(q('').left - li.left), Math.abs(q(' i').right - li.right));
+      return Math.max(
+        Math.abs(q('').left - li.left),
+        Math.abs(q(' i').right - li.right),
+        // And it lies on the lower edge of the bar, also on a big screen, where everything else grows.
+        Math.abs(q('').bottom - document.querySelector('.nav')!.getBoundingClientRect().bottom),
+      );
     }, word);
-  await expect.poll(() => off('Repeats')).toBeLessThan(0.6);
-  await page.locator('.nav-track').getByRole('link', { name: 'Proof', exact: true }).hover();
-  await expect.poll(() => off('Proof')).toBeLessThan(0.6);
-  await page.mouse.move(700, 600);
-  await expect.poll(() => off('Repeats')).toBeLessThan(0.6);
+  for (const width of [1440, 1920, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => off('Repeats')).toBeLessThan(0.6);
+    await page.locator('.nav-track').getByRole('link', { name: 'Proof', exact: true }).hover();
+    await expect.poll(() => off('Proof')).toBeLessThan(0.6);
+    await page.mouse.move(700, 600);
+    await expect.poll(() => off('Repeats')).toBeLessThan(0.6);
+  }
 });
 
 test('the bar stays while you scroll, on every page, and is solid', async ({ page }) => {

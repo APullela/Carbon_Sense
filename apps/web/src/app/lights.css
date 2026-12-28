@@ -231,8 +231,8 @@ html:has(.story, .look) {
   border: 2px solid #5d7079;
   border-radius: 50%;
   transition:
-    scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 0.2s;
+    scale var(--quick) var(--ease),
+    border-color var(--quick);
 }
 .names a[data-on] i {
   border-color: var(--color-paper);
@@ -371,7 +371,7 @@ html:has(.story, .look) {
   border-radius: 50%;
   background: var(--color-paper);
   color: var(--color-ink);
-  transition: scale 0.18s;
+  transition: scale var(--quick);
 }
 .gate-line:hover span {
   scale: 1.1;
@@ -462,7 +462,7 @@ html:has(.story, .look) {
   overflow: hidden;
   text-overflow: ellipsis;
   color: #4d5b61;
-  transition: color 0.3s;
+  transition: color var(--calm);
 }
 .file mark {
   background: linear-gradient(var(--color-ink), var(--color-ink)) no-repeat 0 0 / 0% 100%;
@@ -472,8 +472,8 @@ html:has(.story, .look) {
   margin: 0 0 0 -2px;
   border-radius: 4px;
   transition:
-    background-size 0.45s cubic-bezier(0.3, 0.7, 0.2, 1),
-    color 0.2s 0.1s;
+    background-size var(--slow) var(--ease),
+    color var(--quick) 0.1s;
 }
 .file li[data-lit] mark {
   background-size: 100% 100%;
@@ -487,7 +487,7 @@ html:has(.story, .look) {
   border-radius: 8px;
   background: var(--color-mist);
   opacity: 0;
-  transition: opacity 0.25s 0.2s;
+  transition: opacity var(--quick) 0.2s;
 }
 .stamp[data-v='only-checks'] {
   background: var(--color-clean);
@@ -507,7 +507,7 @@ li[data-lit] .stamp {
   font-weight: 600;
   font-size: 1.0625rem;
   opacity: 0;
-  transition: opacity 0.4s;
+  transition: opacity var(--slow);
 }
 .scene .file-foot {
   max-width: none;
@@ -847,7 +847,7 @@ li[data-lit] .stamp {
   font-size: 1.0625rem;
   line-height: 1.2;
   border-radius: 10px;
-  transition: opacity 0.25s;
+  transition: opacity var(--quick);
   transform-origin: 50% 0;
 }
 .explore li a span {
@@ -1071,7 +1071,7 @@ li[data-lit] .stamp {
   min-height: 100svh;
   display: grid;
   grid-template-rows: max(250px, 100svh - 350px) auto;
-  transition: color 0.5s;
+  transition: color var(--slow);
 }
 .look-field {
   position: relative;
@@ -1086,7 +1086,7 @@ li[data-lit] .stamp {
   position: absolute;
   inset: 0;
   /* The rings wait until their lights have landed. */
-  animation: rings 0.4s 0.9s both;
+  animation: rings var(--slow) 0.9s both;
 }
 @keyframes rings {
   from {
@@ -1106,8 +1106,8 @@ li[data-lit] .stamp {
   border: 2px solid transparent;
   border-radius: 50%;
   transition:
-    scale 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
-    border-color 0.2s;
+    scale var(--quick) var(--ease),
+    border-color var(--quick);
 }
 .circles a[data-on] {
   z-index: 1;
@@ -1522,8 +1522,8 @@ main:has(> .sky) > .sheetpage,
   color: inherit;
   font-weight: 600;
   transition:
-    background 0.2s,
-    color 0.2s;
+    background var(--quick),
+    color var(--quick);
 }
 .sky .thing:hover {
   border-color: var(--color-cream);
@@ -1868,8 +1868,8 @@ main:has(> .sky) > .sheetpage,
   text-align: left;
   min-height: 0;
   transition:
-    border-color 0.2s,
-    background 0.2s;
+    border-color var(--quick),
+    background var(--quick);
 }
 .sky-scan .drop[data-over] {
   border-color: var(--color-peach);
@@ -2090,8 +2090,8 @@ html:has(.learn) {
   border-radius: 24px;
   font-weight: 600;
   transition:
-    background 0.2s,
-    color 0.2s;
+    background var(--quick),
+    color var(--quick);
 }
 .choose label:hover span {
   border-color: currentcolor;
@@ -2138,7 +2138,7 @@ html:has(.learn) {
   border: 0;
   border-radius: 50%;
   background: var(--color-paper);
-  transition: scale 0.15s;
+  transition: scale var(--quick);
 }
 :is(.home-hour input, .slider):active::-webkit-slider-thumb {
   scale: 0.92;
@@ -2667,7 +2667,7 @@ html:has(.learn) {
 }
 /* On a big screen every part grows, and all of them still begin at the same edge. */
 @media (min-width: 1800px) {
-  :is(.sheetpage, .after, .foot .wrap, .sky, .learn, .nav > :not(dialog)) {
+  :is(.sheetpage, .after, .foot .wrap, .sky, .learn) {
     --z: 1.12;
     zoom: var(--z);
   }
@@ -2762,7 +2762,7 @@ html:has(.learn) {
   }
 }
 @media (min-width: 2300px) {
-  :is(.sheetpage, .after, .foot .wrap, .sky, .learn, .nav > :not(dialog)) {
+  :is(.sheetpage, .after, .foot .wrap, .sky, .learn) {
     --z: 1.28;
   }
 }
