@@ -901,6 +901,15 @@
 .soft {
   position: absolute;
 }
+/* Everything goes out softly just below the bar. */
+body:has(#main.story[data-ride='on']) .nav::before {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 46px;
+  background: linear-gradient(#0b1114 12%, rgb(11 17 20 / 0.8) 38%, rgb(11 17 20 / 0.25) 72%, transparent);
+  pointer-events: none;
+}
 /* The calm flat page: the same land beside the words, as thin lines that stand still. Words and lights lie over it. */
 @media (min-width: 940px) and (forced-colors: none) and (min-height: 421px) {
   body:has(#main.story[data-still]:not(.deck))::before {

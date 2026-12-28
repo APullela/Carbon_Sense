@@ -21,6 +21,8 @@ The owner asked for the first page to feel like one calm, expensive film that is
 - **An hour in the ring is one solid block.** It was three rings behind each other, and at the sides they looked like loose threads.
 - **A link always shows the headline of its part.** On a phone held sideways the bar covered it. There it may stop while the picture is still being built.
 - **Everything small moves in one of three times:** 0.2 seconds for a button or a color, 0.3 for something that comes up, 0.45 for something that travels. There were twelve. `motion.ts` and `globals.css` have the same numbers, and a test compares them.
+- **Few lights fly in thin strands.** The 568 jobs and the seconds of our check were a loose scatter in a stream made for thousands. Lights without a place in the next picture go out early.
+- **The large file card goes under the menu line by line.** It turned gray as a whole before, just when the AI's answers came.
 
 ## One long page in 3D, night of December 25 to 26, 2026
 

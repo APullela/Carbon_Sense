@@ -245,7 +245,8 @@ export function layDown(box: HTMLElement, sections: HTMLElement[], scenes: Scene
           },
           far = edge(1),
           close = edge(-1),
-          y = (see(0, far).y + 0.5) * H,
+          // A large card goes under the soft edge below the menu line by line. Fading as a whole it would only look gray.
+          y = (see(0, p.h > 0.3 * H ? close : far).y + 0.5) * H,
           o = clamp((y - bar - MENU[0]) / (MENU[1] - MENU[0])) * clear;
         if (m !== p.done) {
           p.el.style.transform = m;

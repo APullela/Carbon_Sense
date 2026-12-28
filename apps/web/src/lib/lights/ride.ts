@@ -119,7 +119,8 @@ void main(){
   vec3 v=spot(poseA,poseB,t.x,shade);
   float air=k>0.&&k<1.?smoothstep(0.,.1,k)*smoothstep(1.,.9,k):0., m=k*k*(3.-2.*k), far=v.z;
   heat=mix(ca.x,cb.x,m); mint=mix(ca.z,cb.z,m);
-  bright=ca.y<.01?cb.y*m*m:mix(ca.y,cb.y,m);
+  /* One without a place in the next picture goes out early, so the others travel clearly and no dust arrives. */
+  bright=ca.y<.01?cb.y*m*m:cb.y<.01?ca.y*(1.-m)*(1.-m)*(1.-m):mix(ca.y,cb.y,m);
   seen=vec4(9.,9.,0.,0.); tint=vec4(heat,mint,0.,0.); at=here=vec2(0.); run=0.; sharp=1.;
   gl_Position=vec4(2.,2.,2.,1.);
   if(far<.1||bright<.004) return;

@@ -40,6 +40,8 @@ const arc = (side: 1 | -1): Way => ({
     apart: 0.1,
     turns: 1.5,
   }),
+  /** Two thin strands, for the 568 jobs. So few lights would look lost in anything wider. */
+  thread = (side: 1 | -1): Way => ({ ...spiral(side), wide: 0.012, apart: 0.045, turns: 2 }),
   over = (side: 1 | -1): Way => ({
     one: [side * -0.55, 0.36, 1.9],
     two: [side * 0.98, 0.24, 1.35],
@@ -54,8 +56,17 @@ const arc = (side: 1 | -1): Way => ({
     apart: 0,
     turns: 0.3,
   });
-/** One for each trip, from the molecule to the name. No two in a row are alike, and each stays away from the words that are coming. */
-export const WAYS: Way[] = [arc(1), spiral(1), low(1), spiral(-1), arc(1), over(1), spiral(1), arc(-1)];
+/** One for each trip, from the molecule to the name. The seconds of our check are few, so their arc is slim. No two in a row are alike, and each stays away from the words that are coming. */
+export const WAYS: Way[] = [
+  arc(1),
+  spiral(1),
+  low(1),
+  thread(-1),
+  { ...arc(1), wide: 0.045 },
+  over(1),
+  spiral(1),
+  arc(-1),
+];
 /** The numbers of a way for the graphics chip, as places in the room in front of the camera. `half`: half the window's width in window heights. */
 export function numbers(w: Way, half: number): [one: number[], two: number[], more: number[]] {
   const at = ([x, y, z]: Way['one']) => [(x * half * z) / DEEP, (y * z) / DEEP, z],
