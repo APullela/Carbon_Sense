@@ -23,6 +23,12 @@ for (const path of PATHS) {
     test.skip(browserName !== 'chromium', 'the rules read the page, so one browser is enough');
     await page.goto(path);
     await page.waitForTimeout(1200);
+    // What fades in has to be there in full, or its words are skipped, or judged halfway.
+    await page.waitForFunction(() =>
+      document
+        .getAnimations()
+        .every((a) => a.playState === 'finished' || a.effect?.getComputedTiming().endTime === Infinity),
+    );
     const r = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();

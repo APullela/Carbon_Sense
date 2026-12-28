@@ -1085,8 +1085,8 @@ li[data-lit] .stamp {
 .circles {
   position: absolute;
   inset: 0;
-  /* The rings wait until their lights have landed. */
-  animation: rings var(--slow) 0.9s both;
+  /* The names wait until their lights have landed. Earlier, lights flew through them. */
+  animation: rings var(--calm) 1.3s both;
 }
 @keyframes rings {
   from {

@@ -357,9 +357,11 @@ export const NAMED = 60;
 /** Where each project stands: in rows, the most repeats first. Its size is how many checks we read. */
 export function groups(v: View, room = spacious(v), least = 0): Group[] {
   const n = PROJECTS.length,
+    // The finder has room for names only from 940 wide, as in the styles.
+    names = hasNames() && (!least || typeof innerWidth === 'undefined' || innerWidth >= 940),
     // Without names, as many in a row as leave the most room for each.
     roomFor = (c: number) => Math.min(room.w / c, room.h / Math.ceil(n / c)),
-    cols = !hasNames()
+    cols = !names
       ? [5, 6, 7, 8, 9, 10, 11, 14, 21].reduce((a, b) => (roomFor(b) > roomFor(a) ? b : a))
       : room.w / room.h < 1.1
         ? 6
@@ -370,7 +372,7 @@ export function groups(v: View, room = spacious(v), least = 0): Group[] {
     W = (room.w * 2) / cols,
     H = (room.h * 2) / rows,
     most = Math.max(...PROJECTS.map((p) => p.checks)),
-    named = hasNames() && (H * innerHeight) / 2 / v.h >= least,
+    named = names && (H * innerHeight) / 2 / v.h >= least,
     // Never so large that two tiles touch.
     big = Math.min(
       // A name is 20 pixels high, or 17 on the finder, and stands under the tile, not on it.

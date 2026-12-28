@@ -1152,3 +1152,20 @@ test('on a tablet the 44 projects have names, six in a row, and nothing lies on 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.names a > span').first()).toBeHidden();
 });
+
+test('on the finder the circles use the room there is, where they have no names', async ({ page }) => {
+  for (const [width, height, places] of [
+    [844, 390, 30],
+    [768, 1024, 70],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/repeats');
+    await expect(page.locator('.circles a')).toHaveCount(41);
+    const small = await page
+      .locator('.circles a')
+      .evaluateAll((all) =>
+        Math.min(...all.map((a) => Math.min(a.getBoundingClientRect().width, a.getBoundingClientRect().height))),
+      );
+    expect(small, `${width} by ${height}`).toBeGreaterThan(places);
+  }
+});
