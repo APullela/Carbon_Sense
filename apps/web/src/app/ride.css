@@ -719,13 +719,15 @@
         height: auto;
         padding-top: 21svh;
         padding-bottom: 9svh;
+        /* On a tablet it would reach down to its own names. */
+        --wide-ball: min(108vw, 56svh);
         .fig {
-          left: -4vw;
-          width: 108vw;
+          left: calc(50vw - var(--wide-ball) / 2);
+          width: var(--wide-ball);
         }
         .tags li {
           --wide: 5em;
-          left: calc(50vw + 108vw * var(--at));
+          left: calc(50vw + var(--wide-ball) * var(--at));
           top: 16svh;
         }
         .start-in {
@@ -766,6 +768,13 @@
         }
         .names {
           height: 88svh;
+        }
+        /* Only a tablet has room for them. */
+        .names span {
+          font-size: calc(var(--small) * 0.86);
+          &[data-long] {
+            font-size: calc(var(--small) * 0.69);
+          }
         }
       }
       .scene-reveal {

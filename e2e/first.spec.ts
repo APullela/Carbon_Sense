@@ -1124,3 +1124,31 @@ test('the card with the file ends well above the next headline, in every window 
     expect(gap, `${width} by ${height}`).toBeGreaterThan(12);
   }
 });
+
+test('on a tablet the 44 projects have names, six in a row, and nothing lies on them', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto('/');
+  await page.waitForTimeout(2500);
+  await page.locator('#projects').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(1500);
+  const rows = await page.evaluate(() =>
+    [...document.querySelectorAll('.names-row')].map((r) =>
+      [...r.querySelectorAll('a > span')].map((e) => {
+        const words = document.createRange();
+        words.selectNodeContents(e);
+        const q = words.getBoundingClientRect(),
+          box = e.getBoundingClientRect();
+        return { left: Math.max(q.left, box.left), right: Math.min(q.right, box.right), high: q.height };
+      }),
+    ),
+  );
+  expect(rows.map((r) => r.length)).toEqual([6, 6, 6, 6, 6, 6, 5]);
+  for (const row of rows)
+    row.forEach((q, i) => {
+      expect(q.high).toBeGreaterThan(5);
+      if (i) expect(q.left).toBeGreaterThan(row[i - 1]!.right);
+    });
+  // A phone has no room for them.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.names a > span').first()).toBeHidden();
+});

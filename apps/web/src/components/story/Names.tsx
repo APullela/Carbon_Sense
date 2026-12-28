@@ -29,7 +29,7 @@ type Spot = {
 const MOST = Math.max(...PROJECTS.map((p) => p.checks));
 /** On the long page: rows of circles, each row one strip that lies at the page's angle. `tall`: how much room there is for all of them. */
 function rows(wide: number, tall: number, letter: number): Spot[] {
-  const cols = wide < 700 && innerHeight > wide ? 6 : 9,
+  const cols = wide < 1100 && innerHeight > wide ? 6 : 9,
     lines = Math.ceil(PROJECTS.length / cols),
     w = wide / cols,
     h = tall / lines,
@@ -44,7 +44,8 @@ function rows(wide: number, tall: number, letter: number): Spot[] {
     w,
     h,
     up: names ? 0.42 : 0.5,
-    letter,
+    // On a tablet held upright the names are a bit smaller than other small words, as in ride.css.
+    letter: letter * (cols === 6 ? 0.86 : 1),
   }));
 }
 /** Every disc is a link with a ring and a name, so it looks like something you can press. The bar above says what the chosen one had. */

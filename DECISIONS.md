@@ -27,6 +27,8 @@ The owner asked for the first page to feel like one calm, expensive film that is
 - **More road below the file card.** Seen from far away it is one stiff plate on a page that bends, so its lower end touched the next headline in every wide window. A test keeps them apart.
 - **The free space around words fades with the words.** It ended all at once before, and a bundle of lights popped up.
 - **The rope's lights come and go in the order in which they lie now.** The rope runs all the time, so an order fixed at the start was wrong after a few seconds.
+- **Tablets show the names under the 44 circles**, from 700 dots wide instead of 940, and held upright always six in a row. Phones have no room for names, so there the button above says which circle is chosen.
+- **On upright tablets the edge of the road has no small lights**, because they stood right before the first letters, and the molecule is as wide as the road.
 
 ## One long page in 3D, night of December 25 to 26, 2026
 

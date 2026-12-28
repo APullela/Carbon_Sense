@@ -2331,7 +2331,7 @@ html:has(.learn) {
     line-height: 1.15;
   }
 }
-@media (max-width: 939px) {
+@media (max-width: 699px) {
   .names span {
     display: none;
   }

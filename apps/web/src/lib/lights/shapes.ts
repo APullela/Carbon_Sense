@@ -348,8 +348,8 @@ const spacious = (v: View): Room => {
   }
   return v.tall ? { x: 0, y: up - 2, w: v.w * 0.9, h: 2.3 - up } : { x: 0, y: up - 1.5, w: v.w * 0.9, h: 3 - up };
 };
-/** Names are shown from 940 wide, like in the styles, and then one has to fit under each project. */
-export const hasNames = () => typeof innerWidth === 'undefined' || innerWidth >= 940;
+/** Names are shown from 700 wide, like in the styles, and then one has to fit under each project. */
+export const hasNames = () => typeof innerWidth === 'undefined' || innerWidth >= 700;
 /** How far the tile of a project reaches beyond its lights: 5 pixels. */
 const rimOf = (v: View) => (v.h * 2 * 5) / (typeof innerHeight === 'undefined' ? 800 : innerHeight);
 /** On the finder, a row lower than this has no names, because they would leave little room for the circles. In pixels. */
