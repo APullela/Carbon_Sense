@@ -2314,6 +2314,11 @@ html:has(.learn) {
   .deck .scene {
     padding-bottom: 60px;
   }
+  /* The bar has two rows here, 24 dots more than a slide leaves free. The white card must not stick to the white bar. */
+  .deck .gate-code {
+    bottom: 38px;
+    gap: 8px;
+  }
   /* A slide is short on a phone, so it keeps only the answer. */
   .deck .hours-words :is(.lightkey, .btn) {
     display: none;
@@ -2375,10 +2380,26 @@ html:has(.learn) {
     grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   }
 }
-/* The smallest phones: the menu is away here, so the words can start higher. */
+/* The smallest phones: the words start higher, and the talk has no menu on top of them, as on a phone held sideways. */
 @media (max-width: 400px) and (max-height: 620px) {
   .gate-words {
     top: 28px;
+  }
+  body:has(.deck) .nav {
+    display: none;
+  }
+  .deck-bar p {
+    width: auto;
+    font-size: 1rem;
+  }
+  /* So the way out fits beside it. */
+  .deck-bar .goal {
+    display: none;
+  }
+  .deck-bar .deck-out {
+    display: block;
+    order: 2;
+    margin: -13px 0 -10px auto;
   }
 }
 /* The molecule and the name need room beside the words. So on a short phone these two parts are taller than the window. */

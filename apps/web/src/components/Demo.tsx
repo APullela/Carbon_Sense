@@ -140,7 +140,8 @@ export function Demo() {
             <b>{slide.name}</b>, {at + 1} of {SLIDES.length}.
           </span>{' '}
           <span className="num" data-late={secs > LIMIT ? '' : undefined}>
-            {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')} of 1:30
+            {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}
+            <span className="goal"> of 1:30</span>
           </span>
         </p>
         <button
@@ -155,7 +156,7 @@ export function Demo() {
         >
           Start over
         </button>
-        {/* Only on a phone held sideways, where the menu would cover the slide. */}
+        {/* Only on a phone held sideways and on the smallest ones, where the menu would cover the slide. */}
         <Link href="/" className="how deck-out" prefetch={false}>
           Leave
         </Link>

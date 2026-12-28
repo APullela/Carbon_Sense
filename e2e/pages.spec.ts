@@ -390,6 +390,35 @@ test('the lights follow the slides of the demo, and nothing ends below the bar',
   }
 });
 
+test('on small phones the menu covers no headline of the demo, and the code card stands free of the bar', async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [320, 568],
+    [360, 640],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/demo');
+    const next = page.getByRole('button', { name: 'Next', exact: true }),
+      size = `${width} by ${height}`;
+    for (const id of ['projects', 'reveal', 'gate']) {
+      await next.click();
+      await expect(page.locator(`#${id}`)).toBeVisible();
+      const nav = await page.locator('.nav').boundingBox(),
+        head = (await page.locator(`#${id} h2`).first().boundingBox())!;
+      // The bar keeps to its two rows, or it covers the last line.
+      expect((await page.locator('.deck-bar').boundingBox())!.height, `${id}, ${size}`).toBeLessThanOrEqual(104);
+      expect(head.y, `${id}, ${size}`).toBeGreaterThanOrEqual(nav ? nav.y + nav.height : 0);
+    }
+    const card = (await page.locator('.gate-code').boundingBox())!,
+      bar = (await page.locator('.deck-bar').boundingBox())!;
+    expect(bar.y - card.y - card.height, size).toBeGreaterThanOrEqual(8);
+    // Without the menu there has to be another way out.
+    if (!(await page.locator('.nav').isVisible())) await expect(page.locator('.deck-out')).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('every slide of the demo can be read by everybody', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'the rules read the page, so one browser is enough');
   await page.goto('/demo');
