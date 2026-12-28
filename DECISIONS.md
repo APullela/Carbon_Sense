@@ -1,5 +1,16 @@
 # Decisions
 
+## The main button and the dock, afternoon of December 28, 2026
+
+The owner asked for two visual changes. Where this disagrees with something further down, this counts.
+
+- **The main button of each page is the Chromatic Button from ReactDrops**, with the owner's settings. The code isn't in this repo, because its license doesn't clearly allow that (see `NEEDS_OWNER.md`). It lies in `apps/web/src/lab/`, which git leaves out. A fresh copy of the repo uses a plain still button of our own from `src/spare/`. `Main.tsx` is the only file that knows about it.
+- **We installed it in an empty folder first**, read all five files, and then copied them. It brings no packages, asks no other server for anything, and changed no settings or styles of ours. The installer leaves out the license text, so we took the files with it.
+- **A soft dark shade lies under the words.** The settings make the middle as bright as pure yellow or green, and white words on it had a contrast of only 1.3 to 1. With the shade it's at least 4.5 to 1 on every color it goes through, and the rim keeps its full light. A test watches one whole round.
+- **Main buttons:** Find repeats (first page, Repeats, the page for wrong addresses, the menu), Choose a folder, or Scan it on a phone (Scan code), Get the calendar file (Clean hours), Make a club (Clubs) and Open the list (the owner's page). Pages without one of their own have Find repeats at the top. Next in the demo stays calm, because it's pressed seven times while somebody talks.
+- **Links with this look are still links.** The laboratory's part only listens to buttons, so on a link the colors flow faster while you point at it.
+- **All other buttons are quieter now:** a thinner rim, and hardly any glow until you point at them. The text box is fully round, like the button in it.
+
 ## One calm film, December 28, 2026
 
 The owner asked for the first page to feel like one calm, expensive film that is controlled by scrolling. We filmed the page as it was first, and work through seven parts, worst first. Where this disagrees with something further down, this counts.

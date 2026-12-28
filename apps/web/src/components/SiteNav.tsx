@@ -7,6 +7,7 @@ import { setSound, soundCell } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { stopCell } from '@/lib/page';
 import { Magnet } from './Magnet';
+import { MainLink } from './Main';
 const ITEMS = [
   { label: 'Problem', stop: 'reveal', href: '/#reveal' },
   { label: 'Repeats', stop: 'gate', href: '/repeats' },
@@ -194,7 +195,7 @@ export function SiteNav() {
       </div>
       <div className="nav-right">
         <Bell />
-        <Magnet href="/repeats" className="cta">
+        <Magnet main href="/repeats" className="cta">
           Find repeats
         </Magnet>
         <button
@@ -254,9 +255,7 @@ export function SiteNav() {
             </li>
           ))}
         </ul>
-        <Link href="/repeats" className="btn">
-          Find repeats
-        </Link>
+        <MainLink href="/repeats">Find repeats</MainLink>
       </dialog>
     </header>
   );

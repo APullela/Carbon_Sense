@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { ask } from '@/lib/ask';
 import type { ClubTicket } from '@/lib/server/clubs';
 import { energy, pct, ruleName, shown } from '@/lib/ticket';
+import { Main } from './Main';
 type Lists = { waiting: ClubTicket[]; front: ClubTicket[] };
 /** The words stay in this tab's memory. They are never saved, so closing the tab signs the owner out. */
 export function Owner() {
@@ -77,9 +78,7 @@ export function Owner() {
             />
           </label>
           <p>
-            <button type="submit" className="btn">
-              Open the list
-            </button>
+            <Main type="submit">Open the list</Main>
           </p>
         </form>
       )}

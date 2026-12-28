@@ -12,6 +12,7 @@ import { Dial } from './Dial';
 import { Away } from './Away';
 import { GridTable, GridWhy } from './GridWhy';
 import { Each, Pile, usePiles } from './Pile';
+import { Main } from './Main';
 import { Segment } from './Segment';
 import { TrimRange } from './TrimRange';
 import { Said } from './Said';
@@ -334,9 +335,7 @@ export function CleanTool() {
                     <p style={{ marginBottom: 12 }}>
                       The cleanest hours, {day(at)}, {clock(at)} to {clock(end)}, with a reminder.
                     </p>
-                    <button type="button" className="btn small" onClick={file}>
-                      Get the calendar file
-                    </button>
+                    <Main onClick={file}>Get the calendar file</Main>
                   </>
                 ) : (
                   <p>The cleanest time you allowed starts now, so there’s nothing to wait for.</p>

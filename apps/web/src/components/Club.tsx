@@ -10,6 +10,7 @@ import { Command } from './Copy';
 import { Hold } from './Hold';
 import { LightAnimal } from './LightAnimal';
 import { HowWeKnow } from './HowWeKnow';
+import { Main } from './Main';
 import { Sticker, StickerPicker } from './Sticker';
 
 type Who = { color: Color; animal: Animal };
@@ -162,9 +163,9 @@ function Door({ open }: { open: (code: string) => void }) {
         <p className="big">For a coding club, a class or a team. No accounts, no names, no ranking.</p>
         <StickerPicker name="make" value={who} onChange={setWho} />
         <p>
-          <button type="button" className="btn" aria-disabled={busy} onClick={make}>
+          <Main aria-disabled={busy} onClick={make}>
             {busy ? 'Making it' : `Make a club as the ${stickerName(who).toLowerCase()}`}
-          </button>
+          </Main>
         </p>
         <p aria-live="polite">{said}</p>
       </Top>

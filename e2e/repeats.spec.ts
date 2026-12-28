@@ -278,6 +278,8 @@ test('pressing Look twice asks GitHub once', async ({ page, browserName }) => {
     await r.fallback();
   });
   await page.goto('/repeats');
+  // The button comes up when the page opens, and a test only presses what stands still.
+  await page.locator('.go').evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)));
   await page.getByLabel('A public project on GitHub').fill('a/b');
   await page.getByLabel('A public project on GitHub').press('Enter');
   await page.getByRole('button', { name: 'Looking' }).click();

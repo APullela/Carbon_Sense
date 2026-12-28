@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
 import { Spring, stillPlease } from '@/lib/env';
+import { MainLink } from './Main';
 type P = {
   children: ReactNode;
   href?: string;
@@ -10,9 +11,11 @@ type P = {
   className?: string;
   small?: boolean;
   pressed?: boolean;
+  /** The main button of the page, with the moving colors. Only for links. */
+  main?: boolean;
 };
 /** Leans toward the pointer from 56px away, at most 14px. The label moves a little more than the button (SPEC 7). */
-export function Magnet({ children, href, onClick, kind = 'ink', className = '', small, pressed }: P) {
+export function Magnet({ children, href, onClick, kind = 'ink', className = '', small, pressed, main }: P) {
   const box = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = box.current!,
@@ -28,7 +31,7 @@ export function Magnet({ children, href, onClick, kind = 'ink', className = '', 
       const a = x.step(dt),
         b = y.step(dt);
       inner.style.transform = `translate(${x.x.toFixed(2)}px,${y.x.toFixed(2)}px)`;
-      const label = inner.firstElementChild as HTMLElement | null;
+      const label = inner.querySelector<HTMLElement>(':scope > span');
       if (label) label.style.transform = `translate(${(x.x * 0.28).toFixed(2)}px,${(y.x * 0.28).toFixed(2)}px)`;
       raf = a || b ? requestAnimationFrame(run) : 0;
     };
@@ -85,7 +88,11 @@ export function Magnet({ children, href, onClick, kind = 'ink', className = '', 
     label = <span>{children}</span>;
   return (
     <span ref={box} className={`mag ${className}`}>
-      {href ? (
+      {main ? (
+        <MainLink href={href!} onClick={onClick}>
+          {children}
+        </MainLink>
+      ) : href ? (
         href.startsWith('#') ? (
           <a href={href} {...p}>
             {label}

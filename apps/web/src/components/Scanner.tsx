@@ -1,5 +1,6 @@
 'use client';
 import { apply, askClaude, JAVA, rank, RULES, toPatch, type Edit, type Finding } from '@cs/scan';
+import { Main } from './Main';
 import { Name, parts as pieces } from './Name';
 import { RUNS, type Runs } from '@cs/energy';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -471,9 +472,9 @@ export function Scanner() {
                   </p>
                 )}
                 <div className="line">
-                  <button type="button" className="btn mouse" onClick={() => folder.current?.click()}>
+                  <Main className="btn mouse" onClick={() => folder.current?.click()}>
                     Choose a folder
-                  </button>
+                  </Main>
                   <button type="button" className="btn" data-kind="line" onClick={() => file.current?.click()}>
                     Choose files
                   </button>

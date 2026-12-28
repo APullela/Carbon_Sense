@@ -2,6 +2,7 @@
 import { projectOf, wordOf } from '@cs/repeats';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
+import { Main } from './Main';
 export const TRY = ['twbs/bootstrap', 'freeCodeCamp/freeCodeCamp', 'microsoft/vscode'];
 /** Type a project, or take one of three. The answer opens on its own page, with its own address. */
 export function ProjectBox({
@@ -68,9 +69,9 @@ export function ProjectBox({
           aria-describedby={bad ? `${id}-bad` : undefined}
           onChange={(e) => type(e.target.value)}
         />
-        <button type="submit" className="go">
+        <Main type="submit" className="go">
           {busy ? 'Looking' : (go ?? 'Find repeats')}
-        </button>
+        </Main>
       </form>
       {!go && (
         <p className="askbox-try" data-calm="">

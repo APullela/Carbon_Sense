@@ -90,10 +90,13 @@ test('the pictures move by themselves, and rest when nobody has done anything fo
     await page.waitForTimeout(900);
     return Buffer.compare(a, await page.screenshot()) !== 0;
   };
+  // The colors of the main button move as long as somebody is there. The first half is about the pictures alone.
+  const quiet = await page.addStyleTag({ content: '.main > canvas { visibility: hidden }' });
   expect(await look('projects'), 'the 44 projects').toBe(true);
   expect(await look('gate'), 'the rope').toBe(true);
   expect(await look('give'), 'the tree').toBe(true);
   expect(await look('reads'), 'the piles').toBe(false);
+  await quiet.evaluate((e) => (e as Element).remove());
   // As if the last movement had been a minute earlier.
   await page.evaluate(() => {
     const now = performance.now.bind(performance);

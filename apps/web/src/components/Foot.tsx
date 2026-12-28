@@ -23,7 +23,9 @@ export function Foot({ ask }: { ask?: boolean }) {
               What does your project run twice?
             </p>
             <span data-lift="">
-              <Magnet href="/repeats">Find out</Magnet>
+              <Magnet main href="/repeats">
+                Find out
+              </Magnet>
             </span>
           </div>
         )}

@@ -1,4 +1,5 @@
 import { clamp, stillPlease } from '../env';
+import { REST } from '../page';
 import { ball } from './ball';
 import { map } from './beside';
 import { TALL } from './bend';
@@ -411,9 +412,8 @@ function distant(b: Shape): Shape {
   }
   return { p, c, move: b.move, middle: b.middle, whirl: b.whirl, lean: b.lean };
 }
-/** The discs turn and the rope of the gate runs this long after somebody last did something, in milliseconds. */
-const REST = 45_000,
-  NAP = 125;
+/** The discs turn and the rope of the gate runs for `REST` after somebody last did something. */
+const NAP = 125;
 /** A stream takes this long, in seconds, and lights that land on the first page this long. */
 const LONG = 1.55,
   SOON = 1.5,

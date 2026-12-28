@@ -146,7 +146,7 @@ html:has(.story, .look) {
   display: flex;
   background: var(--color-paper);
   color: var(--color-ink);
-  border-radius: 18px;
+  border-radius: 99px;
   padding: 7px;
 }
 .askbox-form:focus-within {
@@ -167,7 +167,7 @@ html:has(.story, .look) {
   outline: none;
   box-shadow: none;
   /* The letters stand a little high in their line, and the button beside them shows it. */
-  padding: 4px 18px 0;
+  padding: 4px 18px 0 24px;
   height: 56px;
   font-size: clamp(1.125rem, 1.6vw, 22px);
 }
@@ -2904,6 +2904,7 @@ h1.repo > span {
 /* A phone with larger letters: `em` in here is what somebody set in the browser. The box gets the whole line, and the molecule its place. */
 @media (max-width: 19.9em) {
   .askbox-form {
+    border-radius: 34px;
     flex-wrap: wrap;
   }
   .askbox-form input {

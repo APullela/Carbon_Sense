@@ -7,6 +7,14 @@ Nothing here is urgent, and the site works on your computer without any of it.
 1. [Try the AI](#try-the-ai-your-key-is-in-place) once with your key, and score it.
 2. Show it to people. No outside person has used it yet, and nothing Claude does can replace that.
 
+## The moving main button isn't on GitHub
+
+The Chromatic Button from ReactDrops works on this computer. Its license allows using it in a website, also a free or paid one. But it says you may not publish or share its source code as something others can reuse, and a public repo with an MIT license comes close to that. It doesn't say clearly that this is allowed, so Claude didn't push it.
+
+- The code is only on this computer, in `apps/web/src/lab/`. **Keep a copy.** If it's gone, get it again with `npx shadcn@latest add https://reactdrops.dev/r/chromatic-button.json` in an empty folder and copy the five files there.
+- Whoever copies the repo from GitHub sees a plain, still button instead. A site that is built from GitHub, for example by Vercel, would show that one too.
+- [ ] **Ask ReactDrops in writing** if the button's code may be in your public repo. If they say yes, take the line `apps/web/src/lab/` out of `.gitignore`, keep the license text in every file, and say in the README that this folder isn't under the MIT license.
+
 ## Before anybody else sees it
 
 - [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
