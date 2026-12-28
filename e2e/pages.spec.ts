@@ -414,6 +414,10 @@ test('on small phones the menu covers no headline of the demo, and the code card
     const card = (await page.locator('.gate-code').boundingBox())!,
       bar = (await page.locator('.deck-bar').boundingBox())!;
     expect(bar.y - card.y - card.height, size).toBeGreaterThanOrEqual(8);
+    // The lights need a strip of their own between the sentence and the number.
+    const words = (await page.locator('.gate-words p').boundingBox())!,
+      number = (await page.locator('.gate-count').boundingBox())!;
+    expect(number.y - words.y - words.height, size).toBeGreaterThan(76);
     // Without the menu there has to be another way out.
     if (!(await page.locator('.nav').isVisible())) await expect(page.locator('.deck-out')).toBeInViewport({ ratio: 1 });
   }

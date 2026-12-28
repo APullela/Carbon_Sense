@@ -2385,6 +2385,13 @@ html:has(.learn) {
   .gate-words {
     top: 28px;
   }
+  /* Two lines instead of three, so the lights fit between them and the number. */
+  .deck .gate-words p {
+    font-size: 1.0625rem;
+  }
+  .deck .gate-line {
+    top: 176px;
+  }
   body:has(.deck) .nav {
     display: none;
   }
