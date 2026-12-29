@@ -150,10 +150,6 @@
     text-wrap: pretty;
   }
 }
-html:has(.story:not(.deck)) body:is(*, .x)::before,
-html:has(.story:not(.deck)) body:is(*, .x)::after {
-  display: none;
-}
 html:not([data-lit]) .story:not(.deck) .board {
   background: #0c1113;
 }
@@ -263,16 +259,16 @@ html[data-lit] .story:not(.deck) .stop {
   /* A slip from a pad, with real numbers from our own count. */
   .slip {
     rotate: 4deg;
-    width: clamp(190px, 15.6vw, 280px);
+    width: clamp(182px, 14.2vw, 262px);
     background: var(--color-paper);
     background-image: radial-gradient(circle, #33444c 2.6px, transparent 3.1px);
     background-size: 18px 18px;
     background-repeat: repeat-x;
     background-position: 6px 5px;
     color: var(--color-ink);
-    padding: 30px 18px 14px;
+    padding: 30px 16px 14px;
     border-radius: 5px;
-    font-size: clamp(1rem, 1.12vw, 20px);
+    font-size: clamp(0.9375rem, 1.04vw, 19px);
     line-height: 1.2;
     box-shadow:
       0 5px 0 #aab8be,
@@ -502,7 +498,7 @@ html:not([data-flat]) .story:not(.deck) .eyebrow {
     color: var(--color-ink);
   }
   .hours-words .hours-answer {
-    margin: 13svh 0 40px;
+    margin: 15.5svh 0 64px;
     font: 400 clamp(1.5rem, 2.7vw, 48px) / 1.16 var(--wide-font);
     letter-spacing: -0.02em;
   }
@@ -517,7 +513,7 @@ html:not([data-flat]) .story:not(.deck) .eyebrow {
   }
   .hours-words .lightkey {
     --front: #05080a;
-    margin: 0 0 40px;
+    margin: 0 0 56px;
     background: var(--color-ink);
     color: var(--color-cream);
     font-size: clamp(1.125rem, 1.5vw, 24px);
@@ -563,7 +559,7 @@ html:not([data-flat]) .story:not(.deck) .eyebrow {
     grid-row: 2;
     margin: 11svh 0 0;
     display: grid;
-    gap: 34px;
+    gap: 58px;
   }
   .picks ol > li {
     border: 0;

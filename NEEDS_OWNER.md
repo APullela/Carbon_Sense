@@ -7,13 +7,13 @@ Nothing here is urgent, and the site works on your computer without any of it.
 1. [Try the AI](#try-the-ai-your-key-is-in-place) once with your key, and score it.
 2. Show it to people. No outside person has used it yet, and nothing Claude does can replace that.
 
-## The moving main button isn't on GitHub
+## The moving pieces from ReactDrops aren't on GitHub
 
-The Chromatic Button from ReactDrops works on this computer. Its license allows using it in a website, also a free or paid one. But it says you may not publish or share its source code as something others can reuse, and a public repo with an MIT license comes close to that. It doesn't say clearly that this is allowed, so Claude didn't push it.
+The moving main button, the living map lines, the enamel pin, the glass name, the fan of cards, the water on the privacy page, the small hills and the balls on the 404 page come from ReactDrops and work on this computer. Their license allows using it in a website, also a free or paid one. But it says you may not publish or share the source code as something others can reuse, and a public repo with an MIT license comes close to that. It doesn't say clearly that this is allowed, so Claude didn't push it.
 
-- The code is only on this computer, in `apps/web/src/lab/`. **Keep a copy.** If it's gone, get it again with `npx shadcn@latest add https://reactdrops.dev/r/chromatic-button.json` in an empty folder and copy the five files there.
-- Whoever copies the repo from GitHub sees a plain, still button instead. A site that is built from GitHub, for example by Vercel, would show that one too.
-- [ ] **Ask ReactDrops in writing** if the button's code may be in your public repo. If they say yes, take the line `apps/web/src/lab/` out of `.gitignore`, keep the license text in every file, and say in the README that this folder isn't under the MIT license.
+- The code is only on this computer, in `apps/web/src/lab/`. **Keep a copy.** If it's gone, get it again with `npx shadcn@latest add https://reactdrops.dev/r/chromatic-button.json` in an empty folder and copy the files there. The others are called `topographic-flow`, `enamel-badge`, `refracted-text`, `shape-physics`, `fan-gallery`, `fluid-ripples` and `topographic-terrain`; each has its own folder in there. From `refracted-text.css` we took out the two built-in fonts, because our site blocks fonts of that kind.
+- Whoever copies the repo from GitHub sees plain stand-ins instead: a still button, still map lines, the name as an outline, a plain row of cards, and no pin, water, hills or balls. A site that is built from GitHub, for example by Vercel, would show those too.
+- [ ] **Ask ReactDrops in writing** if the code of these pieces may be in your public repo. If they say yes, take the line `apps/web/src/lab/` out of `.gitignore`, keep the license text in every file, and say in the README that this folder isn't under the MIT license.
 
 ## Before anybody else sees it
 

@@ -36,7 +36,7 @@ export function listen(page: Page) {
   return bad;
 }
 /** One finger or mouse button, held down like a person would. */
-export async function hold(page: Page, name: string, ms = 950) {
+export async function hold(page: Page, name: string, ms = 1300) {
   const b = page.getByRole('button', { name });
   await b.scrollIntoViewIfNeeded();
   await b.hover();

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { Fan } from '@/components/Fan';
 import { Foot } from '@/components/Foot';
 import { Lessons } from '@/components/Lessons';
+import { Quiz } from '@/components/Quiz';
 import { Veil } from '@/components/Veil';
 export const metadata: Metadata = {
   title: 'Learn',
@@ -12,6 +14,8 @@ export default function Learn() {
       <main id="main" className="learn" data-lights="" data-sky="dark">
         <h1>Five questions to play with.</h1>
         <Lessons />
+        <Quiz />
+        <Fan not="/learn" />
         <Veil />
       </main>
       <Foot />

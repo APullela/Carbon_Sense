@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Page, Sky } from '@/components/Band';
 import { Pile, Piles } from '@/components/Pile';
+import { Ripples } from '@/components/Ripples';
 import { PRIVACY } from '@/content/privacy';
 export const metadata: Metadata = {
   title: 'Privacy',
@@ -16,6 +17,7 @@ export default function Privacy() {
             <figure>
               <div className="empty">
                 <Pile n={0} />
+                <Ripples />
               </div>
               <figcaption>
                 <b className="num">0</b> lights. That’s everything we know about you.

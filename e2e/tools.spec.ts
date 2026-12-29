@@ -121,11 +121,11 @@ test('Clean hours can look three days ahead, and says so when the API is silent'
 
 test('At home keeps your number, and refuses a silly one', async ({ page }) => {
   await page.goto('/home');
-  await page.getByRole('button', { name: 'Dryer' }).click();
+  await page.getByRole('button', { name: 'Dryer', exact: true }).click();
   await expect(page.getByText('Dryers can start fires')).toBeVisible();
   await page.getByLabel('kWh for one use').fill('3.3');
   await page.reload();
-  await page.getByRole('button', { name: 'Dryer' }).click();
+  await page.getByRole('button', { name: 'Dryer', exact: true }).click();
   await expect(page.getByLabel('kWh for one use')).toHaveValue('3.3');
   await page.getByLabel('kWh for one use').fill('-5');
   await expect(page.getByText('Type an energy use between')).toBeVisible();
@@ -325,7 +325,7 @@ test('the dial, the range and the switch all follow your hand', async ({ page })
   await page.locator('.segment a').nth(1).click();
   await expect(page).toHaveURL(/\/home$/);
   // At home an hour can be picked by hand too, and the orange lights say what it costs.
-  await page.getByRole('button', { name: 'Dryer' }).click();
+  await page.getByRole('button', { name: 'Dryer', exact: true }).click();
   const hour = page.locator('.home-hour input'),
     grams = page.locator('.home-big'),
     before = await grams.textContent();
@@ -379,11 +379,19 @@ test('nobody is told to start a dryer while people sleep, however clean that hou
   );
   await page.goto('/home');
   await expect(page.getByText('Now is the best time.')).toBeVisible();
-  await page.getByRole('button', { name: 'Dryer' }).click();
+  await page.getByRole('button', { name: 'Dryer', exact: true }).click();
   await expect(
     page.getByText('Not at this hour. Start it at 8 AM, the cleanest time while you’re awake.'),
   ).toBeVisible();
   await expect(page.getByText('Most people sleep then')).toBeVisible();
+  // The whole day: what may run alone starts now, what needs somebody awake waits for the morning.
+  const day = page.locator('.day');
+  await expect(day.getByRole('button', { name: 'Dishwasher 2 AM to 4 AM' })).toBeVisible();
+  await expect(day.getByRole('button', { name: 'Dryer 8 AM to 9 AM' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(day).toContainText('there’s nothing to gain by waiting');
+  await day.getByRole('button', { name: 'Electric car' }).click();
+  await expect(page.getByLabel('kWh for one use')).toHaveValue('11');
+  await expect(day.getByRole('button', { name: 'Electric car 2 AM to 5 AM' })).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('in a low window the circles on the finder are still large enough to press', async ({ page }) => {

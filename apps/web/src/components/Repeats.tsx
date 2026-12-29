@@ -11,6 +11,8 @@ import { note } from '@/lib/note';
 import { copyText } from '@/lib/copy';
 import { Said } from './Said';
 import { Veil } from './Veil';
+import { Versus } from './Versus';
+import { Wait } from './Wait';
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 /** The whole prototype on one page: find the repeats, let a gate be written, and stop them on your own computer too. */
 export function Repeats() {
@@ -104,6 +106,8 @@ export function Repeats() {
             <GateWriter repo={a?.repo ?? ''} checks={checks} />
           </div>
         </section>
+        <Wait />
+        <Versus />
         <section className="after-once" id="once">
           <h2>On your own computer too</h2>
           <p>

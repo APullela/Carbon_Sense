@@ -31,7 +31,7 @@ const LEANS = 0.6;
 export function pave(vw: number, vh: number, w: number, h: number, bar: number, flat = false): Road {
   // A narrow window needs its width for the words, so there the camera stays higher.
   const wide = Math.min(1, Math.max(0, (vw / vh - 0.5) / 0.7)),
-    low = flat ? 90 : 50 - 20 * wide;
+    low = flat ? 90 : 52 - 13 * wide;
   const r: Road = {
     vw,
     vh,
@@ -170,7 +170,7 @@ const SEAMS = 12,
 void main(){ gl_Position=vec4(vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.,0.,1.); }`,
   F = `#version 300 es
 precision highp float;
-uniform vec4 cam, bend; uniform vec2 win, pane; uniform float half_, on, scroll, tilt, close; uniform float seams[${SEAMS}]; uniform vec3 paint[${SEAMS}]; uniform int n;
+uniform vec4 cam, bend; uniform vec2 win, pane; uniform float half_, on, scroll, tilt, close, time; uniform float seams[${SEAMS}]; uniform vec3 paint[${SEAMS}]; uniform int n;
 uniform vec4 board[${BOARDS}]; uniform float round_[${BOARDS}]; uniform vec2 edge[${BOARDS}];
 out vec4 o;
 float box(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
@@ -195,7 +195,10 @@ void main(){
   for(int i=1;i<n-1;i++) c=mix(c,paint[i],clamp((seams[i]-u)/du+.5,0.,1.));
   /* Dashed edges. */
   float dash=smoothstep(-du*.7,du*.7,24.-abs(fract(U/92.)-.5)*92.)*(1.-smoothstep(-dx*.5,dx*.5,abs(out_+13.)-6.5));
-  c=mix(c,vec3(1.,.42,.17),dash);
+  /* A light runs along both edges, away from you, one dash after another. */
+  float beat=fract(U/1500.-time*.3), run=time<0.?0.:smoothstep(.0,.30,beat)*(1.-smoothstep(.30,.40,beat)); run*=run;
+  c=mix(c,mix(vec3(1.,.42,.17)*(time<0.?1.:.86),vec3(1.,.83,.66),run),dash);
+  c+=vec3(1.,.42,.17)*run*.16*pow(1.-min(1.,abs(out_+13.)/70.),2.)*step(out_,0.)*tilt;
   /* The boards: a soft shadow, the front side, and the face. */
   for(int i=0;i<${BOARDS};i++) if(board[i].z>0.){
     vec2 q=vec2(x,u)-board[i].xy; float R=round_[i], T=18.*tilt;
@@ -214,7 +217,7 @@ void main(){
     }
   }
   /* The land beside it: the thin lines of a map. None of them runs through the words below the end of the road. */
-  float X=max(out_,0.), v=(X+42.*sin(U*.0031+sign(x)*1.3)+24.*sin(U*.0082+X*.004+sign(x))+14.*sin(X*.013-U*.0021))/120.-.2, fw=fwidth(v), l=1.-smoothstep(.5,1.4,abs(fract(v)-.5)/fw);
+  float X=max(out_,0.), m=max(time,0.), v=(X+42.*sin(U*.0031+sign(x)*1.3+m*.21)+24.*sin(U*.0082+X*.004+sign(x)-m*.16)+14.*sin(X*.013-U*.0021+m*.27))/120.-.2, fw=fwidth(v), l=1.-smoothstep(.5,1.4,abs(fract(v)-.5)/fw);
   vec3 land=mix(vec3(.036,.047,.050),vec3(.135,.160,.165),l*smoothstep(.4,.1,fw)*smoothstep(-90.,0.,out_)*.75);
   /* The end of the road is torn off. */
   float end=seams[n-1]+close, rag=(rough(x*.021)-.5)*34.+(rough(x*.083+9.)-.5)*13.+(rough(x*.31+4.)-.5)*5., off=u-end-rag, paper=off-9.-6.*rough(x*.05+31.);
@@ -238,12 +241,12 @@ export function paver(gl: WebGL2RenderingContext) {
   }
   gl.linkProgram(p);
   const at = Object.fromEntries(
-      'cam bend win pane half_ on scroll tilt close seams paint n board round_ edge'
+      'cam bend win pane half_ on scroll tilt close time seams paint n board round_ edge'
         .split(' ')
         .map((k) => [k, gl.getUniformLocation(p, k)]),
     ),
     empty = gl.createVertexArray();
-  return ({ road: r, tops, paint, boards }: Paved, scroll: number, on: number, edges: Wipe[] = []) => {
+  return ({ road: r, tops, paint, boards }: Paved, scroll: number, on: number, edges: Wipe[] = [], time = -1) => {
     gl.useProgram(p);
     gl.bindVertexArray(empty);
     gl.uniform2f(at.win!, gl.drawingBufferWidth, gl.drawingBufferHeight);
@@ -251,7 +254,8 @@ export function paver(gl: WebGL2RenderingContext) {
     gl.uniform4f(at.cam!, r.S, r.C, r.eye, r.vh);
     gl.uniform4f(at.bend!, r.far, r.bend, r.end, r.out);
     // The tear reaches a bit below the last part.
-    for (const [k, x] of Object.entries({ half_: r.half, on, scroll, tilt: r.tilt, close: 0 })) gl.uniform1f(at[k]!, x);
+    for (const [k, x] of Object.entries({ half_: r.half, on, scroll, tilt: r.tilt, close: 0, time }))
+      gl.uniform1f(at[k]!, x);
     // A page can have more parts than the chip has room for, but never as many in one window.
     const up = (y: number) => r.vh - y + scroll,
       from = Math.max(

@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { Magnet } from './Magnet';
+import { Peaks } from './Peaks';
+import { Wordmark } from './Wordmark';
 import { Veil } from './Veil';
 export const LINKS = [
   ['Repeats', '/repeats'],
@@ -40,7 +42,9 @@ export function Foot({ ask }: { ask?: boolean }) {
           </ul>
         </nav>
         <p>Made for Technovation 2027.</p>
+        <Wordmark />
       </div>
+      <Peaks />
       <Veil />
     </footer>
   );

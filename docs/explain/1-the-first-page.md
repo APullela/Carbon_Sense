@@ -23,23 +23,23 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 
 Each picture is a list of 14,303 places (`shapes.ts`). A small program on the graphics chip puts every light in its place (`engine.ts`). All lights of a picture are drawn with one command, and that's why it stays quick.
 
-The page itself is an ordinary page. You scroll it like any other, and it never moves by itself. It opens flat. While you scroll the first half of a window, a camera leans back, and then you see the page as one long road: wide at your feet, narrower further away, and curved up like a wall at its far end. What you have passed goes up the road and fades out before it reaches the menu.
+The page itself is an ordinary page. It never moves by itself, and it goes exactly as far as you scroll. Only on the road our own code (`glide.ts`) spreads each turn of the wheel over a few pictures, so that the page, the words and the lights move in the same moment. It opens flat. While you scroll the first half of a window, a camera leans back, and then you see the page as one long road: wide at your feet, narrower further away, and curved up like a wall at its far end. What you have passed goes up the road and fades out before it reaches the menu.
 
-The road is a few sums (`road.ts`): for each place on the page, where the camera sees it, and how large. The graphics chip draws the wide bands, the dashed edges, the dark boards and the lines of the land with them. Every title, text and card gets a transform from the same sums (`Story.tsx`), so all of it looks like one ground. Titles lean up from it, and their thick sides are shadows drawn under each other. Cards and short texts stand up by a few degrees too, so they're easier to read.
+The road is a few sums (`road.ts`): for each place on the page, where the camera sees it, and how large. The graphics chip draws the wide bands, the dashed edges, the dark boards and the lines of the land with them. Every title, text and card gets a transform from the same sums (`Story.tsx`), so all of it looks like one ground. Titles lean up from it, and their thick sides are shadows drawn under each other. Cards and short texts stand up like low signs, by up to 17 degrees, so they're easier to read.
 
 The bands are dark and light grays by turns. In the pictures, orange means a repeat, and green means saved or clean. Every board you can see is lit, so the same checks can be seen in two or three pictures at once.
 
 The button under the list, **Flat view**, lays the page flat, and the page remembers that.
 
-The lights lie in one fixed layer behind the words (`stage.ts`). When a board comes into view, its picture is wiped in: a slanted orange line runs over the board from left to right, and behind it the picture is simply there. That takes 0.8 seconds, once for each board. No light lies on words.
+The lights lie in one fixed layer behind the words (`stage.ts`). When a board comes into view, its picture is wiped in: a slanted orange line runs over the board from left to right, in 0.8 seconds. At the same time its lights arrive: they fly there along the road from the board before it, which keeps its own lights. That takes 1.7 seconds, once for each board, on the way down. Lights in flight pass behind words.
 
 The menu, the list beside the road and the Flat view button change the page behind a wipe of the whole window (`wipe.ts`). One color runs in, the page jumps while nobody can see it, and the color runs out. There's nothing to see on the way, so nothing can look broken.
 
-Circles turn slowly, each one against its neighbors, and the rope of the gate runs on. Point at a project's circle, and its lights swirl around your mouse until you leave. When nobody has done anything for 45 seconds, they come to rest and nothing is drawn any more (`Rest.tsx`). The first movement wakes them.
+A slow wave runs over every board, so its lights rise and shine one after another. Circles turn slowly, each one against its neighbors, and the rope of the gate runs on. Point at a project's circle, and its lights swirl around your mouse until you leave. When nobody has done anything for 45 seconds, they come to rest and nothing is drawn any more (`Rest.tsx`). The first movement wakes them.
 
-A link to another page of the site uses the same wipe. Only between the other pages do the lights still fly from one picture to the next.
+A link to another page of the site uses the same wipe. Between the other pages the lights fly from one picture to the next, too.
 
-Beside the road lies dark land with thin lines like on a map, and models made of wire (`Land.tsx`). They show no data. On a wide window there's also a list of the parts, short signs that point at things, and small numbers at the edge that say how much of the page lies behind you. On the other pages the land is a still picture (`public/land.svg`). Repeats are always round lights, never lines.
+Beside the road lies dark land with thin lines like on a map, and models made of wire (`Land.tsx`). They show no data. On a wide window there's also a list of the parts, short signs that point at things, and small numbers at the edge that say how much of the page lies behind you. On the other pages the same kind of lines flows slowly behind the page and bends around the mouse (`Ground.tsx`, with a piece from ReactDrops). A copy of the repo from GitHub shows a still picture there (`public/land.svg`), because that piece isn't in it. Repeats are always round lights, never lines.
 
 **Nothing is drawn twice.** The program compares everything a picture is made of with the one before. When it's all the same, it draws nothing. Until December 25 it drew the same lights 60 times a second while you were reading, which was a repeat of our own.
 

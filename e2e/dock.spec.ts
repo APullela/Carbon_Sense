@@ -89,7 +89,10 @@ test('nothing of a page is behind the dock or beside it, wherever you stop', asy
       await page.waitForTimeout(400);
       const down = (await box(page, '.nav'))!,
         end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-      await page.addStyleTag({ content: '.nav{visibility:hidden!important}' });
+      // The dashed edge of the dark top is a line of the picture, not something to read. It may pass behind the dock.
+      await page.addStyleTag({
+        content: '.nav{visibility:hidden!important} main > .sky::after{display:none!important}',
+      });
       // The first page is long, and has the most different things on it.
       const stops = path === '/' ? 24 : 9;
       for (let i = 1; i <= stops; i++) {
@@ -104,7 +107,7 @@ test('nothing of a page is behind the dock or beside it, wherever you stop', asy
         // The first page is a road, and the road itself goes on behind the menu, as the owner wants it. But no words do, so its words
         // have to pass the same check as everywhere.
         if (path === '/') {
-          const tag = await page.addStyleTag({ content: 'canvas, .land {visibility:hidden!important}' });
+          const tag = await page.addStyleTag({ content: 'canvas, .land, .land * {visibility:hidden!important}' });
           await page.waitForTimeout(60);
           const png = (
             await page.screenshot({ clip: { x: 0, y: 0, width, height: Math.ceil(down.y + down.height) } })

@@ -5,9 +5,11 @@ import './globals.css';
 import './buttons.css';
 import './lights.css';
 import './road.css';
+import './inner.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { preload } from 'react-dom';
+import { Ground } from '@/components/Ground';
 import { Lights } from '@/components/Lights';
 import { Offline } from '@/components/Offline';
 import { Rest } from '@/components/Rest';
@@ -34,6 +36,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         {/* These two pages begin with the forecast, so it is asked for before our code has arrived. `refresh()` takes the answer. */}
         <script dangerouslySetInnerHTML={{ __html: EARLY }} />
         <Translated />
+        <Ground />
         <Lights />
         <SiteNav />
         <Rest />

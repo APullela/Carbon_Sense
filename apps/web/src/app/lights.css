@@ -3091,36 +3091,6 @@ h1.repo > span {
     line-height: 1.35;
   }
 }
-/* Beside the words on wide windows: the lines of a map, some of them orange, over a faint warm light. They stand still, and end below the dock. */
-@media (min-width: 940px) and (forced-colors: none) and (min-height: 421px) {
-  html:not([data-explore]) body:not(:has(.deck))::before,
-  html:not([data-explore]) body:not(:has(.deck))::after {
-    content: '';
-    position: fixed;
-    z-index: -1;
-    top: calc(var(--bar) + 38px);
-    bottom: 0;
-    left: 0;
-    width: 9vw;
-    background:
-      url('/land.svg') left top / 30vw auto repeat-y,
-      radial-gradient(100% 46% at 0 58%, rgb(255 107 43 / 0.3), transparent);
-    opacity: 0.6;
-    mask:
-      linear-gradient(90deg, #000 20%, rgb(0 0 0 / 0.2) 55%, transparent 85%), linear-gradient(transparent, #000 140px);
-    mask-composite: intersect;
-    pointer-events: none;
-  }
-  html:not([data-explore]) body:not(:has(.deck))::after {
-    left: auto;
-    right: 0;
-    transform: scaleX(-1);
-    background-position:
-      left -40vh,
-      0 0;
-  }
-}
-
 /* A clean change (`lib/wipe.ts`): one color with a slanted orange edge runs over the whole window. The menu stays above it. */
 .wipe {
   position: fixed;

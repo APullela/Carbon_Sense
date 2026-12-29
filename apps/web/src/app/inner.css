@@ -1,0 +1,586 @@
+/*
+ * Every page but the first: the same wide titles, and under the dark parts a living map (`Ground.tsx`).
+ */
+.ground {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  /* Strong at the edges, faint behind the words, and gone before the dock. */
+  mask:
+    linear-gradient(90deg, #000, rgb(0 0 0 / 0.5) 9%, rgb(0 0 0 / 0.26) 24% 76%, rgb(0 0 0 / 0.5) 91%, #000),
+    linear-gradient(transparent calc(var(--bar) + 38px), #000 calc(var(--bar) + 200px));
+  mask-composite: intersect;
+}
+.ground-still {
+  height: 100%;
+  background: url('/land.svg') center / 1200px auto;
+}
+@media (forced-colors: active), (prefers-contrast: more), print {
+  .wordmark,
+  .ground {
+    display: none;
+  }
+}
+/* Titles like the ones on the first page: thick letters of stone. The wide letters need more room, so they are smaller. */
+:is(.sky, .learn) h1,
+.look .look-words h1 {
+  font-family: 'Special Gothic Expanded One', var(--font-word);
+  font-weight: 400;
+  font-size: clamp(30px, 4.7vw, 76px);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  overflow-wrap: break-word;
+}
+:is(.sky, .learn, .look, .sheetpage, .after) h2:not(.repo, .clubcode) {
+  font-family: 'Special Gothic Expanded One', var(--font-word);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+@media screen and (forced-colors: none) {
+  :is(.sky, .learn, .look) h1 {
+    --a: #98a3a6;
+    --b: #566166;
+    text-shadow:
+      0 0.019em 0 var(--a),
+      0 0.038em 0 var(--a),
+      0 0.057em 0 var(--a),
+      0 0.076em 0 var(--b),
+      0 0.095em 0 var(--b),
+      0 0.114em 0 var(--b),
+      0 0.24em 0.24em rgb(3 7 9 / 0.5);
+  }
+}
+/* The dark top ends in a dashed orange edge, like a band of the road. */
+main > .sky::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 -1px;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, var(--color-heat) 0 22px, transparent 22px 36px);
+  pointer-events: none;
+}
+/* The club's pin lies on the corner of its board. */
+.club-picture {
+  position: relative;
+  width: min(100%, calc(66 * var(--vh, 1svh)));
+  margin-inline: auto;
+}
+.pin {
+  position: absolute;
+  z-index: 2;
+  right: max(-9%, calc(-0.6 * var(--side)));
+  bottom: -12%;
+  width: 46%;
+  aspect-ratio: 4 / 5;
+  filter: drop-shadow(0 18px 22px rgb(3 7 9 / 0.55));
+}
+.pin:empty {
+  pointer-events: none;
+}
+/* The last thing on every page: the name in glass. */
+.wordmark {
+  margin-top: clamp(28px, 4vw, 56px);
+  container-type: inline-size;
+  width: 100%;
+  aspect-ratio: 9;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+/* The same without glass: only the edge of the letters. */
+.wordmark-still {
+  font:
+    400 11.6cqw / 1 'Special Gothic Expanded One',
+    var(--font-word);
+  letter-spacing: -0.02em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px #5f7681;
+}
+/* The page that isn't there: balls to throw around. */
+.shapes {
+  position: relative;
+  align-self: stretch;
+  height: calc(36 * var(--vh, 1svh));
+  min-height: 220px;
+  margin: 12px calc(-1 * var(--side)) 0;
+  mask: linear-gradient(transparent, #000 30%);
+}
+.sky.lost {
+  padding-bottom: 0;
+}
+/* The parts of the site as a hand of cards. */
+.fan {
+  min-height: 400px;
+  margin-top: clamp(24px, 4vw, 56px);
+}
+.fan-row {
+  display: flex;
+  gap: 16px;
+  justify-content: safe center;
+  margin-inline: calc(-1 * var(--side));
+  padding: 24px var(--side);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--side);
+}
+.fan-row a {
+  flex: none;
+  scroll-snap-align: start;
+}
+.fan-row img {
+  display: block;
+  width: 220px;
+  border-radius: 18px;
+}
+/* Water in the box that holds nothing. */
+.empty {
+  position: relative;
+}
+.ripples {
+  position: absolute;
+  inset: 4px;
+  border-radius: 14px;
+  overflow: hidden;
+}
+/* Hills behind the last name. No line of them runs through the links above. */
+.foot {
+  isolation: isolate;
+}
+.peaks {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: calc(11vw + 60px);
+  mask: linear-gradient(transparent, #000 60%);
+  pointer-events: none;
+}
+.peaks-in {
+  height: 100%;
+}
+@media (forced-colors: active), (prefers-contrast: more), print {
+  .peaks {
+    display: none;
+  }
+}
+/* One box that finds everything. */
+dialog.sheet.find {
+  width: min(620px, calc(100vw - 24px));
+  margin-top: max(12px, 12svh);
+  padding: 14px;
+  border-radius: 24px;
+  overflow: hidden;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+}
+.find[open] {
+  display: flex;
+  flex-direction: column;
+  max-height: min(620px, calc(88dvh - 24px));
+}
+.find input {
+  flex: none;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 18px;
+  border: 2px solid var(--color-ink);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--color-ink);
+  font: 500 1.1875rem / 1.3 var(--font-body);
+}
+.find ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.find li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.find li b {
+  font-weight: 600;
+}
+.find li span {
+  font-size: 0.9375rem;
+  color: #4a5a62;
+}
+.find li[aria-selected='true'] {
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+.find li[aria-selected='true'] span {
+  color: #c3cfd4;
+}
+.find [role='status']:not(:empty) {
+  padding: 16px 18px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .find[open] {
+    animation: find-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes find-in {
+    from {
+      transform: translateY(-14px) scale(0.98);
+      opacity: 0;
+    }
+  }
+}
+@media (forced-colors: active) {
+  .find li[aria-selected='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+/* Two projects next to each other. */
+.versus-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 3vw, 44px);
+  margin: 30px 0 22px;
+}
+.versus-two > div {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  padding: clamp(18px, 2.4vw, 34px);
+  border-radius: 20px;
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+.versus select {
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 14px;
+  border: 1.5px solid #8fa3ad;
+  border-radius: 12px;
+}
+.versus .num {
+  font:
+    400 clamp(44px, 8vw, 116px) / 1 'Special Gothic Expanded One',
+    var(--font-word);
+  letter-spacing: -0.03em;
+}
+.versus-bar {
+  display: block;
+  width: 100%;
+  height: 14px;
+  border-radius: 99px;
+  background: #5f7681;
+  overflow: hidden;
+}
+.versus-bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-heat);
+  transform-origin: 0 50%;
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.versus p[aria-live] {
+  font-size: 1.3125rem;
+  font-weight: 600;
+}
+.versus > .btn {
+  margin-top: 18px;
+}
+.versus-when {
+  margin-top: 18px;
+  font-size: 0.9375rem;
+}
+/* Five questions at the end of Learn. */
+.quiz {
+  display: grid;
+  gap: 26px;
+  justify-items: center;
+  max-width: 900px;
+  margin: clamp(60px, 9vw, 130px) auto clamp(80px, 10vw, 150px);
+  padding: clamp(24px, 4.5vw, 60px) clamp(18px, 4.5vw, 60px);
+  border: 1.5px solid #4b606b;
+  border-radius: 32px;
+  background: #1a2329;
+  text-align: center;
+}
+.quiz-dots {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.quiz-dots li {
+  width: 22px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #97a8b0, #4d5f68 62%);
+  opacity: 0.55;
+  transition:
+    transform var(--quick),
+    opacity var(--quick);
+}
+.quiz-dots [data-is] {
+  opacity: 1;
+}
+.quiz-dots [data-is='now'] {
+  transform: scale(1.3);
+}
+.quiz-dots [data-is='yes'] {
+  background: radial-gradient(circle at 34% 28%, #a6f3d4, #2f9e73 62%);
+}
+.quiz-dots [data-is='no'] {
+  background: radial-gradient(circle at 34% 28%, #ffc3a1, #ff6b2b 62%);
+}
+.quiz-card {
+  display: grid;
+  gap: 24px;
+  justify-items: center;
+  align-content: start;
+  width: 100%;
+}
+.quiz h2 {
+  font: 600 clamp(24px, 3.2vw, 44px) / 1.1 var(--font-word);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  outline: none;
+}
+.quiz-says {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 520px);
+}
+.quiz-says button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 58px;
+  padding: 12px 22px;
+  border: 1.5px solid #7c919b;
+  border-radius: 16px;
+  background: #25323a;
+  color: var(--color-cream);
+  font: 600 1.125rem / 1.3 var(--font-body);
+  text-align: left;
+  transition:
+    background-color var(--quick),
+    transform var(--quick);
+}
+.quiz-says button:hover:not([data-is]) {
+  background: #35464f;
+  transform: translateY(-2px);
+}
+.quiz-says [data-is] {
+  cursor: default;
+}
+.quiz-says [data-is='yes'] {
+  border-color: #6fe0b5;
+  background: #17463a;
+}
+.quiz-says [data-is='no'] {
+  border-color: #ff8f5c;
+  background: #54301f;
+}
+.quiz-says [data-is='off'] {
+  border-color: transparent;
+}
+.quiz-why {
+  min-height: 3.2em;
+  max-width: 34em;
+}
+/* Eight balls for every right answer. */
+.quiz .shapes {
+  justify-self: stretch;
+  height: 260px;
+  margin: 0 calc(-1 * clamp(18px, 4.5vw, 60px)) calc(-1 * clamp(24px, 4.5vw, 60px));
+  border-radius: 0 0 30px 30px;
+  overflow: hidden;
+}
+/* Without the balls (less motion, or a copy of the site without that piece) there is no empty place. */
+.quiz .shapes:empty {
+  height: 1px;
+  min-height: 0;
+}
+.quiz [hidden] {
+  display: block;
+  visibility: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quiz-card {
+    animation: quiz-in 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes quiz-in {
+    from {
+      transform: translateX(36px);
+      opacity: 0;
+    }
+  }
+}
+/* A year of dots, and how many of them are repeats. */
+.wait-card {
+  display: grid;
+  gap: 26px;
+  margin: 30px 0 18px;
+  padding: clamp(20px, 3.4vw, 48px);
+  border-radius: 24px;
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+.wait-ask {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 22px clamp(24px, 4vw, 60px);
+}
+/* The filled part of the line goes up to the knob. */
+.wait-card input.slider {
+  background:
+    linear-gradient(var(--color-heat), var(--color-heat)) no-repeat left / var(--at) 6px,
+    linear-gradient(#6b7d86, #6b7d86) no-repeat center / 100% 6px;
+}
+.wait-card input.slider::-webkit-slider-runnable-track {
+  background: none;
+}
+.wait-card input.slider::-moz-range-track {
+  background: none;
+}
+.wait-n {
+  font-size: 1.3125rem;
+  font-weight: 600;
+}
+.wait-n > b {
+  font:
+    400 clamp(48px, 8vw, 112px) / 1 'Special Gothic Expanded One',
+    var(--font-word);
+  letter-spacing: -0.03em;
+}
+.wait svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.wait circle {
+  fill: #4b606b;
+  transition: fill 0.35s;
+}
+.wait circle.hot {
+  fill: var(--color-heat);
+}
+/* At home: every machine at its cleanest time, on one line of 24 hours. */
+.day > h2 {
+  margin-bottom: 12px;
+}
+.day {
+  --name: 170px;
+  --when: 170px;
+}
+.day-in {
+  margin: 28px 0 24px;
+  padding: clamp(16px, 2.6vw, 38px);
+  border-radius: 24px;
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+.day-hours {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  align-items: end;
+  height: 84px;
+  margin: 0 calc(var(--when) + 12px) 34px calc(var(--name) + 12px);
+}
+.day-hours > i {
+  position: relative;
+  height: calc(100% * var(--up));
+  margin-inline: 12%;
+  border-radius: 4px 4px 0 0;
+  background: #7c919b;
+}
+.day-hours span {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  font: 500 0.875rem / 1 var(--font-body);
+  white-space: nowrap;
+}
+.day ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.day li {
+  max-width: none;
+}
+.day li button {
+  display: grid;
+  grid-template-columns: var(--name) 1fr var(--when);
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: inherit;
+  font: 500 1.0625rem / 1.2 var(--font-body);
+  text-align: left;
+  cursor: pointer;
+}
+.day-line {
+  position: relative;
+  height: 26px;
+  border-radius: 9px;
+  background: #25323a;
+  overflow: hidden;
+}
+.day li button:hover .day-line {
+  background: #35464f;
+}
+.day-sleep {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% / 24 + 0.5px);
+  background: repeating-linear-gradient(135deg, #0d1418 0 3px, transparent 3px 7px);
+}
+.day-run {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 8px;
+  border-radius: 9px;
+  background: var(--color-clean);
+  transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.day li [aria-pressed='true'] b {
+  text-decoration: underline 2px;
+  text-underline-offset: 5px;
+}
+.day-when {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 760px) {
+  .day-hours {
+    height: 72px;
+    margin-inline: 0;
+  }
+  .day li button {
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+    padding-block: 6px;
+  }
+  .day-line {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+}
+@media (forced-colors: active) {
+  :is(.day-hours > i, .day-run) {
+    background: CanvasText;
+  }
+}

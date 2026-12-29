@@ -66,9 +66,9 @@ test('the picture is only drawn again when something in it changes', async ({ pa
     await page.waitForTimeout(ms);
     return (await n()) - was;
   };
-  // On the first page most pictures turn as long as somebody is there, so this begins at one that stands still, with others that stand still behind it.
+  // On the first page every picture moves as long as somebody is there, and rests after that (the test below).
   // Not the finder: over its circles the lights stay together, because they are what you point at.
-  for (const path of ['/#clean', '/scan']) {
+  for (const path of ['/clean-hours', '/scan']) {
     await page.goto(path);
     await expect.poll(() => drawn(500), { timeout: 20_000, message: path }).toBe(0);
     await page.mouse.move(500, 300);
@@ -94,14 +94,14 @@ test('the pictures move by themselves, and rest when nobody has done anything fo
   expect(await look('projects'), 'the 44 projects').toBe(true);
   expect(await look('gate'), 'the rope').toBe(true);
   expect(await look('give'), 'the tree').toBe(true);
-  expect(await look('clean'), 'the hours').toBe(false);
+  expect(await look('clean'), 'the hours').toBe(true);
   await quiet.evaluate((e) => (e as Element).remove());
   // As if the last movement had been a minute earlier.
   await page.evaluate(() => {
     const now = performance.now.bind(performance);
     performance.now = () => now() - 60_000;
   });
-  for (const id of ['projects', 'gate', 'give']) {
+  for (const id of ['projects', 'gate', 'clean', 'give']) {
     await page.locator(`#${id}`).evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
     await page.waitForTimeout(5000);
     const a = await page.screenshot();
@@ -853,7 +853,7 @@ test('a link to a part shows its headline below the dock, also on a phone held s
 test('the land beside the road is drawn by the road alone, and a flat page has none', async ({ page }) => {
   const land = () =>
     page.evaluate(() => ({
-      old: getComputedStyle(document.body, '::before').display,
+      old: getComputedStyle(document.body, '::before').content,
       signs: [...document.querySelectorAll('.land :is(.sign, .way-list, .tick)')].some((e) =>
         e.checkVisibility({ visibilityProperty: true }),
       ),
@@ -1044,6 +1044,37 @@ test('on a phone the text box works at the first tap, and a tap on a circle choo
   await page.locator('.names-say a').tap();
   await expect(page).toHaveURL(/\/repeats\?of=twbs\/bootstrap$/);
   await c.close();
+});
+
+test('the wheel moves the page smoothly, exactly as far as it would without us, and a click on a link still counts more', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('html[data-lit]')).toBeAttached({ timeout: 15_000 });
+  await page.waitForTimeout(800);
+  await page.mouse.move(700, 500);
+  await page.evaluate(() => {
+    const seen: number[] = ((window as unknown as { seen: number[] }).seen = []),
+      look = () => {
+        if (seen.at(-1) !== scrollY) seen.push(scrollY);
+        requestAnimationFrame(look);
+      };
+    look();
+  });
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeCloseTo(600, 0);
+  const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
+  expect(seen.length, 'not in one jump').toBeGreaterThan(6);
+  expect(seen, 'and never back').toEqual([...seen].sort((a, b) => a - b));
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => scrollY), 'then it stays').toBeCloseTo(600, 0);
+  // Something else moves the page while it still glides.
+  await page.mouse.wheel(0, 900);
+  await page.waitForTimeout(60);
+  await page.evaluate(() => document.getElementById('give')!.scrollIntoView({ behavior: 'instant' }));
+  const there = await page.evaluate(() => scrollY);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => scrollY)).toBeCloseTo(there, 0);
 });
 
 test('a new picture is wiped in on its own board, and none of its lights lies on words', async ({ page }) => {

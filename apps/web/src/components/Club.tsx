@@ -11,6 +11,7 @@ import { Hold } from './Hold';
 import { LightAnimal } from './LightAnimal';
 import { HowWeKnow } from './HowWeKnow';
 import { Main } from './Main';
+import { Pin } from './Pin';
 import { Sticker, StickerPicker } from './Sticker';
 import { Veil } from './Veil';
 
@@ -113,11 +114,13 @@ export function Club({ ready }: { ready: boolean }) {
 /** The dark top of the page: words on one side, and the club's animal on the other. */
 function Top({
   animal,
+  color = 'yellow',
   lit,
   sample,
   children,
 }: {
   animal: Animal;
+  color?: Color;
   lit: number;
   sample?: boolean;
   children: ReactNode;
@@ -130,7 +133,10 @@ function Top({
           Every proved fix lights one more of these. {sample && <span className="tag">Sample</span>}
         </p>
       </div>
-      <LightAnimal animal={animal} lit={lit} />
+      <div className="club-picture">
+        <LightAnimal animal={animal} lit={lit} />
+        <Pin color={color} animal={animal} />
+      </div>
       <Veil />
     </header>
   );
@@ -161,7 +167,7 @@ function Door({ open }: { open: (code: string) => void }) {
   };
   return (
     <>
-      <Top animal={who.animal} lit={5} sample>
+      <Top animal={who.animal} color={who.color} lit={5} sample>
         <h1>Fix things together.</h1>
         <p className="big">For a coding club, a class or a team. No accounts, no names, no ranking.</p>
         <StickerPicker name="make" value={who} onChange={setWho} />
@@ -351,7 +357,7 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
   const n = club.tickets.length;
   return (
     <>
-      <Top animal={club.members[0]?.animal ?? 'fox'} lit={n}>
+      <Top animal={club.members[0]?.animal ?? 'fox'} color={club.members[0]?.color} lit={n}>
         {gone && (
           <p className="askbox-bad" role="alert">
             {gone} This is the club as we last saw it.

@@ -61,8 +61,8 @@ const under = (r: Road, lies: string, mid: number, p: Piece, deep: number) => {
   return cut > -0.3 ? `inset(${(Math.min(cut, 1.2) * 100).toFixed(1)}% -90px -90px)` : '';
 };
 const TITLE = (24 * Math.PI) / 180,
-  /** Cards and short texts stand up from the road by a few degrees, so they are easier to read. A tall one stands up less, or it would hide what is behind it. */
-  CARD = (7 * Math.PI) / 180,
+  /** Cards and short texts stand up from the road like signs, so they are easier to read. A tall one stands up less, or it would hide what is behind it. */
+  CARD = (17 * Math.PI) / 180,
   /** These hold their lights, so they lie flat with them. */
   HOLDS = '.names, .gate-line, .hourring, .race li';
 /** `#c2400f` or `rgb(194 64 15)` as three numbers from 0 to 1. */
@@ -160,7 +160,7 @@ export function Story() {
                 top: t,
                 high: Math.max(1, b - t),
                 zoom: (el as { currentCSSZoom?: number }).currentCSSZoom ?? 1,
-                up: el.matches('h1, h2') ? TITLE : el.matches(HOLDS) ? 0 : Math.min(CARD, 26 / Math.max(1, b - t)),
+                up: el.matches('h1, h2') ? TITLE : el.matches(HOLDS) ? 0 : Math.min(CARD, 58 / Math.max(1, b - t)),
                 at: old.get(el) ?? '  1.00',
               };
             }),
@@ -201,12 +201,15 @@ export function Story() {
           // Something above you grew.
           scrollTo({ top: scrollY + kept.part.offsetTop - kept.top, behavior: 'instant' });
         }
+        kept.top = kept.part.offsetTop;
         // The places for their lights have moved.
         for (const id of ['start', 'projects', 'reveal', 'reads', 'proof', 'give']) stage.forget?.(SCENES[id]!);
         if (still) arrive(still);
         look();
       },
       look = () => {
+        // Something above you grew, and a scroll came before the news of it. Remembering this place now would lose the one you were at.
+        if (kept.part.offsetTop !== kept.top) return measure();
         const i = marks.findLastIndex((m) => m.top <= scrollY + vh * (on ? 0.25 : 0.5));
         if (i < 0) return;
         const part = parts[Math.min(i, parts.length - 1)]!;

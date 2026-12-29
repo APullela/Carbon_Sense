@@ -1,5 +1,41 @@
 # Decisions
 
+## The lights move again, and the road is smooth, December 29, 2026
+
+The owner wrote that the lights no longer move, that the road looks glitchy, and that things should tilt up until a person can read them well. Where this disagrees with something further down, this counts.
+
+- **The lights fly to the next board again.** When a new board comes into view, its lights leave the board before it and fly down the road in 1.7 seconds, while the orange line uncovers the board. Yesterday we took all flights out, because they broke the pictures. Now the old board keeps its lights, so nothing is torn apart. It happens once for each board, only on the way down, and not when you jump there with the menu.
+- **No picture stands still.** A slow wave runs over every board, and its lights rise and shine one after another. The piles, the ring and the last name stood still before. After 45 seconds without anybody doing anything, all of it rests, as before.
+- **On the road the wheel and the trackpad are followed by our own code** (`glide.ts`). The browser moved the words first, and we could only lay them on the road again afterwards. That was the trembling. Now one step moves the page, the words, the lights and the road together. This replaces the sentence "nobody's wheel is held back". The page still goes exactly as far as it would by itself, and it never moves without somebody scrolling. A finger, the keys, the scroll bar and boxes with their own scroll bar work as everywhere. The flat page isn't touched.
+- **The camera looks down from 39 degrees and not from 30**, on wide windows. Letters are about a third taller for it.
+- **Cards and short texts stand up by up to 17 degrees**, not 7. Together with the camera, a card near you is seen at about 56 degrees.
+- **A light runs along the dashed edges**, away from you, and the lines of the land flow slowly. Both are only decoration.
+
+## Find anything, and two projects side by side, December 29, 2026
+
+The owner asked for more features.
+
+- **One box finds every page, every lesson and the projects we read** (`Find.tsx`). It opens with the magnifier in the dock, the key `/`, or Command and K. Any `owner/project` can be typed too, and is then looked up on GitHub as always. Nothing that is typed there is saved or sent before you choose.
+- **A year of repeats** (`Wait.tsx`) is on the Repeats page: two sliders, and a calendar of 365 dots. It multiplies what you set by the share of repeats in our count of 44 projects. It says **Estimate**, and that your project can be very different. It counts time and no power, because we don't know those computers.
+- **Your whole day** (`HomeDay.tsx`) is on the At home page: the six machines on one line of 24 hours, each at its cleanest time. It uses the same rule as the advice above it, so machines that need somebody awake never start at night. The bars of the hours have the same scale as the ring on the first page, so a flat day looks flat. It isn't shown while we only have old grid numbers.
+- **Two projects can be sent to somebody**: a button copies the page's address with both names in it. Names that aren't in our count are ignored.
+- **Learn ends with a quiz of five questions** (`Quiz.tsx`). It asks only what the lessons above say, so no fact is new. The score isn't saved or sent.
+- **Two projects side by side** (`Versus.tsx`) is on the Repeats page. It uses only our saved count in `data/repeats.json`, says when that was, and leaves out projects with fewer than 100 checks, because a share of so few says little. It also says that this is no grade for a project.
+
+## Pieces from ReactDrops on the other pages, December 29, 2026
+
+The owner asked to use a bunch of pieces from reactdrops.dev for the main parts and the backgrounds.
+
+- **Living map lines lie behind every page but the first and the demo** (`Ground.tsx`). They flow slowly, some are orange, and they bend around the mouse. They show no data, and are faint behind words. The first page keeps its road, and the demo stays plain for a room full of people.
+- **The club's animal is also an enamel pin** (`Pin.tsx`) in the club's color, on the corner of its board. It sways, and you can turn it.
+- **Every page but the first ends with the name in glass** (`Wordmark.tsx`). The first page already ends with the name in lights.
+- **The page that isn't there has balls to throw** (`Shapes.tsx`).
+- **About ends with five cards that spread like a hand of cards** (`Fan.tsx`), one for each thing to do. The dot pictures on them are painted by our own code. On phones, and for less motion, they are a plain row.
+- **The empty box on the privacy page has water that answers the mouse** (`Ripples.tsx`), and small hills stand behind the glass name (`Peaks.tsx`).
+- **Titles on every page have the wide letters of the first page**, a bit smaller, because they take more room.
+- **All in our own colors.** The pieces come late, after words and lights. They stop when nobody sees them and after 45 seconds of rest. Somebody who asked for less motion or more contrast gets still lines or none, and the name as an outline.
+- **Their code isn't in the repo**, for the same reason as the button's: it lies in `src/lab/`, and `src/spare/` has plain stand-ins. See `NEEDS_OWNER.md`.
+
 ## The first page looks like the owner's video, evening of December 28, 2026
 
 The owner sent a screen recording of another site of theirs and said that this page should look like it. Where this disagrees with something further down, this counts. That is so for the flat part at the bottom, for words parallel to the page, for the lights that fly from part to part, and for the fonts of the titles.

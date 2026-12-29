@@ -10,6 +10,7 @@ import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Away } from './Away';
 import { HowWeKnow } from './HowWeKnow';
+import { HomeDay } from './HomeDay';
 import { Each, Pile, usePiles } from './Pile';
 import { Segment } from './Segment';
 import { Said } from './Said';
@@ -258,6 +259,7 @@ export function HomeTool() {
             </a>
           </p>
         </section>
+        {!none && <HomeDay hours={h} mine={mine} at={id} label={aheadLabel(s)} onPick={setId} />}
         {ok && save > 0.5 && (
           <section className="stack">
             <h2>If everyone did</h2>

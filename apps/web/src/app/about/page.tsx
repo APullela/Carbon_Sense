@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Page, Sky } from '@/components/Band';
+import { Fan } from '@/components/Fan';
 import { Pile, Piles } from '@/components/Pile';
 import { WhoDoes } from '@/components/WhoDoes';
 import { OWN } from '@/content/gate';
@@ -69,15 +70,18 @@ export default function About() {
         <section>
           <h2>Look inside</h2>
           <p>
-            All of it is open, under the <a href={`${REPO}/blob/main/LICENSE`}>MIT license</a>.{' '}
+            All our own code is open, under the <a href={`${REPO}/blob/main/LICENSE`}>MIT license</a>.{' '}
             <a href={REPO}>Look at the code</a>, or at <a href={`${REPO}/actions`}>our own runs with the gate</a>.
           </p>
           <p>
-            The letters are Geist and Geist Mono, by Vercel, and Special Gothic Expanded One on the first page. Every
-            picture made of lights is drawn by our own code. Made for Technovation 2027.
+            The letters are Geist and Geist Mono, by Vercel, and Special Gothic Expanded One for the titles. Every
+            picture made of lights is drawn by our own code. The main buttons, the map lines behind the pages, the club
+            pin, the glass name, the fan of cards, the water and the small hills come from{' '}
+            <a href="https://reactdrops.dev">ReactDrops</a>. Made for Technovation 2027.
           </p>
         </section>
       </div>
+      <Fan />
     </Page>
   );
 }

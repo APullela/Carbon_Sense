@@ -1,12 +1,33 @@
 'use client';
 import Link from 'next/link';
+import { GONE } from '@/lib/gone';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
+import dynamic from 'next/dynamic';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { store } from '@/lib/env';
 import { setSound, soundCell } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { stopCell } from '@/lib/page';
 import { visit, wipe } from '@/lib/wipe';
+/** An update took the box away. Pressing again wouldn't bring it back, so it says what does. */
+function Lost({ onClose }: { onGo: (to: string) => void; onClose: () => void }) {
+  return (
+    <dialog className="sheet find" ref={(e) => void (e && !e.open && e.showModal())} onClose={onClose}>
+      <p role="status">{GONE}</p>
+      <button type="button" className="btn" onClick={() => location.reload()}>
+        Reload the page
+      </button>
+    </dialog>
+  );
+}
+const Find = dynamic(
+  () =>
+    import('./Find').then(
+      (m) => m.Find,
+      () => Lost,
+    ),
+  { ssr: false },
+);
 /** `wide`: how wide the word is in our letters, in `em`. It holds the place until the letters are there, so nothing jumps. A test measures them. */
 const ITEMS = [
   { label: 'Problem', stop: 'reveal', href: '/#reveal', wide: 4 },
@@ -58,6 +79,33 @@ export function Bell({ word }: { word?: boolean }) {
         {!on && <path d="M4 3l20 22" />}
       </svg>
       {word && <span>{on ? 'Sound on' : 'Sound off'}</span>}
+    </button>
+  );
+}
+/** `word`: with its name beside it, in the menu of a phone. */
+function Finder({ word, onOpen }: { word?: boolean; onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      className="bell"
+      aria-label={word ? undefined : 'Find anything'}
+      title="Find anything (press /)"
+      onClick={onOpen}
+    >
+      <svg
+        width="28"
+        height="28"
+        viewBox="0 0 28 28"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.8"
+        strokeLinecap="round"
+        aria-hidden="true"
+      >
+        <circle cx="12.500" cy="12.500" r="7.500" />
+        <path d="M18.500 18.500 24 24" />
+      </svg>
+      {word && <span>Find</span>}
     </button>
   );
 }
@@ -190,6 +238,54 @@ export function SiteNav() {
     document.addEventListener('click', f, true);
     return () => document.removeEventListener('click', f, true);
   }, [home, leave]);
+  // Firefox leaves what the Tab key reaches under the dock when it is inside the window. The first page has a road and does this itself.
+  useEffect(() => {
+    if (path === '/') return;
+    const f = (e: FocusEvent) => {
+      const el = e.target as Element;
+      if (el.closest('header, dialog') || !el.matches(':focus-visible')) return;
+      requestAnimationFrame(() => {
+        const top = el.getBoundingClientRect().top,
+          bar = document.querySelector('.nav')!.getBoundingClientRect().bottom;
+        if (top >= 0 && top < bar && document.activeElement === el) scrollBy({ top: top - bar - 24 });
+      });
+    };
+    addEventListener('focusin', f);
+    return () => removeEventListener('focusin', f);
+  }, [path]);
+  // One box that finds everything: the button, the key / or Command and K.
+  const [finds, setFinds] = useState(false),
+    seek = useCallback(() => {
+      menu.current?.close();
+      setFinds(true);
+    }, []),
+    goTo = useCallback(
+      (to: string) => {
+        const url = new URL(to, location.href);
+        if (url.pathname !== location.pathname) return leave(to);
+        if (url.search) {
+          // Already on the page that answers. It listens to the address.
+          history.pushState(null, '', to);
+          dispatchEvent(new PopStateEvent('popstate'));
+        }
+        const part = url.hash && document.getElementById(url.hash.slice(1));
+        if (part) part.scrollIntoView();
+        else scrollTo({ top: 0, behavior: 'instant' });
+      },
+      [leave],
+    );
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      const k = (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k',
+        slash = e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey;
+      if ((!k && !slash) || e.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (slash && (e.target as Element).closest?.('input, textarea, select, [contenteditable]')) return;
+      e.preventDefault();
+      seek();
+    };
+    addEventListener('keydown', f);
+    return () => removeEventListener('keydown', f);
+  }, [seek]);
   const soon = (i: number | null, ms: number) => {
       clearTimeout(wait.current);
       wait.current = window.setTimeout(() => {
@@ -245,6 +341,7 @@ export function SiteNav() {
       </div>
       <div className="nav-right">
         <Bell />
+        <Finder onOpen={seek} />
         <span className="cta">
           <Link href="/repeats" prefetch={false} className="btn" onClick={(e) => follow(e, '')}>
             <span>Find repeats</span>
@@ -276,6 +373,7 @@ export function SiteNav() {
       <dialog ref={menu} id="menu" className="menu" aria-label="Menu">
         <div className="menu-top">
           <Bell word />
+          <Finder word onOpen={seek} />
           <button type="button" className="btn small x" {...asks('close')} onClick={() => menu.current?.close()}>
             Close
           </button>
@@ -311,6 +409,7 @@ export function SiteNav() {
           Find repeats
         </Link>
       </dialog>
+      {finds && <Find onGo={goTo} onClose={() => setFinds(false)} />}
     </header>
   );
 }
