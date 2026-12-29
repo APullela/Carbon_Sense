@@ -6,6 +6,7 @@ import { LESSONS } from '@/content/learn';
 type Item = { say: string; more: string; to: string; words?: string };
 const PAGES: Item[] = [
     { say: 'Repeats', more: 'Which checks did a project run twice?', to: '/repeats', words: 'github project gate' },
+    { say: 'Projects on one line', more: 'Which of them repeat most', to: '/repeats#stand' },
     { say: 'Two projects side by side', more: 'Compare any two of the ones we read', to: '/repeats#versus' },
     {
       say: 'A year of repeats',

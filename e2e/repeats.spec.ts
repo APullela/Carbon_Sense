@@ -295,6 +295,34 @@ test('the hours of a project: one circle for each hour, and the arrow keys tell 
   await box.locator('.when-row i').nth(10).click();
   await expect(say).toContainText('9 checks');
 });
+test('a project lies among the others we read, and the arrow keys walk along the line', async ({ page }) => {
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({
+      json: {
+        total_count: 20,
+        workflow_runs: Array.from({ length: 20 }, (_, i) => run(20 - i, 'push', i < 5 ? 'same' : `t${i}`, 20 - i)),
+      },
+    }),
+  );
+  await page.goto('/repeats');
+  const stand = page.locator('#stand'),
+    line = stand.getByRole('group');
+  await expect(stand.getByRole('heading')).toHaveText(/^\d+ projects on one line$/);
+  await expect(stand.locator('[data-own]')).toHaveCount(0);
+  await line.press('Home');
+  await expect(stand.locator('.stand-say')).toContainText('0%');
+  await line.press('End');
+  await expect(stand.locator('.stand-say')).toContainText('claw-code, 424 of 885');
+  await page.goto('/repeats?of=a/b');
+  await expect(stand.getByRole('heading')).toHaveText('Where does b stand?');
+  // Five passes on the same files: the first is new, four are repeats.
+  await expect(stand.locator('.stand-say')).toHaveText('20%b, 4 of 20 checks were repeats');
+  await expect(stand.locator('[data-own][data-at]')).toHaveCount(1);
+  await line.press('ArrowRight');
+  await expect(stand.locator('.stand-say')).toContainText('claw-code');
+  await line.press('ArrowLeft');
+  await expect(stand.locator('.stand-say')).toContainText('4 of 20');
+});
 test('when GitHub is silent, the suggested projects show what we read earlier, with its date', async ({ page }) => {
   await page.route('https://api.github.com/**', (r) => r.abort());
   await page.goto('/repeats');

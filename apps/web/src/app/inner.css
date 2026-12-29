@@ -318,6 +318,95 @@ dialog.sheet.find {
   margin-top: 18px;
   font-size: 0.9375rem;
 }
+/* Every project we read as a dot. They fall onto the line once, when somebody gets here. */
+.stand {
+  display: grid;
+  gap: 22px;
+}
+.stand-card {
+  position: relative;
+  padding: clamp(18px, 2.6vw, 38px);
+  border-radius: 24px;
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+/* The words stand where few dots ever reach. */
+.stand .stand-say {
+  position: absolute;
+  z-index: 1;
+  top: clamp(18px, 2.6vw, 38px);
+  right: clamp(18px, 2.6vw, 38px);
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  width: 58%;
+  margin: 0;
+  text-align: right;
+  pointer-events: none;
+  .num {
+    font:
+      400 clamp(44px, 8vw, 116px) / 1 'Special Gothic Expanded One',
+      var(--font-word);
+    letter-spacing: -0.03em;
+  }
+  span {
+    max-width: 26ch;
+    overflow-wrap: anywhere;
+  }
+}
+.stand-dots {
+  position: relative;
+  height: clamp(250px, 25vw, 340px);
+  cursor: crosshair;
+  touch-action: pan-y;
+  i {
+    position: absolute;
+    /* By share of the width, so nothing sticks out before the size is known. */
+    left: calc(var(--at) * (100% - 2 * var(--r)));
+    bottom: calc(-1 * var(--r));
+    width: calc(2 * var(--r));
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #9db0b9;
+    border: 1px solid var(--color-ink);
+    transform: translateY(var(--y));
+  }
+  i[data-own] {
+    background: var(--color-heat);
+  }
+  i[data-at] {
+    z-index: 1;
+    outline: 3px solid var(--color-cream);
+    outline-offset: 1px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stand-dots i {
+    transition: transform 0.9s cubic-bezier(0.3, 1.25, 0.5, 1) var(--late);
+  }
+  .stand-dots:not([data-seen]) i {
+    opacity: 0;
+    transform: translateY(calc(var(--y) - 260px));
+  }
+}
+.stand-line {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 2px solid #5f7681;
+  font-size: clamp(0.8125rem, 1.4vw, 1rem);
+  font-variant-numeric: tabular-nums;
+}
+@media (forced-colors: active) {
+  .stand-dots i {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+  .stand-dots i[data-own] {
+    background: Highlight;
+  }
+}
 /* Five questions at the end of Learn. */
 .quiz {
   display: grid;

@@ -96,6 +96,9 @@ export function LightWord({ text }: { text: string }) {
           q && v.h - (q.top + scrollY + q.height / 2) * unit,
           v.tall ? 0.8 : 1,
           q && (q.height / 2) * unit,
+          '',
+          q && (q.left + q.width / 2 - innerWidth / 2) * unit,
+          q && Math.min(v.w * 0.88, (q.width / 2) * unit),
         );
       },
       open: true,

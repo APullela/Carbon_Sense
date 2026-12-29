@@ -12,6 +12,7 @@ import { copyText } from '@/lib/copy';
 import { Past } from './Past';
 import { Said } from './Said';
 import { Veil } from './Veil';
+import { Stand } from './Stand';
 import { Versus } from './Versus';
 import { Wait } from './Wait';
 import { When } from './When';
@@ -113,6 +114,7 @@ export function Repeats() {
           </div>
         </section>
         <Wait />
+        <Stand a={a} />
         <Versus />
         <section className="after-once" id="once">
           <h2>On your own computer too</h2>

@@ -691,8 +691,11 @@ export function word(
   /** Half of the height it may take. */
   most = 1.2,
   id = '',
+  /** How far beside the middle, and half of the width it may take. */
+  side = 0,
+  wide = v.w * 0.88,
 ): Shape {
-  let w = Math.min(v.w * 0.88, ink.ratio * Math.min(1.2, most)),
+  let w = Math.min(wide, ink.ratio * Math.min(1.2, most)),
     h = w / ink.ratio;
   const board = boardOf(v, id, 40);
   if (board) {
@@ -718,7 +721,7 @@ export function word(
     const k = mixed(i),
       [a, b] = ink.dots[k % n] ?? [0.5, 0.5];
     return [
-      (board?.x ?? 0) + (a * 2 - 1) * w,
+      (board?.x ?? side) + (a * 2 - 1) * w,
       up - (b * 2 - 1) * h,
       0,
       size,
