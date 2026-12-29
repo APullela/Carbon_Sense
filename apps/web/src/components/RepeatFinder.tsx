@@ -48,6 +48,8 @@ export type Answer = Found & {
   read: number;
   stopped: Set<number>;
   from?: string;
+  /** GitHub didn't answer, so nobody chose the earlier day. */
+  silent?: boolean;
   cut?: boolean;
 };
 /** Looking twice at the same project in ten minutes asks GitHub once. It only allows 60 questions an hour. */
@@ -129,6 +131,44 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
       };
     raf.current = requestAnimationFrame(run);
   };
+  const result = (out: Answer) => {
+    const hot = new Set(out.repeats.map((r) => r.run.id)),
+      m = hot.size,
+      zero = !m && out.checks.length > 0,
+      mine = out.checks.map((r) => ({
+        hot: hot.has(r.id) && !out.stopped.has(r.id),
+        mint: zero || out.stopped.has(r.id),
+      }));
+    keepLast(out.repo);
+    answer(out);
+    onAnswer(out);
+    set('done');
+    // First they are all there, and then the repeats catch fire one after another while the number runs up.
+    // Without any, the window would stay empty.
+    show(mine.length ? theirs(mine, true) : IDLE, mine.length ? 2.3 : undefined);
+    let last = 0;
+    over(2.1, (k) => {
+      const x = Math.round(m * k);
+      if (x !== last) tick(k);
+      last = x;
+      setUp(x);
+    });
+  };
+  /** What we read of a project on an earlier day. */
+  const before = async (repo: string, silent: boolean): Promise<Answer | null> => {
+    const old = await saved(repo).catch(() => null);
+    return (
+      old && {
+        ...repeats(old.runs),
+        repo,
+        total: old.total,
+        read: old.runs.length,
+        stopped: old.stopped,
+        from: old.on,
+        silent,
+      }
+    );
+  };
   const look = async (text: string) => {
     const repo = projectOf(text);
     // Pressing twice must not ask twice. GitHub counts every question.
@@ -187,30 +227,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
     set('busy');
     say(`Reading the newest checks of ${repo}`);
     asking.current = repo;
-    const result = (out: Answer) => {
-        const hot = new Set(out.repeats.map((r) => r.run.id)),
-          m = hot.size,
-          zero = !m && out.checks.length > 0,
-          mine = out.checks.map((r) => ({
-            hot: hot.has(r.id) && !out.stopped.has(r.id),
-            mint: zero || out.stopped.has(r.id),
-          }));
-        keepLast(repo);
-        answer(out);
-        onAnswer(out);
-        set('done');
-        // First they are all there, and then the repeats catch fire one after another while the number runs up.
-        // Without any, the window would stay empty.
-        show(mine.length ? theirs(mine, true) : IDLE, mine.length ? 2.3 : undefined);
-        let last = 0;
-        over(2.1, (k) => {
-          const x = Math.round(m * k);
-          if (x !== last) tick(k);
-          last = x;
-          setUp(x);
-        });
-      },
-      key = repo.toLowerCase(),
+    const key = repo.toLowerCase(),
       had = seen.get(key);
     if (had && Date.now() - had.at < FRESH) {
       asking.current = '';
@@ -241,17 +258,10 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
       result(out);
     } catch (e) {
       if (c.signal.aborted) return;
-      const old = e instanceof NoAnswer ? await saved(repo).catch(() => null) : null;
+      const old = e instanceof NoAnswer ? await before(repo, true) : null;
       if (c.signal.aborted) return;
       if (old) {
-        result({
-          ...repeats(old.runs),
-          repo,
-          total: old.total,
-          read: old.runs.length,
-          stopped: old.stopped,
-          from: old.on,
-        });
+        result(old);
         return;
       }
       show(IDLE);
@@ -388,7 +398,7 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
               <p>
                 {said}{' '}
                 <button type="button" className="how" onClick={() => void look(TRY[0]!)}>
-                  Try bootstrap
+                  Try freeCodeCamp
                 </button>
                 {drawn === ''
                   ? ', it works without GitHub too.'
@@ -509,7 +519,11 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
           </div>
         )}
         {state === 'done' && a?.from && (
-          <p className="look-note">GitHub didn’t answer just now, so this is what we read on {dayOf(a.from)}.</p>
+          <p className="look-note">
+            {a.silent
+              ? `GitHub didn’t answer just now, so this is what we read on ${dayOf(a.from)}.`
+              : `This is what we read on ${dayOf(a.from)}, not today.`}
+          </p>
         )}
         {state === 'done' && a?.cut && (
           <p className="look-note">
@@ -519,6 +533,26 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
         {state === 'done' && !a?.cut && count && count.checks > n && (
           <p className="look-note num">
             The first page says {count.repeats} of {count.checks}. That was December 23, and we read further back.
+            {!m && count.repeats > 0 && !a?.from && (
+              <>
+                {' '}
+                <button
+                  type="button"
+                  className="how"
+                  onClick={() => {
+                    const repo = a!.repo;
+                    void before(repo, false).then((old) => {
+                      // Somebody may have asked for another project in between.
+                      if (!old || shown.current !== repo || asking.current) return;
+                      toTop();
+                      result(old);
+                    });
+                  }}
+                >
+                  Show what we read earlier
+                </button>
+              </>
+            )}
           </p>
         )}
         {state === 'done' && month && (

@@ -13,7 +13,7 @@ export const PRIVACY: { q: string; a: string }[] = [
   },
   {
     q: 'What does my browser remember?',
-    a: 'Your last settings, the last project you looked up, which findings you said are fine, your club’s key, and when your club’s meeting began. Until you close the tab it also knows where you were on the first page. The demo page also keeps a copy of itself, so it works with the internet off. All of it stays in this browser. Clearing its site data removes it.',
+    a: 'Your last settings, the last project you looked up, how many repeats each project had on the days you looked, which findings you said are fine, your club’s key, and when your club’s meeting began. Until you close the tab it also knows where you were on the first page. The demo page also keeps a copy of itself, so it works with the internet off. All of it stays in this browser. Clearing its site data removes it.',
   },
   {
     q: 'What is in a ticket?',

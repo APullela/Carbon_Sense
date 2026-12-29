@@ -9,10 +9,12 @@ import { OWN } from '@/content/gate';
 import { REPO, SETUP } from '@/content/helper';
 import { note } from '@/lib/note';
 import { copyText } from '@/lib/copy';
+import { Past } from './Past';
 import { Said } from './Said';
 import { Veil } from './Veil';
 import { Versus } from './Versus';
 import { Wait } from './Wait';
+import { Which } from './Which';
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 /** The whole prototype on one page: find the repeats, let a gate be written, and stop them on your own computer too. */
 export function Repeats() {
@@ -49,6 +51,8 @@ export function Repeats() {
     <>
       <RepeatFinder onAnswer={set} />
       <div className="after">
+        {a && <Which a={a} />}
+        {a && <Past a={a} />}
         {list.length > 0 && (
           <section className="after-list" id="list">
             <h2>The newest repeats</h2>

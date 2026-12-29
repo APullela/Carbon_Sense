@@ -113,7 +113,15 @@ main > .sky::after {
 /* The parts of the site as a hand of cards. */
 .fan {
   min-height: 400px;
-  margin-top: clamp(24px, 4vw, 56px);
+  margin-top: clamp(32px, 5vw, 72px);
+}
+.fan h2:not(.repo, .clubcode) {
+  margin: 0;
+  font-size: clamp(26px, 3.1vw, 46px);
+  line-height: 1.08;
+}
+.fan-row img {
+  box-shadow: 0 16px 26px -16px rgb(3 7 9 / 0.55);
 }
 .fan-row {
   display: flex;
@@ -947,5 +955,106 @@ dialog.sheet.find {
 @media print {
   .meet-sign {
     display: none;
+  }
+}
+/* Which check of a project repeats most: one row for each check, one dot for each run. */
+.after-which {
+  display: grid;
+  gap: 24px clamp(28px, 5vw, 80px);
+  > div:first-child p {
+    max-width: 34ch;
+  }
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    max-width: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 10px 20px;
+    padding: 16px 0 20px;
+    border-top: 2px solid var(--color-ink);
+  }
+  h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  li p {
+    margin: 0;
+  }
+  .which-rest {
+    margin: 0;
+  }
+}
+.which-dots {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  i {
+    width: 13px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #b9c5ca, #7f9098 70%);
+  }
+  i[data-hot] {
+    background: radial-gradient(circle at 35% 30%, #ff9a6b, #ff6b2b 60%, #d9500f);
+    box-shadow: 0 0 0 2px var(--color-ink);
+  }
+}
+@media (max-width: 620px) {
+  #past li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+.past-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  height: 14px;
+  border-radius: 7px;
+  background: #d3dadd;
+  overflow: hidden;
+  i {
+    background: #ff6b2b;
+  }
+  i[data-stopped] {
+    background: #1e7f60;
+  }
+}
+.after .past-first {
+  max-width: 62ch;
+  padding-top: 20px;
+  border-top: 2px solid var(--color-ink);
+}
+@media (min-width: 940px) {
+  .after-which {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    .which-rest {
+      grid-column: 2;
+    }
+  }
+}
+@media (forced-colors: active) {
+  .which-dots i {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    &[data-hot] {
+      background: Highlight;
+    }
+  }
+}
+@media (forced-colors: active) {
+  .past-bar {
+    border: 1px solid CanvasText;
+    i {
+      background: Highlight;
+    }
+    i[data-stopped] {
+      background: GrayText;
+    }
   }
 }

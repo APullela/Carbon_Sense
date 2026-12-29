@@ -82,6 +82,17 @@ test('a link opens with its project already looked up', async ({ page, context, 
   await page.goto('/repeats?of=a/b');
   await expect(page.locator('.look-answer')).toContainText('2 of 4 checks were repeats');
   await expect(page.locator('.look-answer')).toContainText('2 min');
+  // The same answer, one row for each check and one dot for each run.
+  const which = page.locator('#which');
+  await expect(which.getByRole('listitem')).toHaveCount(1);
+  await expect(which).toContainText('2 of 4 runs');
+  await expect(which).toContainText('Both ran because of a push.');
+  expect(await which.locator('.which-dots i').evaluateAll((l) => l.map((e) => e.hasAttribute('data-hot')))).toEqual([
+    false,
+    true,
+    false,
+    true,
+  ]);
   // Copying needs a yes from the browser, and only this one can be told to give it.
   if (browserName === 'chromium') {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -214,6 +225,45 @@ test('a slow answer says so, and a project without checks says what that means',
   await expect(say).toContainText('Reading the newest checks of a/b');
   await expect(say).toContainText('GitHub is slow just now');
   await expect(say).toContainText('nothing runs twice there');
+});
+test('a project whose newest checks have no repeats can still show what we read earlier', async ({ page }) => {
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({
+      json: { total_count: 2, workflow_runs: [run(2, 'pull_request', 'y', 5), run(1, 'pull_request', 'x', 1)] },
+    }),
+  );
+  await page.route('https://raw.githubusercontent.com/**', (r) => r.fulfill({ body: flow }));
+  await page.goto('/repeats?of=twbs/bootstrap');
+  await expect(page.locator('.look-answer')).toContainText('Nothing repeated in what we read');
+  await expect(page.locator('#which')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show what we read earlier' }).click();
+  await expect(page.getByText(/^This is what we read on December \d+, 2026, not today\.$/)).toBeVisible();
+  await expect(page.locator('.look-answer')).toContainText('checks were repeats');
+  await expect(page.locator('#which')).toBeVisible();
+  await expect(page.locator('.look-answer h1')).toBeInViewport();
+});
+test('a second look on another day says whether it got better, and can be forgotten', async ({ page }) => {
+  await github(page);
+  await page.goto('/repeats?of=a/b');
+  await expect(page.locator('.past-first')).toBeVisible();
+  await expect(page.locator('#past')).toHaveCount(0);
+  // Three weeks ago, 3 of 4 checks had run twice. Today it is 2 of 4.
+  await page.evaluate(() => {
+    const today = JSON.parse(localStorage.getItem('cs-past:a/b')!);
+    localStorage.setItem(
+      'cs-past:a/b',
+      JSON.stringify([{ on: '2020-12-08', of: 4, repeats: 3, stopped: 0 }, ...today]),
+    );
+  });
+  await page.reload();
+  const past = page.locator('#past');
+  await expect(past.getByRole('heading', { level: 2 })).toHaveText('Fewer repeats than on December 8');
+  await expect(past.getByRole('listitem')).toHaveCount(2);
+  await expect(past.getByRole('listitem').first()).toContainText('75% ran twice, 3 of 4');
+  await expect(past.getByRole('listitem').last()).toContainText('50% ran twice, 2 of 4');
+  await past.getByRole('button', { name: 'Forget these' }).click();
+  await expect(past).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('cs-past:a/b'))).toBe('');
 });
 test('when GitHub is silent, the suggested projects show what we read earlier, with its date', async ({ page }) => {
   await page.route('https://api.github.com/**', (r) => r.abort());

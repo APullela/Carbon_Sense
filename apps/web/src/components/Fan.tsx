@@ -75,9 +75,9 @@ const CARDS = [
     href: '/home',
     name: 'At home',
     says: 'The best hour for the dishwasher',
-    ground: '#f2f4f3',
+    ground: '#bccad0',
     ink: '#12181b',
-    plain: '#5f7681',
+    plain: '#4d646f',
     dots: dots([
       '......x',
       '.....xxx',
@@ -95,7 +95,7 @@ const CARDS = [
   {
     href: '/learn',
     name: 'Learn',
-    says: 'Five questions to play with',
+    says: 'Five questions to try',
     ground: '#ff6b2b',
     ink: '#12181b',
     plain: '#12181b',
@@ -130,16 +130,27 @@ const paint = (c: (typeof CARDS)[number], word: string) => {
   }
   g.fillStyle = c.ink;
   g.font = `400 50px 'Special Gothic Expanded One'`;
-  g.fillText(c.name, 44, 486, WIDE - 88);
-  g.font = `500 25px ${word}`;
-  g.fillText(c.says, 46, 536, WIDE - 88);
+  g.fillText(c.name, 44, 474, WIDE - 88);
+  g.font = `500 32px ${word}`;
+  let line = '',
+    y = 520;
+  for (const w of c.says.split(' ')) {
+    const more = line ? `${line} ${w}` : w;
+    if (line && g.measureText(more).width > WIDE - 92) {
+      g.fillText(line, 46, y);
+      y += 38;
+      line = w;
+    } else line = more;
+  }
+  g.fillText(line, 46, y);
   return el.toDataURL('image/webp', 0.9);
 };
 /** The parts of the site as a hand of cards. Point at one, and it comes up. */
 export function Fan({ not }: { not?: string }) {
   const box = useRef<HTMLDivElement>(null),
     [cards, set] = useState<{ src: string; alt: string; href: string }[]>([]),
-    [still, setStill] = useState(false);
+    [still, setStill] = useState(false),
+    [wide, setWide] = useState(236);
   useEffect(() => {
     let gone = false;
     const eye = new IntersectionObserver(
@@ -148,6 +159,9 @@ export function Fan({ not }: { not?: string }) {
         eye.disconnect();
         // On a phone the cards would cover each other's words. There they lie in a row you can push.
         setStill(stillPlease() || innerWidth < 760);
+        // Side by side, so that no card lies on another one's name.
+        const n = CARDS.filter((c) => c.href !== not).length;
+        setWide(Math.min(236, Math.floor(box.current!.clientWidth / (n * 1.04 + 0.25))));
         const word = getComputedStyle(document.body).fontFamily;
         void document.fonts.load(`400 50px 'Special Gothic Expanded One'`).then(() => {
           if (gone) return;
@@ -176,7 +190,7 @@ export function Fan({ not }: { not?: string }) {
         <Cards
           items={cards}
           ariaLabel="More to do here"
-          cardWidth={236}
+          cardWidth={wide}
           spacing={1.02}
           tilt={9}
           curve={0.12}

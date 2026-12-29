@@ -3,7 +3,7 @@ import { projectOf, wordOf } from '@cs/repeats';
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useState } from 'react';
 import { Main } from './Main';
-export const TRY = ['twbs/bootstrap', 'freeCodeCamp/freeCodeCamp', 'microsoft/vscode'];
+export const TRY = ['freeCodeCamp/freeCodeCamp', 'microsoft/vscode', 'twbs/bootstrap'];
 /** Type a project, or take one of three. The answer opens on its own page, with its own address. */
 export function ProjectBox({
   onLook,

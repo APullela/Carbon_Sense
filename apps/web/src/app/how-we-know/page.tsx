@@ -12,6 +12,7 @@ import real from '@data/scan-real.json';
 import score from '@data/scan-score.json';
 import others from '@data/others.json';
 import { Page, Sky } from '@/components/Band';
+import { Fan } from '@/components/Fan';
 import { GridTable } from '@/components/GridWhy';
 import { Gauge } from '@/components/Gauge';
 import { OpenHash } from '@/components/OpenHash';
@@ -489,6 +490,7 @@ export default function How() {
           </p>
         </Fact>
       </div>
+      <Fan />
     </Page>
   );
 }

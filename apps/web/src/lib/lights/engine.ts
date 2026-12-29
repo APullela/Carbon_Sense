@@ -1525,7 +1525,9 @@ export function start(canvas: HTMLCanvasElement) {
     // The first picture can be dated a little before the clock was started.
     const dt = clamp(gap / 1000 || 0.016, 0.001, 0.05),
       glides = glide.step(dt);
-    drift = gap < 40 && !glides ? clamp(scrollY - lastY, -90, 90) : 0;
+    const went = scrollY - lastY;
+    // Nobody scrolls half a window in one picture. That was a jump, and it is over.
+    drift = gap < 40 && !glides && Math.abs(went) < innerHeight / 2 ? clamp(went, -90, 90) : 0;
     lastY = scrollY;
     brisk += ((t - touched < REST ? 1 : 0) - brisk) * (1 - Math.exp(-dt * 1.6));
     // The discs and the rope of the gate have one clock, so they come to rest together.
