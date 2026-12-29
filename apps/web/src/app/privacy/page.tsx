@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Page, Sky } from '@/components/Band';
+import { Kept } from '@/components/Kept';
 import { Pile, Piles } from '@/components/Pile';
 import { Ripples } from '@/components/Ripples';
 import { PRIVACY } from '@/content/privacy';
@@ -37,6 +38,7 @@ export default function Privacy() {
           </div>
         ))}
       </dl>
+      <Kept />
     </Page>
   );
 }

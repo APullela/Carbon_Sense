@@ -1301,6 +1301,76 @@ dialog.sheet.find {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
+/* What this browser remembers, as a list that can be emptied. */
+.kept {
+  display: grid;
+  gap: 32px clamp(28px, 5vw, 80px);
+  margin-top: clamp(60px, 8vw, 120px);
+  padding: clamp(24px, 4vw, 56px);
+  border-radius: 28px;
+  background: var(--color-ink);
+  color: var(--color-cream);
+  h2 {
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+  }
+  p {
+    max-width: 34ch;
+    margin: 0;
+  }
+  > div {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+    justify-items: start;
+  }
+  ul {
+    display: grid;
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    gap: 8px 24px;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 76px;
+    padding-block: 12px;
+    border-bottom: 1px solid #4b606b;
+    > div {
+      display: grid;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    > div span {
+      color: #c3ced3;
+    }
+    .how {
+      flex: none;
+      color: inherit;
+    }
+  }
+}
+.kept .btn {
+  border-color: #8fa3ad;
+}
+.kept .kept-n {
+  font:
+    400 clamp(88px, 15vw, 210px) / 0.9 'Special Gothic Expanded One',
+    var(--font-word);
+  letter-spacing: -0.03em;
+}
+.kept .kept-none {
+  align-self: center;
+  max-width: 30ch;
+  font-size: 1.3125rem;
+}
+@media (width >= 900px) {
+  .kept {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
 /* Which check of a project repeats most: one row for each check, one dot for each run. */
 .after-which {
   display: grid;

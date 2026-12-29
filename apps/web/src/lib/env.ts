@@ -18,6 +18,13 @@ export const store = {
       /* private window */
     }
   },
+  drop(k: string) {
+    try {
+      localStorage.removeItem(k);
+    } catch {
+      /* private window */
+    }
+  },
 };
 export class Spring {
   v = 0;

@@ -218,6 +218,30 @@ test('the sheet for a club meeting is printed alone, on one page', async ({ page
     await expect(paper).toHaveCount(0);
   }
 });
+test('the privacy page shows what this browser remembers, and forgets it', async ({ page }) => {
+  await page.goto('/privacy');
+  const box = page.locator('#kept');
+  await expect(box.locator('.kept-n')).toHaveText('0');
+  await page.evaluate(() => {
+    localStorage.setItem('cs-last', 'a/b');
+    localStorage.setItem('cs-home', '{"dryer":{"kwh":3,"hours":1}}');
+    localStorage.setItem('cs-club:ABCDEF', '{"key":"hush"}');
+    localStorage.setItem('not-ours', '1');
+  });
+  await page.reload();
+  await expect(box.locator('.kept-n')).toHaveText('3');
+  await expect(box).not.toContainText('hush');
+  await box.getByRole('button', { name: 'Forget: The last project you looked up' }).click();
+  await expect(box.locator('.kept-n')).toHaveText('2');
+  // The key of a club can't come back, so it takes a second press.
+  await box.getByRole('button', { name: 'Forget: Your place in the club ABCDEF' }).click();
+  await expect(box.locator('.kept-n')).toHaveText('2');
+  await box.getByRole('button', { name: 'Forget it for good' }).click();
+  await expect(box.locator('.kept-n')).toHaveText('1');
+  await box.getByRole('button', { name: 'Forget: Your machines at home' }).click();
+  await expect(box).toContainText('Nothing.');
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['not-ours']);
+});
 test('a club meeting has a clock that goes on while you look at another page', async ({ page }) => {
   const bad = listen(page),
     card = page.locator('.meet-card'),

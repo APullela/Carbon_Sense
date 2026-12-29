@@ -49,6 +49,12 @@ const PAGES: Item[] = [
     },
     { say: 'About', more: 'Who made this, and what uses AI', to: '/about' },
     { say: 'Privacy', more: 'What stays on your computer', to: '/privacy' },
+    {
+      say: 'What this browser remembers',
+      more: 'See it, and forget it',
+      to: '/privacy#kept',
+      words: 'delete clear data',
+    },
     { say: 'Start', more: 'The first page', to: '/' },
   ],
   ALL: Item[] = [
