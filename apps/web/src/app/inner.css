@@ -1371,6 +1371,53 @@ dialog.sheet.find {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
+/* Dots behind ribbed glass. The plain picture lies under it, so taking the glass away shows it. */
+.glass {
+  display: grid;
+  gap: 32px;
+  margin-top: clamp(80px, 10vw, 150px);
+}
+.glass-words {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+  p {
+    max-width: 52ch;
+    margin: 0;
+  }
+}
+.glass-look {
+  position: relative;
+  overflow: hidden;
+  height: max(260px, 32vw);
+  max-height: 460px;
+  border-radius: 24px;
+  background: var(--color-ink);
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .glass-soft {
+    filter: blur(14px);
+    transform: scale(1.06);
+  }
+}
+.glass-pane,
+.glass-late {
+  position: absolute;
+  inset: 0;
+}
+.glass-pane {
+  transition:
+    opacity 0.45s,
+    visibility 0.45s;
+}
+.glass-pane[data-off] {
+  opacity: 0;
+  visibility: hidden;
+}
 /* Which check of a project repeats most: one row for each check, one dot for each run. */
 .after-which {
   display: grid;

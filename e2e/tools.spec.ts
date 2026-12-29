@@ -581,3 +581,14 @@ test('whoever is somewhere else reads that the hours are Virginia’s', async ({
     await c.close();
   }
 });
+
+test('the glass on the About page can be taken away and put back', async ({ page }) => {
+  await page.goto('/about#glass');
+  const pane = page.locator('.glass-pane');
+  await expect(pane).toBeVisible();
+  await page.getByRole('button', { name: 'Take the glass away' }).click();
+  await expect(pane).toBeHidden();
+  await expect(page.locator('.glass-look > img')).toBeVisible();
+  await page.getByRole('button', { name: 'Put it back' }).click();
+  await expect(pane).toBeVisible();
+});

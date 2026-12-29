@@ -55,6 +55,12 @@ const PAGES: Item[] = [
       to: '/privacy#kept',
       words: 'delete clear data',
     },
+    {
+      say: 'Can you count the repeats?',
+      more: 'Dots behind ribbed glass',
+      to: '/about#glass',
+      words: 'picture play look',
+    },
     { say: 'Start', more: 'The first page', to: '/' },
   ],
   ALL: Item[] = [
