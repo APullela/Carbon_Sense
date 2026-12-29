@@ -32,6 +32,8 @@ for (const path of PATHS) {
     await page.waitForFunction(() =>
       document
         .getAnimations()
+        // What follows the scroll has no end of its own. Only rows of dots do, never words.
+        .filter((a) => a.timeline instanceof DocumentTimeline)
         .every((a) => a.playState === 'finished' || a.effect?.getComputedTiming().endTime === Infinity),
     );
     const r = await new AxeBuilder({ page })

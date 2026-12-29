@@ -20,6 +20,7 @@ import { GONE } from '@/lib/gone';
 import { AskClaude } from './AskClaude';
 import { Code, Diff } from './Diff';
 import { Hold } from './Hold';
+import { Looks } from './Looks';
 import { Pile, usePiles } from './Pile';
 import { ProjectBox } from './ProjectBox';
 import { HowToHelper, Prove, type Chosen } from './Prove';
@@ -56,32 +57,6 @@ const memo = (name: string) => `cs-fine:${name}`,
   /** Every round of small projects the scanner was tried on. */
   TRIED = [real.students, real.fresh, real.java, real.newest],
   mark = (f: Finding) => `${f.rule}:${f.file}:${f.code.split('\n')[0]!.trim()}`;
-/** Everything the scanner knows, in its own words, so nobody has to guess what it looks for. */
-function Looks() {
-  const all = Object.entries(RULES),
-    list = (ci: boolean) => all.filter(([id]) => id.startsWith('ci-') === ci).map(([, r]) => r);
-  return (
-    <section className="stack" aria-labelledby="looks" style={{ gap: 36 }}>
-      <h2 id="looks">What it looks for</h2>
-      {[false, true].map((ci) => (
-        <div key={String(ci)} className="stack" style={{ gap: 18 }}>
-          <h3>{ci ? 'In GitHub Actions' : 'In your code'}</h3>
-          <ul className="looks">
-            {list(ci).map((r) => (
-              <li key={r.name}>
-                <b>{r.name}</b>
-                <p>{r.why}</p>
-                <p className="hint">
-                  <b>Fine when:</b> {r.fineWhen.charAt(0).toLowerCase() + r.fineWhen.slice(1)}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </section>
-  );
-}
 /** Two fixes can both need the same import. One copy is enough. */
 export function together(list: Edit[]): Edit[] {
   const seen = new Set<string>();
@@ -610,7 +585,11 @@ export function Scanner() {
               </p>
             </div>
           </div>
-          <Looks />
+          <Looks
+            onTry={(name, file) =>
+              scan({ name, files: [file], all: 1, from: 'sample', note: 'We wrote this one to show the pattern.' })
+            }
+          />
           <Veil />
         </div>
       </>

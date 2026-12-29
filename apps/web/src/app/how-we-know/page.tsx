@@ -52,24 +52,44 @@ const big = study.list.filter((x) => x.checks >= 50),
   some = big.filter((x) => x.repeats),
   none = big.filter((x) => !x.repeats),
   user = others.hits[0]!;
+/** Every one of them as a dot, and the ones the number is about in color. Two lines with round ends draw them all, so 568 dots are only a few letters each. */
+function Dots({ some, of, wide, tone }: { some: number; of: number; wide: number; tone?: 'good' | 'plain' }) {
+  const at = (to: number) =>
+    Array.from({ length: to }, (_, i) => `M${(i % wide) + 0.5} ${Math.floor(i / wide) + 0.5}h0`).join('');
+  return (
+    <svg
+      className="dots"
+      data-tone={tone}
+      viewBox={`0 0 ${wide} ${Math.ceil(of / wide)}`}
+      style={{ maxWidth: wide * 18 }}
+      aria-hidden="true"
+    >
+      <path d={at(of)} />
+      <path d={at(some)} />
+    </svg>
+  );
+}
 /** One number, what it says, and, folded up, where it comes from and what could be wrong with it. */
 function Fact({
   id,
   big,
   says,
   wide,
+  dots,
   children,
 }: {
   id?: string;
   big: ReactNode;
   says: ReactNode;
   wide?: boolean;
+  dots?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <details className="fact" id={id} data-wide={wide ? '' : undefined}>
       <summary>
         <b className="num">{big}</b>
+        {dots}
         <span>{says}</span>
         <i>How we know</i>
       </summary>
@@ -102,6 +122,7 @@ export default function How() {
           id="count"
           wide
           big={`1 in ${ONE_IN}`}
+          dots={<Dots some={1} of={ONE_IN} wide={ONE_IN} />}
           says="checks at well-known projects had already passed on the same files"
         >
           <p>
@@ -174,7 +195,12 @@ export default function How() {
             <a href={`${REPO}/blob/main/tools/repeats.mjs`}>Count it yourself</a>
           </p>
         </Fact>
-        <Fact id="small" big={`1 in ${SMALL.oneIn}`} says="checks were repeats in small projects too">
+        <Fact
+          id="small"
+          big={`1 in ${SMALL.oneIn}`}
+          dots={<Dots some={1} of={SMALL.oneIn} wide={SMALL.oneIn} />}
+          says="checks were repeats in small projects too"
+        >
           <p>
             On December 25, 2026 we counted the same way in {n(SMALL.projects)} projects with 1 to 20 stars, picked by
             the day they were made. {SMALL.checking} of them had checks to compare, and {n(SMALL.repeats)} of their{' '}
@@ -199,7 +225,12 @@ export default function How() {
             <a href={`${REPO}/blob/main/tools/small.mjs`}>Count it yourself</a>
           </p>
         </Fact>
-        <Fact id="gate" big={`${OWN.full} to ${OWN.skipped}`} says="seconds, for our own check with the gate in front">
+        <Fact
+          id="gate"
+          big={`${OWN.full} to ${OWN.skipped}`}
+          dots={<Dots some={OWN.skipped} of={OWN.full} wide={OWN.full} tone="good" />}
+          says="seconds, for our own check with the gate in front"
+        >
           <p>
             On December 24, 2026 our check took {OWN.full} seconds. We pushed again without changing a file, and it
             stopped after {OWN.skipped}. <a href={OWN.first}>The first run</a>, <a href={OWN.second}>the second run</a>
@@ -213,6 +244,7 @@ export default function How() {
           id="ai"
           wide
           big={`${reads.unsure} of ${reads.jobs}`}
+          dots={<Dots some={reads.unsure} of={reads.jobs} wide={71} tone="plain" />}
           says="real jobs are too much for plain rules, so an AI reads them"
         >
           <p>
@@ -245,6 +277,7 @@ export default function How() {
         <Fact
           id="scanner"
           big={`${real.newest.wrong} of ${real.newest.found}`}
+          dots={<Dots some={real.newest.wrong} of={real.newest.found} wide={51} />}
           says="things our scanner found in new projects were wrong"
         >
           <p>
@@ -280,7 +313,12 @@ export default function How() {
             look, {real.small} are too small to matter, and {real.wrong} {real.wrong === 1 ? 'is' : 'are'} wrong.
           </p>
         </Fact>
-        <Fact id="sample" big="1 of 3" says="fixes we measured made a real difference">
+        <Fact
+          id="sample"
+          big="1 of 3"
+          dots={<Dots some={1} of={3} wide={3} tone="good" />}
+          says="fixes we measured made a real difference"
+        >
           <p>
             We ran three of the scanner’s fixes on Lemonade, our sample project, 12 times each way on an{' '}
             {proofs[0]!.proof.machine} on December 23, 2026.
@@ -329,6 +367,7 @@ export default function How() {
           wide
           id="programs"
           big={`${real.programs.broke} of ${real.programs.tried}`}
+          dots={<Dots some={real.programs.broke} of={real.programs.tried} wide={40} />}
           says="test programs broke when we first tried the scanner’s fixes"
         >
           <p>
@@ -434,6 +473,7 @@ export default function How() {
         <Fact
           id="others"
           big={`${others.hits.length} of ${others.projects}`}
+          dots={<Dots some={others.hits.length} of={others.projects} wide={22} tone="good" />}
           says="projects has a tool that can skip repeats"
         >
           <p>
