@@ -11,6 +11,7 @@ The owner wrote that the lights no longer move, that the road looks glitchy, and
 - **Cards and short texts stand up by up to 17 degrees**, not 7. Together with the camera, a card near you is seen at about 56 degrees.
 - **A light runs along the dashed edges**, away from you, and the lines of the land flow slowly. Both are only decoration.
 - **“Projects on one line” shows every project we read at least 100 checks of as one dot.** Dots only move up to make room, never sideways, so each stands at its true share. A project somebody looks up gets an orange dot, but only from 12 checks on: with fewer, one repeat would move it too far. We say that it shows nothing about how good a project is, and that a new answer covers only the newest checks.
+- **The sheet for a club meeting is made by the browser's own print window**, not as a file from us. It follows the chosen 30, 45 or 60 minutes, fits one page of Letter or A4, and has room for guesses before the page shows the real number.
 - **On wide windows the 404 of lights stands large beside the words.** It was small above them.
 
 ## Find anything, and two projects side by side, December 29, 2026

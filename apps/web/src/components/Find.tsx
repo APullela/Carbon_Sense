@@ -45,7 +45,7 @@ const PAGES: Item[] = [
       say: 'Run your first meeting',
       more: 'A clock for a club or a class',
       to: '/club#meeting',
-      words: 'timer lesson plan teacher',
+      words: 'timer lesson plan teacher print sheet paper',
     },
     { say: 'About', more: 'Who made this, and what uses AI', to: '/about' },
     { say: 'Privacy', more: 'What stays on your computer', to: '/privacy' },

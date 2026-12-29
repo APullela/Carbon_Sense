@@ -192,6 +192,32 @@ test('two people share a club from start to finish', async ({ browser }) => {
   expect(bad).toEqual([]);
 });
 
+test('the sheet for a club meeting is printed alone, on one page', async ({ page }) => {
+  // The real print window would wait for a person.
+  await page.addInitScript(() => {
+    window.print = () => void document.documentElement.setAttribute('data-asked', '');
+  });
+  await page.goto('/club');
+  await page.getByRole('radio', { name: '30 minutes' }).check({ force: true });
+  await page.getByRole('button', { name: 'Print the sheet' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-asked', '');
+  const paper = page.locator('.sheet[data-print]');
+  await expect(paper).toBeHidden();
+  await page.emulateMedia({ media: 'print' });
+  await expect(paper).toBeVisible();
+  await expect(paper).toContainText('CarbonSense, 30 minutes');
+  await expect(paper.locator('.sheet-min').last()).toHaveText('26 to 30 min');
+  await expect(page.locator('main')).toBeHidden();
+  for (const format of ['Letter', 'A4']) {
+    // `null` lets the PDF choose paper by itself.
+    await page.emulateMedia({ media: null });
+    await page.getByRole('button', { name: 'Print the sheet' }).click();
+    const pdf = (await page.pdf({ format })).toString('latin1');
+    expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
+    // Once it is printed, the page is a page again.
+    await expect(paper).toHaveCount(0);
+  }
+});
 test('a club meeting has a clock that goes on while you look at another page', async ({ page }) => {
   const bad = listen(page),
     card = page.locator('.meet-card'),

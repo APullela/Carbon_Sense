@@ -1160,6 +1160,147 @@ dialog.sheet.find {
     display: none;
   }
 }
+/* One page of paper. All its sizes hang on the letter size, so the picture and the print are the same page. */
+.onpaper {
+  display: grid;
+  gap: 28px clamp(28px, 5vw, 80px);
+  align-items: center;
+  margin-top: clamp(48px, 6vw, 90px);
+  > div:first-child {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    p {
+      max-width: 40ch;
+      margin: 0;
+    }
+  }
+}
+.onpaper-look {
+  container-type: inline-size;
+  height: clamp(300px, 34vw, 470px);
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--color-ink);
+  .sheet {
+    width: 50em;
+    margin: 3em auto 0;
+    padding: 3em;
+    font-size: min(1.6cqw, 13px);
+    background: #fff;
+    transform: perspective(1100px) rotateX(14deg) rotate(-2deg);
+    transform-origin: 50% 0;
+  }
+}
+.sheet {
+  color: #12181b;
+  line-height: 1.4;
+  :is(h3, h4, p, ol) {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+    font-size: 1em;
+  }
+  h3 {
+    font-size: 2.1em;
+  }
+  h4 {
+    font-family: inherit;
+    font-size: 1.2em;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  ol {
+    list-style: none;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 7em 1fr;
+    gap: 1em;
+    margin-top: 1.1em;
+    padding-top: 1.1em;
+    border-top: 1px solid #12181b;
+    break-inside: avoid;
+  }
+  table {
+    width: 100%;
+    margin-top: 0.9em;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  :is(th, td) {
+    padding: 0.45em 0.7em;
+    border: 1px solid #8fa3ad;
+    font-size: 1em;
+  }
+  td {
+    width: 25%;
+    height: 2.2em;
+    text-align: right;
+  }
+  :is(th, td):first-child {
+    width: 50%;
+  }
+}
+.sheet-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.sheet-line {
+  display: flex;
+  flex: 1 1 40%;
+  gap: 0.6em;
+  align-items: end;
+  min-height: 2.5em;
+  i {
+    flex: 1;
+    border-bottom: 1px solid #8fa3ad;
+  }
+}
+.sheet-line[data-long] {
+  flex-basis: 100%;
+}
+.sheet-two {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.6em;
+}
+.sheet-code {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+  margin-top: 0.9em;
+  span {
+    margin-right: 0.6em;
+  }
+  i {
+    width: 2.4em;
+    aspect-ratio: 1;
+    border: 1px solid #12181b;
+    border-radius: 0.3em;
+  }
+}
+.sheet[data-print] {
+  display: none;
+}
+@media print {
+  .onpaper {
+    display: none;
+  }
+  .sheet[data-print] {
+    display: block;
+    font-size: 11.5pt;
+  }
+  body:has(> .sheet[data-print]) > :not(.sheet[data-print]) {
+    display: none !important;
+  }
+}
+@media (width >= 900px) {
+  .onpaper {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
 /* Which check of a project repeats most: one row for each check, one dot for each run. */
 .after-which {
   display: grid;

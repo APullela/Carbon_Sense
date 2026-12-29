@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { FRESH, LENGTHS, MEETING, PLAN, readMeeting, STEPS, where, type Meeting as Plan } from '@/content/meeting';
 import { store } from '@/lib/env';
+import { Sheet } from './Sheet';
 
 /** A first meeting in five steps, with a clock. It goes on while you are on another page, because the browser remembers when it began. */
 export function Meeting() {
@@ -126,6 +127,7 @@ export function Meeting() {
           ))}
         </ol>
       </div>
+      <Sheet length={plan.length} />
     </section>
   );
 }
