@@ -784,6 +784,105 @@ dialog.sheet.find {
   }
 }
 /* A club's first meeting: a big clock over a road of five pieces. Each piece is as long as its minutes, and the time drives along it. */
+.crowd {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: clamp(620px, 46vw, 760px);
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+.crowd-field {
+  position: absolute;
+  inset: 0;
+}
+/* The words stand in a dark pool, so a sticker that flies by never makes them hard to read. */
+.crowd-words {
+  position: relative;
+  display: grid;
+  gap: 22px;
+  justify-items: center;
+  width: min(100%, 860px);
+  padding: 84px 24px;
+  text-align: center;
+  background: radial-gradient(closest-side, var(--color-ink) 78%, transparent);
+}
+.crowd-words h2 {
+  max-width: 16ch;
+}
+.crowd-words .line {
+  justify-content: center;
+}
+/* As tall with a sticker as without one, so nothing below jumps. */
+.crowd-pick {
+  display: grid;
+  gap: 8px;
+  place-items: center;
+  align-content: center;
+  min-height: 200px;
+}
+.crowd-ask {
+  display: grid;
+  place-items: center;
+  width: 142px;
+  height: 142px;
+  margin: 4px;
+  border: 3px dashed #5b6f7a;
+  border-radius: 50%;
+  font:
+    400 64px / 1 'Special Gothic Expanded One',
+    var(--font-word);
+}
+.crowd-got {
+  display: block;
+  animation: crowd-got 500ms var(--ease);
+}
+@keyframes crowd-got {
+  from {
+    opacity: 0;
+    transform: scale(0.5) rotate(-24deg);
+  }
+}
+@media (max-width: 700px) {
+  .crowd {
+    min-height: 780px;
+  }
+  .crowd-words {
+    padding-block: 72px;
+    background: linear-gradient(transparent, var(--color-ink) 13% 87%, transparent);
+  }
+  .crowd-pick {
+    min-height: 224px;
+  }
+  /* Room for two buttons, so the first one stays under the finger. */
+  .crowd-words .line {
+    align-content: start;
+    min-height: 116px;
+  }
+}
+.crowd-wall {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 18px;
+  padding: 18px;
+  place-items: center;
+}
+.crowd-wall img {
+  width: 72px;
+  height: 72px;
+}
+@media (forced-colors: active) {
+  .crowd {
+    border: 1px solid;
+  }
+  .crowd-field {
+    display: none;
+  }
+}
 .meet {
   display: grid;
   gap: 24px;

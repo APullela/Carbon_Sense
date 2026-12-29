@@ -3,10 +3,11 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ANIMALS, cleanCode, COLORS, stickerName, type Animal, type Color } from '@/content/stickers';
 import { ask, DOWN } from '@/lib/ask';
-import { store } from '@/lib/env';
+import { stillPlease, store } from '@/lib/env';
 import type { ClubTicket, ClubView } from '@/lib/server/clubs';
 import { gramWords, kwhWords, less, pct, ruleName, shown, yearly } from '@/lib/ticket';
 import { Command } from './Copy';
+import { Crowd } from './Crowd';
 import { Hold } from './Hold';
 import { LightAnimal } from './LightAnimal';
 import { HowWeKnow } from './HowWeKnow';
@@ -229,6 +230,13 @@ function Door({ open }: { open: (code: string) => void }) {
           </section>
           <Front />
         </div>
+        <Crowd
+          make={(w) => {
+            setWho(w);
+            scrollTo({ top: 0, behavior: stillPlease() ? 'instant' : 'smooth' });
+            document.querySelector<HTMLElement>('.club-words .main')?.focus({ preventScroll: true });
+          }}
+        />
         <Meeting />
         <Shared />
         <Veil />

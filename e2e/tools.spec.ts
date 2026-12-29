@@ -233,6 +233,23 @@ test('a club meeting has a clock that goes on while you look at another page', a
   expect(bad).toEqual([]);
 });
 
+test('48 stickers: the page picks one, and taking it puts it on the club you are about to make', async ({ page }) => {
+  const bad = listen(page);
+  await page.goto('/club');
+  const crowd = page.locator('.crowd');
+  await expect(crowd.getByRole('heading')).toHaveText('48 stickers. Which one is your club?');
+  await crowd.getByRole('button', { name: 'Pick one for me' }).click();
+  const first = await crowd.locator('.crowd-pick').innerText();
+  await crowd.getByRole('button', { name: 'Pick another' }).click();
+  await expect(crowd.locator('.crowd-pick')).not.toHaveText(first.trim());
+  const name = (await crowd.locator('.crowd-pick').innerText()).trim();
+  await crowd.getByRole('button', { name: 'Take this one' }).click();
+  const make = page.getByRole('button', { name: `Make a club as the ${name.toLowerCase()}` });
+  await expect(make).toBeFocused();
+  await expect(make).toBeInViewport();
+  expect(bad).toEqual([]);
+});
+
 test('a shared ticket shows to everybody only after the owner says yes', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'all browsers share one small database here');
   const bad = listen(page),
