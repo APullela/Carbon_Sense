@@ -29,8 +29,6 @@ const day = () => {
   };
 };
 export const HOURS: Scene = {
-  stands: true,
-  over: 40,
   shape: (v) => {
     const { clean, best: from, length } = day();
     return best().v.length === 24 ? ring(v, clean, from, length) : cloth(v);
@@ -39,7 +37,7 @@ export const HOURS: Scene = {
   turns: true,
 };
 /** The next 24 hours as a ring of lights. Turn it, and the page goes from night to day with it. */
-export function Ring() {
+export function Ring({ title }: { title?: string }) {
   const s = useCell(gridCell),
     h = s.grid.next24,
     b = useMemo(
@@ -110,7 +108,7 @@ export function Ring() {
             y = q.top + q.height / 2;
           // On the road the hour in the middle goes with its ring, too.
           el.querySelector<HTMLElement>('.ring-in')!.style.opacity =
-            stage.road && at ? at(x, y, 0.5)[2].toFixed(2) : stage.road ? '0' : '';
+            stage.road && at ? clamp(at(x, y, 0.5)[2]).toFixed(2) : stage.road ? '0' : '';
           marks.forEach((m, i) => {
             // From left to right, the way the stream comes in.
             const a = i ? parseFloat(m.parentElement!.style.getPropertyValue('--a')) * (Math.PI / 180) : 0,
@@ -133,7 +131,7 @@ export function Ring() {
   return (
     <div ref={box} className="hours">
       <div className="hours-words">
-        <h2 data-calm="">Run the rest when power is cleaner.</h2>
+        <h2 data-calm="">{title ?? 'Run the rest when power is cleaner.'}</h2>
         <p className="hours-answer" data-calm="">
           {none ? (
             none
@@ -162,67 +160,69 @@ export function Ring() {
           Plan a job
         </Link>
       </div>
-      <div
-        className="hourring"
-        data-asking={s.asking ? '' : undefined}
-        role="slider"
-        tabIndex={0}
-        aria-label="The next 24 hours"
-        aria-valuemin={0}
-        aria-valuemax={23}
-        aria-valuenow={i}
-        aria-valuetext={
-          s.asking
-            ? 'Reading the forecast'
-            : `${clock(here.at)}, ${Math.round(here.grams)} grams per kilowatt-hour${!none && i === b.start ? `, the cleanest start for a ${JOB}-hour job` : ''}`
-        }
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { a: angle(e), from: goal.current };
-        }}
-        onPointerMove={(e) => {
-          const d = drag.current;
-          if (!d) return;
-          let k = angle(e) - d.a;
-          if (k > Math.PI) k -= Math.PI * 2;
-          if (k < -Math.PI) k += Math.PI * 2;
-          d.a += k;
-          d.from -= k / STEP;
-          spin(d.from);
-        }}
-        onPointerUp={() => {
-          drag.current = null;
-          spin(Math.round(goal.current));
-        }}
-        onPointerCancel={() => {
-          drag.current = null;
-          spin(Math.round(goal.current));
-        }}
-        onKeyDown={(e) => {
-          const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-          if (!d) return;
-          e.preventDefault();
-          spin(Math.round(goal.current) + d);
-        }}
-      >
-        <i className="ring-mark" aria-hidden="true" />
-        {h.map((x, k) =>
-          k % 3 ? null : (
-            <span
-              key={k}
-              aria-hidden="true"
-              style={{ '--a': `${((k + 0.5 - turn) / 24) * 360}deg` } as React.CSSProperties}
-            >
-              <i data-row="">{clock(x.at)}</i>
-            </span>
-          ),
-        )}
-        <b className="ring-mid" aria-hidden="true" />
-        <div className="ring-in" aria-hidden="true">
-          <div data-calm="" data-row="">
-            <b>{clock(here.at)}</b>
-            <span className="num">{Math.round(here.grams)} g per kWh</span>
-            <small>Turn the ring</small>
+      <div className="ring-board board">
+        <div
+          className="hourring"
+          data-asking={s.asking ? '' : undefined}
+          role="slider"
+          tabIndex={0}
+          aria-label="The next 24 hours"
+          aria-valuemin={0}
+          aria-valuemax={23}
+          aria-valuenow={i}
+          aria-valuetext={
+            s.asking
+              ? 'Reading the forecast'
+              : `${clock(here.at)}, ${Math.round(here.grams)} grams per kilowatt-hour${!none && i === b.start ? `, the cleanest start for a ${JOB}-hour job` : ''}`
+          }
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = { a: angle(e), from: goal.current };
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current;
+            if (!d) return;
+            let k = angle(e) - d.a;
+            if (k > Math.PI) k -= Math.PI * 2;
+            if (k < -Math.PI) k += Math.PI * 2;
+            d.a += k;
+            d.from -= k / STEP;
+            spin(d.from);
+          }}
+          onPointerUp={() => {
+            drag.current = null;
+            spin(Math.round(goal.current));
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+            spin(Math.round(goal.current));
+          }}
+          onKeyDown={(e) => {
+            const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+            if (!d) return;
+            e.preventDefault();
+            spin(Math.round(goal.current) + d);
+          }}
+        >
+          <i className="ring-mark" aria-hidden="true" />
+          {h.map((x, k) =>
+            k % 3 ? null : (
+              <span
+                key={k}
+                aria-hidden="true"
+                style={{ '--a': `${((k + 0.5 - turn) / 24) * 360}deg` } as React.CSSProperties}
+              >
+                <i data-row="">{clock(x.at)}</i>
+              </span>
+            ),
+          )}
+          <b className="ring-mid" aria-hidden="true" />
+          <div className="ring-in" aria-hidden="true">
+            <div data-calm="" data-row="">
+              <b>{clock(here.at)}</b>
+              <span className="num">{Math.round(here.grams)} g per kWh</span>
+              <small>Turn the ring</small>
+            </div>
           </div>
         </div>
       </div>

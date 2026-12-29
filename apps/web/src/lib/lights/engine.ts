@@ -3,10 +3,12 @@ import { REST } from '../page';
 import { ball } from './ball';
 import { FEW, N } from './data';
 import { eyeAt, LOOK, sight, square, thick as thickAt, under, type Pose } from './floor';
-import { onRoad, PATH, paver, stepOf, stood, type Paved, type Stone, type Way } from './road';
+import { lean, onRoad, PATH, paver, SLANT, type Paved, type Way, type Wipe } from './road';
 import { leaned, remeasure, view, type Shape, type View } from './shapes';
 import { drawnCell, perCell, stage, type Eye, type Scene } from './stage';
 import { tiler, type Lifted, type Tile } from './tiles';
+/** How many seconds a wipe over a board takes. */
+const WIPE = 0.8;
 /** How many boxes of words the lights know about, and at how many places the stream can bend. */
 const WORDS = 14,
   BENDS = 17,
@@ -47,8 +49,10 @@ uniform vec3 front;
 uniform vec2 win, scale, middleA, middleB, mouse, lift, spin;
 /* Waves, and streaming. */
 uniform vec2 moveA, moveB;
-/* The road of the first page: how each picture is on it, and how clear one that stands is. Half the width of the picture. Its light size. How much larger the old picture's numbers are. */
-uniform vec3 standA, standB; uniform vec2 clears; uniform float belt, seat, fit;
+/* The road of the first page: is each picture on it? Half the width of the picture. Its light size. How much larger the old picture's numbers are. */
+uniform vec2 lies; uniform float belt, seat, fit;
+/* The edge that wipes over a board and leaves its lights behind it: where it is, and the middle that it slants around. */
+uniform vec2 wipe;
 /* Discs under the mouse: their middles, how far the mouse is from there, how strongly they swirl, and how far they have turned. */
 uniform vec4 stir[${STIRS}]; uniform vec2 stirs[${STIRS}];
 /* The words: where no light may be, and around what the travelling lights part. */
@@ -156,12 +160,13 @@ vec3 spot(float T, float n, float n2, float d, out float shade, out float past, 
   s.y+=2.*L;
   /* The road takes it along, for as long as it belongs to its picture. */
   zoom=1.; clear=1.;
-  if(hinge.y>0.){
+  if(cam.w>0.){
     vec2 q=s*pane, Q=q; float z, c;
+    clear=step(q.x-${SLANT}*(q.y-wipe.y),wipe.x);
     /* The middles of the circles it leaves and comes to. */
-    vec2 A0=vec2((wa.y*fit*scale.y*.1+2.*lift.x)*pane.y,abs(wa.z)), B0=vec2((wb.y*scale.y*.1+2.*lift.y)*pane.y,abs(wb.z));
-    if(hold.x>0.){ vec2 A=path(q,standA,clears.x,A0,z,c); Q+=(A-q)*hold.x; zoom+=(z-1.)*hold.x; clear*=1.+(c-1.)*hold.x; }
-    if(hold.y>0.){ vec2 B=path(q,standB,clears.y,B0,z,c); Q+=(B-q)*hold.y; zoom+=(z-1.)*hold.y; clear*=1.+(c-1.)*hold.y; }
+    vec2 A0=vec2((wa.y*fit*scale.y*.1+2.*lift.x)*pane.y,lean.y), B0=vec2((wb.y*scale.y*.1+2.*lift.y)*pane.y,lean.w);
+    if(hold.x>0.){ vec2 A=path(q,lies.x,A0,z,c); Q+=(A-q)*hold.x; zoom+=(z-1.)*hold.x; clear*=1.+(c-1.)*hold.x; }
+    if(hold.y>0.){ vec2 B=path(q,lies.y,B0,z,c); Q+=(B-q)*hold.y; zoom+=(z-1.)*hold.y; clear*=1.+(c-1.)*hold.y; }
     s=Q/pane;
   }
   /* On its way a light goes around the words. */
@@ -176,7 +181,7 @@ vec3 spot(float T, float n, float n2, float d, out float shade, out float past, 
     if(q<1.&&q>1e-3) s+=mouseOn*(d/length(d))/vec2(asp,1.)*.075*sin(3.14159*sqrt(q))*(1.-q);
   }
   /* It stays away from the dock, also where it goes around words or the mouse. */
-  if(hinge.y>0.) clear*=1.-smoothstep(hinge.z*.5,hinge.z*.8,s.y*pane.y-hinge.x);
+  if(cam.w>0.) clear*=1.-smoothstep(bend.z*.94,bend.z,s.y*pane.y+cam.w*.5);
   return vec3(s,far);
 }
 void main(){
@@ -250,7 +255,7 @@ const WORD = ':is(h1, h2, h3, p, label, .dial)',
   TEXT = `[data-lights] ${WORD}`;
 const FLAT = { tilt: 0, high: 1 };
 const U =
-  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl tilt pane off side dim upBox upZ puff lean standA standB clears belt seat fit along hinge stir stirs'.split(
+  't was time fly gate gateOn pull few open mouseOn asp wide flow drip pace win scale middleA middleB mouse lift spin moveA moveB calm part river front whirl tilt pane off side dim upBox upZ puff lean lies belt seat fit wipe cam bend stir stirs'.split(
     ' ',
   );
 type Now = {
@@ -278,6 +283,7 @@ type Now = {
   front: Front;
   drip: number;
   /** The tilted map of Explore. */ floor?: Floor;
+  /** The edge that wipes its lights in. */ wipe?: Wipe;
 };
 type Place = {
   scene: Scene;
@@ -465,7 +471,7 @@ function freeze({
       small = 1,
       shine = 1;
     if (road) {
-      const mid = vh / 2 - road.road.top,
+      const mid = -road.road.vh / 2,
         X0 = X,
         Y0 = Y - mid;
       for (let j = 0; j < 2; j++) {
@@ -473,7 +479,8 @@ function freeze({
         if (!held) continue;
         // The middle of the circle it leaves or comes to.
         const disc = (j ? b : a).whirl,
-          high = disc?.[i + 2] ? disc[i + 1]! * (j ? 1 : fit) * px + lift[j]! * vh - mid : null,
+          high =
+            disc?.[i + 2] && (j ? b : a).lean?.ball ? disc[i + 1]! * (j ? 1 : fit) * px + lift[j]! * vh - mid : null,
           on = onRoad(road.road, ways[j]!, X0, Y0, high);
         X += (on[0] - X0) * held;
         Y += (on[1] - Y0) * held;
@@ -695,45 +702,25 @@ export function start(canvas: HTMLCanvasElement) {
     /** Was the last one drawn, or was there nothing new? */
     busy = true,
     /** The tiles that stand higher, because somebody points at them or did a moment ago. */
-    raised: { box: Tile; k: number }[] = [];
+    raised: { box: Tile; k: number }[] = [],
+    /** How far the wipe over each board is, from 0 to 1. Then where its edge is now: for each scene, and for each board. */
+    edges: Wipe[] = [];
+  const swept = new Map<Scene, number>(),
+    wipes = new Map<Scene, Wipe>(),
+    unseen = new Set<Scene>();
   const shapeOf = (s: Scene, on = !!trip?.on) => {
       const all = on ? lain : shapes;
       let x = all.get(s);
       if (!x) all.set(s, (x = s.shape(on ? ground : v)));
       return x;
     },
-    /** From the top of its part of the page to its foot, how high it is, its middle, and half its width: a picture that stands, in pixels. */
-    feet = new WeakMap<Shape, [number, number, number, number]>(),
-    footOf = (s: Scene) => {
-      const x = shapeOf(s, true);
-      let f = feet.get(x);
-      if (!f) {
-        const px = ground.H / 2 / ground.h;
-        let [l, r, b, t] = [1e9, -1e9, 1e9, -1e9];
-        for (let i = 0; i < N * 4; i += 4)
-          if (x.c[i + 1]! > 0.05) {
-            l = Math.min(l, x.p[i]!);
-            r = Math.max(r, x.p[i]!);
-            b = Math.min(b, x.p[i + 1]!);
-            t = Math.max(t, x.p[i + 1]!);
-          }
-        f = [ground.H / 2 - b * px, (t - b) * px + (s.over ?? 0), ((l + r) / 2) * px, ((r - l) / 2) * px];
-        feet.set(x, f);
-      }
-      return f;
-    },
-    /** How a scene that begins at `top` is on the road right now. */
-    wayOf = (s: Scene | null, top: number): Way => {
-      if (!paved || !s) return null;
-      if (!s.stands) return 'lies';
-      const [foot, high] = footOf(s),
-        u = paved.road.top - top + scrollY + drift - foot;
-      return { foot: u, at: stood(paved.road, u, high, s.bare ? 0.6 : 1) };
-    },
+    /** Is a scene on the road right now? */
+    wayOf = (s: Scene | null): Way => (paved && s ? 'lies' : null),
     /** The first page has a road, or another one. */
     pave = (few = false) => {
       paved = stage.story ? stage.road : null;
       if (!paved) return;
+      lean(paved.road, scrollY + (still ? 0 : drift));
       const { w, h } = paved.road,
         n = view(w, h, perCell.get() > 1, v.tall),
         other =
@@ -748,6 +735,38 @@ export function start(canvas: HTMLCanvasElement) {
       lain = new WeakMap();
       ahead();
       if (trip?.on) settle();
+    },
+    /** Each board that comes into the window is wiped clean, once, from left to right. Then its lights are there. */
+    sweep = (dt: number) => {
+      wipes.clear();
+      unseen.clear();
+      edges = [];
+      if (!paved) return void swept.clear();
+      const { road: r, boards } = paved;
+      for (const { scene, top, end } of stage.all) {
+        const mine = boards.filter((b) => b[1] >= top - 1 && b[1] < end),
+          high = Math.min(end, ...mine.map((b) => b[1])),
+          low = Math.max(high, ...mine.map((b) => b[1] + b[3])),
+          left = Math.min(r.vw, ...mine.map((b) => b[0])) - r.vw / 2,
+          right = Math.max(left, ...mine.map((b) => b[0] + b[2] - r.vw / 2)),
+          reach = (SLANT * (low - high)) / 2 + 12;
+        let k = swept.get(scene) ?? (along0 >= top - 1 ? 1 : 0);
+        // Whoever jumps past a board finds it wiped, and so does whoever has a wipe over the whole window.
+        if (still || !mine.length || (trip?.to === scene && trip.k < 1) || low - along0 < r.vh * 0.3) k = 1;
+        else if (stage.cut && along0 + r.vh > high) k = 1;
+        else if (along0 + r.vh < high) k = 0;
+        else if (along0 + r.vh * 0.94 > high) k = clamp(k + dt / WIPE);
+        swept.set(scene, k);
+        // A board that nobody can see isn't drawn, also when the rest of its part is in the window.
+        if (mine.length && (along0 + r.vh < high - r.vh * 0.1 || r.vh - low + along0 > r.out)) unseen.add(scene);
+        // Usually it is ready long before.
+        if (k && r.vh - end + along0 < r.out) shapeOf(scene, true);
+        const e = k * k * (3 - 2 * k),
+          to: Wipe = [k === 1 ? 1e6 : left - reach + (right - left + 2 * reach) * e, r.vh - (high + low) / 2 + along0];
+        wipes.set(scene, to);
+        for (const b of mine) edges[boards.indexOf(b)] = to;
+      }
+      for (let i = 0; i < boards.length; i++) edges[i] ??= [1e6, 0];
     },
     /** The old picture belongs to another window size. */
     settle = () => {
@@ -806,6 +825,8 @@ export function start(canvas: HTMLCanvasElement) {
       if (!stage.eye)
         for (const el of document.querySelectorAll<HTMLElement>(flows ? `[data-calm], ${TEXT}` : '[data-calm]')) {
           const q = el.getBoundingClientRect();
+          // On the road every picture has a board of its own, and no words lie on that but its own.
+          if (stage.road && !el.closest('.board')) continue;
           if (!q.width || q.bottom < 0 || q.top > innerHeight || n === WORDS) continue;
           const at = (room: number) => [
             ((q.left - room) / innerWidth) * 2 - 1,
@@ -867,6 +888,15 @@ export function start(canvas: HTMLCanvasElement) {
         trip.on = on;
         settle();
       }
+      // On the road every part has its own lights on its own board, so nothing flies from one to the next.
+      if (trip?.on && on && spot && trip.to !== want && turn === stage.turn) {
+        if (trip.mine) stale.add(trip.a);
+        trip = {
+          ...trip,
+          ...{ a: shapeOf(want, on), of: want, ha: ground.H, mine: false, to: want, last: null, flow: 0, k: 1, way: 1 },
+          ...{ from: top, top, gate: want.gate ? 1 : 0, open: want.open ? 1 : 0, turned: !!want.turns },
+        };
+      }
       // Turning round halfway plays the same trip backwards, so nothing starts again.
       if (trip && spot && turn === stage.turn && trip.last && !trip.mine && trip.k < 1) {
         if (trip.way > 0 && want === trip.last && trip.to !== want) trip.way = -1;
@@ -891,6 +921,7 @@ export function start(canvas: HTMLCanvasElement) {
         };
       } else if (!trip || (trip.to !== want && !back) || turn !== stage.turn) {
         const b = shapeOf(want, on),
+          cut = still || stage.cut,
           // Another page, or the map of Explore: what lay on the road, or didn't, leaves from where it is in the window.
           leaves = !!now && (!!now.road !== on || page !== location.pathname),
           there = !now || (now.t === 1 && !now.floor?.map && !(leaves && now.road)),
@@ -903,7 +934,7 @@ export function start(canvas: HTMLCanvasElement) {
             stale.add(shapeOf(old.to, false));
         }
         const flow =
-          still || !now ? 0 : spot ? (top < (old?.top ?? 0) ? -1 : 1) : page !== location.pathname ? 1 : stage.flow;
+          cut || !now ? 0 : spot ? (top < (old?.top ?? 0) ? -1 : 1) : page !== location.pathname ? 1 : stage.flow;
         page = location.pathname;
         const first = !!now && a === now.a && a !== now.b,
           ha = !old ? (on ? ground.H : innerHeight) : first ? old.ha : now!.of.H;
@@ -917,7 +948,7 @@ export function start(canvas: HTMLCanvasElement) {
           last: old?.to ?? null,
           flow,
           front: flow ? reach(a) : [-1, 1, 2],
-          k: still ? 1 : 0,
+          k: cut ? 1 : 0,
           way: 1,
           secs: !now ? SOON : flow ? Math.max(LONG, stage.scene === want ? stage.secs : 0) : stage.secs,
           from: !old
@@ -951,13 +982,13 @@ export function start(canvas: HTMLCanvasElement) {
         spin: [trip.turned ? stage.spin : 0, trip.to.turns ? stage.spin : 0],
         lift: [lift(trip.from, trip.ha), lift(trip.top, of.H)],
         road: paved,
-        ways: [wayOf(trip.of, trip.from), wayOf(on ? trip.to : null, trip.top)],
+        ways: [wayOf(trip.of), wayOf(on ? trip.to : null)],
         of,
         fit: trip.ha / of.H,
         time,
         whirl,
         wide: (of.w * 1.04 * innerWidth) / of.W,
-        belt: of.w * 1.04,
+        belt: trip.a.belt ?? shapeOf(trip.to, on).belt ?? of.w * 1.04,
         tall: (of.h * innerHeight) / of.H,
         flow: trip.flow,
         river,
@@ -1046,17 +1077,33 @@ export function start(canvas: HTMLCanvasElement) {
      * and how large, from 0 to 1. Then where it is in the window, from the middle, and how small and how clear the road makes it.
      */
     along = (scene: Scene, top: number) => {
-      const n = now;
-      const came = trip?.to === scene,
+      const n = now,
+        road = n?.road?.road,
+        came = trip?.to === scene,
         left = trip?.last === scene && !came;
+      if (n && road && (n.t === 1 || !came)) {
+        // On the road nothing travels. A thing is there as soon as the wipe has passed it.
+        const wipe = wipes.get(scene),
+          ball = lain.get(scene)?.lean?.ball;
+        if (!wipe || !lain.has(scene)) return null;
+        return (x: number, y: number): [number, number, number, number, number, number, number] => {
+          const x0 = x - n.of.W / 2,
+            u = road.vh - (y + top) + along0,
+            [X, Y, size, clear] = onRoad(road, 'lies', x0, u, ball ? u : null);
+          return [
+            ...([0, 0, clamp((wipe[0] - x0 + SLANT * (u - wipe[1])) / 50)] as const),
+            ...([X, Y - road.vh / 2, size, clear] as const),
+          ];
+        };
+      }
       if (!n || (!came && !left)) return null;
       const of = n.of,
         r = n.road?.road,
-        mid = r ? innerHeight / 2 - r.top : 0,
+        mid = r ? -r.vh / 2 : 0,
         path = n.ways[came ? 1 : 0],
         laid = (x: number, y: number, disc: number) => {
           if (!r) return [x, y, 1, 1] as const;
-          const [X, u, size, clear] = onRoad(r, path, x, y - mid, (came ? n.b : n.a).whirl ? disc - mid : null);
+          const [X, u, size, clear] = onRoad(r, path, x, y - mid, (came ? n.b : n.a).lean?.ball ? disc - mid : null);
           return [X, u + mid, size, clear] as const;
         };
       return (x: number, y: number, late: number): [number, number, number, number, number, number, number] => {
@@ -1091,7 +1138,7 @@ export function start(canvas: HTMLCanvasElement) {
       if (n && trip && !still) for (const r of stage.rides) r.go(along(r.scene, r.top()));
       for (const g of stage.tags) {
         const go = n && along(g.scene, g.top()),
-          s = n && (trip!.to === g.scene ? n.b : n.a);
+          s = n && (trip!.to === g.scene ? n.b : n.road ? lain.get(g.scene) : n.a);
         if (!go || !s?.tags || stage.eye) {
           g.go([]);
           continue;
@@ -1119,6 +1166,23 @@ export function start(canvas: HTMLCanvasElement) {
         near: far < 0.3 ? 0 : 10 / far,
       };
     };
+  /** The road without a graphics chip: flat bands and boards. */
+  const ribbon = (x: CanvasRenderingContext2D, { road, tops, paint, boards }: Paved) => {
+    const y = (page: number) => (page - along0) * sharp;
+    x.globalAlpha = 1;
+    paint.forEach((c, i) => {
+      const top = i ? y(tops[i]!) : 0;
+      x.fillStyle = `rgb(${c.map((q) => Math.round(q * 255)).join()})`;
+      x.fillRect(0, top, road.vw * sharp, y(tops[i + 1]!) - top);
+    });
+    x.fillStyle = '#0e1417';
+    x.fillRect(0, y(tops.at(-1)!), road.vw * sharp, canvas.height);
+    for (const [left, top, w, h, round] of boards) {
+      x.beginPath();
+      x.roundRect?.(left * sharp, y(top), w * sharp, h * sharp, round * sharp);
+      x.fill();
+    }
+  };
   /** Without a graphics chip: the same lights, once, with a pen. */
   const byPen = () => {
     const n = now!,
@@ -1127,6 +1191,7 @@ export function start(canvas: HTMLCanvasElement) {
       W = canvas.width,
       step = FEW;
     x.clearRect(0, 0, W, canvas.height);
+    if (last3 && lit) ribbon(x, last3);
     const holes = words().calm,
       lift = n.lift[n.t < 0.5 ? 0 : 1];
     for (let i = 0; i < N / step; i++) {
@@ -1200,8 +1265,9 @@ export function start(canvas: HTMLCanvasElement) {
   const same = () => {
     const n = now!,
       f = n.floor,
-      moves = (n.t < 1 && !f) || n.a.move.some(Boolean) || n.b.move.some(Boolean),
-      of: unknown[] = [n.a, n.b, last3, ...raised.map((x) => x.box)],
+      all = [n.a, n.b, ...others().map((x) => lain.get(x.scene)!)],
+      moves = (n.t < 1 && !f) || all.some((x) => x.move.some(Boolean)),
+      of: unknown[] = [...all, last3, ...raised.map((x) => x.box)],
       round = (x: number) => Math.round(x * 5000),
       sum = [
         ...[
@@ -1212,9 +1278,10 @@ export function start(canvas: HTMLCanvasElement) {
           n.open,
           ...n.spin,
           ...n.lift,
-          ...n.ways.flatMap((w) => (w && w !== 'lies' ? [w.foot, ...w.at] : [])),
+          ...n.ways.map((w) => (w ? 1 : 0)),
           lit,
           lit > 0.002 ? along0 : 0,
+          n.road?.road.tilt ?? 0,
           n.fit,
           n.wide,
           n.tall,
@@ -1222,7 +1289,8 @@ export function start(canvas: HTMLCanvasElement) {
           n.drip,
           stage.pace,
         ],
-        n.a.whirl || n.b.whirl ? whirl : 0,
+        all.some((x) => x.whirl) ? whirl : 0,
+        ...edges.map((x) => x[0]),
         ...[gateAt, pull, mouseOn, mouseOn < 1e-3 ? 0 : mx, mouseOn < 1e-3 ? 0 : my, moves ? time : 0],
         ...[canvas.width, canvas.height, innerWidth, innerHeight, perCell.get()],
         ...(f ? [f.tilt, f.high, f.at, f.side, f.mine.down] : []),
@@ -1248,23 +1316,13 @@ export function start(canvas: HTMLCanvasElement) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const floor = n.floor;
     if (last3 && lit > 0.002) {
-      const stone = (s: Scene | null, w: Way, on: number): Stone | null => {
-        if (!s || s.bare || !w || w === 'lies' || on < 0.004) return null;
-        const [, high, x, half] = footOf(s),
-          // Something high stands on less than its own width.
-          wide = half * (half < high * 0.6 ? 0.5 : 0.8),
-          [y, size, clear] = w.at;
-        return [x * size, last3!.road.top - y, wide * size, wide * 0.105 * size, clear * on];
-      };
       gl.disable(gl.BLEND);
-      pave3!(last3, along0, lit, [
-        n.a === n.b ? null : stone(trip?.of ?? null, n.ways[0], 1 - clamp(n.t / 0.3)),
-        stone(trip?.to ?? null, n.ways[1], n.a === n.b ? 1 : clamp((n.t - 0.6) / 0.4)),
-      ]);
+      pave3!(last3, along0, lit, edges);
       gl.enable(gl.BLEND);
     }
     if (!floor) {
       slabs(n);
+      prints(n);
       return lights(n, null);
     }
     const px = innerHeight / 2 / v.h,
@@ -1287,6 +1345,36 @@ export function start(canvas: HTMLCanvasElement) {
     if (p.shape.tiles) lay3!.tiles(p.shape.tiles, floor, p.down, 1, [px, px], up, thick, few, false, floor.side);
     lights({ ...n, a: p.shape, b: p.shape, gate: 0, spin: [0, 0], lift: [0, 0] }, p, up);
   };
+  /** The parts in the window beside the one that somebody reads. All of them are lit, each on its own board. */
+  const others = () => {
+    const r = now?.road?.road;
+    if (!r || !trip) return [];
+    const up = (y: number) => r.vh - y + along0;
+    return stage.all.filter(
+      ({ scene, top, end }) =>
+        scene !== trip!.to && up(top) > 0 && up(end) < r.out && lain.has(scene) && !unseen.has(scene),
+    );
+  };
+  const prints = (n: Now) => {
+    for (const { scene, top } of others()) {
+      const a = lain.get(scene)!,
+        spin = scene.turns ? stage.spin : 0,
+        lift = (along0 - top - ground.H / 2) / innerHeight + 0.5;
+      lights(
+        {
+          ...n,
+          ...{ a, b: a, t: 1, was: 1, fly: 0, flow: 0, fit: 1, open: 0, of: ground },
+          wipe: wipes.get(scene),
+          gate: +!!scene.gate,
+          spin: [spin, spin],
+          lift: [lift, lift],
+          ways: ['lies', 'lies'],
+          belt: a.belt ?? ground.w * 1.04,
+        },
+        null,
+      );
+    }
+  };
   const lights = (n: Now, p: Place | null, up: Lifted[] = []) => {
     if (!gl) return;
     gl.bindVertexArray(set);
@@ -1299,7 +1387,9 @@ export function start(canvas: HTMLCanvasElement) {
         ? gl!.uniform1f(at[k]!, a[0]!)
         : a.length === 2
           ? gl!.uniform2f(at[k]!, a[0]!, a[1]!)
-          : gl!.uniform3f(at[k]!, a[0]!, a[1]!, a[2]!);
+          : a.length === 3
+            ? gl!.uniform3f(at[k]!, a[0]!, a[1]!, a[2]!)
+            : gl!.uniform4f(at[k]!, a[0]!, a[1]!, a[2]!, a[3]!);
     f('t', n.t);
     f('time', still ? 20 : time);
     f('whirl', still ? 0 : whirl);
@@ -1348,17 +1438,12 @@ export function start(canvas: HTMLCanvasElement) {
     f('off', p?.down ?? 0);
     f('side', (p && n.floor?.side) || 0);
     f('dim', 1);
-    const r = p ? undefined : n.road?.road,
-      stand = (w: Way): [number, number, number] =>
-        !w ? [0, 0, -1] : w === 'lies' ? [0, 0, 0] : [w.foot, w.at[0], Math.max(1e-4, w.at[1])],
-      shine = (w: Way) => (w && w !== 'lies' ? w.at[2] : 1);
-    if (r) {
-      gl.uniform2fv(at.along!, r.along);
-      gl.uniform3f(at.standA!, ...stand(n.ways[0]));
-      gl.uniform3f(at.standB!, ...stand(n.ways[1]));
-      f('clears', shine(n.ways[0]), shine(n.ways[1]));
-    }
-    f('hinge', r ? innerHeight / 2 - r.top : 0, r ? stepOf(r) : 0, r?.end ?? 0);
+    const wipe = n.wipe ?? (n.t === 1 && trip ? wipes.get(trip.to) : null);
+    f('wipe', wipe?.[0] ?? 1e6, wipe ? wipe[1] - innerHeight / 2 : 0);
+    const r = p ? undefined : n.road?.road;
+    f('lies', n.ways[0] ? 1 : 0, n.ways[1] ? 1 : 0);
+    gl.uniform4f(at.cam!, r?.S ?? 1, r?.C ?? 0, r?.eye ?? 1, r?.vh ?? 0);
+    f('bend', r?.far ?? 0, r?.bend ?? 1, r?.end ?? 0, r?.out ?? 1);
     const slot = Array.from({ length: STIRS }, (_, i) => discs[i]);
     gl.uniform4fv(
       at.stir!,
@@ -1412,22 +1497,29 @@ export function start(canvas: HTMLCanvasElement) {
     mouseOn += ((stage.eye ? 0 : stage.mouse.on) - mouseOn) * (1 - Math.exp(-dt * 5));
     mx += (stage.mouse.x - mx) * (1 - Math.exp(-dt * 14));
     my += (stage.mouse.y - my) * (1 - Math.exp(-dt * 14));
-    const there = (stage.gate * 2 - 1) * (now?.belt ?? v.w * 1.04),
+    // The gate stands on its own rope, whichever part somebody reads.
+    const rope = stage.all.find((x) => x.scene.gate && lain.has(x.scene)),
+      belt = (rope && lain.get(rope.scene)!.belt) ?? now?.belt ?? v.w * 1.04,
+      there = (stage.gate * 2 - 1) * belt,
       had = gateAt;
     gateAt = still ? there : had + (there - had) * (1 - Math.exp(-dt * 24));
     pull += (clamp((gateAt - had) / dt / 14, -1, 1) - pull) * (1 - Math.exp(-dt * 7));
     const next = roam(dt) ?? read();
     now = next && { ...next, was: next.t };
+    // A jump brings another board, and without movement this is the only picture of it.
+    if (still) gateAt = there;
     if (now) {
       if (behind.a !== now.a || behind.b !== now.b) behind = { a: now.a, b: now.b, t: now.t };
       behind.t += (now.t - behind.t) * (1 - Math.exp(-dt * 13));
       now.was = behind.t;
     }
     if (paved) {
+      document.documentElement.dataset.lit = '';
       last3 = paved;
-      along0 = scrollY + drift;
+      along0 = scrollY + (still ? 0 : drift);
     }
-    lit += ((paved && !still ? 1 : 0) - lit) * (1 - Math.exp(-dt * 6));
+    sweep(dt);
+    lit += ((paved ? 1 : 0) - lit) * (still || stage.cut ? 1 : 1 - Math.exp(-dt * 6));
     if (Math.abs(lit - (paved ? 1 : 0)) < 0.004) lit = paved ? 1 : 0;
     point(dt);
     swirl(dt);
@@ -1435,11 +1527,12 @@ export function start(canvas: HTMLCanvasElement) {
     if (now) {
       if (still) {
         // Only when there is something else to show. A new scene fades in.
-        const k = `${turn} ${now.t} ${now.lift} ${stage.gate} ${stage.spin.toFixed(2)} ${canvas.width} ${canvas.height}`,
+        const k = `${turn} ${paved ? along0 : 0} ${now.t} ${now.lift} ${stage.gate} ${stage.spin.toFixed(2)} ${canvas.width} ${canvas.height}`,
           other = now.b !== shown;
         // Two sections can start at the same place in the window, so the numbers alone don't say it.
         if (k !== key || other) {
-          if (other && key) {
+          // The road is on the same canvas, so there it can't fade.
+          if (other && key && !paved) {
             canvas.style.transition = 'none';
             canvas.style.opacity = '0';
           }
@@ -1493,10 +1586,6 @@ export function start(canvas: HTMLCanvasElement) {
     }
     key = '';
     wake();
-  };
-  stage.foot = (s) => {
-    const [foot, high] = footOf(s);
-    return [foot, high];
   };
   if (innerWidth < 700 || matchMedia('(pointer: coarse)').matches) perCell.set(FEW);
   size();

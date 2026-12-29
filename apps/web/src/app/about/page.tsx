@@ -73,8 +73,8 @@ export default function About() {
             <a href={REPO}>Look at the code</a>, or at <a href={`${REPO}/actions`}>our own runs with the gate</a>.
           </p>
           <p>
-            The letters are Geist and Geist Mono, by Vercel. Every picture made of lights is drawn by our own code. Made
-            for Technovation 2027.
+            The letters are Geist and Geist Mono, by Vercel, and Special Gothic Expanded One on the first page. Every
+            picture made of lights is drawn by our own code. Made for Technovation 2027.
           </p>
         </section>
       </div>

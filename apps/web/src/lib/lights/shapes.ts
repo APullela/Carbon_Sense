@@ -17,6 +17,7 @@ export type Shape = {
     by: number;
     ball: boolean;
   };
+  /** Half the width it streams across. */ belt?: number;
   /** What it turns around. */ middle?: [number, number];
   /** The low tiles it lies on, on the floor of the first page. */ tiles?: Tile[];
   /** The lines of its own floor: where one crossing is, and how large a square is. */ grid?: [
@@ -219,8 +220,24 @@ export function cloth(v: View, id = ''): Shape {
     ];
   });
 }
+/** The dark board of a part of the first page, which its picture lies on: its place without a rim of `rim` pixels, in units of the picture. */
+export const boardOf = (v: View, id: string, rim = 0): Room | null => {
+  const root = partOf(id),
+    el = root?.querySelector<HTMLElement>('.board');
+  if (!root || !el?.offsetWidth) return null;
+  const [l, t, r, b] = boxIn(el, root),
+    unit = (v.h * 2) / v.H;
+  return {
+    x: ((l + r) / 2) * unit - v.w,
+    y: v.h - ((t + b) / 2) * unit,
+    w: ((r - l) / 2 - rim) * unit,
+    h: ((b - t) / 2 - rim) * unit,
+  };
+};
 /** Where the first picture has room: beside the words, or between them on a phone. In units of the picture. */
 function free(v: View, id: string): Room {
+  const board = boardOf(v, id, 22);
+  if (board) return board;
   const words = wordsOf(id),
     unit = (v.h * 2) / v.H;
   if (v.tall) {
@@ -313,6 +330,8 @@ export function molecule(v: View, id = ''): Shape {
     const x = (s.p[i * 4]! - r.x) / u;
     return Math.abs(x) < APART - 0.64 ? null : { x: r.x + Math.sign(x) * APART * u, y: r.y, r: O, k: 0 };
   });
+  // They stand on the road at the same place as the balls.
+  for (let i = 0; i < N; i++) if (!s.whirl![i * 4 + 2]) s.whirl![i * 4 + 1] = r.y;
   s.tags = [
     [r.x - APART * u, r.y, 0, O],
     // All three names stand on one line.
@@ -334,6 +353,8 @@ export function molecule(v: View, id = ''): Shape {
 export type Group = { project: number; x: number; y: number; r: number };
 export type Room = { x: number; y: number; w: number; h: number };
 const spacious = (v: View): Room => {
+  const board = boardOf(v, 'projects', 14);
+  if (board) return board;
   // The bar below the slides of the demo stands in front of the lights.
   const bar = typeof document === 'undefined' ? null : document.querySelector<HTMLElement>('.deck-bar'),
     up = bar ? (bar.offsetHeight / v.H) * v.h : 0;
@@ -540,6 +561,8 @@ export function thirteen(v: View, id = 'reveal'): Shape {
 }
 /** 4. A stream with one lane for each project, the busiest in the middle. Everything runs towards the gate. */
 export const lanes = (v: View): Shape => {
+  const board = boardOf(v, 'gate', 10),
+    wide = board?.w ?? v.w * 1.04;
   const place = new Map<number, number>();
   PROJECTS.map((p, i) => ({ i, n: p.checks }))
     .sort((a, b) => b.n - a.n)
@@ -549,9 +572,10 @@ export const lanes = (v: View): Shape => {
     // On a phone its tile lies between the sentence above it and the number below it.
     top = (words[1]?.[3] ?? 0) + 14,
     room = v.tall && words[2] ? words[2][1]! - 12 - top : 0,
-    mid = room > 50 ? v.h - (top + room / 2) * unit : v.tall ? 0.45 : -0.35,
-    gap =
-      room > 50
+    mid = board ? board.y : room > 50 ? v.h - (top + room / 2) * unit : v.tall ? 0.45 : -0.35,
+    gap = board
+      ? (board.h * 0.94) / 22
+      : room > 50
         ? Math.min(0.1, (room * unit) / 50)
         : Math.min(
             v.tall ? 0.082 : 0.079,
@@ -563,7 +587,7 @@ export const lanes = (v: View): Shape => {
       lane = place.get(l.project)!,
       n = PROJECTS[l.project]!.checks,
       // Repeats came at any time, and the file doesn't say when. So they are spread evenly over their lane.
-      x = (part((l.nth + 0.5) * 0.6180339887 + lane * 0.137) * 2 - 1) * v.w * 1.04;
+      x = (part((l.nth + 0.5) * 0.6180339887 + lane * 0.137) * 2 - 1) * wide;
     return [
       x,
       mid + lane * gap,
@@ -575,17 +599,21 @@ export const lanes = (v: View): Shape => {
       (x / v.w + 1) * 0.3 + Math.abs(lane) / 60,
     ];
   });
+  s.belt = wide;
   return s;
 };
 /** 4, on a computer: the same lanes wound into a rope that twists towards the gate. Too fine for the few lights of a phone. */
 export const rope = (v: View): Shape => {
-  if (v.few || v.tall) return lanes(v);
+  const board = boardOf(v, 'gate', 10);
+  // On the road there is always room for a rope.
+  if (v.tall || (v.few && !board)) return lanes(v);
   const lane = new Map(
       PROJECTS.map((p, i) => ({ i, n: p.checks }))
         .sort((a, b) => b.n - a.n)
         .map(({ i }, k) => [i, k]),
     ),
-    big = 1.55;
+    wide = board?.w ?? v.w * 1.04,
+    big = board ? board.h * 0.9 : 1.55;
   const s = build([0, 0.32], (i) => {
     const l = LIGHTS[i]!,
       k = lane.get(l.project)!,
@@ -594,9 +622,9 @@ export const rope = (v: View): Shape => {
       a = part(k * 0.6180339887) * TAU + x * 5,
       near = Math.cos(a);
     return [
-      x * v.w * 1.04,
-      -0.35 + Math.sin(a) * big,
-      near * big,
+      x * wide,
+      (board?.y ?? -0.35) + Math.sin(a) * big,
+      near * (board ? 0.3 : 1.55),
       l.hot ? 1.25 : 0.62,
       l.hot ? 1 : 0,
       // The far side is dim, so the near one reads as a surface.
@@ -605,20 +633,25 @@ export const rope = (v: View): Shape => {
       (x + 1) * 0.3,
     ];
   });
+  s.belt = wide;
   return s;
 };
 /** 6. A ring of 24 hours made of fine rays. The cleaner an hour is, the longer its rays. `clean`: 0 to 1 for each hour. */
 export function ring(v: View, clean: number[], best: number, length: number): Shape {
-  const x = v.tall ? 0 : v.w * 0.42,
+  const board = boardOf(v, 'clean'),
+    x = board ? board.x : v.tall ? 0 : v.w * 0.42,
     // A phone held sideways. The same as in the styles, like `--r` below.
     low = !v.tall && innerHeight <= 520,
     // A phone with a road, where a section has less than the whole window.
     less = v.tall && v.W < 600 && v.H < innerHeight * 0.97,
-    y = less ? 0.48 * v.h : v.tall ? 1.3 : low ? 0 : -0.35,
-    inner = v.tall
-      ? // In a window that is nearly square, the hours below the ring need room above the words.
-        Math.min(v.w * (less ? 0.42 : 0.5), innerWidth < 600 ? 99 : ((0.562 * v.H - 258) / 1.58) * ((v.h * 2) / v.H))
-      : Math.min(low ? 1.817 : 2.05, ((0.29 * v.W - 56) / 1.54) * ((v.h * 2) / v.H)),
+    y = board ? board.y : less ? 0.48 * v.h : v.tall ? 1.3 : low ? 0 : -0.35,
+    // The hours stand around it: 1.54 times as far out, and half a word more.
+    inner = board
+      ? Math.min(board.w - (52 * v.h * 2) / v.H, board.h - (26 * v.h * 2) / v.H) / 1.54
+      : v.tall
+        ? // In a window that is nearly square, the hours below the ring need room above the words.
+          Math.min(v.w * (less ? 0.42 : 0.5), innerWidth < 600 ? 99 : ((0.562 * v.H - 258) / 1.58) * ((v.h * 2) / v.H))
+        : Math.min(low ? 1.817 : 2.05, ((0.29 * v.W - 56) / 1.54) * ((v.h * 2) / v.H)),
     RAYS = 9;
   const s = build(
     STILL,
@@ -661,7 +694,13 @@ export function word(
 ): Shape {
   let w = Math.min(v.w * 0.88, ink.ratio * Math.min(1.2, most)),
     h = w / ink.ratio;
-  const below = v.tall ? [] : wordsOf(id).map((q) => q[1]!);
+  const board = boardOf(v, id, 40);
+  if (board) {
+    w = Math.min(board.w, ink.ratio * board.h);
+    h = w / ink.ratio;
+    up = board.y;
+  }
+  const below = v.tall || board ? [] : wordsOf(id).map((q) => q[1]!);
   if (below.length) {
     // In a low window it has to fit between the menu and the first words below it.
     const unit = (v.h * 2) / v.H,
@@ -678,7 +717,16 @@ export function word(
   const s = build(STILL, (i) => {
     const k = mixed(i),
       [a, b] = ink.dots[k % n] ?? [0.5, 0.5];
-    return [(a * 2 - 1) * w, up - (b * 2 - 1) * h, 0, size, 0, k < n ? 0.95 : 0, 0, a * 0.8 + part(i * 0.618) * 0.2];
+    return [
+      (board?.x ?? 0) + (a * 2 - 1) * w,
+      up - (b * 2 - 1) * h,
+      0,
+      size,
+      0,
+      k < n ? 0.95 : 0,
+      0,
+      a * 0.8 + part(i * 0.618) * 0.2,
+    ];
   });
   return s;
 }

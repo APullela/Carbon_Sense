@@ -101,27 +101,16 @@ test('nothing of a page is behind the dock or beside it, wherever you stop', asy
         const shot = (
           await page.screenshot({ clip: { x: 0, y: 0, width, height: Math.ceil(down.y + down.height) } })
         ).toString('base64');
-        // The first page is a road there, with lines beside it. Without its picture, the words have to pass the same check as everywhere.
-        // And with the picture alone, the middle of the road is empty: no light flies behind the dock.
+        // The first page is a road, and the road itself goes on behind the menu, as the owner wants it. But no words do, so its words
+        // have to pass the same check as everywhere.
         if (path === '/') {
-          const alone = async (hide: string) => {
-            const tag = await page.addStyleTag({ content: `${hide}{visibility:hidden!important}` });
-            await page.waitForTimeout(60);
-            const png = (
-              await page.screenshot({ clip: { x: 0, y: 0, width, height: Math.ceil(down.y + down.height) } })
-            ).toString('base64');
-            await tag.evaluate((e) => (e as Element).remove());
-            return png;
-          };
-          const words = await uneven(page, await alone('canvas'), 0, 1),
-            lights = await uneven(
-              page,
-              await alone('.story, .story *'),
-              width > 939 ? 0.42 : 0.4,
-              width > 939 ? 0.68 : 0.72,
-            );
-          expect(words, `words on ${path}, ${width} wide, stop ${i}`).toBeLessThanOrEqual(6);
-          expect(lights, `lights on ${path}, ${width} wide, stop ${i}`).toBeLessThanOrEqual(12);
+          const tag = await page.addStyleTag({ content: 'canvas, .land {visibility:hidden!important}' });
+          await page.waitForTimeout(60);
+          const png = (
+            await page.screenshot({ clip: { x: 0, y: 0, width, height: Math.ceil(down.y + down.height) } })
+          ).toString('base64');
+          await tag.evaluate((e) => (e as Element).remove());
+          expect(await uneven(page, png, 0, 1), `words on ${path}, ${width} wide, stop ${i}`).toBeLessThanOrEqual(6);
           continue;
         }
         // On every other page each line of dots has one color from the left to the right edge of the window.

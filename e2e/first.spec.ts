@@ -66,11 +66,11 @@ test('the picture is only drawn again when something in it changes', async ({ pa
     await page.waitForTimeout(ms);
     return (await n()) - was;
   };
-  // On the first page most pictures turn as long as somebody is there, so this begins at one that stands still.
+  // On the first page most pictures turn as long as somebody is there, so this begins at one that stands still, with others that stand still behind it.
   // Not the finder: over its circles the lights stay together, because they are what you point at.
-  for (const path of ['/#reads', '/scan']) {
+  for (const path of ['/#clean', '/scan']) {
     await page.goto(path);
-    await expect.poll(() => drawn(500), { timeout: 20_000 }).toBe(0);
+    await expect.poll(() => drawn(500), { timeout: 20_000, message: path }).toBe(0);
     await page.mouse.move(500, 300);
     await page.mouse.move(620, 420, { steps: 4 });
     expect(await drawn(300), path).toBeGreaterThan(3);
@@ -83,8 +83,8 @@ test('the pictures move by themselves, and rest when nobody has done anything fo
   await page.waitForTimeout(3500);
   const look = async (id: string) => {
     await page.locator(`#${id}`).evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
-    // The answers of the AI come one after another first.
-    await page.waitForTimeout(id === 'reads' ? 5000 : 1500);
+    // The answers of the AI come one after another first, further up the road.
+    await page.waitForTimeout(id === 'clean' ? 6000 : 1500);
     const a = await page.screenshot();
     await page.waitForTimeout(900);
     return Buffer.compare(a, await page.screenshot()) !== 0;
@@ -94,7 +94,7 @@ test('the pictures move by themselves, and rest when nobody has done anything fo
   expect(await look('projects'), 'the 44 projects').toBe(true);
   expect(await look('gate'), 'the rope').toBe(true);
   expect(await look('give'), 'the tree').toBe(true);
-  expect(await look('reads'), 'the piles').toBe(false);
+  expect(await look('clean'), 'the hours').toBe(false);
   await quiet.evaluate((e) => (e as Element).remove());
   // As if the last movement had been a minute earlier.
   await page.evaluate(() => {
@@ -181,6 +181,13 @@ test('the gate takes the repeats out, by hand and by keyboard', async ({ page })
   await page.mouse.down();
   await page.mouse.move(720, r.y + r.height / 2, { steps: 5 });
   await page.mouse.up();
+  // Its handle is under the mouse, also where the road is narrower.
+  await expect
+    .poll(async () => {
+      const at = (await gate.boundingBox())!;
+      return Math.abs(at.x + at.width / 2 - 720);
+    })
+    .toBeLessThan(40);
   const left = Number((await gate.getAttribute('aria-valuetext'))!.replace(/\D/g, ''));
   expect(left).toBeGreaterThan(400);
   expect(left).toBeLessThan(700);
@@ -197,18 +204,20 @@ test('our own check stands there finished, plays at its real speed for whoever a
   await page.locator('#proof').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
   // The 39 is there before the code has arrived, so first the quick show has to begin and end.
   await expect(race).toContainText('Same files both times', { timeout: 12_000 });
-  await expect(race.locator('b').nth(0)).toContainText('39', { timeout: 9_000 });
-  await expect(race.locator('b').nth(1)).toContainText('6');
+  await expect(race.locator('li b').nth(0)).toContainText('39', { timeout: 9_000 });
+  await expect(race.locator('li b').nth(1)).toContainText('6');
   await race.getByRole('button', { name: 'Watch it at the real speed' }).scrollIntoViewIfNeeded();
   await page.waitForTimeout(700);
   const was = await page.evaluate(() => scrollY);
-  await race.getByRole('button', { name: 'Watch it at the real speed' }).click();
+  // With a real mouse. The test's own "click" scrolls first, because it doesn't know that the button lies on the road.
+  const at = (await race.getByRole('button', { name: 'Watch it at the real speed' }).boundingBox())!;
+  await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
   expect(Math.abs((await page.evaluate(() => scrollY)) - was), 'pressing it moves nothing').toBeLessThan(3);
   await expect(race).toContainText('This is the real speed');
-  await expect.poll(async () => parseInt(await race.locator('b').first().innerText()), { timeout: 12_000 }).toBe(3);
+  await expect.poll(async () => parseInt(await race.locator('li b').first().innerText()), { timeout: 12_000 }).toBe(3);
   await race.getByRole('button', { name: 'Skip to the end' }).click();
-  await expect(race.locator('b').nth(0)).toContainText('39');
-  await expect(race.locator('b').nth(1)).toContainText('6');
+  await expect(race.locator('li b').nth(0)).toContainText('39');
+  await expect(race.locator('li b').nth(1)).toContainText('6');
   await expect(race.getByRole('button', { name: 'Watch it at the real speed' })).toBeVisible();
 });
 
@@ -579,13 +588,16 @@ test('on short phones and in small windows, nothing on the first page lies on to
       hint: false,
       edge: false,
     });
-    // The three balls stand clear of the words, and all three are whole in the window.
-    const clear = await page.evaluate(
-      () =>
-        document.querySelector('.start-in')!.getBoundingClientRect().top -
-        document.querySelector('.tags')!.getBoundingClientRect().top,
-    );
-    expect(clear).toBeGreaterThan(0);
+    // The names of the three balls stand clear of the words.
+    const clear = await page.evaluate(() => {
+      const box = (q: string) => [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect());
+      return !box('.tags li').some((x) =>
+        box('.start-in :is(h1, .big, .askbox-form, .askbox-try)').some(
+          (y) => x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom,
+        ),
+      );
+    });
+    expect(clear, `${width} by ${height}`).toBe(true);
   }
 });
 
@@ -628,7 +640,7 @@ test('a reload, and coming back from another page, keeps your place on the first
   await expect.poll(y).toBeLessThan(5);
 });
 
-test('the page never scrolls by itself, what you read is flat, and what you have passed only gets smaller, never squashed or slanted', async ({
+test('the page never scrolls by itself, begins flat, and then lies on one road, with nothing on top of anything', async ({
   browser,
 }) => {
   test.slow();
@@ -644,139 +656,105 @@ test('the page never scrolls by itself, what you read is flat, and what you have
     await p.goto('/');
     await p.waitForTimeout(1500);
     const end = await p.evaluate(() => document.documentElement.scrollHeight - innerHeight);
-    let smaller = 0,
-      stands = 0;
+    let lying = 0;
     for (let k = 0; k <= 12; k++) {
-      const y = Math.round((end * k) / 12);
+      const y = Math.round((end * k) / 12),
+        at = `place ${k} at ${width}`;
       await p.evaluate((y) => scrollTo({ top: y, behavior: 'instant' }), y);
       await p.waitForTimeout(350);
       const seen = await p.evaluate(() => {
-        const bend = parseFloat(getComputedStyle(document.querySelector('.story')!).paddingTop) || 0,
-          dock = document.querySelector('.nav')!.getBoundingClientRect().bottom;
-        return {
-          at: scrollY,
-          bend,
-          words: [
-            ...document.querySelectorAll<HTMLElement>('.story :is(h1, h2, p, a, button, pre, li, figure, .hourring)'),
-          ].flatMap((e) => {
-            // What lies in a closed "More" isn't drawn at all.
-            if (!e.checkVisibility()) return [];
-            // A circle can be taller than its link, or lower.
-            const boxes = [e, ...e.querySelectorAll(':scope > i')].map((x) => x.getBoundingClientRect()),
-              q = {
-                width: boxes[0]!.width,
-                height: boxes[0]!.height,
-                top: Math.min(...boxes.map((b) => b.top)),
-                bottom: Math.max(...boxes.map((b) => b.bottom)),
-              };
-            if (q.width < 0.5 || q.height < 0.5 || q.bottom < 0 || q.top > innerHeight) return [];
-            let clear = 1,
-              // How much of that the road did. An answer that is still being read isn't there yet, on any page.
-              byRoad = 1;
-            // A circle that is still flying in isn't where it belongs yet.
-            if (e.closest<HTMLElement>('.names a')?.style.scale) return [];
-            const all: DOMMatrix[] = [];
-            // A card moves up the road as one piece, so it counts from its upper edge on.
-            let plate = q.top;
-            for (let n: HTMLElement | null = e; n && n.id !== 'main'; n = n.parentElement) {
-              const css = getComputedStyle(n);
-              clear *= +css.opacity;
-              byRoad *= +(n.style.opacity || 1);
-              if (css.transform === 'none') continue;
-              all.push(new DOMMatrix(css.transform));
-              // The large card goes away from its far edge on.
-              const [gone, whole] = [...css.maskImage.matchAll(/([-\d.]+)px/g)].map((m) => +m[1]!);
-              if (whole !== undefined) {
-                let low = e.offsetHeight / 2;
-                for (let o: HTMLElement | null = e; o && o !== n; o = o.offsetParent as HTMLElement) low += o.offsetTop;
-                // Of the card itself, only what can be seen counts: from the place on where its mask lets 1 in 10 through.
-                if (n === e) {
-                  const m = all.at(-1)!,
-                    zoom = (e as { currentCSSZoom?: number }).currentCSSZoom ?? 1,
-                    place = (down: number) => {
-                      const q = m.transformPoint({ x: 0, y: down - e.offsetHeight / 2 });
-                      return (q.y / q.w) * zoom;
-                    };
-                  q.top += place(gone! + (whole - gone!) * 0.1) - place(0);
-                } else clear *= Math.min(1, Math.max(0, (low - gone!) / (whole - gone!)));
+        const dock = document.querySelector('.nav')!.getBoundingClientRect().bottom,
+          pieces = [...document.querySelectorAll<HTMLElement>('.story :is(h1, h2, p, form, pre, .btn, .picks li)')]
+            .filter((e) => e.checkVisibility())
+            .map((e) => {
+              const q = e.getBoundingClientRect();
+              let clear = 1;
+              const all: DOMMatrix[] = [];
+              for (let n: HTMLElement | null = e; n && n.id !== 'main'; n = n.parentElement) {
+                const css = getComputedStyle(n);
+                clear *= +css.opacity;
+                if (n.style.transform) all.push(new DOMMatrix(css.transform));
               }
-              plate = Math.min(plate, n.getBoundingClientRect().top);
-            }
-            return {
-              name: `${e.closest('.stop')?.id} ${e.tagName} ${e.textContent!.trim().slice(0, 24)}`,
-              ring: e.matches('.hourring, .hourring *'),
-              // The names under the molecule, or the ring. Such a high thing gets smaller before its foot has left where you read.
-              stood: e.matches('.tags *, .hourring, .hourring *'),
-              top: q.top,
-              bottom: q.bottom,
-              plate,
-              clear,
-              byRoad,
-              dock,
-              // Just as the page wrote it: not smaller, not bigger.
-              full: all.every((m) => Math.abs(m.a - 1) < 1e-4),
-              // Parallel to the page: as much smaller in height as in width, not leaning, and never like in a mirror.
-              shape: all.every((m) => m.is2D && !m.b && !m.c && Math.abs(m.a - m.d) < 1e-4 && m.a > 0),
-              // Only smaller, never bigger.
-              away: all.every((m) => m.a <= 1 + 1e-4),
-            };
-          }),
-        };
+              return {
+                name: `${e.closest('.stop')?.id} ${e.tagName} ${e.textContent!.trim().slice(0, 24)}`,
+                part: e.closest('.stop')?.id,
+                title: /H[12]/.test(e.tagName),
+                left: q.left,
+                right: q.right,
+                top: q.top,
+                bottom: q.bottom,
+                clear,
+                moved: all.length,
+                // Never like in a mirror, and never behind the camera.
+                // How much further to the right and down the next dot is, at the middle of the piece.
+                good: all.every((m) => m.m44 > 0 && m.m11 * m.m44 > m.m41 * m.m14 && m.m22 * m.m44 > m.m42 * m.m24),
+              };
+            })
+            .filter((q) => q.right - q.left > 1 && q.bottom > 0 && q.top < innerHeight);
+        return { at: scrollY, dock, pieces };
       });
-      const at = `place ${k} at ${width}`;
-      expect(seen.words.length, `${at} has words`).toBeGreaterThan(0);
+      expect(seen.pieces.length, `${at} has words`).toBeGreaterThan(0);
       expect(Math.abs(seen.at - y), at).toBeLessThan(2);
-      if (road) expect(seen.bend, at).toBeGreaterThan(height * 0.15);
-      else expect(seen.bend, at).toBe(0);
-      for (const w of seen.words) {
-        const what = `${w.name}, ${at}`;
-        if (!road || (w.plate >= seen.bend && !w.stood)) expect(w.full, what).toBe(true);
-        expect(w.shape && w.away, what).toBe(true);
+      const titles = seen.pieces.filter((q) => q.title && q.clear > 0.1);
+      for (const q of seen.pieces) {
+        const what = `${q.name}, ${at}`;
+        expect(q.good, what).toBe(true);
+        if (!road || !k) expect(q.moved, what).toBe(0);
+        else if (q.moved) lying++;
         // Gone before it comes to the dock.
-        if (road && w.top < w.dock + 2) expect(w.clear, what).toBeLessThan(0.12);
-        if (road && w.plate >= seen.bend) expect(w.byRoad, what).toBeGreaterThan(0.99);
-        if (!w.full) smaller++;
-        if (w.ring && w.bottom < seen.bend) stands++;
+        if (road && k && q.bottom < seen.dock) expect(q.clear, what).toBeLessThan(0.12);
+        if (q.clear > 0.1) {
+          expect(q.left, what).toBeGreaterThan(-width * 0.12);
+          expect(q.right, what).toBeLessThan(width * 1.12);
+        }
+        // The title of another part never lies on it.
+        if (q.clear > 0.1)
+          for (const t of titles)
+            if (t.part !== q.part)
+              expect(t.top < q.bottom - 2 && q.top < t.bottom - 2, `${t.name} on ${what}`).toBe(false);
       }
     }
-    if (road) expect(smaller, 'something is further up the road').toBeGreaterThan(5);
-    else expect(smaller + stands).toBe(0);
+    if (road) expect(lying, 'words lie on the road').toBeGreaterThan(20);
     await c.close();
   }
 });
 
-test('words hover over the road with a soft shadow, and rise a little under the mouse', async ({ browser }) => {
-  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-    const c = await browser.newContext({ reducedMotion, viewport: { width: 1440, height: 900 } }),
-      p = await c.newPage(),
-      road = reducedMotion !== 'reduce';
-    await p.goto('/');
-    await p.waitForTimeout(1500);
-    for (const at of ['#start h1', '#start .askbox-form']) {
-      const it = p.locator(at),
-        look = () =>
-          it.evaluate((e) => {
-            const s = getComputedStyle(e);
-            return { top: e.getBoundingClientRect().top, shadow: s.textShadow + s.boxShadow };
-          }),
-        box = (await it.boundingBox())!;
-      await p.mouse.move(5, 5);
-      await p.waitForTimeout(400);
-      const still = await look();
-      // Its lower edge, too: if it rose away from the mouse there, it would shake.
-      for (const y of [box.y + box.height / 2, box.y + box.height - 1]) {
-        await p.mouse.move(box.x + 40, y);
-        await p.waitForTimeout(400);
-        const up = await look();
-        if (road) {
-          expect(still.top - up.top, at).toBeGreaterThan(2);
-          expect(still.top - up.top, at).toBeLessThan(9);
-          expect(up.shadow, at).not.toBe(still.shadow);
-        } else expect(up, at).toEqual(still);
-      }
-    }
-    await c.close();
-  }
+test('titles are thick letters, whose sides grow while the camera leans back', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(1500);
+  const sides = () =>
+      page.locator('#start h1').evaluate((e) => {
+        const css = getComputedStyle(e);
+        return css.textShadow.split('px').reduce((most, x) => Math.max(most, +(x.match(/[\d.]+$/)?.[0] ?? 0)), 0);
+      }),
+    flat = await sides();
+  expect(flat).toBeGreaterThan(0);
+  await page.evaluate(() => scrollTo({ top: innerHeight * 0.7, behavior: 'instant' }));
+  await expect.poll(sides).toBeGreaterThan(flat * 1.5);
+});
+
+test('“Flat view” lays the page flat, keeps your place, and is remembered', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForTimeout(1500);
+  await page.locator('#gate').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+  await page.waitForTimeout(500);
+  const moved = () =>
+      page.evaluate(
+        () =>
+          [...document.querySelectorAll<HTMLElement>('.story *')].filter((e) =>
+            e.style.transform.startsWith('matrix3d'),
+          ).length,
+      ),
+    into = () => page.locator('#gate').evaluate((e) => Math.abs(e.getBoundingClientRect().top) / innerHeight);
+  expect(await moved()).toBeGreaterThan(3);
+  await page.getByRole('button', { name: 'Flat view' }).click();
+  await expect.poll(moved).toBe(0);
+  expect(await into()).toBeLessThan(0.3);
+  await page.reload();
+  await page.waitForTimeout(1200);
+  expect(await moved()).toBe(0);
+  await page.getByRole('button', { name: 'Fly through it' }).click();
+  await expect.poll(moved).toBeGreaterThan(3);
 });
 
 test('lights swirl around the mouse in the circle it points at, and stay inside it', async ({ browser }) => {
@@ -872,39 +850,26 @@ test('a link to a part shows its headline below the dock, also on a phone held s
   }
 });
 
-test('lines lie beside the page and never under its words: with the road, on the flat page, and none with high contrast', async ({
-  page,
-}) => {
-  const lines = () =>
-    page.evaluate(() => {
-      const css = getComputedStyle(document.body, '::before');
-      return css.display === 'none' ? 'none' : css.backgroundImage;
-    });
-  // The road draws its own.
+test('the land beside the road is drawn by the road alone, and a flat page has none', async ({ page }) => {
+  const land = () =>
+    page.evaluate(() => ({
+      old: getComputedStyle(document.body, '::before').display,
+      signs: [...document.querySelectorAll('.land :is(.sign, .way-list, .tick)')].some((e) =>
+        e.checkVisibility({ visibilityProperty: true }),
+      ),
+      hidden: !!document.querySelector('.land svg')?.closest('[aria-hidden="true"]'),
+    }));
   await page.goto('/');
   await expect.poll(() => page.locator('.names a').count()).toBe(41);
-  expect(await lines()).toBe('none');
-  // The flat page has a still picture of them.
+  await page.locator('#gate').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+  await expect.poll(land).toEqual({ old: 'none', signs: true, hidden: true });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const file = page.waitForResponse('**/land.svg');
   await page.reload();
-  expect((await file).status()).toBe(200);
-  expect(await lines()).toContain('land.svg');
-  // They end where the words begin, and below the dock.
-  const free = await page.evaluate(() => {
-    const css = getComputedStyle(document.body, '::before');
-    return {
-      side: document.querySelector('h1')!.getBoundingClientRect().left - parseFloat(css.width) * 0.85,
-      top: parseFloat(css.top) - document.querySelector('.nav')!.getBoundingClientRect().bottom,
-    };
-  });
-  expect(free.side).toBeGreaterThan(-45);
-  expect(free.top).toBeGreaterThan(20);
-  await page.emulateMedia({ reducedMotion: 'reduce', forcedColors: 'active' });
-  await expect.poll(lines).toBe('none');
+  await page.waitForTimeout(1000);
+  expect(await land()).toMatchObject({ old: 'none', signs: false });
 });
 
-test('the road is drawn: wide at the bottom, narrow far away, with an orange edge on both sides', async ({
+test('the road is drawn: as wide as the window at your feet, and narrower the further away it is', async ({
   browser,
 }) => {
   for (const [width, height] of [
@@ -916,10 +881,11 @@ test('the road is drawn: wide at the bottom, narrow far away, with an orange edg
       p = await c.newPage();
     await p.goto('/');
     await expect.poll(() => p.locator('.names a').count()).toBe(41);
-    await p.waitForTimeout(1500);
-    // Where the outermost orange pixel near the road's edge is, in rows at the bend, further up, and over the dock.
+    await p.locator('#reveal').evaluate((e) => e.scrollIntoView({ behavior: 'instant' }));
+    await p.waitForTimeout(2000);
+    // Only the picture, without words. From the window's edges inwards, the first bright dots are the edge of a band.
+    await p.addStyleTag({ content: '.story, .nav, .land, .nav *, .land * {visibility: hidden !important}' });
     const src = (await p.screenshot()).toString('base64'),
-      bend = await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.story')!).paddingTop)),
       wide = await p.evaluate(
         async ([src, rows]) => {
           const img = new Image();
@@ -930,23 +896,26 @@ test('the road is drawn: wide at the bottom, narrow far away, with an orange edg
           c.height = img.height;
           const g = c.getContext('2d')!;
           g.drawImage(img, 0, 0);
-          return (rows as number[]).map((y) => {
-            const d = g.getImageData(0, Math.round(y), c.width, 1).data,
-              hot = (x: number) => d[x * 4]! > 50 && d[x * 4]! > d[x * 4 + 2]! * 1.8;
-            // From the middle outwards: the first orange pixel is the edge of the road.
-            let a = c.width >> 1,
-              b = a;
-            while (a > 0 && !hot(a)) a--;
-            while (b < c.width - 1 && !hot(b)) b++;
+          // The road's edge is dashed, so each place is measured in a few rows close together.
+          const row = (y: number) => {
+            const d = g.getImageData(0, Math.round(y * c.height), c.width, 1).data,
+              // Four in a row, because the lines on the land are thin. They are darker, too.
+              hot = (x: number, way: number) =>
+                [0, 1, 2, 3].every((i) => Math.max(...d.slice((x + i * way) * 4, (x + i * way) * 4 + 3)) > 150);
+            let a = 0,
+              b = c.width - 1;
+            while (a < c.width - 4 && !hot(a, 1)) a++;
+            while (b > 3 && !hot(b, -1)) b--;
             return b - a;
-          });
+          };
+          return (rows as number[]).map((y) => Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => row(y - i * 0.006))));
         },
-        [src, [bend - 4, bend * 0.7, 5]] as const,
+        [src, [0.96, 0.6, 0.3]] as const,
       );
-    expect(wide[0], `at the bend, ${width}`).toBeGreaterThan(width * 0.7);
-    expect(wide[1], `further up, ${width}`).toBeLessThan(wide[0]!);
-    expect(wide[2], `far away, ${width}`).toBeLessThan(wide[1]!);
-    expect(wide[2], `far away, ${width}`).toBeLessThan(wide[0]! * 0.8);
+    expect(wide[0], `at your feet, ${width}`).toBeGreaterThan(width * 0.9);
+    expect(wide[1], `further up, ${width}`).toBeLessThan(wide[0]! * 0.95);
+    expect(wide[2], `far away, ${width}`).toBeLessThan(wide[1]! * 0.95);
+    expect(wide[2], `far away, ${width}`).toBeGreaterThan(width * 0.2);
     await c.close();
   }
 });
@@ -1001,30 +970,18 @@ test('what you have read moves away evenly, comes back the same way, and the 44 
     from = await page.locator('#projects').evaluate((e) => (e as HTMLElement).offsetTop - innerHeight * 0.45),
     down = [];
   for (let k = 0; k <= 12; k++) down.push(await at(from + k * 60));
-  const bend = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.story')!).paddingTop));
-  expect(bend).toBeGreaterThan(100);
-  let last = 60;
-  // Once it can't be seen any more, it has gone.
-  const far = down.findIndex((q) => q.clear < 0.02);
-  expect(far, 'far away it goes').toBeGreaterThan(5);
-  expect(down[far - 1]!.y, 'it has gone a long way by then').toBeLessThan(bend * 0.75);
-  down.slice(1, far).forEach((q, k) => {
-    const before = down[k]!,
-      gone = before.y - q.y;
-    if (q.y >= bend) {
-      // While you read it, it goes exactly as far as you scroll and keeps its size.
-      expect(Math.abs(q.width - before.width), `step ${k}`).toBeLessThan(1);
-      expect(Math.abs(gone - 60), `step ${k}`).toBeLessThan(2);
-    } else {
-      // On the road it goes on up, slower every time, and gets smaller. Only far away, where the road turns up, it gains a little again.
-      expect(gone, `step ${k}`).toBeGreaterThan(3);
-      expect(gone, `step ${k}`).toBeLessThan(last + (q.y > bend * 0.7 ? 2 : 6));
-      expect(gone, `never faster than you scroll, step ${k}`).toBeLessThan(60);
-      expect(q.width, `step ${k}`).toBeLessThan(before.width + 0.5);
-      last = gone;
-    }
+  // Always further up and always smaller, slower every time, and gone before it comes to the menu.
+  const gone = down.findIndex((q) => q.clear < 0.02),
+    seen = gone < 0 ? down : down.slice(0, gone);
+  expect(seen.length).toBeGreaterThan(6);
+  seen.slice(1).forEach((q, k) => {
+    const before = seen[k]!;
+    expect(before.y - q.y, `step ${k}`).toBeGreaterThan(1);
+    expect(q.width, `step ${k}`).toBeLessThan(before.width);
+    // At the first steps the camera itself is still leaning back.
+    if (k > 1) expect(before.y - q.y, `slower, step ${k}`).toBeLessThan(seen[k - 1]!.y - before.y + 1);
   });
-  expect(down[far - 1]!.width, 'far away it is small').toBeLessThan(down[0]!.width * 0.9);
+  expect(seen.at(-1)!.width, 'far away it is small').toBeLessThan(down[0]!.width * 0.75);
   for (let k = 11; k >= 0; k--) {
     const q = await at(from + k * 60);
     expect(Math.abs(q.y - down[k]!.y), `back at ${k}`).toBeLessThan(1);
@@ -1089,33 +1046,65 @@ test('on a phone the text box works at the first tap, and a tap on a circle choo
   await c.close();
 });
 
-test('on the way the lights fly in one stream, and none lies on words', async ({ page }) => {
+test('a new picture is wiped in on its own board, and none of its lights lies on words', async ({ page }) => {
   await page.goto('/');
   await page.waitForTimeout(2600);
   await page.evaluate(() => {
     document.getElementById('reveal')!.scrollIntoView({ behavior: 'instant' });
   });
-  await page.waitForTimeout(450);
-  const seen = await page.evaluate(
-    () =>
-      new Promise<{ all: number; near: number }>((ok) => {
-        document.dispatchEvent(new Event('visibilitychange'));
-        requestAnimationFrame(() => {
-          const c = document.createElement('canvas');
-          c.width = innerWidth;
-          c.height = innerHeight;
-          const x = c.getContext('2d', { willReadFrequently: true })!;
-          x.drawImage(document.querySelector<HTMLCanvasElement>('.lights')!, 0, 0, innerWidth, innerHeight);
-          const d = x.getImageData(0, 0, innerWidth, innerHeight).data,
-            w = document.querySelector('#reveal h2')!.getBoundingClientRect(),
-            behind = x.getImageData(w.left, w.top, w.width, Math.max(1, w.height)).data,
-            lit = (v: Uint8ClampedArray) => v.filter((v, i) => i % 4 === 0 && v > 95).length;
-          ok({ all: lit(d), near: lit(behind) });
-        });
-      }),
-  );
-  expect(seen.all, 'on their way').toBeGreaterThan(2000);
-  expect(seen.near, 'behind the words').toBe(0);
+  for (const wait of [250, 300, 2000]) {
+    await page.waitForTimeout(wait);
+    const odd = await page.evaluate(
+      () =>
+        new Promise<number>((ok) => {
+          document.dispatchEvent(new Event('visibilitychange'));
+          requestAnimationFrame(() => {
+            const c = document.createElement('canvas');
+            c.width = innerWidth;
+            c.height = innerHeight;
+            const x = c.getContext('2d', { willReadFrequently: true })!;
+            x.drawImage(document.querySelector<HTMLCanvasElement>('.lights')!, 0, 0, innerWidth, innerHeight);
+            const w = document.querySelector('#reveal h2')!.getBoundingClientRect(),
+              // The title leans, so the corner of its box is over the dashed edge of the road.
+              d = x.getImageData(w.left + 16, w.top + 4, w.width - 32, Math.max(1, w.height - 8)).data;
+            let odd = 0;
+            for (let i = 0; i < d.length; i += 4) if ([0, 1, 2].some((k) => Math.abs(d[i + k]! - d[k]!) > 24)) odd++;
+            ok(odd);
+          });
+        }),
+    );
+    expect(odd, 'behind the words lies only the color of the road').toBe(0);
+  }
+});
+
+test('the menu wipes the window with one color and brings you to the part, without movement if you ask for less', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as unknown as { wipes: number }).wipes = 0;
+    new MutationObserver((list) => {
+      for (const m of list)
+        for (const e of m.addedNodes)
+          if ((e as Element).classList?.contains('wipe')) (window as unknown as { wipes: number }).wipes++;
+    }).observe(document, { childList: true, subtree: true });
+  });
+  const wipes = () => page.evaluate(() => (window as unknown as { wipes: number }).wipes),
+    go = async (name: string, id: string) => {
+      await page.locator('.nav').getByRole('link', { name, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      await expect(page.locator(`#${id} h2`)).toBeInViewport();
+      await expect(page.locator('.wipe')).toHaveCount(0);
+    };
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveAttribute('data-lit', /.*/);
+  await go('Clean hours', 'clean');
+  expect(await wipes()).toBe(1);
+  await page.goBack();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(5);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await go('Proof', 'proof');
+  expect(await wipes()).toBe(0);
 });
 
 test('the lights of the gate are there, on a phone too', async ({ page }) => {
@@ -1169,7 +1158,8 @@ test('in a low window the last lights stay clear of the words below them', async
           x.drawImage(from, box.left, box.top, box.width, box.height);
           const lit = (left: number, top: number, wide: number, high: number) =>
             x.getImageData(left, top, wide, high).data.filter((v, i) => i % 4 === 0 && v > 110).length;
-          ok([lit(words.left, words.top, words.width, words.height), lit(0, 0, innerWidth, words.top)]);
+          // The title leans, so the corner of its box is over the dashed edge of the road.
+          ok([lit(words.left + 16, words.top, words.width - 32, words.height), lit(0, 0, innerWidth, words.top)]);
         });
       }),
   );

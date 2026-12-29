@@ -4,7 +4,6 @@ import { OWN } from '@/content/gate';
 import { stopCell } from '@/lib/page';
 import { stage } from '@/lib/lights/stage';
 import { Pile } from '../Pile';
-import { Said } from '../Said';
 /** Our own check on GitHub, with and without the gate. A button plays it at the speed it really ran. */
 export function Race() {
   const [t, set] = useState(OWN.full),
@@ -69,10 +68,13 @@ export function Race() {
     );
   return (
     <div className="race">
-      <h2 data-calm="">
-        <Said>{`We tried it on ourselves. ${OWN.full} seconds became ${OWN.skipped}.`}</Said>
-      </h2>
-      <ul>
+      <h2 data-calm="">Proof.</h2>
+      <p className="race-say" data-calm="">
+        <b>
+          We tried it on ourselves. {OWN.full} seconds became {OWN.skipped}.
+        </b>
+      </p>
+      <ul className="board">
         {bar('Without the gate', OWN.full, 'heat', OWN.first)}
         {bar('With the gate', OWN.skipped, 'mint', OWN.second)}
       </ul>

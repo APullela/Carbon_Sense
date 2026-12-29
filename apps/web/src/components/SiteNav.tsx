@@ -1,11 +1,12 @@
 'use client';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { store } from '@/lib/env';
 import { setSound, soundCell } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { stopCell } from '@/lib/page';
+import { visit, wipe } from '@/lib/wipe';
 /** `wide`: how wide the word is in our letters, in `em`. It holds the place until the letters are there, so nothing jumps. A test measures them. */
 const ITEMS = [
   { label: 'Problem', stop: 'reveal', href: '/#reveal', wide: 4 },
@@ -104,13 +105,18 @@ export function SiteNav() {
       el.style.setProperty('--r', `${y - all.width}px`);
     };
     // The empty outlines fill with their words one after another.
-    void document.fonts.ready.then(() => {
-      if (off) return;
-      ready.current = true;
-      go.current(rest.current, true);
-      el.dataset.bones = 'fill';
-      el.closest<HTMLElement>('.nav')!.dataset.bones = 'fill';
-    });
+    const { fontWeight, fontSize, fontFamily } = getComputedStyle(el);
+    // Safari sometimes says that all letters are there before it has asked for any, so this asks for them.
+    const letters = document.fonts.load(`${fontWeight} ${fontSize} ${fontFamily}`).catch(() => []);
+    void letters
+      .then(() => document.fonts.ready)
+      .then(() => {
+        if (off) return;
+        ready.current = true;
+        go.current(rest.current, true);
+        el.dataset.bones = 'fill';
+        el.closest<HTMLElement>('.nav')!.dataset.bones = 'fill';
+      });
     const re = () => {
       if (ready.current) go.current(rest.current, true);
     };
@@ -135,19 +141,55 @@ export function SiteNav() {
     clearTimeout(wait.current);
     if (ready.current) go.current(at);
   }, [at]);
+  const router = useRouter(),
+    came = useRef<() => void>(() => {});
   useEffect(() => {
     menu.current?.close();
+    came.current();
   }, [path]);
-  const follow = useCallback((e: React.MouseEvent, id: string) => {
-    const to = location.pathname === '/' && !e.metaKey && !e.ctrlKey && document.getElementById(id);
-    if (!to) return;
-    e.preventDefault();
-    menu.current?.close();
-    const now = id === 'start' ? '/' : `/#${id}`;
-    // Before the jump, so the browser keeps the place you leave, and its Back button takes you there.
-    if (location.pathname + location.hash !== now) history.pushState(null, '', now);
-    to.scrollIntoView();
-  }, []);
+  // To another page. The color stays until that page is there, but never for long.
+  const leave = useCallback(
+    (to: string) =>
+      void wipe('#33444c', () => {
+        const there = new Promise<void>((f) => {
+          came.current = f;
+          setTimeout(f, 1500);
+        });
+        router.push(to);
+        return there;
+      }),
+    [router],
+  );
+  const follow = useCallback(
+    (e: React.MouseEvent, id: string) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.defaultPrevented) return;
+      if (location.pathname === '/' && document.getElementById(id)) {
+        e.preventDefault();
+        menu.current?.close();
+        visit(id);
+        return;
+      }
+      const to = e.currentTarget.getAttribute('href')!;
+      if (to === location.pathname) return;
+      e.preventDefault();
+      menu.current?.close();
+      leave(to);
+    },
+    [leave],
+  );
+  // The other links of the first page go the same way. A project's name and the names under the box answer for themselves.
+  useEffect(() => {
+    if (!home) return;
+    const f = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.<HTMLAnchorElement>('.story:not(.deck) a[href^="/"]');
+      if (!a || a.closest('.names, .names-say, .askbox') || a.target || a.hasAttribute('download')) return;
+      if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.pathname === location.pathname) return;
+      e.preventDefault();
+      leave(a.getAttribute('href')!);
+    };
+    document.addEventListener('click', f, true);
+    return () => document.removeEventListener('click', f, true);
+  }, [home, leave]);
   const soon = (i: number | null, ms: number) => {
       clearTimeout(wait.current);
       wait.current = window.setTimeout(() => {
@@ -163,8 +205,7 @@ export function SiteNav() {
       },
       onBlur: () => soon(null, 60),
     });
-  const hrefOf = (i: (typeof ITEMS)[number]) => i.href,
-    jumps = (i: (typeof ITEMS)[number]) => i.href.startsWith('/#');
+  const jumps = (i: (typeof ITEMS)[number]) => i.href.startsWith('/#');
   return (
     <header className="nav" data-bones="">
       <a href="#main" className="btn small skip">
@@ -185,13 +226,11 @@ export function SiteNav() {
           {ITEMS.map((i, n) => (
             <li key={i.label} style={place(i.wide)}>
               <Link
-                href={hrefOf(i)}
+                href={i.href}
                 prefetch={false}
                 aria-current={at === n ? 'true' : undefined}
                 {...on(n)}
-                onClick={(e) => {
-                  if (jumps(i) || home) follow(e, i.stop);
-                }}
+                onClick={(e) => follow(e, i.stop)}
               >
                 {i.label}
               </Link>
@@ -207,7 +246,7 @@ export function SiteNav() {
       <div className="nav-right">
         <Bell />
         <span className="cta">
-          <Link href="/repeats" prefetch={false} className="btn">
+          <Link href="/repeats" prefetch={false} className="btn" onClick={(e) => follow(e, '')}>
             <span>Find repeats</span>
           </Link>
         </span>
@@ -249,12 +288,7 @@ export function SiteNav() {
           </li>
           {ITEMS.map((i) => (
             <li key={i.label}>
-              <Link
-                href={i.href}
-                onClick={(e) => {
-                  if (jumps(i)) follow(e, i.stop);
-                }}
-              >
+              <Link href={i.href} onClick={(e) => follow(e, jumps(i) ? i.stop : '')}>
                 {i.label}
               </Link>
             </li>
@@ -267,11 +301,13 @@ export function SiteNav() {
             ['Demo', '/demo'],
           ].map(([a, b]) => (
             <li key={b} className="menu-small">
-              <Link href={b!}>{a}</Link>
+              <Link href={b!} onClick={(e) => follow(e, '')}>
+                {a}
+              </Link>
             </li>
           ))}
         </ul>
-        <Link href="/repeats" prefetch={false} className="btn">
+        <Link href="/repeats" prefetch={false} className="btn" onClick={(e) => follow(e, '')}>
           Find repeats
         </Link>
       </dialog>

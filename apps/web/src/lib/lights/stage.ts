@@ -12,12 +12,6 @@ export type Scene = {
   gate?: boolean;
   /** The lights are the answer here, so they may shine right up to the menu. */
   open?: boolean;
-  /** On the road of the first page this picture stands up and doesn't lie. */
-  stands?: boolean;
-  /** It stands without a round stone under it, such as a word. */
-  bare?: boolean;
-  /** Its words stand this many pixels higher than its lights, such as the hours around the ring. */
-  over?: number;
   /** Made for this one moment. Its memory is given back afterwards. */
   once?: boolean;
 };
@@ -31,10 +25,11 @@ export const stage = {
   story: null as null | (() => Spot),
   /** The first page, too: its road, where nothing asks for a flat page. */
   road: null as null | Paved,
+  /** All its pictures, and where the part of each begins and ends, in pixels on the page. */
+  all: [] as { scene: Scene; top: number; end: number }[],
   /** Lays the words on that road, for a page that has scrolled to `y`. */
+  land: null as null | ((scroll: number) => void),
   tip: null as null | ((y: number) => void),
-  /** Set by the engine. For a picture that stands: how far its foot is from the top of its part of the page, and how high it is, in pixels. */
-  foot: null as null | ((s: Scene) => [foot: number, high: number]),
   /** The disc the mouse is on, in pixels of its part of the page, and where on it, from -1 to 1. Its lights swirl around the mouse. */
   stir: null as null | { x: number; y: number; r: number; at: [x: number, y: number] },
   /** Every other page: one scene, and the lights travel there by themselves. */
@@ -42,6 +37,8 @@ export const stage = {
   /** Scenes that will be needed. The engine works them out in quiet moments, so scrolling never has to wait. */
   soon: [] as Scene[],
   secs: 1.6,
+  /** A wipe covers the window (`lib/wipe.ts`), so the next picture is there at once. */
+  cut: false,
   /** The next trip runs as a stream across the window: 1 to the right, -1 to the left. A new page always does. */
   flow: 0,
   /** The clock for lights that land one by one, in seconds. */

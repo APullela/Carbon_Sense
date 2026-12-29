@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PROJECTS } from '@/lib/lights/data';
 import { groups, hasNames, view } from '@/lib/lights/shapes';
 import { drawnCell, stage, type Scene } from '@/lib/lights/stage';
@@ -23,7 +23,7 @@ type Spot = {
   up: number;
 };
 /** Every disc is a link with a ring and a name, so it looks like something you can press. The bar above says what the chosen one had. */
-export function Names({ scene }: { scene: Scene }) {
+export function Names({ scene, lead }: { scene: Scene; lead?: ReactNode }) {
   const [at, set] = useState<number>(FIRST),
     [spots, setSpots] = useState<Spot[]>([]),
     box = useRef<HTMLElement>(null),
@@ -43,7 +43,9 @@ export function Names({ scene }: { scene: Scene }) {
         px = v.H / 2 / v.h,
         // The first two stand side by side, so their distance is the width of a place.
         w = (g[1]!.x - g[0]!.x) * px,
-        h = (g[0]!.y - g.find((q) => q.y < g[0]!.y)!.y) * px;
+        // On paper the board has no room, and everything is in one row.
+        below = g.find((q) => q.y < g[0]!.y),
+        h = below ? (g[0]!.y - below.y) * px : w;
       setSpots(
         g.map((q) => ({
           project: q.project,
@@ -204,6 +206,7 @@ export function Names({ scene }: { scene: Scene }) {
         <Link href={`/repeats?of=${p.repo}`} prefetch={false} className="btn small" tabIndex={-1}>
           Open <bdi translate="no">{short(p.repo)}</bdi>
         </Link>
+        {lead}
         <p data-calm="">
           {p.repeats ? (
             <>

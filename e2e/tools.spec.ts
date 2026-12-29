@@ -269,7 +269,7 @@ test('the whole demo works with the internet off', async ({ browser }) => {
   await page.getByRole('link', { name: /^react\/react,/ }).click();
   await expect(page.locator('.look-answer')).toContainText('checks were repeats');
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Stop testing the same code twice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Stop testing twice' })).toBeVisible();
   await c.close();
 });
 

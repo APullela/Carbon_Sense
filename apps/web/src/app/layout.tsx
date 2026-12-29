@@ -1,8 +1,10 @@
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
+import '@fontsource/special-gothic-expanded-one';
 import './globals.css';
 import './buttons.css';
 import './lights.css';
+import './road.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { preload } from 'react-dom';

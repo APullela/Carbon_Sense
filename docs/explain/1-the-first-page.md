@@ -21,24 +21,28 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 
 ## How the lights move
 
-Each picture is a list of 14,303 places (`shapes.ts`). A small program on the graphics chip moves every light from its old place to its new one (`engine.ts`). All lights are drawn with one command, and that's why it stays quick.
+Each picture is a list of 14,303 places (`shapes.ts`). A small program on the graphics chip puts every light in its place (`engine.ts`). All lights of a picture are drawn with one command, and that's why it stays quick.
 
-The page itself is an ordinary page. You scroll it like any other, and it never moves by itself. The part you're reading stands straight at the bottom of the window. Above it the page bends and becomes a road that goes away from you: it gets narrower and curves up at its far end, like a ramp. What you have scrolled past slides up that road, gets smaller and fades out before it reaches the menu.
+The page itself is an ordinary page. You scroll it like any other, and it never moves by itself. It opens flat. While you scroll the first half of a window, a camera leans back, and then you see the page as one long road: wide at your feet, narrower further away, and curved up like a wall at its far end. What you have passed goes up the road and fades out before it reaches the menu.
 
-The road is one list of numbers (`road.ts`): for each step along it, how high it's seen, and how large. The words, the lights and the road itself all use that list, so they stay together. Words hover over the road with a soft shadow under them. They stay parallel to the page, so letters are never squashed or slanted. The molecule, the ring and the tree stand on it.
+The road is a few sums (`road.ts`): for each place on the page, where the camera sees it, and how large. The graphics chip draws the wide bands, the dashed edges, the dark boards and the lines of the land with them. Every title, text and card gets a transform from the same sums (`Story.tsx`), so all of it looks like one ground. Titles lean up from it, and their thick sides are shadows drawn under each other. Cards and short texts stand up by a few degrees too, so they're easier to read.
 
-The lights lie in one fixed layer behind the words (`stage.ts`). When a new part takes over the window, its picture is called. The old picture unwinds into three strands that turn around each other like a rope, with the orange repeats as its core, and the rope winds up into the new picture. A light shines up for a moment as it lands. That takes about a second and a half, however you scroll. When you go back up, they fly back.
+The bands are dark and light grays by turns. In the pictures, orange means a repeat, and green means saved or clean. Every board you can see is lit, so the same checks can be seen in two or three pictures at once.
 
-There's never more than one light for a check. Words are ordinary text above the lights. The program knows where they are and draws no light there, so a stream goes out softly before it would cross a word.
+The button under the list, **Flat view**, lays the page flat, and the page remembers that.
+
+The lights lie in one fixed layer behind the words (`stage.ts`). When a board comes into view, its picture is wiped in: a slanted orange line runs over the board from left to right, and behind it the picture is simply there. That takes 0.8 seconds, once for each board. No light lies on words.
+
+The menu, the list beside the road and the Flat view button change the page behind a wipe of the whole window (`wipe.ts`). One color runs in, the page jumps while nobody can see it, and the color runs out. There's nothing to see on the way, so nothing can look broken.
 
 Circles turn slowly, each one against its neighbors, and the rope of the gate runs on. Point at a project's circle, and its lights swirl around your mouse until you leave. When nobody has done anything for 45 seconds, they come to rest and nothing is drawn any more (`Rest.tsx`). The first movement wakes them.
 
-Going to another page of the site works the same way: the lights fly on to that page's picture.
+A link to another page of the site uses the same wipe. Only between the other pages do the lights still fly from one picture to the next.
 
-Beside the road lie thin lines like on a map, gray with some orange. They show no data. On the first page they are drawn together with the road, and on the other pages they're a still picture (`public/land.svg`). Repeats are always round lights, never lines.
+Beside the road lies dark land with thin lines like on a map, and models made of wire (`Land.tsx`). They show no data. On a wide window there's also a list of the parts, short signs that point at things, and small numbers at the edge that say how much of the page lies behind you. On the other pages the land is a still picture (`public/land.svg`). Repeats are always round lights, never lines.
 
 **Nothing is drawn twice.** The program compares everything a picture is made of with the one before. When it's all the same, it draws nothing. Until December 25 it drew the same lights 60 times a second while you were reading, which was a repeat of our own.
 
 **Less motion.** Someone who asked their computer for less motion gets finished pictures that stand still, on a flat page without a road. So does someone who asked for more contrast. Without a graphics chip, the same lights are drawn once with an ordinary pen.
 
-**What was here before.** A 3D ride with a road, flat pictures of objects, a floor that tilted between the parts, from December 25 to 28 one long page that lay in 3D, and for a few hours a flat page. On the page in 3D even the words you were reading were slanted, and it looked crowded. The road we have now is flat where you read and has far fewer things beside it. All of them are still in the project's history on GitHub.
+**What was here before.** A 3D ride with a road, flat pictures of objects, a floor that tilted between the parts, from December 25 to 28 one long page that lay in 3D, and for a few hours a flat page. On the page in 3D even the words you were reading were slanted, and it looked crowded. After that came a dark road that was flat where you read. The road we have now follows a video the owner made of another site of theirs. All of them are still in the project's history on GitHub.

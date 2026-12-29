@@ -1,0 +1,1153 @@
+/*
+ * The first page: one long road of wide bands, dark and light. `lib/lights/road.ts` leans the camera back and draws the bands, the dashed edges, the dark boards and the
+ * land beside them. `Story.tsx` lays every piece of the page on it. Here each part gets its color, and its words, boards and cards their places.
+ * The demo uses some of the same parts, without a road, so nothing here is for `.deck`.
+ */
+@media screen and (scripting: enabled) and (forced-colors: none) and (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) and (min-height: 521px) {
+  html:not([data-flat]) .story:not(.deck) {
+    --road: 1;
+    .stop:not(#start) {
+      scroll-margin-top: -18svh;
+    }
+  }
+}
+/* In the demo the lights have the whole window. */
+.deck :is(i.board, .note, .eyebrow) {
+  display: none;
+}
+.deck :is(.gate-lane, .ring-board) {
+  display: contents;
+}
+.story:not(.deck) {
+  --wide-font: 'Special Gothic Expanded One', var(--font-word);
+  --gap: clamp(18px, 2.6vw, 44px);
+  --tilt: 0;
+  --front: #8b9ba3;
+  overflow-x: clip;
+  > .veil {
+    display: none;
+  }
+  .stop,
+  .ending {
+    position: relative;
+  }
+  .stop {
+    background: var(--band);
+    pointer-events: none;
+    scroll-margin-top: 0;
+  }
+  #start {
+    --band: #33444c;
+  }
+  #projects {
+    --band: #1a2429;
+  }
+  #reveal {
+    --band: #b7c5cb;
+  }
+  #gate {
+    --band: #33444c;
+  }
+  #reads {
+    --band: #f3f5f5;
+  }
+  #proof {
+    --band: #1a2429;
+  }
+  #clean {
+    --band: #dbe3e6;
+  }
+  #give {
+    --band: #33444c;
+  }
+  #yours {
+    --band: #1a2429;
+  }
+  .scene {
+    --side: clamp(24px, 5.2vw, 96px);
+    --quiet: currentcolor;
+    min-height: 0;
+    overflow: visible;
+  }
+  .scene :is(a, button, input, label, summary, form, h1, h2, p, li, pre, figure, .file, .gate-line, .hourring, .board) {
+    pointer-events: auto;
+  }
+  .scene i.board,
+  .scene .names,
+  .scene .tags,
+  .scene .tags li {
+    pointer-events: none;
+  }
+  /* Every part: a very large title, what it means beside it, and a dark board with the lights below. */
+  .scene-projects,
+  .reveal-in,
+  .gate,
+  .reads-words,
+  .race,
+  .picks,
+  .yours {
+    position: relative;
+    inset: auto;
+    translate: none;
+    width: auto;
+    max-width: none;
+    min-height: 116svh;
+    padding: max(11svh, var(--bar) + 20px) var(--side) 9svh;
+    display: grid;
+    grid-template-columns: fit-content(64%) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0 var(--gap);
+    align-items: start;
+    justify-items: stretch;
+    text-align: left;
+  }
+  .board {
+    display: block;
+    position: relative;
+    grid-column: 1 / -1;
+    border-radius: 28px;
+    min-height: 60svh;
+    align-self: stretch;
+    margin: 5svh 0 0;
+    color: var(--color-cream);
+    --quiet: #b9c7cd;
+  }
+  .scene :is(h1, h2) {
+    font: 400 min(7.9vw, 16svh) / 0.9 var(--wide-font);
+    /* A translated title can be long. */
+    overflow-wrap: break-word;
+    letter-spacing: -0.025em;
+    max-width: none;
+    width: fit-content;
+    margin: 0 0 0 -0.04em;
+    --s: 1.6;
+    --a: #98a3a6;
+    --b: #566166;
+  }
+  .scene[data-sky='light'] h2 {
+    --a: #87959b;
+    --b: #64737a;
+  }
+  .scene p {
+    max-width: none;
+  }
+  /* What a part means, in words that stay easy to read further up the road. */
+  :is(
+    .names-lead,
+    .reveal-in > p,
+    .gate-words > p,
+    .reads-two,
+    .race-say,
+    .hours-answer,
+    .picks-say,
+    .yours-ask,
+    .start-in .big
+  ) {
+    font-size: clamp(1.1875rem, 1.95vw, 32px);
+    line-height: 1.36;
+    margin: 0;
+    font-weight: 500;
+    text-wrap: pretty;
+  }
+}
+html:has(.story:not(.deck)) body:is(*, .x)::before,
+html:has(.story:not(.deck)) body:is(*, .x)::after {
+  display: none;
+}
+html:not([data-lit]) .story:not(.deck) .board {
+  background: #0c1113;
+}
+html[data-lit] .story:not(.deck) .stop {
+  background: none;
+}
+/* The titles are thick letters of stone: their sides hang down towards you, and they throw a shadow. */
+@media screen and (forced-colors: none) {
+  .story:not(.deck) .scene :is(h1, h2) {
+    text-shadow:
+      0 calc(var(--s) * 0.012em) 0 var(--a),
+      0 calc(var(--s) * 0.024em) 0 var(--a),
+      0 calc(var(--s) * 0.036em) 0 var(--a),
+      0 calc(var(--s) * 0.048em) 0 var(--a),
+      0 calc(var(--s) * 0.06em) 0 var(--a),
+      0 calc(var(--s) * 0.072em) 0 var(--b),
+      0 calc(var(--s) * 0.084em) 0 var(--b),
+      0 calc(var(--s) * 0.096em) 0 var(--b),
+      0 calc(var(--s) * 0.108em) 0 var(--b),
+      0 calc(var(--s) * 0.12em) 0 var(--b),
+      0 calc(var(--s) * 0.132em) 0 var(--b),
+      0 calc(var(--s) * 0.144em) 0 var(--b),
+      calc(var(--s) * 0.03em) calc(var(--s) * 0.21em) 0.09em rgb(0 0 0 / 0.42);
+  }
+  /* Seen from straight above, thick sides would only make the letters hard to read. */
+  html[data-flat] .story:not(.deck) .scene :is(h1, h2) {
+    --s: 0.6;
+  }
+  /* The first one lies flat until the road leans back. */
+  html:not([data-flat]) .story:not(.deck) .scene h1 {
+    --s: var(--tilt);
+  }
+}
+/* ---------- the opening ---------- */
+.story:not(.deck) {
+  .scene-start {
+    min-height: 100svh;
+    padding: calc(var(--bar) + 5svh) var(--side) 5svh;
+    display: grid;
+    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+    gap: 0 clamp(24px, 4.4vw, 80px);
+    align-content: center;
+  }
+  .start-in {
+    display: contents;
+  }
+  .start-in > * {
+    grid-column: 1;
+  }
+  .eyebrow {
+    font-weight: 650;
+    font-size: clamp(1.0625rem, 1.4vw, 22px);
+    margin: 0 0 1.6svh;
+  }
+  .scene .start-in h1 {
+    font: 400 min(10.7vw, 20svh) / 0.86 var(--wide-font);
+    max-width: none;
+    grid-column: 1 / -1;
+    margin: 0 0 3.4svh -0.05em;
+  }
+  .start-in .big {
+    max-width: 30em;
+    width: auto;
+    font-size: clamp(1.125rem, 1.45vw, 23px);
+  }
+  .scene-start .board {
+    grid-column: 2;
+    grid-row: 3 / 6;
+    /* Up beside the short second line of the title. */
+    margin-top: calc(-0.86 * min(10.7vw, 20svh) - 1svh) !important;
+    margin: 0;
+    min-height: 0;
+  }
+  .start-key {
+    position: static;
+    grid-column: 2;
+    grid-row: 6;
+    margin: 26px 0 0;
+    color: inherit;
+  }
+  .start-key b {
+    color: inherit;
+  }
+  .askbox label {
+    font-size: 1rem;
+  }
+  .askbox-form {
+    box-shadow:
+      0 5px 0 var(--front),
+      0 20px 26px -8px rgb(0 0 0 / 0.45);
+  }
+  .explore-btn {
+    position: relative;
+    inset: auto;
+    grid-column: 2;
+    grid-row: 3 / 6;
+    place-self: end;
+    margin: 0 18px 18px 0;
+  }
+  .note {
+    position: absolute;
+    right: calc(var(--side) - 30px);
+    top: calc(var(--bar) + 2.4svh);
+    pointer-events: none;
+  }
+  /* A slip from a pad, with real numbers from our own count. */
+  .slip {
+    rotate: 4deg;
+    width: clamp(190px, 15.6vw, 280px);
+    background: var(--color-paper);
+    background-image: radial-gradient(circle, #33444c 2.6px, transparent 3.1px);
+    background-size: 18px 18px;
+    background-repeat: repeat-x;
+    background-position: 6px 5px;
+    color: var(--color-ink);
+    padding: 30px 18px 14px;
+    border-radius: 5px;
+    font-size: clamp(1rem, 1.12vw, 20px);
+    line-height: 1.2;
+    box-shadow:
+      0 5px 0 #aab8be,
+      0 18px 24px -6px rgb(0 0 0 / 0.5);
+  }
+  .slip p {
+    display: flex;
+    white-space: nowrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 7px 0 6px;
+    border-bottom: 1.5px solid rgb(18 24 27 / 0.55);
+  }
+  .slip p:last-child {
+    border: 0;
+    padding: 12px 0 2px;
+  }
+  .slip strong {
+    font: 400 1.65em/1 var(--wide-font);
+    letter-spacing: -0.02em;
+  }
+  .slip em {
+    font-style: normal;
+    font-weight: 700;
+    font-size: 0.94em;
+    color: #b23c0a;
+    background: var(--color-paper);
+    padding: 5px 9px;
+    border: 1.5px solid currentcolor;
+    border-radius: 4px;
+    rotate: -3deg;
+  }
+}
+@media (max-width: 1279px) {
+  .story:not(.deck) .note {
+    right: 10px;
+    top: calc(var(--bar) + 4px);
+  }
+  .story:not(.deck) .slip {
+    width: auto;
+    font-size: 0.875rem;
+    padding: 24px 14px 10px;
+    p:not(:last-child) {
+      display: none;
+    }
+    p:last-child {
+      padding: 0;
+    }
+  }
+}
+/* The title stands up in front of it, so it goes first. */
+html:not([data-flat]) .story:not(.deck) .eyebrow {
+  filter: opacity(calc(1 - 3 * var(--tilt, 0)));
+}
+/* ---------- the other parts ---------- */
+.story:not(.deck) {
+  .scene:is(.scene-reads, .scene-proof, .scene-give) {
+    padding: 0;
+  }
+  .scene-projects {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .scene-projects h2 {
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    pointer-events: none;
+  }
+  .names-say {
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    width: auto;
+    flex-direction: column;
+    align-items: start;
+    gap: 10px;
+    font-size: clamp(1.0625rem, 1.35vw, 21px);
+  }
+  .names-say .btn {
+    order: 3;
+  }
+  .scene-projects .board {
+    grid-row: 2;
+    min-height: 84svh;
+  }
+  .names span {
+    color: #cfdade;
+    --name: 17px;
+  }
+  .reveal-in {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .gate-words {
+    position: static;
+    max-width: none;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+  }
+  .gate-lane {
+    grid-row: 2;
+    min-height: 52svh;
+  }
+  .gate-lane .gate-line {
+    top: -14px;
+    bottom: -14px;
+    --at: 50vw !important;
+  }
+  .gate-count,
+  .gate-code {
+    position: static;
+    grid-row: 3;
+    align-self: end;
+    margin-top: 4svh;
+  }
+  .gate-count {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  .gate-count b {
+    font: 400 min(7vw, 13svh) / 0.9 var(--wide-font);
+  }
+  .gate-code {
+    grid-column: 1;
+    width: fit-content;
+    max-width: 100%;
+    padding: 20px 26px;
+    border-radius: 18px;
+  }
+  .gate-code pre {
+    font-size: clamp(0.9375rem, 1.3vw, 20px);
+  }
+  :is(.gate-code, .file, .picks ol > li, .hours-words > p) {
+    box-shadow:
+      0 12px 0 var(--front),
+      0 40px 40px -10px rgb(0 0 0 / 0.55);
+  }
+  /* The AI reads: rules and piles on a board, the file on a card. */
+  .reads {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.84fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0 var(--gap);
+    min-height: 116svh;
+    /* The next title stands up in front of the card. */
+    padding: max(11svh, var(--bar) + 20px) var(--side) calc(9svh + 40px);
+    align-items: start;
+  }
+  .reads-words {
+    display: contents;
+  }
+  .reads-words h2 {
+    font-size: min(5.7vw, 12svh);
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .reads-two {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .reads-words > a {
+    display: none;
+  }
+  .reads-piles.board {
+    grid-column: 1;
+    grid-row: 2;
+    padding: clamp(18px, 2.4vw, 40px);
+    min-height: 62svh;
+  }
+  .reads > .file {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 11svh 0 0;
+    border-radius: 20px;
+  }
+  /* Our own check. */
+  .race ul {
+    margin: 5svh 0 0;
+    padding: clamp(20px, 3vw, 52px);
+    align-content: center;
+    gap: 5svh;
+    grid-row: 2;
+  }
+  .race li b,
+  .hourring .ring-in b {
+    font-family: var(--wide-font);
+    font-weight: 400;
+  }
+  .race li {
+    grid-template-columns: clamp(120px, 13vw, 240px) 1fr;
+  }
+  .race-bar {
+    height: min(16vw, 34svh);
+  }
+  .race > p:last-child {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 40px;
+    font-size: clamp(1.0625rem, 1.4vw, 22px);
+  }
+  /* The hours. */
+  .hours {
+    position: relative;
+    inset: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    gap: 0 var(--gap);
+    min-height: 116svh;
+    padding: max(11svh, var(--bar) + 20px) var(--side) 9svh;
+  }
+  .hours-words {
+    display: contents;
+  }
+  .hours-words > * {
+    grid-column: 1;
+  }
+  .hours-words h2 {
+    grid-column: 1 / -1;
+  }
+  .hours-words > p {
+    border-radius: 20px;
+    padding: clamp(22px, 2.6vw, 44px);
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  .hours-words .hours-answer {
+    margin: 13svh 0 40px;
+    font: 400 clamp(1.5rem, 2.7vw, 48px) / 1.16 var(--wide-font);
+    letter-spacing: -0.02em;
+  }
+  .hours-answer b {
+    font-weight: 400;
+  }
+  .hours-answer .tag {
+    display: table;
+    margin: 18px 0 0;
+    letter-spacing: 0;
+    font-size: clamp(1rem, 1.2vw, 18px);
+  }
+  .hours-words .lightkey {
+    --front: #05080a;
+    margin: 0 0 40px;
+    background: var(--color-ink);
+    color: var(--color-cream);
+    font-size: clamp(1.125rem, 1.5vw, 24px);
+    line-height: 1.4;
+  }
+  .hours-words .btn {
+    justify-self: start;
+    align-self: start;
+  }
+  .scene-clean .lightkey b {
+    color: #7ff0cd;
+  }
+  .ring-board {
+    grid-column: 2;
+    grid-row: 2 / 5;
+    container-type: size;
+    min-height: 74svh;
+  }
+  .hourring {
+    --r: calc(min(50cqw - 52px, 50cqh - 26px) / 1.54);
+    left: 50%;
+    top: 50%;
+  }
+  .ring-in b {
+    font-size: calc(var(--r) * 0.36);
+  }
+  /* What else helps: three cards beside a tree. */
+  .picks {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.84fr);
+    grid-template-rows: auto auto 1fr;
+  }
+  .picks h2 {
+    font-size: min(6.9vw, 14svh);
+    grid-column: 1;
+  }
+  .picks .board {
+    grid-column: 2;
+    grid-row: 2 / 5;
+    min-height: 70svh;
+  }
+  .picks ol {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 11svh 0 0;
+    display: grid;
+    gap: 34px;
+  }
+  .picks ol > li {
+    border: 0;
+    border-radius: 20px;
+    padding: 24px 28px;
+    align-items: center;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-size: clamp(1.0625rem, 1.45vw, 24px);
+  }
+  .picks ol > li:nth-child(2) {
+    --front: #05080a;
+    background: var(--color-ink);
+    color: var(--color-cream);
+  }
+  .picks ol > li:nth-child(3) {
+    --front: #aab8be;
+    background: var(--color-paper);
+  }
+  .picks ol a {
+    font: 400 clamp(23px, 2.7vw, 48px) / 1.05 var(--wide-font);
+    letter-spacing: -0.02em;
+  }
+  .picks > :is(details, .lightkey) {
+    grid-column: 1;
+    margin: 30px 0 0;
+  }
+  .picks .lightkey b {
+    color: #7ff0cd;
+  }
+  /* The end. */
+  .yours {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
+  .yours .askbox {
+    grid-column: 1 / -1;
+    max-width: 900px;
+    /* Clear of the sides of the title. */
+    margin-top: 5.5svh;
+  }
+  .yours .askbox label {
+    margin-bottom: 18px;
+  }
+  .yours .askbox-try {
+    justify-content: start;
+  }
+  .yours > p:not(.yours-ask) {
+    grid-column: 1 / -1;
+  }
+  .yours .board {
+    min-height: 44svh;
+  }
+  .ending .foot {
+    background: none;
+    min-height: 78svh;
+    padding-top: 20svh;
+  }
+  .ending .wrap {
+    pointer-events: auto;
+    max-width: none;
+    padding-inline: var(--side, 6vw);
+  }
+  .ending .foot li {
+    font-size: clamp(1.25rem, 2.2vw, 36px);
+    font-weight: 600;
+  }
+  .ending .foot p {
+    font-size: clamp(1.125rem, 1.6vw, 26px);
+  }
+  .ending .foot > .veil {
+    display: none;
+  }
+}
+html:not([data-lit]) .story:not(.deck) .ending .foot {
+  background: #0e1417;
+}
+
+/* ---------- wide windows: the cards are as tall together as the board beside them ---------- */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .story:not(.deck) {
+    .picks ol > li {
+      min-height: 19svh;
+    }
+    .hours-words .hours-answer {
+      padding-block: clamp(26px, 5.4svh, 60px);
+      font-size: clamp(1.5rem, min(3.2vw, 5.6svh), 60px);
+    }
+    .hours-words .lightkey {
+      padding-block: clamp(24px, 4.6svh, 52px);
+      font-size: clamp(1.125rem, min(1.8vw, 3.2svh), 30px);
+    }
+    .hours-words .btn {
+      font-size: clamp(1rem, 1.5vw, 24px);
+      padding: 0.8em 1.5em;
+    }
+  }
+}
+
+/* ---------- narrow windows: one thing below the other ---------- */
+@media (max-width: 899px), (max-aspect-ratio: 1/1) {
+  .story:not(.deck) {
+    .scene {
+      --side: clamp(26px, 8.4vw, 80px);
+    }
+    .scene-start,
+    .scene-projects,
+    .reveal-in,
+    .gate,
+    .reads,
+    .race,
+    .hours,
+    .picks,
+    .yours {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      grid-auto-rows: auto;
+      min-height: 0;
+      padding-block: 82px 72px;
+    }
+    .scene-start {
+      min-height: 100svh;
+      padding-top: calc(var(--bar) + 40px);
+      align-content: start;
+    }
+    .scene :is(h1, h2),
+    .scene .start-in h1 {
+      font-size: min(11.6vw, 15svh);
+    }
+    .scene :is(h1, h2) {
+      --s: 1.15;
+    }
+    .scene .reads h2 {
+      font-size: min(9.4vw, 15svh);
+    }
+    .scene .scene-start *,
+    .scene :is(h1, h2, p, figure, ol, form, .board, .names-say, .gate-count, .gate-code, .file) {
+      grid-column: 1 / -1;
+    }
+    .scene :is(h2, .board, .names-say, .gate-count, .gate-code, .reads-two, .picks ol, .race ul) {
+      grid-row: auto;
+    }
+    .reads-piles.board,
+    .reads > .file,
+    .picks ol,
+    .picks .board,
+    .ring-board,
+    .race ul,
+    .race > p:last-child {
+      grid-row: auto;
+      grid-column: 1 / -1;
+    }
+    .scene
+      :is(
+        .names-lead,
+        .reveal-in > p,
+        .gate-words > p,
+        .reads-two,
+        .race-say,
+        .hours-answer,
+        .picks-say,
+        .yours-ask,
+        .start-in .big
+      ) {
+      font-size: clamp(1.1875rem, 2.8vw, 30px);
+    }
+    .scene :is(.names-say, .reveal-in > p, .gate-words > p, .reads-two, .race-say, .picks-say, .yours-ask) {
+      margin-top: 38px;
+    }
+    /* The longest words lean back furthest. */
+    .scene :is(.names-say, .reveal-in > p) {
+      margin-top: 54px;
+    }
+    .askbox-try {
+      column-gap: 12px;
+      font-size: clamp(0.875rem, 3.9vw, 1.125rem);
+    }
+    .gate-words {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .gate-code {
+      width: auto;
+      overflow-x: auto;
+    }
+    .gate-code pre {
+      font-size: clamp(0.6875rem, 2.75vw, 20px);
+    }
+    .gate-count b {
+      font-size: 17vw;
+    }
+    .board {
+      border-radius: 20px;
+      margin-top: 36px;
+      min-height: min(110vw, 62svh);
+    }
+    .scene-start .board {
+      margin: 32px 0 0 !important;
+      min-height: min(72vw, 42svh);
+      grid-row: auto;
+    }
+    .start-key {
+      grid-row: auto;
+      margin-top: 28px;
+    }
+    .scene-projects .board {
+      min-height: min(210vw, 110svh);
+    }
+    .names span {
+      --name: 14px;
+    }
+    .gate-lane {
+      min-height: min(90vw, 50svh);
+    }
+    .ring-board {
+      min-height: 0;
+      height: min(92vw, 66svh);
+    }
+    .yours .board {
+      min-height: 42vw;
+    }
+    .note {
+      display: none;
+    }
+    .explore-btn {
+      position: relative;
+      inset: auto;
+      grid-column: 1 / -1;
+      grid-row: auto;
+      place-self: start;
+      margin: 20px 0 0;
+    }
+    .reveal-in .board {
+      min-height: min(84vw, 52svh);
+    }
+    .picks .board {
+      min-height: min(90vw, 52svh);
+    }
+    .race ul {
+      min-height: 0;
+      padding-block: 32px;
+    }
+    .race li {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .race-name {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      white-space: nowrap;
+    }
+    .race-name a {
+      margin: 0;
+    }
+    .race-bar {
+      height: 24vw;
+    }
+    .gate-code pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .hours-words .hours-answer {
+      margin: clamp(32px, 7.4vw, 72px) 0 34px;
+      font-size: clamp(1.25rem, 4vw, 40px);
+    }
+    .hours-words .lightkey {
+      margin-bottom: 34px;
+    }
+    .ending .foot {
+      min-height: 0;
+      padding-block: 90px 60px;
+    }
+  }
+}
+/* Lower still, and there is only room beside that button. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 660px) {
+  .story:not(.deck) .scene-start .askbox-try {
+    padding-left: 140px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    a:last-of-type {
+      display: none;
+    }
+  }
+}
+/* Half of a small window is little room for a name and a button. */
+/* A low window: the opening moves up a little, so the button below it touches no words. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (max-height: 720px) {
+  .story:not(.deck) {
+    .scene .start-in h1 {
+      margin-bottom: 2.2svh;
+    }
+    .scene-start {
+      padding-block: calc(var(--bar) + 2svh) 9svh;
+    }
+  }
+}
+@media screen and (min-width: 900px) and (max-width: 1080px) {
+  .story:not(.deck) .scene-start .askbox-form {
+    input {
+      font-size: 1rem;
+      padding: 0 6px 0 18px;
+    }
+    .go {
+      padding-inline: 16px;
+      font-size: 1rem;
+    }
+  }
+}
+/* ---------- beside the road ---------- */
+.story:not(.deck) .land {
+  --cord: var(--color-heat);
+}
+.land-lines {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--calm),
+    visibility var(--calm);
+  color: var(--color-cream);
+}
+.land[data-on] .land-lines {
+  opacity: 1;
+  visibility: visible;
+}
+.wire {
+  fill: none;
+  stroke: #5d6d74;
+  stroke-width: 0.8px;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.62;
+}
+.tick {
+  opacity: 0.72;
+}
+.tick path {
+  stroke: #8fa0a8;
+  stroke-width: 1.4px;
+}
+.tick text {
+  fill: #a9b7bd;
+  font: italic 550 1rem/1 var(--font-body);
+}
+.cord {
+  fill: none;
+  stroke: var(--cord);
+  stroke-width: 2.5px;
+  transition: opacity var(--calm);
+}
+.sign {
+  opacity: 0;
+  transition: opacity var(--calm);
+}
+.sign text {
+  fill: currentcolor;
+  font: 650 1rem/1 var(--font-body);
+}
+.sign path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1px;
+  opacity: 0.75;
+}
+.way-list {
+  width: fit-content;
+  position: fixed;
+  z-index: 4;
+  left: 14px;
+  top: calc(var(--bar) + 3.6svh);
+  visibility: hidden;
+  opacity: 0;
+  color: var(--color-cream);
+  transition:
+    opacity var(--calm),
+    visibility var(--calm);
+}
+.land[data-on] .way-list {
+  visibility: visible;
+  opacity: 1;
+}
+.way-list ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.way-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: min(32px, 3.6svh);
+  padding: 0 4px 0 10px;
+  font-size: 0.9375rem;
+  font-weight: 550;
+  color: #c4d0d5;
+  text-decoration: none;
+}
+.way-list a:hover,
+.way-list a[aria-current] {
+  color: var(--color-paper);
+}
+.way-list a[aria-current] {
+  font-weight: 750;
+}
+.way-list i {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+  font: 650 0.8125rem/1 var(--font-body);
+}
+.way-list a[aria-current] i {
+  background: var(--cord);
+  border-color: var(--cord);
+  color: var(--color-ink);
+}
+.flat-btn {
+  position: fixed;
+  z-index: 6;
+  left: 14px;
+  bottom: 9px;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 18px 0 14px;
+  border: 0;
+  border-radius: 99px;
+  background: #12181b;
+  color: var(--color-paper);
+  font: 650 1rem/1 var(--font-body);
+  cursor: pointer;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.28);
+}
+.flat-btn:hover {
+  background: #26323a;
+}
+.flat-btn:focus-visible {
+  outline: 3px solid var(--color-paper);
+  outline-offset: 3px;
+}
+/* Only where the page can lean: with enough room, and for people who haven't asked their computer for less movement. */
+@media screen and (scripting: enabled) and (forced-colors: none) and (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) and (min-width: 900px) and (min-height: 521px) {
+  html[data-flat='mine'] .flat-btn.fly,
+  html:not([data-flat]) .land:not([data-lean]) .flat-btn.fly,
+  html:not([data-flat]) .land[data-lean] .flat-btn.lie {
+    display: flex;
+  }
+}
+/* In a wide window it stands under the list, in the land, so it never covers a word. */
+@media (min-width: 1081px) {
+  .flat-btn.lie {
+    left: 16px;
+    bottom: auto;
+    top: calc(var(--bar) + 3.6svh + 9 * min(32px, 3.6svh) + 14px);
+    min-height: 40px;
+    animation: here var(--calm) both;
+  }
+  html .land[data-lean]:not([data-on]) .flat-btn.lie {
+    display: none !important;
+  }
+}
+@keyframes here {
+  from {
+    opacity: 0;
+  }
+}
+/* ---------- the menu over the road ---------- */
+@media (min-width: 1000px) {
+  html:has(.story:not(.deck)) .nav {
+    width: auto;
+    max-width: none;
+    margin: 0 18px;
+    padding: 0;
+    justify-content: space-between;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    pointer-events: none;
+    > * {
+      pointer-events: auto;
+    }
+    .brand {
+      background: var(--color-paper);
+      color: var(--color-ink);
+      padding: 0 1.15em;
+      height: calc(var(--dock) * 0.76);
+    }
+    .brand > span::before {
+      content: '';
+      display: inline-block;
+      width: 0.62em;
+      height: 0.62em;
+      margin-right: 0.5em;
+      border: 0.2em solid var(--color-heat);
+      border-radius: 50%;
+      vertical-align: -0.08em;
+      box-sizing: border-box;
+    }
+    .nav-track {
+      position: absolute;
+      left: 50%;
+      translate: -50%;
+      height: calc(var(--dock) * 0.8);
+      padding: 4px;
+      background: var(--here, #33444c);
+      border-radius: 99px;
+      box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.42);
+      transition: background-color var(--slow);
+    }
+    .nav-mark {
+      inset: 4px;
+    }
+    .nav-mark i {
+      background: var(--color-paper);
+    }
+    /* The word changes its color when the pill is there. */
+    .nav-face a {
+      color: var(--color-paper);
+      transition: color 0.12s 0.1s;
+    }
+    .nav-face a:is(:hover, [aria-current]) {
+      color: var(--color-ink);
+    }
+    .nav-face:has(a:hover) a[aria-current]:not(:hover) {
+      color: var(--color-paper);
+    }
+    .bell {
+      color: var(--color-paper);
+    }
+    .cta .btn {
+      --body: var(--color-paper);
+      --edge: transparent;
+      color: var(--color-ink);
+      min-height: calc(var(--dock) * 0.76);
+    }
+    .cta .btn:hover {
+      --body: #dfe6e8;
+    }
+  }
+  html[data-here='light']:has(.story:not(.deck)) .nav {
+    .nav-track {
+      box-shadow: 0 0 0 1.5px rgb(18 24 27 / 0.4);
+    }
+    .nav-mark i {
+      background: var(--color-ink);
+    }
+    .nav-face a {
+      color: var(--color-ink);
+    }
+    .nav-face a:is(:hover, [aria-current]) {
+      color: var(--color-paper);
+    }
+    .nav-face:has(a:hover) a[aria-current]:not(:hover) {
+      color: var(--color-ink);
+    }
+  }
+}
+/* On a phone and a small tablet the whole menu bar has the color of the part somebody reads. */
+@media (max-width: 999px) {
+  html:has(.story:not(.deck)) .nav {
+    background: var(--here, #33444c);
+    border-color: rgb(255 255 255 / 0.55);
+    transition: background-color var(--slow);
+    .cta .btn {
+      --body: var(--color-paper);
+      --edge: transparent;
+      color: var(--color-ink);
+    }
+  }
+  html[data-here='light']:has(.story:not(.deck)) .nav {
+    color: var(--color-ink);
+    border-color: rgb(18 24 27 / 0.6);
+  }
+}
+@media (max-width: 999px) and (forced-colors: none) {
+  html:has(.story:not(.deck)) .nav .menu {
+    color: var(--color-cream);
+  }
+}

@@ -1,5 +1,22 @@
 # Decisions
 
+## The first page looks like the owner's video, evening of December 28, 2026
+
+The owner sent a screen recording of another site of theirs and said that this page should look like it. Where this disagrees with something further down, this counts. That is so for the flat part at the bottom, for words parallel to the page, for the lights that fly from part to part, and for the fonts of the titles.
+
+- **The page opens flat and leans back while you scroll**, within about half a window. Then everything lies on one road: bands, words, cards and boards. Nothing hovers.
+- **The colors are ours, not the video's.** Our first version had a blue, a yellow and a pink band, like the video. The owner wrote that these didn't match and asked for the old theme. Now the bands are our cool grays, dark and light by turns, with dashed orange edges. The test that lets no other color slip in has no exception.
+- **All pictures made of lights lie on dark boards.** On a light band the orange and green ones couldn't be told apart.
+- **A change is a wipe, and nothing flies any more.** The owner wrote that the switching broke and asked for clean background wipes. A new picture is uncovered on its own board by one slanted orange line, in 0.8 seconds. The menu, the list, Flat view and the way to another page wipe the whole window with the color of where you're going, in about 0.8 seconds. People who asked for less motion get no wipe.
+- **Every board on the road stays lit.** So the same checks can be seen in two or three pictures at once, one on each board. Before, only one board was lit and the others showed a dim print, and they went dark while you looked at them.
+- **Cards and short texts lean up from the road by up to 7 degrees**, titles by 24, because the owner found it hard to read. Tall cards lean less, and all of them lie down further up the road, or they'd cover the words behind them. What has lights exactly under it, such as the names of the projects, stays flat.
+- **Titles are one to three words in a very wide font**, Special Gothic Expanded One (free, SIL OFL 1.1). The sentence that was the title before stands beside it. Titles lean up from the road, with thick gray sides.
+- **Answers are cards**, white and dark. The slip at the top shows the numbers of our own count.
+- **The land beside the road** has the lines of a map, wire models, a list of the parts, and short signs that point at things. All of that needs a wide window. The small numbers at the edge say how much of the page lies behind you, and they are real.
+- **"Flat view" at the bottom left** lays the page flat, and the page remembers it. It's there because some people get dizzy, and long texts are easier to read flat.
+- **Flat for the same people as before:** less motion, more contrast, forced colors, no graphics chip, and windows lower than 521 pixels. They get the same colors and cards.
+- **Words no longer rise under the mouse.** They lie on the ground now.
+
 ## The road is back, afternoon of December 28, 2026
 
 The owner asked for the first page to be one long road again, with the shape and depth of a picture they gave us, but in our own colors and clean. Where this disagrees with something further down, this counts.

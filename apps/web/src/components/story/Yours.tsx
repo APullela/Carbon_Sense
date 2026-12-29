@@ -15,7 +15,7 @@ export const NAME: Scene = {
   },
 };
 /** The end: the lights write the name of the project you looked up. */
-export function Yours() {
+export function Yours({ title }: { title?: string }) {
   const last = useCell(lastCell);
   useEffect(() => {
     // The letters have to be the real font, so wait for it.
@@ -23,8 +23,14 @@ export function Yours() {
   }, [last]);
   return (
     <div className="yours">
-      <h2 data-calm="">What does your project run twice?</h2>
+      <h2 data-calm="">{title ?? 'What does your project run twice?'}</h2>
+      {title && (
+        <p className="yours-ask" data-calm="">
+          <b>What does your project run twice?</b> Type its name, and the lights write it.
+        </p>
+      )}
       <ProjectBox />
+      <i className="board" aria-hidden="true" />
       {last && (
         <p data-calm="">
           <Link href={`/repeats?of=${last}`}>Open {last.split('/')[1]} again</Link>, with its picture to share.

@@ -1,15 +1,16 @@
 import { repeats } from '@data/repeats.json';
 import { GIVE } from '@/content/give';
-import { Said } from '../Said';
 const DO = ['Find a first issue', 'Measure a script', 'Fix a parser'],
   BEST = ['ClimateTriage', 'CodeCarbon', 'Electricity Maps'].map((n) => GIVE.find((g) => g.name === n)!);
 /** Three places that need help this week, with one thing to do at each. The others are one press away. */
 export function Picks() {
   return (
     <div className="picks">
-      <h2 data-calm="">
-        <Said>Want to do more? Start with one of these.</Said>
-      </h2>
+      <h2 data-calm="">Give back.</h2>
+      <p className="picks-say" data-calm="">
+        <b>Want to do more?</b> These open projects need help this week.
+      </p>
+      <i className="board" aria-hidden="true" />
       <ol>
         {BEST.map((g, i) => (
           <li key={g.name} data-calm="">

@@ -5,7 +5,7 @@ import { ONE_IN, SMALL } from '@/content/repeats';
 import { clamp } from '@/lib/env';
 import { refresh } from '@/lib/grid';
 import { readLast } from '@/lib/last';
-import { clear, fades, laid, onRoad, pave, seen, stood } from '@/lib/lights/road';
+import { clear, laid, lean, pave, type Board, type Road } from '@/lib/lights/road';
 import { perCell, stage, type Scene } from '@/lib/lights/stage';
 import { boxIn, clusters, molecule, pilesOf, rope, thirteen, tree } from '@/lib/lights/shapes';
 import { stopCell } from '@/lib/page';
@@ -15,56 +15,84 @@ import { ProjectBox } from '../ProjectBox';
 import { AiReads } from './AiReads';
 import { Explore } from './Explore';
 import { Gate } from './Gate';
+import { Land } from './Land';
 import { Names } from './Names';
 import { Picks } from './Picks';
 import { Race } from './Race';
 import { HOURS, Ring } from './Ring';
 import { Tags } from './Tags';
 import { NAME, Yours } from './Yours';
-import { Said } from '../Said';
 import { Veil } from '../Veil';
-/** The parts of the page, from top to bottom. The page scrolls like any other, and whenever a new part comes, the lights fly to its picture. */
+/** The parts of the page, from top to bottom. The page scrolls like any other, and a new part's picture is wiped in on its dark board. */
 export const SCENES: Record<string, Scene> = {
-  start: { shape: (v) => molecule(v, 'start'), stands: true },
+  start: { shape: (v) => molecule(v, 'start') },
   projects: { shape: clusters, fly: 7 },
   reveal: { shape: (v) => thirteen(v) },
   gate: { shape: rope, fly: 3, gate: true },
   reads: { shape: pilesOf('reads') },
   proof: { shape: pilesOf('proof') },
   clean: HOURS,
-  give: { shape: (v) => tree(v, 'give'), stands: true },
-  yours: { ...NAME, stands: true, bare: true },
+  give: { shape: (v) => tree(v, 'give') },
+  yours: NAME,
 };
-/** What is on the road, piece by piece. Each hovers over it, parallel to the page, and gets smaller on its way up. */
+/** What lies on the road, piece by piece. Each has a transform of its own, and all of them together look like one ground. */
 const PIECES = [
-  'h1, h2, .big, .askbox > label, .askbox > form, .askbox > p, .askbox-try, .start-key, .explore-btn',
-  '.names a, .names-say > *, .reveal-in > p, .gate-words > p, .gate-line, .gate-count, .gate-code',
-  '.reads-words > p, .reads-words > a, .reads-words > button, .reads-piles > figure, .file',
-  '.race li, .race > p, .race > a, .hours-words > :not(h2), .picks > :not(h2, ul, ol), .picks li, .yours > p',
+  'h1, h2, .eyebrow, .big, .askbox > label, .askbox > form, .askbox > p, .start-key, .note, .explore-btn',
+  '.names, .names-say, .reveal-in > p, .gate-words > p, .gate-line, .gate-count, .gate-code',
+  '.reads-two, .reads-words > a, .reads-words > button, .reads-piles > figure, .file',
+  '.race li, .race > p, .hours-words > :not(h2), .hourring, .picks > :not(h2, ul, ol, i), .picks ol > li, .yours > p, .ending .wrap',
 ].join();
 type Piece = {
   el: HTMLElement;
   x: number;
+  slides: number | null;
   top: number;
   high: number;
-  /** Of a circle with its name: how far the middle of the circle is over the middle of both. */ disc: number | null;
-  card: boolean;
   zoom: number;
+  /** How far it stands up from its foot. */ up: number;
   at: string;
 };
+/** Nothing is read behind the menu: what has come that far up the road ends at its lower edge. */
+const under = (r: Road, lies: string, mid: number, p: Piece, deep: number) => {
+  const m = lies.slice(9).split(',').map(parseFloat),
+    to = (mid - r.end) / p.zoom,
+    high = p.high / p.zoom,
+    cut = (to * m[15]! - m[13]!) / (m[5]! - (to * m[7]! * p.zoom) / deep) / high + 0.5;
+  return cut > -0.3 ? `inset(${(Math.min(cut, 1.2) * 100).toFixed(1)}% -90px -90px)` : '';
+};
+const TITLE = (24 * Math.PI) / 180,
+  /** Cards and short texts stand up from the road by a few degrees, so they are easier to read. A tall one stands up less, or it would hide what is behind it. */
+  CARD = (7 * Math.PI) / 180,
+  /** These hold their lights, so they lie flat with them. */
+  HOLDS = '.names, .gate-line, .hourring, .race li';
+/** `#c2400f` or `rgb(194 64 15)` as three numbers from 0 to 1. */
+const rgb = (css: string): [number, number, number] => {
+  const hex = css.trim().match(/^#(..)(..)(..)$/);
+  return hex ? [parseInt(hex[1]!, 16) / 255, parseInt(hex[2]!, 16) / 255, parseInt(hex[3]!, 16) / 255] : [0, 0, 0];
+};
 /**
- * One part of the page: its words, and behind them the picture that the lights fly to.
+ * One part of the page: its words, and behind them the picture that the lights make.
  */
-export function Part({ id, children }: { id: string; children: ReactNode }) {
+export function Part({ id, light, children }: { id: string; light?: boolean; children: ReactNode }) {
   return (
     <section id={id} className="stop">
-      <div className={`scene scene-${id}`} data-lights="" data-sky="dark">
+      <div className={`scene scene-${id}`} data-lights="" data-sky={light ? 'light' : 'dark'}>
         {children}
       </div>
     </section>
   );
 }
 const n = (x: number) => x.toLocaleString('en-US');
+/** On a big screen some words are drawn larger with `zoom`. Chrome and Safari then enlarge the depth of a transform, too. Firefox doesn't, so this looks which one it is. */
+const deepens = () => {
+  const e = document.createElement('i');
+  e.style.cssText =
+    'position:fixed;left:0;top:0;width:100px;height:100px;visibility:hidden;zoom:2;transform:matrix3d(1,0,0,0,0,1,0,0.002,0,0,1,0,0,0,0,1)';
+  document.body.append(e);
+  const wide = e.getBoundingClientRect().width;
+  e.remove();
+  return wide < 236;
+};
 export function Each() {
   const per = useCell(perCell);
   return per > 1 ? <>Each light is {per} real checks</> : <>Each light is one real check</>;
@@ -99,10 +127,12 @@ export function Story() {
     const box = main.current!,
       parts = [...box.querySelectorAll<HTMLElement>('.stop')],
       scenes = parts.map((p) => SCENES[p.id]!),
-      first = parts[0]!.firstElementChild as HTMLElement;
+      first = parts[0]!.firstElementChild as HTMLElement,
+      zooms = deepens();
     let marks: { id: string; top: number; end: number }[] = [],
       vh = innerHeight,
-      hinge = 0,
+      on = false,
+      steps = '',
       paved = '',
       pieces: Piece[][] = [],
       wide = document.documentElement.clientWidth,
@@ -117,61 +147,56 @@ export function Story() {
       /** Where every piece lies that the road takes along. */
       gather = () => {
         const old = new Map(pieces.flat().map((p) => [p.el, p.at]));
-        pieces = parts.map((part) => {
-          const scene = part.firstElementChild as HTMLElement;
-          return [...scene.querySelectorAll<HTMLElement>(`${PIECES}, .hourring`)]
-            .filter((el) => el.offsetWidth && !el.closest('.explore'))
+        pieces = [...parts, box.querySelector<HTMLElement>('.ending')!].map((part) =>
+          [...part.querySelectorAll<HTMLElement>(PIECES)]
+            .filter((el) => el.offsetWidth && !el.closest('.explore') && !el.parentElement!.closest(PIECES))
             .map((el) => {
-              const [l, t, r, b] = boxIn(el, scene);
+              const [l, t, r, b] = boxIn(el, part);
               return {
                 el,
-                x: (l + r) / 2 - scene.offsetWidth / 2,
+                x: (l + r) / 2 - wide / 2,
+                // The gate is pulled sideways, and then its own place says where it is.
+                slides: el.matches('.gate-line') ? el.offsetLeft : null,
                 top: t,
                 high: Math.max(1, b - t),
-                disc: el.matches('.names a')
-                  ? (0.5 - parseFloat(el.style.getPropertyValue('--up')) / 100) * (b - t)
-                  : null,
-                card: el.matches('.file'),
                 zoom: (el as { currentCSSZoom?: number }).currentCSSZoom ?? 1,
-                at: old.get(el) ?? ' 1.00',
+                up: el.matches('h1, h2') ? TITLE : el.matches(HOLDS) ? 0 : Math.min(CARD, 26 / Math.max(1, b - t)),
+                at: old.get(el) ?? '  1.00',
               };
-            });
-        });
+            }),
+        );
       },
       measure = () => {
         // Whoever has scrolled since stays where they are.
         const still = goal && Math.abs(scrollY - goal.at) < 2 ? goal.part : null;
         goal = null;
         vh = innerHeight;
-        first.style.minHeight = '';
-        const css = getComputedStyle(box),
-          on = !!css.getPropertyValue('--road').trim();
-        // How much of the window is over the part somebody reads. Only the road has that.
-        hinge = on ? parseFloat(css.paddingTop) : 0;
-        // A whole stretch of road. The opening can be taller, so another part tells.
-        const high = parseFloat(getComputedStyle(box.querySelector('.scene-clean')!).minHeight);
-        // Longer words, in another language or with more room between the letters, make the opening taller instead of lying on each other.
-        const low = boxIn(first.querySelector('.start-in')!, first)[3],
-          key = boxIn(first.querySelector('.start-key')!, first)[1];
-        if (low + 12 > key) first.style.minHeight = `${low + 150 + first.offsetHeight - key}px`;
+        on = !!getComputedStyle(box).getPropertyValue('--road').trim();
         marks = parts.map((p) => ({ id: p.id, top: p.offsetTop, end: p.offsetTop + p.offsetHeight }));
-        if (!on) {
-          for (const [i] of parts.entries()) flat(i);
-          stage.road = null;
-        } else {
-          const bar = document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 0,
-            tops = [...marks.map((m) => m.top), marks.at(-1)!.end],
-            is = [innerWidth, vh, first.offsetWidth, high, hinge, Math.round(bar)] as const,
-            now = [...is, ...tops].join();
-          if (now !== paved) stage.road = { road: pave(...is), tops };
-          paved = now;
+        stage.all = marks.map((m) => ({ scene: SCENES[m.id]!, top: m.top, end: m.end }));
+        const bar = Math.round(document.querySelector('.nav')?.getBoundingClientRect().bottom ?? 0),
+          tops = [...marks.map((m) => m.top), marks.at(-1)!.end],
+          paint = parts.map((p) => rgb(getComputedStyle(p).getPropertyValue('--band'))),
+          boards = [...box.querySelectorAll<HTMLElement>('.board')]
+            .filter((el) => el.offsetWidth)
+            .map((el) => {
+              const [l, t, r, b] = boxIn(el, box);
+              return [l, t, r - l, b - t, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0] as Board;
+            }),
+          is = [innerWidth, vh, innerWidth, vh, bar, !on] as const,
+          next = [...is, ...tops, ...boards.flat(), ...paint.flat()].join();
+        if (next !== paved) {
+          const road = pave(...is);
+          lean(road, scrollY);
+          stage.road = { road, tops, paint, boards };
         }
+        paved = next;
         gather();
         // Turning a phone makes every part another height. You stay with the one you were looking at.
         const now = document.documentElement.clientWidth;
         if (now !== wide) {
           wide = now;
-          scrollTo({ top: kept.part.offsetTop - hinge + kept.into * kept.part.offsetHeight, behavior: 'instant' });
+          scrollTo({ top: kept.part.offsetTop + kept.into * kept.part.offsetHeight, behavior: 'instant' });
         } else if (kept.part.offsetTop !== kept.top) {
           // Something above you grew.
           scrollTo({ top: scrollY + kept.part.offsetTop - kept.top, behavior: 'instant' });
@@ -182,59 +207,56 @@ export function Story() {
         look();
       },
       look = () => {
-        const i = marks.findLastIndex((m) => m.top <= scrollY + hinge + (vh - hinge) * 0.5);
+        const i = marks.findLastIndex((m) => m.top <= scrollY + vh * (on ? 0.25 : 0.5));
         if (i < 0) return;
         const part = parts[Math.min(i, parts.length - 1)]!;
         stopCell.set(part.id);
-        kept = { part, into: (scrollY + hinge - part.offsetTop) / part.offsetHeight, top: part.offsetTop };
+        // The menu takes the color of the part somebody reads.
+        const root = document.documentElement;
+        root.style.setProperty('--here', getComputedStyle(part).getPropertyValue('--band'));
+        root.dataset.here = (part.firstElementChild as HTMLElement).dataset.sky;
+        kept = { part, into: (scrollY - part.offsetTop) / part.offsetHeight, top: part.offsetTop };
       };
     stage.soon = scenes;
-    // The part somebody reads lies flat, at the bottom of the window. What they have scrolled past goes away up the road, and the lights with it.
-    const put = (p: Piece, transform: string, shows: number, mask = '') => {
-      const to = `${transform} ${shows.toFixed(2)}${mask}`;
+    const put = (p: Piece, transform: string, shows: number, clip = '') => {
+      const to = `${transform} ${clip} ${shows.toFixed(2)}`;
       if (p.at === to) return;
       p.at = to;
       const is = p.el.style;
       is.transform = transform;
+      is.clipPath = clip;
       is.opacity = shows < 0.995 ? shows.toFixed(2) : '';
-      if (p.card) is.maskImage = mask;
       // Too far away to press.
       is.pointerEvents = shows < 0.3 ? 'none' : '';
     };
     const flat = (i: number) => pieces[i]?.forEach((p) => put(p, '', 1));
+    // The words and cards lie on the road with everything else. The engine calls this with every picture it draws, so they never come apart.
     stage.tip = (y) => {
       const r = stage.road?.road;
       if (!r) return;
-      marks.forEach((m, i) => {
-        const start = r.top - (m.top - y),
-          // Is it still under the road, or gone for good?
-          far = start - (m.end - m.top) > r.top * 4;
-        for (const p of pieces[i]!) {
-          const u = start - p.top;
-          if (u <= 0 || start <= 0) put(p, '', 1);
-          else if (far) put(p, '', 0);
-          else if (p.el.classList.contains('hourring')) {
-            const [foot, high] = stage.foot?.(SCENES[m.id]!) ?? [p.top + p.high, p.high],
-              mid = u - p.high / 2,
-              [x, up, size, shows] = onRoad(r, { foot: start - foot, at: stood(r, start - foot, high) }, p.x, mid);
-            put(p, `translate(${(x - p.x).toFixed(2)}px,${(mid - up).toFixed(2)}px) scale(${size.toFixed(4)})`, shows);
-          } else if (p.card) {
-            const [gone, whole] = fades(r, u - p.high / 2, p.high, p.zoom),
-              seen = gone * p.zoom < p.high;
-            put(
-              p,
-              seen ? laid(r, p.x, u - p.high / 2, p.high, p.zoom) : '',
-              seen ? 1 : 0,
-              seen && whole > 0 ? `linear-gradient(transparent ${gone.toFixed(1)}px, #000 ${whole.toFixed(1)}px)` : '',
-            );
-          } else {
-            const shows = clear(r, seen(r, u)[0]);
-            // What can't be seen lies where the page says, so that find in page and the Tab key go to the right place.
-            const mid = u - p.high / 2;
-            put(p, !shows ? '' : laid(r, p.x, mid, p.high, p.zoom, p.disc), shows);
+      // The sides of the first title grow while the camera leans back.
+      const step = r.tilt.toFixed(1);
+      if (step !== steps) box.style.setProperty('--tilt', (steps = step));
+      pieces.forEach((list, i) => {
+        const m = marks[i],
+          top = vh - ((m ? m.top : marks.at(-1)!.end) - y);
+        for (const p of list) {
+          const u = top - p.top;
+          // Still below the window, or as flat as the page says.
+          if (!r.C || u < -40) put(p, '', 1);
+          else {
+            const mid = u - p.high / 2,
+              shows = clear(r, mid),
+              // What can't be seen lies where the page says, so that find in page and the Tab key go to the right place.
+              // Far up the road a card lies down again, or it would cover the words behind it.
+              up = p.up > CARD ? p.up : p.up * Math.min(1, Math.max(0, (1.7 - mid / vh) / 0.9)),
+              x = p.slides === null ? p.x : p.x + p.el.offsetLeft - p.slides,
+              lies = shows ? laid(r, x, mid, p.high, p.zoom, up, zooms ? p.zoom : 1) : '';
+            put(p, lies, shows, lies && under(r, lies, mid, p, zooms ? p.zoom : 1));
           }
         }
       });
+      stage.land?.(y);
     };
     // With the Tab key, too: what lies on the road is seen somewhere else than the browser thinks. So its part lies flat while the browser looks again.
     const found = (e: FocusEvent) => {
@@ -243,11 +265,6 @@ export function Story() {
       if (i < 0 || !stage.road || !el.matches(':focus-visible')) return;
       flat(i);
       el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      // All of the piece it belongs to has to be under the bend, or it would tip back again.
-      const piece = pieces[i]?.find((p) => p.el.contains(el))?.el ?? el,
-        over = hinge + 2 - piece.getBoundingClientRect().top;
-      if (over > 0 && el.getBoundingClientRect().bottom + over < innerHeight - 12)
-        scrollBy({ top: -over, behavior: 'instant' });
     };
     box.addEventListener('focusin', found);
     // Which part the lights belong to.
@@ -260,11 +277,11 @@ export function Story() {
       was = y;
       // Which way somebody scrolls. A few pixels back don't count, so a trembling finger changes nothing.
       way = d * way < 0 ? d : clamp(way + d, -400, 400);
-      const top = (i: number) => (marks[i]!.top - y - hinge) / (vh - hinge);
+      const top = (i: number) => (marks[i]!.top - y) / vh;
       // The next picture's turn comes while the old one is still in the window. Turning round takes a real move, so stopping or trembling halfway changes nothing.
       if (marks.length) {
-        const down = way > 110 ? (hinge ? 0.5 : 0.68) : hinge ? 0.4 : 0.5,
-          up = way < -110 ? 0.32 : 0.76;
+        const down = on ? (way > 110 ? 0.45 : 0.3) : way > 110 ? 0.68 : 0.5,
+          up = on ? (way < -110 ? 0.1 : 0.5) : way < -110 ? 0.32 : 0.76;
         while (here < marks.length - 1 && top(here + 1) < down) here++;
         while (here > 0 && top(here) > up) here--;
       }
@@ -273,13 +290,13 @@ export function Story() {
     };
     const go = (part: HTMLElement, into: number) => {
         if (part === parts[0] && !into && scrollY < 2) return;
-        scrollTo({ top: part.offsetTop - hinge + into * part.offsetHeight, behavior: 'instant' });
+        scrollTo({ top: part.offsetTop + into * part.offsetHeight, behavior: 'instant' });
         look();
       },
       /** Which part begins above the upper edge of the window. */
       lies = () => {
-        const part = parts.findLast((p) => p.offsetTop <= scrollY + hinge + 1) ?? parts[0]!;
-        return { part, into: (scrollY + hinge - part.offsetTop) / part.offsetHeight, top: part.offsetTop };
+        const part = parts.findLast((p) => p.offsetTop <= scrollY + 1) ?? parts[0]!;
+        return { part, into: (scrollY - part.offsetTop) / part.offsetHeight, top: part.offsetTop };
       },
       leave = () => {
         try {
@@ -298,7 +315,13 @@ export function Story() {
     const asks = location.hash && document.getElementById(location.hash.slice(1)),
       there =
         asks &&
-        Math.abs(scrollY - Math.min(asks.offsetTop - hinge, document.documentElement.scrollHeight - innerHeight)) < 4;
+        Math.abs(
+          scrollY -
+            Math.min(
+              asks.offsetTop + parseFloat(getComputedStyle(asks).scrollMarginTop) * -1,
+              document.documentElement.scrollHeight - innerHeight,
+            ),
+        ) < 4;
     kept = lies();
     measure();
     if (cameBack()) {
@@ -329,43 +352,69 @@ export function Story() {
       removeEventListener('resize', measure);
       box.removeEventListener('focusin', found);
       stage.story = stage.road = stage.tip = null;
+      stage.all = [];
       stopCell.set('start');
+      delete document.documentElement.dataset.here;
     };
   }, []);
   return (
     <main ref={main} id="main" className="story">
       <Part id="start">
         <div className="start-in">
+          <p className="eyebrow" data-calm="">
+            For projects on GitHub
+          </p>
           <h1 data-calm="">
-            Stop testing the <br />
-            same code twice.
+            Stop testing <br />
+            twice.
           </h1>
           <p className="big" data-calm="">
-            Computers check code after each change. Repeats waste power. CarbonSense finds them on GitHub and helps you
-            stop them.
+            Computers check code after each change. Often they check the same code again, and that wastes power.
+            CarbonSense finds the repeats and helps you stop them.
           </p>
           <ProjectBox />
         </div>
+        <i className="board" aria-hidden="true" />
         <Molecule />
         <p className="start-key" data-calm="14">
           CO₂, made of {n(study.checks)} real checks. <b>The orange ones</b> had already passed.
         </p>
+        <div className="note" data-calm="">
+          <div className="slip">
+            <p>
+              <b>What we counted</b>
+            </p>
+            <p>
+              Checks <span>{n(study.checks)}</span>
+            </p>
+            <p>
+              Repeats <span>{n(study.repeats)}</span>
+            </p>
+            <p>
+              <strong>1 in {ONE_IN}</strong> <em>Repeat</em>
+            </p>
+          </div>
+        </div>
         <Explore />
       </Part>
       <Part id="projects">
-        <Names scene={SCENES.projects!} />
-        <h2 data-calm="">
-          <Said>{`We read ${n(study.checks)} checks at ${study.projects} projects. Orange means repeat.`}</Said>
-        </h2>
+        <h2 data-calm="">{study.projects} projects.</h2>
+        <Names
+          scene={SCENES.projects!}
+          lead={
+            <p className="names-lead" data-calm="">
+              <b>We read {n(study.checks)} checks.</b> Every light is one of them, and orange means repeat.
+            </p>
+          }
+        />
+        <i className="board" aria-hidden="true" />
       </Part>
-      <Part id="reveal">
+      <Part id="reveal" light>
         <div className="reveal-in">
-          <h2 data-calm="">
-            <span className="reveal-n">1 in {ONE_IN}</span> had already passed on the same files.
-          </h2>
+          <h2 data-calm="">1 in {ONE_IN}.</h2>
           <p data-calm="">
-            Only {study.other} of the {n(study.repeats)} repeats ended differently. {SMALL.checking} small projects had
-            1 in {SMALL.oneIn} too.{' '}
+            <b>1 in {ONE_IN} checks had already passed on the same files.</b> Only {study.other} of the{' '}
+            {n(study.repeats)} repeats ended differently. {SMALL.checking} small projects had 1 in {SMALL.oneIn} too.{' '}
             <span className="of-lights">
               Every ball holds as many checks as the orange one. <Each />.
             </span>{' '}
@@ -373,26 +422,28 @@ export function Story() {
               How we counted
             </a>
           </p>
+          <i className="board" aria-hidden="true" />
         </div>
       </Part>
       <Part id="gate">
-        <Gate />
+        <Gate title="Three lines." />
       </Part>
-      <Part id="reads">
-        <AiReads />
+      <Part id="reads" light>
+        <AiReads title="Safe to skip?" />
       </Part>
       <Part id="proof">
         <Race />
       </Part>
-      <Part id="clean">
-        <Ring />
+      <Part id="clean" light>
+        <Ring title="Clean hours." />
       </Part>
       <Part id="give">
         <Picks />
       </Part>
       <Part id="yours">
-        <Yours />
+        <Yours title="Your turn." />
       </Part>
+      <Land />
       <div className="ending">
         <div>
           <Foot />

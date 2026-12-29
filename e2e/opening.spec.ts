@@ -10,7 +10,7 @@ test('the first page is there at once, and it stays light', async ({ page }) => 
   });
   const t0 = Date.now();
   await page.goto('/', { waitUntil: 'commit' });
-  await expect(page.getByRole('heading', { name: 'Stop testing the same code twice' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Stop testing twice' })).toBeVisible();
   await page.getByLabel('A public project on GitHub').first().fill('a/b'); // the box works before the lights do
   const real = Date.now() - t0;
   // Then the lights: the canvas isn't empty any more.
