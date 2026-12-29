@@ -603,6 +603,50 @@ test('on short phones and in small windows, nothing on the first page lies on to
   }
 });
 
+for (const [width, height] of [
+  [1440, 900],
+  [1280, 620],
+  [320, 640],
+  [844, 390],
+] as const)
+  test(`each ball of the molecule brings you to its part of the first page, ${width} by ${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    // On a phone held sideways the picture lies below the window, and its lights come when somebody scrolls there.
+    const open = async () => {
+      await page.goto('/');
+      if (height < 400) await page.locator('.scene-start .board').evaluate((e) => e.scrollIntoView({ block: 'end' }));
+    };
+    for (const [i, part] of ['projects', 'reveal', 'gate'].entries()) {
+      await open();
+      const ball = page.locator('.tags a').nth(i);
+      await expect(ball).toBeVisible();
+      await ball.locator('i').click();
+      await expect(page).toHaveURL(new RegExp(`#${part}$`));
+      await expect.poll(() => there(page, part)).toBeLessThan(3);
+    }
+    // No two names touch, and each is large enough to read.
+    await open();
+    await expect(page.locator('.tags a').first()).toBeVisible();
+    // They grow in with the lights.
+    const names = () => page.locator('.tags b').evaluateAll((l) => l.map((e) => e.getBoundingClientRect().toJSON()));
+    await expect
+      .poll(async () => Math.min(...(await names()).map((e) => e.width)), { message: `${width}` })
+      .toBeGreaterThan(40);
+    const b = await names();
+    expect(b[0].right < b[1].left && b[1].right < b[2].left, `${width}`).toBe(true);
+  });
+
+test('the balls of the molecule work with the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('.tags a').nth(1)).toBeVisible();
+  await page.locator('.tags a').nth(1).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#reveal$/);
+});
+
 test('the menu brings you exactly to a part of the first page', async ({ page }) => {
   await page.goto('/#clean');
   await expect.poll(() => there(page, 'clean')).toBeLessThan(3);

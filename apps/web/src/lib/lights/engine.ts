@@ -1162,15 +1162,23 @@ export function start(canvas: HTMLCanvasElement) {
           continue;
         }
         g.go(
-          s.tags.map(([x, y, z, r]) => {
+          s.tags.map(([x, y, z, r, own = r]) => {
             const q = project(x, y, z, n.of),
-              [dx, dy, k, X, Y, size, clear] = go(q.x, q.y + (r * q.near * n.of.H) / v.h / 2 + 20, 0.7),
+              px = (q.near * n.of.H) / v.h / 2,
+              up = r * px + 20,
+              [dx, dy, k, X, Y, size, clear] = go(q.x, q.y + up, 0.7),
+              // Its thing lies further up the road than the name.
+              [, , , thingX, thingY, thingSize] = go(q.x, q.y, 0.7),
               // Words fill a narrow window from side to side, so there a name shrinks where it stands and never crosses them.
               by = still || v.tall ? 0 : 1;
             return {
               x: X + n.of.W / 2 + dx * by,
               y: innerHeight / 2 - Y + scrollY + (still ? 0 : drift) - g.top() + dy * by,
               size: (still ? 1 : k) * size * clear,
+              up: thingY - Y,
+              aside: thingX - X,
+              r: own * px * thingSize,
+              lies: { x: q.x, y: q.y },
             };
           }),
         );

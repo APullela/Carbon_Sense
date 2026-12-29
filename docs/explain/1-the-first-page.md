@@ -8,7 +8,7 @@
 
 We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange. No light is made up, and none is added to make a picture look better. On phones and slow computers only every fourth is drawn, and the page then says that each light is 4 checks.
 
-- **Molecule.** CO₂, as three round balls with their bonds. The repeats are its carbon, and the other checks are its oxygen. That's a picture, not a measurement: we don't know how much CO₂ those checks made.
+- **Molecule.** CO₂, as three round balls with their bonds. The repeats are its carbon, and the other checks are its oxygen. That's a picture, not a measurement: we don't know how much CO₂ those checks made. Each ball is a link: to the projects, to the repeats, and to the fix.
 - **Circles.** One for each project that had checks, 41 of the 44, each a flat disc of rings that slowly turns. The orange rings in the middle are its repeats.
 - **Thirteen balls.** Each holds the same number of checks. The orange one is all the repeats, so you can see what 1 in 13 means.
 - **Gate.** The lights stream by as a rope with one strand for each project, and you drag a gate over them. On a phone it's thinner, because a quarter of the lights is drawn. The orange ones go out, and the number goes down to 0.

@@ -2,6 +2,15 @@ import { cell } from '../env';
 import type { Pose } from './floor';
 import type { Paved } from './road';
 import type { Shape, View } from './shapes';
+export type Tag = {
+  x: number;
+  y: number;
+  size: number;
+  /** The middle of its thing, seen from the name, and its radius. */ up: number;
+  aside: number;
+  r: number;
+  /** Where its thing is on a flat page. */ lies: { x: number; y: number };
+};
 export type Scene = {
   shape: (v: View) => Shape;
   /** How far the camera flies through the lights on the way in. */
@@ -57,7 +66,7 @@ export const stage = {
   tags: new Set<{
     scene: Scene;
     top: () => number;
-    go: (at: { x: number; y: number; size: number }[]) => void;
+    go: (at: Tag[]) => void;
   }>(),
   /** Goes up when `scene` has to be looked at again. */
   turn: 0,

@@ -887,7 +887,8 @@ html:not([data-lit]) .story:not(.deck) .ending .foot {
     }
     .scene-start .board {
       margin: 32px 0 0 !important;
-      min-height: min(72vw, 42svh);
+      /* A phone held sideways is low, and the balls still need room. */
+      min-height: min(72vw, max(42svh, 260px));
       grid-row: auto;
     }
     .start-key {

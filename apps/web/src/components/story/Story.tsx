@@ -97,8 +97,8 @@ export function Each() {
   const per = useCell(perCell);
   return per > 1 ? <>Each light is {per} real checks</> : <>Each light is one real check</>;
 }
-/** The opening picture says what it is. */
-export const Molecule = () => (
+/** The opening picture says what it is. On the first page each atom is also a link to a part further down. */
+export const Molecule = ({ links }: { links?: boolean }) => (
   <Tags
     scene={SCENES.start!}
     names={[
@@ -106,8 +106,15 @@ export const Molecule = () => (
       ['Carbon', `${n(study.repeats)} repeats`],
       ['Oxygen', 'other checks'],
     ]}
+    links={links ? ATOMS : undefined}
   />
 );
+/** Where each atom leads, in the order of the page: everything we read, what we found, and how to stop it. */
+const ATOMS: [part: string, says: string][] = [
+  ['projects', 'Projects'],
+  ['reveal', 'Repeats'],
+  ['gate', 'The fix'],
+];
 /** Where somebody was on the first page when they left it, for when they come back: the part, and how far into it. */
 const PLACE = 'first-page';
 /** When the Back or Forward button was last pressed. */
@@ -378,7 +385,7 @@ export function Story() {
           <ProjectBox />
         </div>
         <i className="board" aria-hidden="true" />
-        <Molecule />
+        <Molecule links />
         <p className="start-key" data-calm="14">
           CO₂, made of {n(study.checks)} real checks. <b>The orange ones</b> had already passed.
         </p>

@@ -24,7 +24,7 @@ const PARTS = [
 /** Short names in the land beside the road, each with a thin line to its thing. They repeat what the page says, so a screen reader skips them. */
 const SIGNS: { part: string; to: string; side: -1 | 1; says: string }[] = [
   { part: 'start', to: '.askbox-form', side: -1, says: 'Try your project' },
-  { part: 'start', to: '.board', side: 1, says: 'CO₂, in lights' },
+  { part: 'start', to: '.board', side: 1, says: 'Press any ball' },
   { part: 'projects', to: '.names', side: -1, says: 'Press any circle' },
   { part: 'projects', to: '.names-lead', side: 1, says: 'Real checks' },
   { part: 'reveal', to: '.board', side: 1, says: 'The orange one repeats' },

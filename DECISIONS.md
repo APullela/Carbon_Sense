@@ -1,5 +1,13 @@
 # Decisions
 
+## The balls of the first picture are links, December 29, 2026
+
+The owner asked that the atoms on the first part lead to a section, and that it look neater and be easier to read.
+
+- **Each ball leads to a part of the first page.** The left one goes to the projects, the orange one to the repeats, and the right one to the fix. "Carbon atoms" could mean only the orange ball, but one link among three equal balls would look like a mistake.
+- **A name now says where its ball leads.** Oxygen and carbon stand small below it. A thin ring around each ball shows that it can be pressed. The talk page keeps the old names, because nothing is pressed there.
+- **On phones the names are underlined words**, because three buttons don't fit side by side. On a phone held sideways the dark board is taller, since the balls had been tiny there.
+
 ## The lights move again, and the road is smooth, December 29, 2026
 
 The owner wrote that the lights no longer move, that the road looks glitchy, and that things should tilt up until a person can read them well. Where this disagrees with something further down, this counts.
@@ -13,6 +21,7 @@ The owner wrote that the lights no longer move, that the road looks glitchy, and
 - **“Projects on one line” shows every project we read at least 100 checks of as one dot.** Dots only move up to make room, never sideways, so each stands at its true share. A project somebody looks up gets an orange dot, but only from 12 checks on: with fewer, one repeat would move it too far. We say that it shows nothing about how good a project is, and that a new answer covers only the newest checks.
 - **The sheet for a club meeting is made by the browser's own print window**, not as a file from us. It follows the chosen 30, 45 or 60 minutes, fits one page of Letter or A4, and has room for guesses before the page shows the real number.
 - **The privacy page lists what this browser remembers, and each piece can be forgotten.** A club's key takes a second press, because nobody can bring it back, and “Forget all” leaves clubs alone. The key itself is never shown. A test fails if our code saves something that this list has no words for.
+- **Dots behind ribbed glass on the About page** (`Glass.tsx`). One dot in 13 is orange, like 1,076 of the 14,303 checks we looked at. The dots are spread by a fixed rule and stand for no real check. The mouse clears the glass, and a button takes it away for everybody without a mouse. The glass is ReactDrops' `fractal-glass`, so the public code shows a plain blur in its place.
 - **On wide windows the 404 of lights stands large beside the words.** It was small above them.
 
 ## Find anything, and two projects side by side, December 29, 2026

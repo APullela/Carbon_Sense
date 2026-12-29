@@ -26,11 +26,12 @@ export type Shape = {
     w: number,
     h: number,
   ];
-  /** Things in it that have a name: the middle and the radius. */ tags?: [
+  /** Things in it that have a name: the middle, how far below it the name hangs, and the radius if that is another. */ tags?: [
     x: number,
     y: number,
     z: number,
     r: number,
+    own?: number,
   ][];
 };
 /** How it moves by itself: sways in the wind, or streams sideways. */
@@ -272,8 +273,9 @@ export const APART = 1.3;
 export function molecule(v: View, id = ''): Shape {
   const r = free(v, id),
     few = v.few ? 0.72 : 1,
-    // Its names stand under it.
-    label = ((v.h * 2) / v.H) * (v.tall ? 34 : 62),
+    // Its names stand under it. On the first page they are buttons with a line below, so they need more room.
+    links = typeof document !== 'undefined' && !!partOf(id)?.querySelector('.tags[data-links]'),
+    label = ((v.h * 2) / v.H) * (links ? (v.tall || v.H <= 520 ? 78 : 118) : v.tall ? 34 : 62),
     u = Math.min(r.w / 1.96, (r.h - label / 2) * 0.95),
     O = 0.64 * u,
     C = 0.5 * u,
@@ -335,7 +337,7 @@ export function molecule(v: View, id = ''): Shape {
   s.tags = [
     [r.x - APART * u, r.y, 0, O],
     // All three names stand on one line.
-    [r.x, r.y, 0, O],
+    [r.x, r.y, 0, O, C],
     [r.x + APART * u, r.y, 0, O],
   ];
   s.lean = { by: 1.05, ball: true };
