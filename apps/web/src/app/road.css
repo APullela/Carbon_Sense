@@ -1,7 +1,7 @@
 /*
  * The first page: one long road of wide bands, dark and light. `lib/lights/road.ts` leans the camera back and draws the bands, the dashed edges, the dark boards and the
  * land beside them. `Story.tsx` lays every piece of the page on it. Here each part gets its color, and its words, boards and cards their places.
- * The demo uses some of the same parts, without a road, so nothing here is for `.deck`.
+ * The demo (`.deck`) uses some of the same parts, without a road. Its own rules come first.
  */
 @media screen and (scripting: enabled) and (forced-colors: none) and (prefers-reduced-motion: no-preference) and (prefers-contrast: no-preference) and (min-height: 521px) {
   html:not([data-flat]) .story:not(.deck) {
@@ -17,6 +17,136 @@
 }
 .deck :is(.gate-lane, .ring-board) {
   display: contents;
+}
+/* Its titles are the ones of the first page, and its bar counts the slides with dashes of the road. */
+.deck :is(h1, h2):not(.repo),
+.deck .gate-count b {
+  font-family: 'Special Gothic Expanded One', var(--font-word);
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+.deck .scene h1 {
+  text-wrap: balance;
+  br {
+    display: none;
+  }
+}
+@media (max-width: 939px) {
+  .deck .scene-projects h2 {
+    font-size: clamp(1.25rem, 5.6vw, 34px);
+    line-height: 1.12;
+  }
+}
+@media (max-width: 379px) {
+  .deck .gate-words h2 {
+    font-size: 1.3125rem;
+  }
+  .deck .gate-count b {
+    font-size: 2.5rem;
+  }
+  .deck .hours-words h2 {
+    font-size: 1.25rem;
+  }
+}
+/* The wide letters need more room, so these are smaller than the thin ones were. */
+@media (min-width: 940px) and (min-height: 521px) {
+  .deck .scene h1 {
+    font-size: clamp(30px, 4.9vw, 80px);
+  }
+  .deck .scene-projects h2 {
+    margin-bottom: 10px;
+    font-size: clamp(24px, 2.75vw, 46px);
+  }
+  .deck .reads-words h2 {
+    font-size: min(3.5vw, 6.4svh);
+  }
+  .deck .gate-count b {
+    font-size: clamp(56px, 7.2vw, 130px);
+  }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  .deck .gate-words h2 {
+    font-size: 1.5rem;
+  }
+  .deck .gate-count b {
+    font-size: 2.75rem;
+  }
+}
+/* On a low window the lowest hour would lie behind the bar. */
+@media (min-width: 940px) and (min-height: 521px) and (max-height: 760px) {
+  .deck .hourring {
+    top: 51svh;
+  }
+}
+.deck-dashes {
+  position: absolute;
+  inset: -3px 0 auto;
+  display: flex;
+  gap: 8px;
+  i {
+    flex: 1;
+    height: 6px;
+    background: var(--color-leaf);
+    transition: background 0.4s;
+    &[data-on] {
+      background: var(--color-heat);
+    }
+  }
+}
+.deck-edge {
+  position: fixed;
+  z-index: 39;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: repeating-linear-gradient(var(--color-heat) 0 34px, transparent 34px 54px);
+  opacity: 0;
+  pointer-events: none;
+}
+@media screen and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .deck[data-way] {
+    --wipe: 0.62s cubic-bezier(0.65, 0, 0.2, 1);
+    > section {
+      animation: deck-open var(--wipe);
+    }
+    .deck-edge {
+      animation: deck-edge var(--wipe);
+    }
+  }
+  .deck[data-way='back'] {
+    > section {
+      animation-name: deck-open-back;
+    }
+    .deck-edge {
+      animation-direction: reverse;
+      animation-timing-function: cubic-bezier(0.8, 0, 0.35, 1);
+    }
+  }
+}
+@keyframes deck-open {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes deck-open-back {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes deck-edge {
+  from {
+    opacity: 1;
+    transform: translateX(100vw);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-6px);
+  }
 }
 .story:not(.deck) {
   --wide-font: 'Special Gothic Expanded One', var(--font-word);
@@ -741,6 +871,7 @@ html:not([data-lit]) .story:not(.deck) .ending .foot {
     }
     .gate-code {
       width: auto;
+      margin-top: clamp(38px, 11vw, 76px);
       overflow-x: auto;
     }
     .gate-code pre {
@@ -820,7 +951,7 @@ html:not([data-lit]) .story:not(.deck) .ending .foot {
       overflow-wrap: anywhere;
     }
     .hours-words .hours-answer {
-      margin: clamp(32px, 7.4vw, 72px) 0 34px;
+      margin: clamp(50px, 14vw, 104px) 0 48px;
       font-size: clamp(1.25rem, 4vw, 40px);
     }
     .hours-words .lightkey {

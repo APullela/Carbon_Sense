@@ -254,9 +254,18 @@ test('the whole demo works with the internet off', async ({ browser }) => {
   await c.setOffline(true);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Stop testing the same code twice' })).toBeVisible();
-  for (const what of ['What we read', 'What we found', 'The gate', 'The AI', 'Cleaner hours', 'Your project']) {
+  for (const [i, what] of [
+    'What we read',
+    'What we found',
+    'The gate',
+    'The AI',
+    'Cleaner hours',
+    'Your project',
+  ].entries()) {
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('.deck-bar')).toContainText(what);
+    // One more dash of the road is lit with every slide.
+    await expect(page.locator('.deck-dashes [data-on]')).toHaveCount(i + 2);
   }
   await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
   await page.getByRole('button', { name: 'Start over' }).click();

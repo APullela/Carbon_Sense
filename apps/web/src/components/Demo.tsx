@@ -71,15 +71,20 @@ export function Demo() {
   const [at, set] = useState(0),
     [kept, setKept] = useState<'' | 'saving' | 'yes' | 'no'>(''),
     [secs, setSecs] = useState(0),
+    [way, setWay] = useState<'' | 'on' | 'back'>(''),
     began = useRef(0),
     before = useRef(-1),
     slide = SLIDES[at]!;
-  const go = useCallback((to: number) => {
-    if (to < 0 || to >= SLIDES.length) return;
-    if (!began.current) began.current = Date.now();
-    set(to);
-    scrollTo(0, 0);
-  }, []);
+  const go = useCallback(
+    (to: number) => {
+      if (to < 0 || to >= SLIDES.length) return;
+      if (!began.current) began.current = Date.now();
+      setWay(to < at ? 'back' : 'on');
+      set(to);
+      scrollTo(0, 0);
+    },
+    [at],
+  );
   useEffect(() => {
     refresh();
     stage.soon = Object.values(SCENES);
@@ -124,11 +129,18 @@ export function Demo() {
     };
   }, []);
   return (
-    <main id="main" className="story deck">
+    <main id="main" className="story deck" data-way={way || undefined}>
       <Part key={slide.id} id={slide.id}>
         {slide.body}
       </Part>
+      {/* The line that uncovers a slide, like the edge of a band on the first page. */}
+      {way && <i key={at} className="deck-edge" aria-hidden="true" />}
       <nav className="deck-bar" aria-label="The talk">
+        <span className="deck-dashes" aria-hidden="true">
+          {SLIDES.map((x, i) => (
+            <i key={x.id} data-on={i <= at || undefined} />
+          ))}
+        </span>
         <button type="button" className="btn small" disabled={at === 0} onClick={() => go(at - 1)}>
           Back
         </button>
@@ -150,6 +162,7 @@ export function Demo() {
           onClick={() => {
             began.current = 0;
             setSecs(0);
+            setWay('back');
             set(0);
             stage.gate = 0.06;
           }}
