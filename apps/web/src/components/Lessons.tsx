@@ -227,7 +227,7 @@ export function Lessons() {
             </>
           ) : proof.answer === 'proved' ? (
             <>
-              <b className="num">{Math.round(proof.percent.middle)}%</b> less, the green ones. This one works.
+              <b className="num">{Math.round(proof.percent.middle)}%</b> less, the white ones. This one works.
             </>
           ) : (
             <>

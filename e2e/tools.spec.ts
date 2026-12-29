@@ -26,7 +26,7 @@ test('Clean hours answers, and makes a calendar file and a cron line', async ({ 
   await expect(page.getByText(/^\d\d \d{1,2} \d{1,2} \d{1,2} \* cd/)).toBeVisible();
 });
 
-test('on a flat day your job is green from now on, as long as the dial says', async ({ page }) => {
+test('on a flat day your job is white from now on, as long as the dial says', async ({ page }) => {
   const at = Math.floor(Date.now() / 3600e3) * 3600e3,
     next24 = Array.from({ length: 24 }, (_, i) => ({
       at: new Date(at + i * 3600e3).toISOString(),
@@ -38,16 +38,16 @@ test('on a flat day your job is green from now on, as long as the dial says', as
   });
   await page.goto('/clean-hours');
   await expect(page.getByText('Today is flat. Run it now.').first()).toBeAttached();
-  const green = () =>
+  const white = () =>
     page
       .locator('.columns .pile')
       .evaluateAll((all) => all.flatMap((e, i) => (Number((e as HTMLElement).dataset.mint) > 0 ? [i] : [])));
-  await expect.poll(green).toEqual([0, 1, 2]);
+  await expect.poll(white).toEqual([0, 1, 2]);
   const dial = page.getByRole('slider', { name: 'How long the job takes' });
   await dial.focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
-  await expect.poll(green).toEqual([0, 1, 2, 3]);
+  await expect.poll(white).toEqual([0, 1, 2, 3]);
 });
 
 test('a day that gets dirtier later isn’t called flat', async ({ page }) => {
@@ -77,12 +77,12 @@ test('a job that runs every day shows its whole sum, and the parts multiply to i
   });
   await page.goto('/clean-hours');
   const sum = page.locator('.yearly-sum');
-  // Green is your job, at the start we name: hours 6, 7 and 8.
-  const green = () =>
+  // White is your job, at the start we name: hours 6, 7 and 8.
+  const white = () =>
     page
       .locator('.columns .pile')
       .evaluateAll((all) => all.flatMap((e, i) => (Number((e as HTMLElement).dataset.mint) > 0 ? [i] : [])));
-  await expect.poll(green).toEqual([6, 7, 8]);
+  await expect.poll(white).toEqual([6, 7, 8]);
   await expect(sum).toContainText('100 g cleaner');
   await expect(sum.locator('output')).toContainText('37 kg'); // 1 kWh x 100 g x 365 days is 36.5 kg
   await sum.getByRole('spinbutton').fill('2');
@@ -534,24 +534,24 @@ test('if everyone did: more homes save more, and the picture follows', async ({ 
   // 1.2 kWh, 100 grams cleaner: 120 grams for each home.
   const town = page.locator('#town'),
     homes = town.getByRole('slider', { name: 'How many homes join in' }),
-    green = () =>
+    white = () =>
       town.locator('canvas').evaluate((c: HTMLCanvasElement) => {
         const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
         let n = 0;
-        for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 50 && d[i + 1]! > d[i]! + 60) n++;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 50 && d[i]! > 200) n++;
         return n / (d.length / 4);
       });
   await expect(town).toContainText('4.8 kg');
   await expect(town.getByRole('button', { name: 'A street' })).toHaveAttribute('aria-pressed', 'true');
   await homes.scrollIntoViewIfNeeded();
-  await expect.poll(green).toBeGreaterThan(0.05);
+  await expect.poll(white).toBeGreaterThan(0.05);
   await town.getByRole('button', { name: 'A town' }).click();
   await expect(town).toContainText('1,800 kg');
   await expect(homes).toHaveAttribute('aria-valuetext', '15,000 homes');
-  await expect.poll(green).toBeGreaterThan(0.2);
+  await expect.poll(white).toBeGreaterThan(0.2);
   await homes.press('Home');
   await expect(town).toContainText('120 g less CO₂ with 1 home.');
-  await expect.poll(green).toBeLessThan(0.05);
+  await expect.poll(white).toBeLessThan(0.05);
 });
 
 test('in a low window the circles on the finder are still large enough to press', async ({ page }) => {
@@ -591,4 +591,46 @@ test('the glass on the About page can be taken away and put back', async ({ page
   await expect(page.locator('.glass-look > img')).toBeVisible();
   await page.getByRole('button', { name: 'Put it back' }).click();
   await expect(pane).toBeVisible();
+});
+
+test('titles and cards arrive once as you scroll to them, and nothing stays hidden', async ({ page }) => {
+  /** The movements of what we let arrive. Other things on the page move by themselves. */
+  const moving = () =>
+      page.evaluate(
+        () =>
+          document.getAnimations().filter((a) => {
+            const e = (a.effect as KeyframeEffect).target;
+            return (
+              a.playState === 'running' &&
+              !(a instanceof CSSAnimation || a instanceof CSSTransition) &&
+              e?.matches('h2, .wait-card, .versus-two > div')
+            );
+          }).length,
+      ),
+    title = page.locator('#wait h2');
+  await page.goto('/repeats');
+  await page.waitForTimeout(1200);
+  expect(await moving()).toBe(0);
+  // Slowly, as with a wheel: the title comes in from below.
+  const from = await title.evaluate((e) => e.getBoundingClientRect().top + scrollY - innerHeight);
+  await page.evaluate((y) => scrollTo({ top: y - 30, behavior: 'instant' }), from);
+  await page.waitForTimeout(300);
+  await page.evaluate((y) => scrollTo({ top: y + 60, behavior: 'instant' }), from);
+  await expect.poll(moving).toBeGreaterThan(0);
+  await expect.poll(moving).toBe(0);
+  expect(await title.evaluate((e) => [getComputedStyle(e).clipPath, getComputedStyle(e).transform])).toEqual([
+    'none',
+    'none',
+  ]);
+  // Whoever jumps finds everything standing there.
+  await page.locator('#versus h2').evaluate((e) => e.scrollIntoView({ behavior: 'instant', block: 'start' }));
+  await page.waitForTimeout(100);
+  expect(await page.evaluate(() => document.querySelector('#versus h2')!.getAnimations().length)).toBe(0);
+  // And with less motion nothing moves.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await page.waitForTimeout(800);
+  await page.evaluate((y) => scrollTo({ top: y + 60, behavior: 'instant' }), from);
+  await page.waitForTimeout(150);
+  expect(await moving()).toBe(0);
 });

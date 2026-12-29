@@ -10,12 +10,12 @@ const WIDE = 480,
   STEP = 30;
 type Dot = [col: number, row: number, color?: string];
 const HEAT = '#ff6b2b',
-  MINT = '#3dcca3';
-/** Dots on a grid of 13 by 11, drawn from letters: `x` plain, `o` orange, `g` green. */
+  SAVED = '#f3f5f5';
+/** Dots on a grid of 13 by 11, drawn from letters: `x` plain, `o` orange, `g` saved. */
 const dots = (rows: string[]) =>
   rows.flatMap((r, row) =>
     [...r].flatMap((c, col): Dot[] =>
-      c === 'x' ? [[col, row]] : c === 'o' ? [[col, row, HEAT]] : c === 'g' ? [[col, row, MINT]] : [],
+      c === 'x' ? [[col, row]] : c === 'o' ? [[col, row, HEAT]] : c === 'g' ? [[col, row, SAVED]] : [],
     ),
   );
 /** What each part of the site is for, as a picture of dots. They are signs, not data. */

@@ -14,7 +14,7 @@
 
 **Start over** puts everything back for the next person. On the gate and the ring the arrow keys move the gate and the ring, so use the **Next** button there after you have touched them.
 
-If somebody asks "does it work for real?", open `/repeats` and type `APullela/Carbon_Sense`. A green light is a repeat that our own gate stopped. Or ask for a project they know, look at it together, and press **Copy a note for the project**. The site writes the note, and a person decides whether to send it. Looking up a new project needs the internet. For the names under **Or try**, every circle above the box and our own project, the page has the answers we read earlier, and shows them with their date when GitHub doesn't reply.
+If somebody asks "does it work for real?", open `/repeats` and type `APullela/Carbon_Sense`. A white light is a repeat that our own gate stopped. Or ask for a project they know, look at it together, and press **Copy a note for the project**. The site writes the note, and a person decides whether to send it. Looking up a new project needs the internet. For the names under **Or try**, every circle above the box and our own project, the page has the answers we read earlier, and shows them with their date when GitHub doesn't reply.
 
 **What in the demo isn't happening right then.** The checks were read on December 23, 2026 and are saved in the site. The AI's answer is a real one from December 24, saved as well. The page says both.
 

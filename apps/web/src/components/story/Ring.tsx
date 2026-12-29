@@ -153,7 +153,7 @@ export function Ring({ title }: { title?: string }) {
           {!s.asking && <span className="tag">{aheadLabel(s)}</span>}
         </p>
         <p className="lightkey" data-calm="">
-          Longer bars are cleaner hours in Virginia, on the same scale every day. <b>Green</b> is the cleanest {JOB} in
+          Longer bars are cleaner hours in Virginia, on the same scale every day. <b>White</b> is the cleanest {JOB} in
           a row. <Away />
         </p>
         <Link href="/clean-hours" className="btn">

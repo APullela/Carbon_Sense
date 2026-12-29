@@ -673,7 +673,7 @@ export function ring(v: View, clean: number[], best: number, length: number): Sh
         0,
         (mine ? 0.62 : 0.5) * (v.few ? 0.62 : 1),
         0,
-        mine ? 1 : 0.62,
+        mine ? 1 : 0.42,
         mine ? 1 : 0,
         h / 26,
       ];
@@ -872,6 +872,8 @@ export function piles(v: View, inside: HTMLElement | Document = document): Shape
         };
       })
       .filter((e) => e.n && e.w && e.h),
+    /** Where some lights are white, because they are saved or clean, the others step back. */
+    saved = all.some((e) => e.mint > 0),
     gaps = new Map<string, number>(),
     slabs: Tile[] = [],
     at: One[] = [];
@@ -918,7 +920,7 @@ export function piles(v: View, inside: HTMLElement | Document = document): Shape
         0,
         size * (hot || (q && mint) ? 1.12 : 1),
         hot ? 1 : 0,
-        hot || mint ? 1 : e.dim ? 0.3 : 0.75,
+        hot || mint ? 1 : e.dim ? 0.3 : saved ? 0.45 : 0.75,
         mint ? 1 : 0,
         // One that lands at its own moment, or all of them from left to right.
         e.drip ? 2 + (k + 1) * e.drip : (x / v.W) * 0.6 + part(k * 0.618) * 0.2,
@@ -978,7 +980,7 @@ export const TWIGS = (() => {
   grow([0, -1.02, 0], [0, 1, 0], 0.6, 0.078, 5);
   return all;
 })();
-/** Near the end: a tree. Its leaves are the repeats, and they are green, because they never have to run. Every other check is its wood. */
+/** Near the end: a tree. Its leaves are the repeats, orange as everywhere, so no light changes its color on the way here. Every other check is its wood. */
 export function tree(v: View, id = ''): Shape {
   const r = free(v, id),
     u = Math.min(r.w * (v.tall ? 0.7 : 0.75), r.h * 0.98),
@@ -1026,10 +1028,10 @@ export function tree(v: View, id = ''): Shape {
         r.y + y * u,
         0,
         (hot ? 1.3 : 0.52) * dot,
-        0,
+        hot ? 1 : 0,
         // Thin twigs are darker, so the leaves stand out.
         hot ? 1 : t.wide < 0.012 ? 0.45 : 0.72,
-        hot ? 1 : 0,
+        0,
         // It grows from the ground up.
         clamp((y + 1.1) / 2.3),
       ];

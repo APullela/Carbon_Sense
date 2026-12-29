@@ -101,27 +101,33 @@ export function BeGate() {
           </>
         )}
         <p className="bg-why" aria-live="polite" data-is={last ? (last.right ? 'yes' : 'no') : undefined}>
-          {last && (
+          {last ? (
             <>
               <b>{last.right ? 'Right.' : last.skip ? 'That one had to run.' : 'That was a repeat.'}</b> {last.why}
             </>
+          ) : (
+            'This is the first one, so nothing has passed yet.'
           )}
         </p>
       </div>
       <div className="bg-seen">
         <h3>What ran so far</h3>
-        {seen.length ? (
-          <ul>
-            {seen.map((s) => (
-              <li key={s.files} data-is={s.passes ? 'yes' : 'no'}>
-                <Files code={s.files} />
-                <code>{s.files}</code> <b>{s.passes ? 'Passed' : 'Failed'}</b>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>Nothing yet.</p>
-        )}
+        {seen.length === 0 && <p className="vh">Nothing yet.</p>}
+        <ul>
+          {seen.map((s) => (
+            <li key={s.files} data-is={s.passes ? 'yes' : 'no'}>
+              <Files code={s.files} />
+              <code>{s.files}</code> <b>{s.passes ? 'Passed' : 'Failed'}</b>
+            </li>
+          ))}
+          {/* A round has five sets of files. Their empty places show that something will come here. */}
+          {Array.from({ length: 5 - seen.length }, (_, i) => (
+            <li key={i} data-is="free" aria-hidden="true">
+              <Files code="000000" />
+              <code>······</code> <b>Free</b>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

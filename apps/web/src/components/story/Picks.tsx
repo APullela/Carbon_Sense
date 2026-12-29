@@ -37,7 +37,7 @@ export function Picks() {
         </ul>
       </details>
       <p className="lightkey" data-calm="">
-        <b>The green leaves</b> are the {repeats.toLocaleString('en-US')} repeats a gate can stop.
+        <b>The orange leaves</b> are the {repeats.toLocaleString('en-US')} repeats a gate can stop.
       </p>
     </div>
   );

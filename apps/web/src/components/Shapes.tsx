@@ -18,7 +18,7 @@ export function Shapes({ count = 46, ground = '#0d1418' }: { count?: number; gro
         size={44}
         sizeVariation={0.35}
         faceColor="#12181b"
-        colors={['#ff6b2b', '#b7c5cb', '#5f7681', '#dbe3e6', '#3dcca3']}
+        colors={['#ff6b2b', '#b7c5cb', '#5f7681', '#dbe3e6', '#f3f5f5']}
         background={ground}
         height="100%"
         paused={still}

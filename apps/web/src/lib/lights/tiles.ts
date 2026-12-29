@@ -1,6 +1,6 @@
 /** The floor and the low tiles the pictures lie on. Drawn before the lights, by the same graphics chip. */
 import { eyeAt, LOOK, type Pose } from './floor';
-/** A tile, in the units of its picture: middle, half its width and height, how round its corners are, the hole in it, and its color: 0 grey, 1 orange, 2 green. */
+/** A tile, in the units of its picture: middle, half its width and height, how round its corners are, the hole in it, and its color: 0 grey, 1 orange, 2 white. */
 export type Tile = [x: number, y: number, w: number, h: number, round: number, hole: number, tint: number];
 const HEAD = `#version 300 es
 precision highp float;
@@ -42,8 +42,8 @@ void main(){
   if(layer<0.){ float a=smoothstep(deep*1.5,-deep*.6,d)*.62*fade*dim*mix(.5,1.,rest); o=vec4(0.,0.,0.,a); return; }
   /* Its layers lie on top of each other, so it goes out by its color and not by being see-through. */
   float a=(1.-smoothstep(-w*.5,w*.5,d))*smoothstep(0.,.25,fade)*smoothstep(0.,.1,dim); if(a<.004) discard;
-  vec3 body=tint>1.5?vec3(.075,.170,.150):tint>.5?vec3(.200,.105,.070):vec3(.102,.148,.170),
-       side=tint>1.5?vec3(.115,.340,.280):tint>.5?vec3(.560,.235,.110):vec3(.215,.290,.325);
+  vec3 body=tint>1.5?vec3(.125,.180,.205):tint>.5?vec3(.200,.105,.070):vec3(.102,.148,.170),
+       side=tint>1.5?vec3(.420,.500,.535):tint>.5?vec3(.560,.235,.110):vec3(.215,.290,.325);
   vec3 c=mix(side*.5,side,layer);
   /* The top: calm and dark, with one thin light line along its edge. */
   if(layer>=1.){ float rim=smoothstep(-w*1.2-1.2,-w*.4,d); c=mix(body,side*1.35,rim*mix(.55,1.,rest)); a*=mix(.62,1.,rest); }

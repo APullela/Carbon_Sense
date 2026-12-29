@@ -1,5 +1,5 @@
 import { hunks, type Edit } from '@cs/scan';
-/** Old lines on pale red with a minus, new lines on pale green with a plus. */
+/** Old lines on pale red with a minus, new lines on pale gray with a plus. */
 export function Diff({ text, edits, around = 2 }: { text: string; edits: Edit[]; around?: number }) {
   return (
     <div className="code" role="group" aria-label="The change" tabIndex={0}>

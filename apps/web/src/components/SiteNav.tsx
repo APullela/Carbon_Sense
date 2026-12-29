@@ -8,7 +8,7 @@ import { store } from '@/lib/env';
 import { setSound, soundCell } from '@/lib/sound';
 import { useCell } from '@/lib/use';
 import { stopCell } from '@/lib/page';
-import { visit, wipe } from '@/lib/wipe';
+import { pageOf, visit, wipe } from '@/lib/wipe';
 /** An update took the box away. Pressing again wouldn't bring it back, so it says what does. */
 function Lost({ onClose }: { onGo: (to: string) => void; onClose: () => void }) {
   return (
@@ -197,15 +197,19 @@ export function SiteNav() {
   }, [path]);
   // To another page. The color stays until that page is there, but never for long.
   const leave = useCallback(
-    (to: string) =>
-      void wipe('#33444c', () => {
-        const there = new Promise<void>((f) => {
-          came.current = f;
-          setTimeout(f, 1500);
-        });
-        router.push(to);
-        return there;
-      }),
+    (to: string, name = pageOf(to)) =>
+      void wipe(
+        '#33444c',
+        () => {
+          const there = new Promise<void>((f) => {
+            came.current = f;
+            setTimeout(f, 1500);
+          });
+          router.push(to);
+          return there;
+        },
+        name,
+      ),
     [router],
   );
   const follow = useCallback(
@@ -214,14 +218,14 @@ export function SiteNav() {
       if (location.pathname === '/' && document.getElementById(id)) {
         e.preventDefault();
         menu.current?.close();
-        visit(id);
+        visit(id, e.currentTarget.textContent);
         return;
       }
       const to = e.currentTarget.getAttribute('href')!;
       if (to === location.pathname) return;
       e.preventDefault();
       menu.current?.close();
-      leave(to);
+      leave(to, e.currentTarget.classList.contains('btn') ? undefined : e.currentTarget.textContent);
     },
     [leave],
   );

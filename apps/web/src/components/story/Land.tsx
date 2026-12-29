@@ -287,7 +287,8 @@ export function Land() {
                 aria-current={here === id ? 'true' : undefined}
                 onClick={(e) => {
                   // With the keyboard the browser goes there itself, and the Tab key goes on from that part.
-                  if (e.detail && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && visit(id)) e.preventDefault();
+                  if (e.detail && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && visit(id, name))
+                    e.preventDefault();
                 }}
               >
                 <span>{name}</span>

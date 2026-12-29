@@ -13,9 +13,9 @@ We read 14,303 checks, so there are 14,303 lights. The 1,076 repeats are orange.
 - **Thirteen balls.** Each holds the same number of checks. The orange one is all the repeats, so you can see what 1 in 13 means.
 - **Gate.** The lights stream by as a rope with one strand for each project, and you drag a gate over them. On a phone it's thinner, because a quarter of the lights is drawn. The orange ones go out, and the number goes down to 0.
 - **Bars.** Our own check without the gate and with it. Here each light is a tenth of a second, so each column is one second. They fill second by second as you scroll there. A button plays them at their real speed.
-- **Two piles.** 568 real jobs. Plain rules could judge the 94 green ones, and an AI has to read the other 474.
+- **Two piles.** 568 real jobs. Plain rules could judge the 94 white ones, and an AI has to read the other 474.
 - **Ring.** The next 24 hours. A longer bar is a cleaner hour. The scale is the same every day, so on a day when waiting hardly helps, the ring looks nearly even.
-- **Tree.** The repeats are its leaves, and they're green, because a gate can stop them. The other checks are the wood.
+- **Tree.** The repeats are its orange leaves. The other checks are the wood.
 - **Name.** At the end the lights write the project you looked up.
 - **Explore the lights.** The button on the first part. Every project lies on one large map, seen from straight above, the most repeats first. It's the same disc as on the page. You drag the map, come nearer, and press a name to open that project.
 
@@ -27,7 +27,7 @@ The page itself is an ordinary page. It never moves by itself, and it goes exact
 
 The road is a few sums (`road.ts`): for each place on the page, where the camera sees it, and how large. The graphics chip draws the wide bands, the dashed edges, the dark boards and the lines of the land with them. Every title, text and card gets a transform from the same sums (`Story.tsx`), so all of it looks like one ground. Titles lean up from it, and their thick sides are shadows drawn under each other. Cards and short texts stand up like low signs, by up to 17 degrees, so they're easier to read.
 
-The bands are dark and light grays by turns. In the pictures, orange means a repeat, and green means saved or clean. Every board you can see is lit, so the same checks can be seen in two or three pictures at once.
+The bands are dark and light grays by turns. In the pictures, orange means a repeat, white means saved or clean, and gray is everything else. Green is not used: the lights used to turn green at some parts, and it looked like chance. Every board you can see is lit, so the same checks can be seen in two or three pictures at once.
 
 The button under the list, **Flat view**, lays the page flat, and the page remembers that.
 

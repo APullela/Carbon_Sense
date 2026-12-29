@@ -9,6 +9,7 @@ import './inner.css';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { preload } from 'react-dom';
+import { Arrive } from '@/components/Arrive';
 import { Ground } from '@/components/Ground';
 import { Lights } from '@/components/Lights';
 import { MeetingSign } from '@/components/MeetingSign';
@@ -43,6 +44,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Rest />
         <Offline />
         {children}
+        <Arrive />
         <MeetingSign />
         <noscript>
           <p className="no-code">

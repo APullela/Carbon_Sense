@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 /*
- * Two grounds, night and paper, and gray in between. Orange only ever means a repeat or waste, and green only means clean or saved.
+ * Two grounds, night and paper, and gray in between. Orange only ever means a repeat or waste, and white only means clean or saved.
  * One typeface. Nothing scrolls, slides or pops up by itself.
  */
 @theme {
@@ -16,12 +16,12 @@
   --color-yellow: #d3dee2;
   --color-brick: #ff6b2b;
   --color-heat: #ff6b2b;
-  --color-clean: #3dcca3;
+  --color-clean: #f3f5f5;
   --color-night: #0d1418;
   --color-violet: #33444c;
   --color-peach: #ff8f5c;
   --color-old-line: #fbe0d5;
-  --color-new-line: #d2efe6;
+  --color-new-line: #dbe3e6;
   --font-word: 'Geist Variable', 'Geist Stand-in', Arial, sans-serif;
   --font-body: 'Geist Variable', 'Geist Stand-in', Arial, sans-serif;
   --font-code: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
@@ -1125,7 +1125,7 @@ input[type='range']::-moz-range-thumb {
   background: var(--color-mist);
 }
 .judged li[data-v='only-checks'] .judged-v {
-  background: var(--color-clean, #3dcca3);
+  background: var(--color-sage);
   color: var(--color-ink);
 }
 .judged li[data-v='does-more'] .judged-v {
@@ -1570,7 +1570,7 @@ table.plain {
   background: var(--color-brick);
 }
 .finds button[data-done] i {
-  background: var(--color-clean);
+  background: var(--color-leaf);
 }
 /* It only gets the focus so that a keyboard and a screen reader go on from there. */
 .bench h2:focus {

@@ -495,6 +495,9 @@ test('the meter counts, and the lever wastes power on purpose and always stops',
   await box.evaluate((e) => {
     for (let d = e.closest('details'); d; d = d.parentElement!.closest('details')) d.open = true;
   });
+  // The answer opens like a drawer, so its things need a moment to get their full height.
+  await expect.poll(async () => (await page.locator('.gauge-count').boundingBox())?.height ?? 0).toBeGreaterThan(40);
+  await page.waitForTimeout(500);
   const count = async () => Number((await box.locator('.gauge-count').innerText()).replace(/\D/g, '')),
     before = await count();
   // Its number stands above the button. It once lay over the words, in the color of the page.
@@ -1162,7 +1165,10 @@ test('the menu wipes the window with one color and brings you to the part, witho
     new MutationObserver((list) => {
       for (const m of list)
         for (const e of m.addedNodes)
-          if ((e as Element).classList?.contains('wipe')) (window as unknown as { wipes: number }).wipes++;
+          if ((e as Element).classList?.contains('wipe')) {
+            (window as unknown as { wipes: number }).wipes++;
+            (window as unknown as { says?: string }).says = (e as Element).querySelector('b')!.dataset.name;
+          }
     }).observe(document, { childList: true, subtree: true });
   });
   const wipes = () => page.evaluate(() => (window as unknown as { wipes: number }).wipes),
@@ -1176,6 +1182,8 @@ test('the menu wipes the window with one color and brings you to the part, witho
   await expect(page.locator('html')).toHaveAttribute('data-lit', /.*/);
   await go('Clean hours', 'clean');
   expect(await wipes()).toBe(1);
+  // While it covers the window, it says where you are going.
+  expect(await page.evaluate(() => (window as unknown as { says?: string }).says)).toBe('Clean hours');
   await page.goBack();
   await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(5);
   await page.emulateMedia({ reducedMotion: 'reduce' });

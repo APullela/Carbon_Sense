@@ -1,5 +1,19 @@
 # Decisions
 
+## No green, and everything arrives the same way, December 29, 2026
+
+The owner asked why the site randomly turns green, wanted better animations for everything, and asked to fix the whole site. Where this disagrees with something further down, this counts.
+
+- **Green is gone from every page.** It meant “saved or clean”. The same lights fly from picture to picture, so they turned green at some parts and gray again at the next, and nothing there said why. Now orange is a repeat or waste, white is saved or clean, and gray is everything else. The palette test fails if a green comes back. Only a club’s stickers may be green, because a club picks its own color.
+- **The tree’s leaves are orange**, because they are the repeats.
+- **A change of page is two sheets of color, and the second one says where you are going**, with the word you pressed. It takes about a second.
+- **On every page but the first and the demo, titles are uncovered from the left and cards lean up as you scroll to them** (`Arrive.tsx`). Each moves once. It’s the road’s way of moving, on flat pages. Only what lies within half a window below you waits hidden. What has been seen once is never taken away again, and a page works the same if our code doesn’t run. Cards with lights in them stand still, because the lights measure where they lie.
+- **No number counts up.** On the way it would show numbers that are wrong.
+- **Answers open like a drawer** where the browser can do that. In the others they open at once, as before.
+- **With less motion switched on, none of this moves.**
+- **Titles on the other pages have one thin dark side**, not two stripes, which made small titles hard to read.
+- **“Be the gate” shows five empty places** where there had been an empty area.
+
 ## The balls of the first picture are links, December 29, 2026
 
 The owner asked that the atoms on the first part lead to a section, and that it look neater and be easier to read.

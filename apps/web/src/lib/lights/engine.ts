@@ -246,7 +246,7 @@ void main(){
   float disc=1.-smoothstep(1.-sharp*.75,1.+sharp*.75,front), tail=(1.-smoothstep(1.-sharp*.75,1.+sharp*.75,line))*(1.-left*.9*smoothstep(.5,3.,run));
   float body=mix(tail,max(disc,tail*.4*moves*(1.-left)),big), ball=big*disc;
   float lit=max(0.,dot(vec3(here,sqrt(max(0.,1.-front*front))),vec3(-.42,.56,.71)));
-  vec3 cool=mix(vec3(.80,.87,.90),vec3(.24,.80,.64),mint);
+  vec3 cool=mix(vec3(.80,.87,.90),vec3(.97,.99,1.),mint);
   /* A repeat: a light heart, a clear orange disc, and one soft glow around it. */
   vec3 fire=mix(vec3(1.,.80,.60),vec3(1.,.42,.17),smoothstep(.0,.85,r));
   fire=mix(fire,mix(vec3(.80,.24,.05),mix(vec3(1.,.44,.18),vec3(1.,.80,.60),smoothstep(.74,1.,lit)),smoothstep(-.05,.72,lit)),ball);
@@ -1244,7 +1244,7 @@ export function start(canvas: HTMLCanvasElement) {
         ball(x, heat > 0.5 ? 'hot' : mint ? 'mint' : 'gray', left, top, r);
         continue;
       }
-      x.fillStyle = heat > 0.5 ? '#FF6B2B' : mint ? '#3DCCA3' : '#CCDEE6';
+      x.fillStyle = heat > 0.5 ? '#FF6B2B' : mint ? '#F7FAFB' : '#CCDEE6';
       x.beginPath();
       x.arc(left, top, r, 0, 7);
       x.fill();

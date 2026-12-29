@@ -1,7 +1,7 @@
 /** One light as a small ball, drawn with a pen: light from the upper left, a dark side and a soft shadow. The graphics chip draws the same in `engine.ts`. */
 const KINDS = {
     hot: ['#FFC4A3', '#FF6F30', '#D2420F'],
-    mint: ['#8FF0D3', '#3DCCA3', '#17654F'],
+    mint: ['#FFFFFF', '#F3F5F5', '#93A4AC'],
     gray: ['#EDF5F8', '#A9BAC2', '#424D53'],
   } as const,
   /** So large is one ball in its picture, from its middle. */ R = 40,

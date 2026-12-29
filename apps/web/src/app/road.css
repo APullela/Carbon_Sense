@@ -654,7 +654,7 @@ html:not([data-flat]) .story:not(.deck) .eyebrow {
     align-self: start;
   }
   .scene-clean .lightkey b {
-    color: #7ff0cd;
+    color: var(--color-paper);
   }
   .ring-board {
     grid-column: 2;
@@ -718,7 +718,7 @@ html:not([data-flat]) .story:not(.deck) .eyebrow {
     margin: 30px 0 0;
   }
   .picks .lightkey b {
-    color: #7ff0cd;
+    color: var(--color-paper);
   }
   /* The end. */
   .yours {

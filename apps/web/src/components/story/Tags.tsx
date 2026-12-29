@@ -73,7 +73,7 @@ export function Tags({
               <a
                 href={`#${links[i]![0]}`}
                 onClick={(e) => {
-                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && visit(links[i]![0])) e.preventDefault();
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey && visit(...links[i]!)) e.preventDefault();
                 }}
                 onPointerMove={(e) => {
                   const q = lies.current[i];

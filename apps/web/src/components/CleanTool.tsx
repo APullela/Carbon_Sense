@@ -120,7 +120,7 @@ export function CleanTool() {
     nowAvg = bestWindow(v, len, len)?.now ?? 0,
     cleaner = best ? ((nowAvg - best.average) / nowAvg) * 100 : 0,
     easy = !best || cleaner < WORTH,
-    /** Where your job is green: at the start we name. Our old copy can't name one. */
+    /** Where your job is white: at the start we name. Our old copy can't name one. */
     none = long ? null : noAdvice(s),
     job = none ? -1 : easy && from === 0 ? 0 : start,
     at = ready && start > 0 ? next(new Date(h[start]!.at)) : new Date(h[start]!.at),
@@ -233,7 +233,7 @@ export function CleanTool() {
           <p className="quiet">
             <Each what="gram of CO₂ for one kWh" many="grams of CO₂ for one kWh" of={each} />. The columns start at
             zero, so you see how large the difference really is.
-            {job >= 0 && ' Green is your job, at the start we’d pick.'}
+            {job >= 0 && ' White is your job, at the start we’d pick.'}
           </p>
           <fieldset className="choice">
             <legend className="vh">How far ahead to look</legend>

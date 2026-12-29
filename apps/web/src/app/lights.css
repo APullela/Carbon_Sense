@@ -581,7 +581,7 @@ html:has(.story, .look) {
   transition: opacity var(--quick) 0.2s;
 }
 .stamp[data-v='only-checks'] {
-  background: var(--color-clean);
+  background: var(--color-sage);
 }
 .stamp[data-v='does-more'] {
   background: var(--color-ink);
@@ -3199,20 +3199,49 @@ h1.repo > span {
     line-height: 1.35;
   }
 }
-/* A clean change (`lib/wipe.ts`): one color with a slanted orange edge runs over the whole window. The menu stays above it. */
+/* A clean change (`lib/wipe.ts`): a light sheet runs over the whole window, and a second one with the name of the place and a slanted orange edge follows it. The menu stays above them. */
 .wipe {
   position: fixed;
   z-index: 39;
-  inset: 0 -26vh;
+  inset: 0;
+  overflow: clip;
   pointer-events: none;
-  background: repeating-linear-gradient(var(--color-heat) 0 34px, var(--wipe) 34px 54px);
+}
+.wipe > i {
+  position: absolute;
+  inset: 0 -26vh;
+  background: #8fa1aa;
   clip-path: polygon(22vh 0, 100% 0, calc(100% - 22vh) 100%, 0 100%);
   will-change: transform;
 }
-.wipe::before {
+.wipe > i + i {
+  background: repeating-linear-gradient(var(--color-heat) 0 34px, var(--wipe) 34px 54px);
+}
+.wipe > i + i::before {
   content: '';
   position: absolute;
   inset: 0 12px;
   background: var(--wipe);
   clip-path: inherit;
+}
+/* It moves against its sheet, so it stands still, and the edge of the sheet uncovers it. */
+.wipe b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding-inline: calc(26vh + var(--side, 20px));
+  will-change: transform;
+}
+.wipe b::before {
+  content: attr(data-name);
+  font:
+    400 clamp(34px, 7vw, 112px) / 1.05 'Special Gothic Expanded One',
+    var(--font-word);
+  letter-spacing: -0.025em;
+  text-align: center;
+  color: #f3f5f5;
+}
+.wipe[data-light] b::before {
+  color: #12181b;
 }

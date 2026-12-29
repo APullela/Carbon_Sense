@@ -28,6 +28,13 @@ for (const path of PATHS) {
       await page.addStyleTag({
         content: 'html[data-lit] .story .stop{background:var(--band)!important}html .story .board{background:#0c1113}',
       });
+    // What waits below the window for you to scroll there is shown now, so the rules read it too.
+    await page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.playState === 'paused')
+        .forEach((a) => a.cancel()),
+    );
     // What fades in has to be there in full, or its words are skipped, or judged halfway.
     await page.waitForFunction(() =>
       document

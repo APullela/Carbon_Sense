@@ -103,7 +103,7 @@ export function Town({ save, what, label }: { save: number; what: string; label:
   return (
     <section className="stack town" id="town">
       <h2>If everyone did</h2>
-      <p>The same change for the {what}, once each, on the same day. One dot is one home, and green ones join in.</p>
+      <p>The same change for the {what}, once each, on the same day. One dot is one home, and white ones join in.</p>
       <div className="town-in">
         <div className="town-say">
           <p className="town-big" aria-live="polite">

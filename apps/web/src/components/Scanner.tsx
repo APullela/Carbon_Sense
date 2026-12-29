@@ -622,7 +622,7 @@ export function Scanner() {
         </p>
         {pile && (
           <p className="quiet">
-            Each light is one {byLine ? 'line of code' : 'file'}. Orange looks wasteful, and green is fixed.
+            Each light is one {byLine ? 'line of code' : 'file'}. Orange looks wasteful, and white is fixed.
           </p>
         )}
         {state.skipped.length > 0 && (

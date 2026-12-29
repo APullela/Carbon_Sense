@@ -8,7 +8,7 @@ import { Late } from './Late';
 const Glass = dynamic(() => import('@lab/refracted-text/refracted-text').then((m) => m.RefractedText, noLooks), {
   ssr: false,
 });
-/** The name in glass, with orange and green light going through it. It bends where the mouse is. */
+/** The name in glass, with orange and white light going through it. It bends where the mouse is. */
 export function Wordmark() {
   const still = useCell(restCell),
     path = usePathname();
@@ -28,7 +28,7 @@ export function Wordmark() {
         beamColor="#ffd9c7"
         spectrumWarmColor="#ff6b2b"
         spectrumMiddleColor="#ff8f5c"
-        spectrumCoolColor="#3dcca3"
+        spectrumCoolColor="#dbe3e6"
         paused={still}
       />
     </Late>
