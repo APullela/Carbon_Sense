@@ -79,6 +79,8 @@ test('the picture is only drawn again when something in it changes', async ({ pa
 });
 
 test('the pictures move by themselves, and rest when nobody has done anything for a while', async ({ page }) => {
+  // Its waits alone take 41 seconds.
+  test.setTimeout(90_000);
   await page.goto('/');
   await page.waitForTimeout(3500);
   const look = async (id: string) => {

@@ -11,6 +11,7 @@ import { Hold } from './Hold';
 import { LightAnimal } from './LightAnimal';
 import { HowWeKnow } from './HowWeKnow';
 import { Main } from './Main';
+import { Meeting } from './Meeting';
 import { Pin } from './Pin';
 import { Sticker, StickerPicker } from './Sticker';
 import { Veil } from './Veil';
@@ -34,7 +35,8 @@ export function Club({ ready }: { ready: boolean }) {
   const [on, setOn] = useState<'wait' | 'on' | 'off' | 'down'>(ready ? 'on' : 'wait');
   const [code, setCode] = useState('');
   useEffect(() => {
-    const read = () => setCode(cleanCode(location.hash.slice(1)));
+    // `#meeting` is a place on this page and not a club.
+    const read = () => setCode(location.hash === '#meeting' ? '' : cleanCode(location.hash.slice(1)));
     read();
     addEventListener('hashchange', read);
     void ask<{ on: boolean }>('/api/club').then((r) =>
@@ -95,6 +97,7 @@ export function Club({ ready }: { ready: boolean }) {
               </p>
             </div>
           </section>
+          <Meeting />
           <Veil />
         </div>
       </>
@@ -145,6 +148,7 @@ function Door({ open }: { open: (code: string) => void }) {
   const [who, setWho] = useState<Who>({ color: 'yellow', animal: 'fox' }),
     [typed, setTyped] = useState(''),
     [said, say] = useState(''),
+    [wrong, setWrong] = useState(''),
     [busy, setBusy] = useState(false),
     [last, setLast] = useState('');
   useEffect(() => {
@@ -197,7 +201,7 @@ function Door({ open }: { open: (code: string) => void }) {
                 e.preventDefault();
                 const c = cleanCode(typed);
                 if (c.length === 6) open(c);
-                else say('A club code has six letters.');
+                else setWrong('A club code has six letters.');
               }}
             >
               <label className="field">
@@ -205,7 +209,10 @@ function Door({ open }: { open: (code: string) => void }) {
                 <input
                   className="text code-in"
                   value={typed}
-                  onChange={(e) => setTyped(cleanCode(e.target.value))}
+                  onChange={(e) => {
+                    setTyped(cleanCode(e.target.value));
+                    setWrong('');
+                  }}
                   maxLength={12}
                   spellCheck={false}
                   autoCapitalize="characters"
@@ -217,10 +224,12 @@ function Door({ open }: { open: (code: string) => void }) {
                   Open it
                 </button>
               </p>
+              <p aria-live="polite">{wrong}</p>
             </form>
           </section>
           <Front />
         </div>
+        <Meeting />
         <Shared />
         <Veil />
       </div>
@@ -528,6 +537,7 @@ function Board({ code, leave }: { code: string; leave: () => void }) {
             </div>
           )}
         </section>
+        <Meeting />
         <Veil />
       </div>
     </>

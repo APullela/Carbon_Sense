@@ -33,7 +33,9 @@ export default function Broken({ error }: { error: Error }) {
           </p>
           <p>
             {/* A plain link on purpose: it fetches everything new. */}
-            <a href="/">Back to the start</a>
+            <a href="/" data-whole="">
+              Back to the start
+            </a>
           </p>
         </div>
       )}

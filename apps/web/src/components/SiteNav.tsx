@@ -225,19 +225,20 @@ export function SiteNav() {
     },
     [leave],
   );
-  // The other links of the first page go the same way. A project's name and the names under the box answer for themselves.
+  // The other links go the same way, on every page but the talk. A project's name and the names under the box answer for themselves.
   useEffect(() => {
-    if (!home) return;
+    if (path === '/demo') return;
     const f = (e: MouseEvent) => {
-      const a = (e.target as Element).closest?.<HTMLAnchorElement>('.story:not(.deck) a[href^="/"]');
-      if (!a || a.closest('.names, .names-say, .askbox') || a.target || a.hasAttribute('download')) return;
+      const a = (e.target as Element).closest?.<HTMLAnchorElement>(':is(main, .foot) a[href^="/"], a.meet-sign');
+      if (!a || a.closest('.names, .names-say, .askbox, [data-whole]') || a.target || a.hasAttribute('download'))
+        return;
       if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.pathname === location.pathname) return;
       e.preventDefault();
       leave(a.getAttribute('href')!);
     };
     document.addEventListener('click', f, true);
     return () => document.removeEventListener('click', f, true);
-  }, [home, leave]);
+  }, [path, leave]);
   // Firefox leaves what the Tab key reaches under the dock when it is inside the window. The first page has a road and does this itself.
   useEffect(() => {
     if (path === '/') return;

@@ -3097,7 +3097,7 @@ h1.repo > span {
   z-index: 39;
   inset: 0 -26vh;
   pointer-events: none;
-  background: var(--color-heat);
+  background: repeating-linear-gradient(var(--color-heat) 0 34px, var(--wipe) 34px 54px);
   clip-path: polygon(22vh 0, 100% 0, calc(100% - 22vh) 100%, 0 100%);
   will-change: transform;
 }

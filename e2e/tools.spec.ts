@@ -192,6 +192,46 @@ test('two people share a club from start to finish', async ({ browser }) => {
   expect(bad).toEqual([]);
 });
 
+test('a club meeting has a clock that goes on while you look at another page', async ({ page }) => {
+  const bad = listen(page),
+    card = page.locator('.meet-card'),
+    clock = card.getByRole('timer');
+  await page.clock.install({ time: new Date('2026-12-29T10:00:00') });
+  await page.goto('/club');
+  await card.getByRole('radio', { name: '30 minutes' }).check({ force: true });
+  await expect(clock).toHaveText('3:00');
+  await card.getByRole('button', { name: 'Start the clock' }).click();
+  await page.clock.fastForward(60_000);
+  await expect(clock).toHaveText('2:00');
+  await card.getByRole('button', { name: 'Next step' }).click();
+  await expect(card.getByRole('heading', { name: 'Look inside a project' })).toBeVisible();
+  await expect(clock).toHaveText('6:00');
+  await card.getByRole('link', { name: 'Open Repeats' }).click();
+  await expect(page).toHaveURL(/\/repeats/);
+  await page.clock.fastForward(120_000);
+  // The clock goes along in a corner, and leads back.
+  const sign = page.getByRole('link', { name: 'Your meeting: Look inside a project' });
+  await expect(sign).toContainText(/(4:00|3:5\d)$/);
+  await sign.click();
+  await expect(page).toHaveURL(/\/club#meeting$/);
+  await expect(sign).toHaveCount(0);
+  await expect(clock).toHaveText(/^(4:00|3:5\d)$/);
+  await expect(clock).toBeInViewport();
+  await card.getByRole('button', { name: 'Pause' }).click();
+  const was = await clock.textContent();
+  await page.clock.fastForward(300_000);
+  await expect(clock).toHaveText(was!);
+  for (let i = 0; i < 4; i++) await card.getByRole('button', { name: 'Next step' }).click();
+  await expect(card.getByRole('heading', { name: 'That was the meeting' })).toBeVisible();
+  await card.getByRole('button', { name: 'Start over' }).click();
+  await expect(clock).toHaveText('3:00');
+  // A code that is too short says so beside its own field.
+  await page.getByLabel('The six letters').fill('AB');
+  await page.getByRole('button', { name: 'Open it' }).click();
+  await expect(page.locator('.sheetpage').getByText('A club code has six letters.')).toBeVisible();
+  expect(bad).toEqual([]);
+});
+
 test('a shared ticket shows to everybody only after the owner says yes', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'all browsers share one small database here');
   const bad = listen(page),
