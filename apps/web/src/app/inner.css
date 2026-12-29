@@ -12,6 +12,21 @@
     linear-gradient(transparent calc(var(--bar) + 38px), #000 calc(var(--bar) + 200px));
   mask-composite: intersect;
 }
+/* The rings stay on the side of the lights, away from the words. */
+.ground-rings {
+  left: 36%;
+  mask:
+    linear-gradient(90deg, transparent, #000 70%),
+    linear-gradient(transparent calc(var(--bar) + 20px), #000 calc(var(--bar) + 120px));
+  mask-composite: intersect;
+}
+@media (max-width: 899px) {
+  .ground-rings {
+    inset: 36% 0 0 34%;
+    mask: linear-gradient(90deg, transparent, #000 70%), linear-gradient(transparent, #000 30%);
+    mask-composite: intersect;
+  }
+}
 .ground-still {
   height: 100%;
   background: url('/land.svg') center / 1200px auto;
@@ -1005,6 +1020,90 @@ dialog.sheet.find {
     box-shadow: 0 0 0 2px var(--color-ink);
   }
 }
+/* The hours of a project: a row for each day, a circle for each hour. */
+.after-when {
+  display: grid;
+  gap: 22px clamp(28px, 5vw, 80px);
+  > div:first-child p {
+    max-width: 44ch;
+  }
+  .when-say {
+    max-width: none;
+    /* Two lines, so the picture stands still while the words change. */
+    min-height: 2lh;
+    margin: 0;
+    b {
+      display: block;
+    }
+  }
+}
+.when-grid {
+  padding: clamp(14px, 2vw, 26px);
+  border-radius: 24px;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.when-row {
+  display: grid;
+  grid-template-columns: 3.4em minmax(0, 1fr);
+  align-items: center;
+  > span {
+    font-size: clamp(0.8125rem, 1.4vw, 1rem);
+    white-space: nowrap;
+  }
+  > div {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+  }
+  i {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    max-height: 48px;
+    width: 100%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 255 255 / 0.16) 1.5px, transparent 2px);
+    cursor: pointer;
+  }
+  i[data-at] {
+    box-shadow: 0 0 0 2px var(--color-paper);
+  }
+  b {
+    display: grid;
+    place-items: center;
+    height: calc(var(--size) * 88%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #c9d3d7, #82939b 75%);
+  }
+  b::after {
+    content: '';
+    height: calc(var(--hot) * 100%);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ff9a6b, #ff6b2b 60%, #d9500f);
+  }
+}
+.when-hours {
+  margin-top: 8px;
+  > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    color: var(--color-sage);
+    font-size: clamp(0.8125rem, 1.4vw, 1rem);
+  }
+}
+@media (forced-colors: active) {
+  .when-row b {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    &::after {
+      background: Highlight;
+    }
+  }
+  .when-row i[data-at] {
+    outline: 2px solid Highlight;
+  }
+}
 @media (max-width: 620px) {
   #past li {
     grid-template-columns: minmax(0, 1fr);
@@ -1031,6 +1130,13 @@ dialog.sheet.find {
   border-top: 2px solid var(--color-ink);
 }
 @media (min-width: 940px) {
+  .after-when {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: end;
+    .when-grid {
+      grid-column: 1 / -1;
+    }
+  }
   .after-which {
     grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     .which-rest {

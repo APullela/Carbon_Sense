@@ -265,6 +265,36 @@ test('a second look on another day says whether it got better, and can be forgot
   await expect(past).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('cs-past:a/b'))).toBe('');
 });
+test('the hours of a project: one circle for each hour, and the arrow keys tell what is in it', async ({ page }) => {
+  // Two hours of one day: 9 checks and then 4, and the last 3 have the same files as the first.
+  const at = (n: number, tree: string, hour: number) => {
+    const t = (m: number) => new Date(2026, 11, 1, hour, n * 2 + m).toISOString();
+    return { ...run(n, 'push', tree, 1), created_at: t(0), run_started_at: t(0), updated_at: t(1) };
+  };
+  await page.route('https://raw.githubusercontent.com/**', (r) => r.fulfill({ body: flow }));
+  await page.route('https://api.github.com/**', (r) =>
+    r.fulfill({
+      json: {
+        total_count: 13,
+        workflow_runs: Array.from({ length: 13 }, (_, i) =>
+          at(i + 1, i > 9 ? 't0' : `t${i}`, i < 9 ? 10 : 14),
+        ).reverse(),
+      },
+    }),
+  );
+  await page.goto('/repeats?of=a/b');
+  const box = page.locator('#when'),
+    say = box.locator('.when-say');
+  await expect(say).toHaveText('Busiest: Tuesday, December 1, 10 AM to 11 AM 9 checks, no repeats.');
+  await expect(box.locator('.when-row b')).toHaveCount(2);
+  await box.getByRole('group').focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+  await expect(say).toHaveText('Tuesday, December 1, 2 PM to 3 PM 4 checks, 3 repeats.');
+  await page.keyboard.press('ArrowRight');
+  await expect(say).toContainText('No checks.');
+  await box.locator('.when-row i').nth(10).click();
+  await expect(say).toContainText('9 checks');
+});
 test('when GitHub is silent, the suggested projects show what we read earlier, with its date', async ({ page }) => {
   await page.route('https://api.github.com/**', (r) => r.abort());
   await page.goto('/repeats');

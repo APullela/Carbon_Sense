@@ -8,7 +8,8 @@ import { useCell } from '@/lib/use';
 const Flow = dynamic(() => import('@lab/topographic-flow/topographic-flow').then((m) => m.TopographicFlow, noLooks), {
   ssr: false,
 });
-/** Behind every page but the first: living lines of a map, some of them orange. They bend around the mouse, and show no data. */
+const Rings = dynamic(() => import('@lab/radial-echo/radial-echo').then((m) => m.RadialEcho, noLooks), { ssr: false });
+/** Behind every page but the first: living lines of a map, some of them orange. They bend around the mouse, and show no data. The About page has big rings that come again and again. */
 export function Ground() {
   const path = usePathname(),
     [on, setOn] = useState(false),
@@ -52,6 +53,22 @@ export function Ground() {
     };
   }, [here, on]);
   if (!here || !on) return null;
+  if (path === '/about')
+    return (
+      <div className="ground ground-rings" aria-hidden="true">
+        <Rings
+          darkColor="#0d1418"
+          blueColor="#1b2a31"
+          pinkColor="#33464f"
+          redColor="#b8481a"
+          wineColor="#1b2a31"
+          speed={0.03}
+          maxFps={60}
+          maxDpr={1.25}
+          paused={still || !seen}
+        />
+      </div>
+    );
   return (
     <div className="ground" aria-hidden="true">
       <Flow

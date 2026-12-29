@@ -14,6 +14,7 @@ import { Said } from './Said';
 import { Veil } from './Veil';
 import { Versus } from './Versus';
 import { Wait } from './Wait';
+import { When } from './When';
 import { Which } from './Which';
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 /** The whole prototype on one page: find the repeats, let a gate be written, and stop them on your own computer too. */
@@ -52,6 +53,7 @@ export function Repeats() {
       <RepeatFinder onAnswer={set} />
       <div className="after">
         {a && <Which a={a} />}
+        {a && <When a={a} />}
         {a && <Past a={a} />}
         {list.length > 0 && (
           <section className="after-list" id="list">
