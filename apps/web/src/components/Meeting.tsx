@@ -51,6 +51,11 @@ export function Meeting() {
                 {one.go}
               </Link>
             )}
+            {!over && 'also' in one && (
+              <Link href={one.also.path} className="how" prefetch={false}>
+                {one.also.go}
+              </Link>
+            )}
           </div>
         </div>
         <div className="meet-keys">

@@ -5,6 +5,8 @@ export const STEPS = [
     what: 'Go through the talk together, slide by slide.',
     path: '/demo',
     go: 'Open the talk',
+    /** Something to play once the talk is over. */
+    also: { path: '/learn#be-the-gate', go: 'Play: be the gate' },
   },
   {
     name: 'Look inside a project',

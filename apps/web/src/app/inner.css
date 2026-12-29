@@ -1058,3 +1058,295 @@ dialog.sheet.find {
     }
   }
 }
+/* A town from above, one dot for each home. */
+.town-in {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: center;
+  gap: clamp(22px, 3.4vw, 56px);
+  padding: clamp(22px, 3.4vw, 52px);
+  border-radius: 24px;
+  background: var(--color-ink);
+  color: var(--color-cream);
+}
+.town canvas {
+  --on: var(--color-clean);
+  --off: #34434b;
+  display: block;
+  width: 100%;
+  height: clamp(280px, 36vw, 480px);
+  /* The town goes on past the edge of the picture. */
+  mask:
+    linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent),
+    linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+.town-say {
+  display: grid;
+  gap: 26px;
+}
+.town-big {
+  min-height: 11.5rem;
+}
+.town-big b {
+  display: block;
+  margin-bottom: 10px;
+  font-size: clamp(3rem, 6.6vw, 6rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.town-big span {
+  font-size: 1.25rem;
+}
+.town-say label,
+.town-say input {
+  display: block;
+  width: 100%;
+}
+.town input.slider {
+  background:
+    linear-gradient(var(--color-clean), var(--color-clean)) no-repeat left / var(--at) 6px,
+    linear-gradient(#6b7d86, #6b7d86) no-repeat center / 100% 6px;
+}
+.town input.slider::-webkit-slider-runnable-track {
+  background: none;
+}
+.town input.slider::-moz-range-track {
+  background: none;
+}
+.town-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.town-pick {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 2px solid #55666e;
+  border-radius: 99px;
+  background: none;
+  color: inherit;
+  font-weight: 600;
+}
+.town-pick:hover {
+  border-color: var(--color-cream);
+}
+.town-pick[aria-pressed='true'] {
+  border-color: var(--color-cream);
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+.town-in :focus-visible {
+  outline-color: var(--color-cream);
+}
+@media (max-width: 860px) {
+  .town-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .town-say {
+    display: contents;
+  }
+  .town-big {
+    min-height: 9rem;
+  }
+  /* The picture comes right under the number, so a thumb on the slider covers neither. */
+  .town canvas {
+    order: 1;
+  }
+  .town-say label {
+    order: 2;
+  }
+  .town-picks {
+    order: 3;
+  }
+  .town-pick {
+    padding: 0 14px;
+  }
+}
+@media (forced-colors: active) {
+  .town-in {
+    border: 1px solid;
+  }
+  .town-pick[aria-pressed='true'] {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+/* A game on Learn: run the check, or skip it? */
+.bg {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: 30px clamp(24px, 4vw, 64px);
+  max-width: 1160px;
+  margin: 0 auto clamp(80px, 10vw, 150px);
+  padding: clamp(24px, 4.5vw, 60px) clamp(18px, 4.5vw, 60px);
+  border: 1.5px solid #4b606b;
+  border-radius: 32px;
+  background: #1a2329;
+  scroll-margin-top: 90px;
+}
+.bg-top {
+  display: grid;
+  gap: 16px;
+  grid-column: 1 / -1;
+}
+.bg h2 {
+  font: 600 clamp(28px, 4vw, 56px) / 1.05 var(--font-word);
+  letter-spacing: -0.03em;
+}
+.bg .quiz-dots {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 420px;
+}
+.bg .quiz-dots li {
+  width: 100%;
+}
+/* At the end, what was said about the last check comes before how it all went. */
+.bg-end ~ .bg-why {
+  order: -1;
+  min-height: 0;
+}
+.bg-files {
+  display: block;
+  width: 100%;
+}
+.bg-files circle {
+  fill: #35464f;
+}
+.bg-files [data-on] {
+  fill: var(--color-cream);
+}
+.bg-now {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+.bg-check {
+  display: grid;
+  grid-template-columns: clamp(110px, 14vw, 176px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(18px, 2.4vw, 34px);
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 20px;
+  background: var(--color-ink);
+}
+.bg-check p {
+  font: 600 clamp(20px, 2vw, 28px) / 1.2 var(--font-word);
+}
+.bg code {
+  background: none;
+  padding: 0;
+  letter-spacing: 0.06em;
+}
+.bg-check code {
+  display: block;
+  margin-top: 8px;
+  color: var(--color-sage);
+}
+.bg-do {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.bg-why {
+  min-height: 3.4em;
+}
+.bg-why b {
+  color: #6fe0b5;
+}
+.bg-why[data-is='no'] b {
+  color: var(--color-peach);
+}
+.bg-end {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+}
+.bg-end h3 {
+  font: 600 clamp(28px, 3.4vw, 48px) / 1.05 var(--font-word);
+  letter-spacing: -0.03em;
+  outline: none;
+}
+.bg-seen {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  /* Room for five, so the card doesn't grow while you play. */
+  min-height: 29rem;
+}
+.bg-seen h3 {
+  font-size: 1.25rem;
+}
+.bg-seen ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bg-seen li {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1.5px solid #2f9e73;
+  border-radius: 16px;
+  background: var(--color-ink);
+}
+.bg-seen li b {
+  color: #6fe0b5;
+}
+.bg-seen [data-is='yes'] [data-on] {
+  fill: var(--color-clean);
+}
+.bg-seen [data-is='no'] {
+  border: 1.5px dashed #7c919b;
+}
+.bg-seen [data-is='no'] b {
+  color: var(--color-sage);
+}
+.bg-seen [data-is='no'] [data-on] {
+  fill: #7c919b;
+}
+@media (max-width: 760px) {
+  .bg {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bg-seen {
+    min-height: 26rem;
+  }
+  .bg-seen ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .bg-seen li {
+    padding: 10px;
+    font-size: 0.9375rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bg-check {
+    animation: quiz-in 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .bg-seen li {
+    animation: bg-lands 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes bg-lands {
+    from {
+      transform: translateX(-28px) scale(0.9);
+      opacity: 0;
+    }
+  }
+}
+@media (forced-colors: active) {
+  .bg-files circle {
+    fill: GrayText;
+    opacity: 0.35;
+  }
+  .bg-files [data-on] {
+    fill: CanvasText;
+    opacity: 1;
+  }
+}

@@ -90,6 +90,33 @@ test('pieces that are only there for their looks may be missing, and the page st
   await expect(page.locator('.find')).toContainText('Reload the page');
 });
 
+test('be the gate: only a pass is a reason to skip, and the end says which mistakes were made', async ({ page }) => {
+  await page.goto('/learn#be-the-gate');
+  const game = page.locator('#be-the-gate'),
+    run = game.getByRole('button', { name: 'Run it' }),
+    skip = game.getByRole('button', { name: 'Skip it' }),
+    /** What somebody sees who looks at what ran so far. */
+    passed = async () => {
+      const code = await game.locator('.bg-check code').innerText();
+      return (await game.locator('.bg-seen li', { hasText: code }).filter({ hasText: 'Passed' }).count()) > 0;
+    };
+  await expect(game.locator('.bg-check code')).toHaveText(/^[0-9a-f]{6}$/);
+  for (let i = 1; i <= 12; i++) {
+    await expect(game.locator('.bg-check')).toContainText(`Check ${i} `);
+    await ((await passed()) ? skip : run).click();
+    await expect(game.locator('.bg-why')).toContainText('Right.');
+  }
+  await expect(game.getByRole('heading', { name: '12 of 12 right.' })).toBeFocused();
+  await expect(game).toContainText('You stopped 4 repeats. Our gate would do exactly the same.');
+  // Skipping everything lets every change through.
+  await game.getByRole('button', { name: 'Play again' }).click();
+  await expect(game.locator('.bg-seen')).toContainText('Nothing yet.');
+  await skip.click();
+  await expect(game.locator('.bg-why')).toContainText('That one had to run. Nobody had checked these files yet.');
+  for (let i = 2; i <= 12; i++) await skip.click();
+  await expect(game).toContainText('let 12 changes through that nobody had checked');
+});
+
 test('the quiz on Learn counts what is right, says why, and starts again', async ({ page }) => {
   await page.goto('/learn#quiz');
   const quiz = page.locator('.quiz'),

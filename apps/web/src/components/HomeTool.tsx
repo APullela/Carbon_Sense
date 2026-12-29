@@ -6,7 +6,6 @@ import { APPLIANCES } from '@/content/appliances';
 import { store } from '@/lib/env';
 import { noAdvice, WORTH, aheadLabel, gridCell } from '@/lib/grid';
 import { tick } from '@/lib/sound';
-import { gramWords } from '@/lib/ticket';
 import { useCell } from '@/lib/use';
 import { Away } from './Away';
 import { HowWeKnow } from './HowWeKnow';
@@ -14,12 +13,8 @@ import { HomeDay } from './HomeDay';
 import { Each, Pile, usePiles } from './Pile';
 import { Segment } from './Segment';
 import { Said } from './Said';
+import { Town } from './Town';
 import { Veil } from './Veil';
-const CROWD = [
-  ['A street', 40],
-  ['A school’s families', 900],
-  ['A town', 15000],
-] as const;
 /** Would it run while people sleep? */
 const atNight = (at: string, hours: number) => hourOf(at) < 8 || hourOf(at) + hours > 22;
 /** “5 AM” never breaks between the number and its AM. */
@@ -260,35 +255,7 @@ export function HomeTool() {
           </p>
         </section>
         {!none && <HomeDay hours={h} mine={mine} at={id} label={aheadLabel(s)} onPick={setId} />}
-        {ok && save > 0.5 && (
-          <section className="stack">
-            <h2>If everyone did</h2>
-            <p>The same change, once each, on the same day.</p>
-            <table className="plain" style={{ maxWidth: 760, fontSize: 21 }}>
-              <thead>
-                <tr>
-                  <th scope="col">Who</th>
-                  <th scope="col">Homes</th>
-                  <th scope="col">Saved</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CROWD.map(([w, n]) => (
-                  <tr key={w}>
-                    <th scope="row" style={{ fontWeight: 650 }}>
-                      {w}
-                    </th>
-                    <td className="num">{n.toLocaleString('en-US')}</td>
-                    <td className="num">{gramWords(save * n, save * n)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p>
-              <span className="tag">Estimate</span> The numbers of homes are round examples, not counts of a real place.
-            </p>
-          </section>
-        )}
+        {ok && save > 0.5 && <Town save={save} what={a.name.toLowerCase()} label={aheadLabel(s)} />}
         <Veil />
       </div>
     </>

@@ -200,6 +200,7 @@ test('a club meeting has a clock that goes on while you look at another page', a
   await page.goto('/club');
   await card.getByRole('radio', { name: '30 minutes' }).check({ force: true });
   await expect(clock).toHaveText('3:00');
+  await expect(card.getByRole('link', { name: 'Play: be the gate' })).toHaveAttribute('href', '/learn#be-the-gate');
   await card.getByRole('button', { name: 'Start the clock' }).click();
   await page.clock.fastForward(60_000);
   await expect(clock).toHaveText('2:00');
@@ -441,6 +442,49 @@ test('nobody is told to start a dryer while people sleep, however clean that hou
   await day.getByRole('button', { name: 'Electric car' }).click();
   await expect(page.getByLabel('kWh for one use')).toHaveValue('11');
   await expect(day.getByRole('button', { name: 'Electric car 2 AM to 5 AM' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('if everyone did: more homes save more, and the picture follows', async ({ page }) => {
+  const start = Math.floor(Date.now() / 3600e3) * 3600e3,
+    next24 = Array.from({ length: 24 }, (_, i) => ({
+      at: new Date(start + i * 3600e3).toISOString(),
+      grams: i < 2 ? 400 : 300,
+      kind: 'forecast',
+    }));
+  await page.route('**/api/grid', (r) =>
+    r.fulfill({
+      json: {
+        fresh: true,
+        grid: {
+          now: { at: next24[0]!.at, grams: 400, mix: null, source: 'team', label: 'estimate' },
+          next24,
+          madeAt: next24[0]!.at,
+        },
+      },
+    }),
+  );
+  await page.goto('/home');
+  // 1.2 kWh, 100 grams cleaner: 120 grams for each home.
+  const town = page.locator('#town'),
+    homes = town.getByRole('slider', { name: 'How many homes join in' }),
+    green = () =>
+      town.locator('canvas').evaluate((c: HTMLCanvasElement) => {
+        const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3]! > 50 && d[i + 1]! > d[i]! + 60) n++;
+        return n / (d.length / 4);
+      });
+  await expect(town).toContainText('4.8 kg');
+  await expect(town.getByRole('button', { name: 'A street' })).toHaveAttribute('aria-pressed', 'true');
+  await homes.scrollIntoViewIfNeeded();
+  await expect.poll(green).toBeGreaterThan(0.05);
+  await town.getByRole('button', { name: 'A town' }).click();
+  await expect(town).toContainText('1,800 kg');
+  await expect(homes).toHaveAttribute('aria-valuetext', '15,000 homes');
+  await expect.poll(green).toBeGreaterThan(0.2);
+  await homes.press('Home');
+  await expect(town).toContainText('120 g less CO₂ with 1 home.');
+  await expect.poll(green).toBeLessThan(0.05);
 });
 
 test('in a low window the circles on the finder are still large enough to press', async ({ page }) => {

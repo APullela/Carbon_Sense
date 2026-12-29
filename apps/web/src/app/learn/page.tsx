@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { BeGate } from '@/components/BeGate';
 import { Fan } from '@/components/Fan';
 import { Foot } from '@/components/Foot';
 import { Lessons } from '@/components/Lessons';
@@ -15,6 +16,7 @@ export default function Learn() {
         <h1>Five questions to play with.</h1>
         <Lessons />
         <Quiz />
+        <BeGate />
         <Fan not="/learn" />
         <Veil />
       </main>

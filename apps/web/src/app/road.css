@@ -856,11 +856,11 @@ html:not([data-lit]) .story:not(.deck) .ending .foot {
       font-size: clamp(1.1875rem, 2.8vw, 30px);
     }
     .scene :is(.names-say, .reveal-in > p, .gate-words > p, .reads-two, .race-say, .picks-say, .yours-ask) {
-      margin-top: 38px;
+      margin-top: 46px;
     }
     /* The longest words lean back furthest. */
-    .scene :is(.names-say, .reveal-in > p) {
-      margin-top: 54px;
+    .scene :is(.names-say, .reveal-in > p, .reads-two) {
+      margin-top: 70px;
     }
     .askbox-try {
       column-gap: 12px;
