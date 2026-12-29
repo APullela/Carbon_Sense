@@ -618,7 +618,7 @@ html:not([data-flat]) .story:not(.deck) .eyebrow {
   }
   .ending .foot {
     background: none;
-    min-height: 78svh;
+    min-height: 64svh;
     padding-top: 20svh;
   }
   .ending .wrap {

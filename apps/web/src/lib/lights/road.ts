@@ -213,9 +213,9 @@ void main(){
       c=mix(c,dark,1.-smoothstep(-du*.5,du*.5,face));
     }
   }
-  /* The land beside it: the thin lines of a map. */
+  /* The land beside it: the thin lines of a map. None of them runs through the words below the end of the road. */
   float X=max(out_,0.), v=(X+42.*sin(U*.0031+sign(x)*1.3)+24.*sin(U*.0082+X*.004+sign(x))+14.*sin(X*.013-U*.0021))/120.-.2, fw=fwidth(v), l=1.-smoothstep(.5,1.4,abs(fract(v)-.5)/fw);
-  vec3 land=mix(vec3(.036,.047,.050),vec3(.135,.160,.165),l*smoothstep(.4,.1,fw)*.75);
+  vec3 land=mix(vec3(.036,.047,.050),vec3(.135,.160,.165),l*smoothstep(.4,.1,fw)*smoothstep(-90.,0.,out_)*.75);
   /* The end of the road is torn off. */
   float end=seams[n-1]+close, rag=(rough(x*.021)-.5)*34.+(rough(x*.083+9.)-.5)*13.+(rough(x*.31+4.)-.5)*5., off=u-end-rag, paper=off-9.-6.*rough(x*.05+31.);
   c=mix(vec3(.93,.94,.92),c,smoothstep(-du*.6,du*.6,paper));
