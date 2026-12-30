@@ -1,5 +1,13 @@
 # Decisions
 
+## The logo is an enamel badge, December 29, 2026
+
+The owner asked for the logo as a ReactDrops enamel badge, and said that it disappeared. The big name at the end of the pages was dark glass on a dark floor.
+
+- **At the end of every page except the first: the badge and the name in white.** The badge has the logo's own colors and a gold rim, turns a little, and can be turned by hand. The rim is thicker than the piece's own (3 instead of 1.8), so that the dark badge stands out on the dark floor.
+- **In the dock the logo is dark on a white pill, on every page**, with a picture of the badge. A moving one would be too small to see there and would cost every page time.
+- **`logo-badge-big.webp` and `logo-badge-small.webp` are pictures of that badge.** They stand there with less motion, and on a site built from GitHub, which doesn't have the moving piece.
+
 ## No green, and everything arrives the same way, December 29, 2026
 
 The owner asked why the site randomly turns green, wanted better animations for everything, and asked to fix the whole site. Where this disagrees with something further down, this counts.

@@ -277,15 +277,29 @@ main.story.deck .veil {
 .brand {
   min-height: 44px;
   height: calc(100% - 2 * var(--in));
-  padding: 0 0.7em;
+  padding: 0 0.95em 0 0.4em;
   display: flex;
   align-items: center;
+  gap: 0.45em;
   font: 600 1.12em/1 var(--font-word);
   letter-spacing: -0.02em;
-  color: inherit;
+  /* The logo never goes under: dark on white, whatever is behind the dock. */
+  color: var(--color-ink);
+  background: var(--color-paper);
   text-decoration: none;
   white-space: nowrap;
   border-radius: 99px;
+}
+.brand img {
+  flex: none;
+  width: 1.9em;
+  height: 1.9em;
+  transition: transform var(--slow) var(--ease);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .brand:hover img {
+    transform: perspective(200px) rotateY(28deg) scale(1.08);
+  }
 }
 /* The first stop of the Tab key. Nobody else sees it. */
 .nav .skip {

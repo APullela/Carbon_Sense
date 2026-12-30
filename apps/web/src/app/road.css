@@ -1182,21 +1182,7 @@ html:not([data-lit]) .story:not(.deck) .ending .foot {
       pointer-events: auto;
     }
     .brand {
-      background: var(--color-paper);
-      color: var(--color-ink);
-      padding: 0 1.15em;
       height: calc(var(--dock) * 0.76);
-    }
-    .brand > span::before {
-      content: '';
-      display: inline-block;
-      width: 0.62em;
-      height: 0.62em;
-      margin-right: 0.5em;
-      border: 0.2em solid var(--color-heat);
-      border-radius: 50%;
-      vertical-align: -0.08em;
-      box-sizing: border-box;
     }
     .nav-track {
       position: absolute;

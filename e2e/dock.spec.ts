@@ -175,3 +175,22 @@ test('on a phone the dock has the name and the menu, and sound is in the menu', 
   await expect(page).toHaveURL(/repeats$/);
   expect(bad).toEqual([]);
 });
+
+test('the logo stands out: dark on a white pill in the dock, and a badge with a white name at the end', async ({
+  page,
+}) => {
+  for (const path of ['/', '/about']) {
+    await page.goto(path);
+    const brand = page.locator('.nav .brand');
+    await expect(brand).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(brand).toHaveCSS('color', 'rgb(18, 24, 27)');
+    expect(await brand.locator('img').evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBe(
+      120,
+    );
+  }
+  const name = page.locator('.wordmark');
+  await name.scrollIntoViewIfNeeded();
+  await expect(name).toHaveText('CarbonSense');
+  await expect(name.locator('.wordmark-in')).toHaveCSS('color', 'rgb(255, 255, 255)');
+  await expect.poll(() => name.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(560);
+});

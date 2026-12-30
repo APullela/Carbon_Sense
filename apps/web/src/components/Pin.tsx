@@ -3,7 +3,7 @@ import dynamic from 'next/dynamic';
 import { noLooks } from '@/lib/gone';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { colorOf, type Animal, type Color } from '@/content/stickers';
-import { restCell } from '@/lib/page';
+import { sway } from '@/lib/sway';
 import { Late } from './Late';
 import { Face } from './Sticker';
 const Badge = dynamic(() => import('@lab/enamel-badge/enamel-badge').then((m) => m.EnamelBadge, noLooks), {
@@ -12,27 +12,16 @@ const Badge = dynamic(() => import('@lab/enamel-badge/enamel-badge').then((m) =>
 /** The club's sticker as an enamel pin. It turns a little by itself, and you can turn it all the way around. The page says the same in words. */
 export function Pin({ color, animal }: { color: Color; animal: Animal }) {
   const draw = useRef<SVGSVGElement>(null),
-    raf = useRef(0),
+    stop = useRef(() => {}),
     [logo, set] = useState('');
   useEffect(() => {
     set(`data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(draw.current!))}`);
   }, [color, animal]);
   const ready = useCallback((canvas: HTMLCanvasElement, _: unknown, turn: (degrees: number) => void) => {
-    cancelAnimationFrame(raf.current);
-    let t = 0,
-      last = 0;
-    const run = (now: number) => {
-      raf.current = requestAnimationFrame(run);
-      const { top, bottom } = canvas.getBoundingClientRect();
-      if (!restCell.get() && bottom > 0 && top < innerHeight) {
-        t += Math.min(0.05, (now - last) / 1000);
-        turn(Math.sin(t * 0.8) * 16);
-      }
-      last = now;
-    };
-    raf.current = requestAnimationFrame(run);
+    stop.current();
+    stop.current = sway(canvas, turn);
   }, []);
-  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => () => stop.current(), []);
   return (
     <>
       <svg

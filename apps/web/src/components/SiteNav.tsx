@@ -320,6 +320,7 @@ export function SiteNav() {
         style={place(6.25)}
         onClick={(e) => follow(e, 'start')}
       >
+        <img src="/logo-badge-small.webp" alt="" width={34} height={34} />
         <span>CarbonSense</span>
       </Link>
       <div ref={track} className="nav-track" data-bones="" onPointerLeave={() => soon(null, 140)}>
