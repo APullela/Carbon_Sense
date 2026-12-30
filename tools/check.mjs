@@ -45,10 +45,8 @@ const first = await Promise.all([
   run('types, packages', 'npx', ['tsc', '-p', '.']),
   run('unit tests', 'npx', ['vitest', 'run']),
   run('the gate without AI never skips too much', 'node', ['tools/ai.mjs', '--strict']),
-  run('building the helper’s pages', 'node', ['tools/helper.mjs', '--rebuild', '--build-only']).then(
-    (ok) => ok && run('building the site', 'npm', ['run', 'build', '-w', '@cs/web']),
-  ),
-]); // The helper's pages go first, because both builds use the same work folder and the browser tests need the site
+  run('building the site', 'npm', ['run', 'build', '-w', '@cs/web']),
+]);
 if (first.includes(false)) stop();
 // Six windows at once can make a test late on a busy or slow computer. What failed gets one more chance, one at a time, and both lines stay in the list above.
 if (

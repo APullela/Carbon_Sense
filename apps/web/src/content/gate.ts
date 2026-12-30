@@ -1,3 +1,4 @@
+export const REPO = 'https://github.com/APullela/Carbon_Sense';
 /** What somebody adds to their own check. Kept here once, so the first page, the Repeats page and the test show the same thing. */
 export const GATE = `- uses: actions/checkout@v6
 - uses: APullela/Carbon_Sense/gate@main

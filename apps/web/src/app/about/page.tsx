@@ -6,7 +6,7 @@ import { Glass } from '@/components/Glass';
 import { Pile, Piles } from '@/components/Pile';
 import { WhoDoes } from '@/components/WhoDoes';
 import { OWN } from '@/content/gate';
-import { REPO } from '@/content/helper';
+import { REPO } from '@/content/gate';
 export const metadata: Metadata = {
   title: 'About',
   description: 'Who made CarbonSense, where the idea came from, and which parts use AI.',
@@ -49,7 +49,7 @@ export default function About() {
           <p>
             The 804 Hacks CarbonSense team had it in October 2026. Their version had a ferris wheel, a scanner that
             reads the shape of code, and the best time to run a job. With their yes, we kept the idea and built this
-            site from the ground up. The repeats, the gate and the measured fixes are new.
+            site from the ground up. The repeats and the gate are new.
           </p>
           <p>
             The Virginia grid API is theirs too.{' '}

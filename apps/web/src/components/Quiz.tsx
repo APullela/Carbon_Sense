@@ -30,14 +30,8 @@ const grams = Object.fromEntries(FUELS.map((f) => [f.id, f.grams])),
       right: 1,
       why: '1 in 13. Nothing had changed, and the computer did it all again.',
     },
-    {
-      ask: 'We measured three clever fixes on our sample. How many really helped?',
-      say: ['One', 'Two', 'All three'],
-      right: 0,
-      why: 'One. That’s why we measure, and don’t only guess.',
-    },
   ];
-/** Five questions about the five lessons. Nothing is saved or sent. */
+/** Four questions about the four lessons. Nothing is saved or sent. */
 export function Quiz() {
   const [at, setAt] = useState(0),
     [picks, setPicks] = useState<number[]>([]),
@@ -105,7 +99,7 @@ export function Quiz() {
             <p className="big">
               {good === ASKS.length
                 ? 'You know it all. Now find some repeats.'
-                : good > 2
+                : good > 1
                   ? 'Good. The lessons above have the rest.'
                   : 'The lessons above have the answers. Play with them and try again.'}
             </p>

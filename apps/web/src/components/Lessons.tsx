@@ -1,7 +1,6 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
-import proofs from '@data/sample-proofs.json';
 import study from '@data/repeats.json';
 import { CHECKED, FUELS, LESSONS, MIX, SEA, type Lesson } from '@/content/learn';
 import { tick } from '@/lib/sound';
@@ -103,13 +102,7 @@ function Slide({
     </label>
   );
 }
-const milli = (x: number) => Math.round(x * 1000),
-  FIXES = [
-    { id: 'uncached-recompute', name: 'Remember an answer' },
-    { id: 'parse-in-loop', name: 'Unpack data once, not in a loop' },
-    { id: 'regex-in-loop', name: 'Build a text search once' },
-  ] as const,
-  of = (id: string) => LESSONS.find((l) => l.id === id)!;
+const of = (id: string) => LESSONS.find((l) => l.id === id)!;
 export function Lessons() {
   const [fuel, setFuel] = useState<(typeof FUELS)[number]['id']>('coal'),
     [guess, setGuess] = useState(30),
@@ -118,15 +111,11 @@ export function Lessons() {
     /** Lights in one row of the sea. Fewer on a phone. */
     [wide, setWide] = useState(64),
     [runs, setRuns] = useState(130),
-    [fix, setFix] = useState<(typeof FIXES)[number]['id'] | ''>(''),
     f = FUELS.find((x) => x.id === fuel)!,
     inches = (years / 10) * SEA.inches,
-    twice = Math.round((runs * study.repeats) / study.checks),
-    proof = proofs.find((p) => p.rule === fix)?.proof,
-    before = milli(proof?.before.middle ?? proofs[1]!.proof.before.middle),
-    after = proof ? milli(proof.after.middle) : before;
+    twice = Math.round((runs * study.repeats) / study.checks);
   useEffect(() => setWide(innerWidth < 700 ? 30 : 64), []);
-  usePiles([wide, fuel, guess, told, years, runs, fix].join(), 0.8);
+  usePiles([wide, fuel, guess, told, years, runs].join(), 0.8);
   return (
     <div className="lessons">
       <Card
@@ -213,27 +202,6 @@ export function Lessons() {
         <p className="lesson-n">
           About <b className="num">{twice}</b> {twice === 1 ? 'repeat, the orange one' : 'repeats, the orange ones'}{' '}
           <span className="tag">Estimate</span>
-        </p>
-      </Card>
-      <Card
-        l={of('helps')}
-        play={<Choose name="fix" label="Guess which fix saved real energy" list={FIXES} at={fix} onPick={setFix} />}
-      >
-        <Pile n={before} mint={before - after > 100 ? before - after : 0} group="helps" />
-        <p className="lesson-n" aria-live="polite">
-          {!proof ? (
-            <>
-              <b className="num">{before.toLocaleString('en-US')}</b> thousandths of a joule for one run
-            </>
-          ) : proof.answer === 'proved' ? (
-            <>
-              <b className="num">{Math.round(proof.percent.middle)}%</b> less, the white ones. This one works.
-            </>
-          ) : (
-            <>
-              <b>No</b> real difference. We measured it 12 times each way.
-            </>
-          )}
         </p>
       </Card>
     </div>

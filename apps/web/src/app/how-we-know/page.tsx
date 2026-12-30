@@ -7,7 +7,6 @@ import reads from '@data/reads.json';
 import students from '@data/students.json';
 import { JAVA, RULES } from '@cs/scan/rules';
 import study from '@data/repeats.json';
-import proofs from '@data/sample-proofs.json';
 import real from '@data/scan-real.json';
 import score from '@data/scan-score.json';
 import others from '@data/others.json';
@@ -17,14 +16,12 @@ import { GridTable } from '@/components/GridWhy';
 import { Gauge } from '@/components/Gauge';
 import { OpenHash } from '@/components/OpenHash';
 import { Each, Pile, Piles } from '@/components/Pile';
-import { OWN } from '@/content/gate';
+import { OWN, REPO } from '@/content/gate';
 import { NowLine } from '@/components/NowLine';
 import { Spread, Watts, Why } from '@/components/Studies';
 import { ALL, CAR } from '@/content/studies';
 import { LOUDEST, ONE_IN, ONE_IN_WITHOUT, SMALL } from '@/content/repeats';
-import { REPO } from '@/content/helper';
 import { WATTS } from '@/lib/watts';
-import { change, ruleName, type Ticket } from '@/lib/ticket';
 import { Said } from '@/components/Said';
 export const metadata: Metadata = {
   title: 'How we know',
@@ -45,8 +42,7 @@ const MIX = { gas: 42, nuclear: 33, coal: 12, solar: 6, wind: 3, hydro: 2, other
     hydro: 'Water',
     nuclear: 'Nuclear',
     wind: 'Wind',
-  } as const,
-  WORD = { proved: 'Proved', 'no-difference': 'No real difference', worse: 'Worse' } as const;
+  } as const;
 const big = study.list.filter((x) => x.checks >= 50),
   pct = (x: { repeats: number; checks: number }) => (x.repeats / x.checks) * 100,
   top = Math.max(...big.map(pct)),
@@ -321,8 +317,8 @@ export default function How() {
           says="fixes we measured made a real difference"
         >
           <p>
-            We ran three of the scanner’s fixes on Lemonade, our sample project, 12 times each way on an{' '}
-            {proofs[0]!.proof.machine} on December 23, 2026.
+            We ran three of the scanner’s fixes on Lemonade, our sample project, 12 times each way on an Apple M5 on
+            December 23, 2026.
           </p>
           <table className="plain">
             <thead>
@@ -333,12 +329,16 @@ export default function How() {
               </tr>
             </thead>
             <tbody>
-              {(proofs as unknown as (Ticket & { id: string })[]).map((p) => (
-                <tr key={p.id}>
-                  <td>{ruleName(p.rule)}</td>
-                  <td className="num">{change(p.proof.percent)}</td>
+              {[
+                ['Remember an answer', '2% to 4% less', 'No real difference'],
+                ['Unpack data once, not in a loop', '75% to 76% less', 'Proved'],
+                ['Build a text search once', '1% more to 1% less', 'No real difference'],
+              ].map(([fix, change, answer]) => (
+                <tr key={fix}>
+                  <td>{fix}</td>
+                  <td className="num">{change}</td>
                   <td>
-                    <b>{WORD[p.proof.answer]}</b>
+                    <b>{answer}</b>
                   </td>
                 </tr>
               ))}
@@ -347,21 +347,20 @@ export default function How() {
           <p>
             <span className="tag">Measured</span> The command was <code translate="no">npm run busy</code>.
           </p>
-          <h3>How a proof works</h3>
+          <h3>How we measured</h3>
           <p>
-            We copy your project twice, once with the fix, and run both 12 times in turns. We put the 12 savings in
-            order and leave off the two lowest and two highest. The true middle is inside what’s left about 96 times in
-            100. It says <b>Proved</b> only when that whole range is a saving and the middle one is at least 5%.
+            We copied the project twice, once with the fix, and ran both 12 times in turns. We put the 12 savings in
+            order and left off the two lowest and two highest. The true middle is inside what’s left about 96 times in
+            100. We say <b>Proved</b> only when that whole range is a saving and the middle one is at least 5%. The tool
+            that did this isn’t part of CarbonSense any more.
           </p>
           <p>
-            <b>What could be wrong:</b> one computer isn’t every computer, and your command might not use the code you
-            fixed.
+            <b>What could be wrong:</b> one computer isn’t every computer, and this is our own sample project.
           </p>
           <h3>Energy for one run</h3>
           <p>
             A Mac keeps count of the energy each of your programs used. We read that, and call it Measured. It covers
-            the processor, not the screen, memory or disk. On other computers we count processor seconds, guess 2 to 10
-            watts for a busy core, and call it Estimated.
+            the processor, not the screen, memory or disk.
           </p>
         </Fact>
         <Fact

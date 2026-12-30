@@ -3,7 +3,7 @@ import { miles, twoDigits } from '@cs/energy';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
 import { tick } from '@/lib/sound';
-import { gramWords } from '@/lib/ticket';
+import { gramWords } from '@/lib/words';
 import { CROWD, homeAt, MOST, reach, STEPS } from '@/lib/town';
 const far = (g: number) => {
   const m = miles(g);

@@ -458,7 +458,7 @@ test('every page tells a shared link what it is, and no two say the same', async
 test('on a phone, what you touch and its answer are on one screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 664 });
   await page.goto('/learn');
-  await expect(page.locator('.lesson')).toHaveCount(5);
+  await expect(page.locator('.lesson')).toHaveCount(4);
   const far = await page.locator('.lesson').evaluateAll((l) =>
     l.map((e) => {
       const touch = e.querySelector('fieldset, .guess, .slide')!.getBoundingClientRect(),

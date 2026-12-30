@@ -113,7 +113,6 @@ test('Clean hours can look three days ahead, and says so when the API is silent'
   await expect(late).toHaveAttribute('aria-valuenow', '72');
   const name = new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'America/New_York' });
   await expect(page.getByRole('heading', { name: /^Start at/ })).toContainText(name.format(first + 50 * 3600e3));
-  await expect(page.getByText('This one looks one day ahead at most')).toBeVisible();
   // Going back to one day never leaves the ends outside it.
   await page.getByRole('radio', { name: 'One day' }).check({ force: true });
   await expect(late).toHaveAttribute('aria-valuenow', '24');

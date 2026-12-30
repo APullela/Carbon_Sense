@@ -1458,9 +1458,6 @@ li[data-lit] .stamp {
 summary {
   font-weight: 600;
 }
-.after-once {
-  max-width: 820px;
-}
 .after-list .replist li {
   padding: 14px 0;
   border-top: 2px solid var(--color-ink);

@@ -7,13 +7,13 @@ import { Quiz } from '@/components/Quiz';
 import { Veil } from '@/components/Veil';
 export const metadata: Metadata = {
   title: 'Learn',
-  description: 'Five short lessons about computers and the power they use, each with something to try.',
+  description: 'Four short lessons about computers and the power they use, each with something to try.',
 };
 export default function Learn() {
   return (
     <>
       <main id="main" className="learn" data-lights="" data-sky="dark">
-        <h1>Five questions to play with.</h1>
+        <h1>Four questions to play with.</h1>
         <Lessons />
         <Quiz />
         <BeGate />

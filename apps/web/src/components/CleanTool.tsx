@@ -1,11 +1,10 @@
 'use client';
 import { bestWindow, clock, day, weekday } from '@cs/grid';
 import { useEffect, useMemo, useState } from 'react';
-import { PUBLISHED, RUN } from '@/content/helper';
 import { store } from '@/lib/env';
 import { isFlat, noAdvice, WORTH, aheadLabel, askLater, gridCell, laterCell, threeDays } from '@/lib/grid';
 import { jobOf } from '@/lib/count';
-import { gramWords } from '@/lib/ticket';
+import { gramWords } from '@/lib/words';
 import { useCell } from '@/lib/use';
 import { Command } from './Copy';
 import { Dial } from './Dial';
@@ -135,18 +134,15 @@ export function CleanTool() {
     local = new Date(at),
     lo = Math.min(...v),
     hi = Math.max(...v);
-  const by = to >= 24 ? '' : ` --by ${clock(h[to]!.at).replace(' ', '').toLowerCase()}`,
-    // The helper only looks one day ahead.
-    far = to > 24,
-    file = () => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(
-        new Blob([ics(at, end, 'Clean hours: start the heavy job')], { type: 'text/calendar' }),
-      );
-      a.download = 'clean-hours.ics';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    };
+  const file = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(
+      new Blob([ics(at, end, 'Clean hours: start the heavy job')], { type: 'text/calendar' }),
+    );
+    a.download = 'clean-hours.ics';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  };
   const each = long ? 3 : 1;
   usePiles(`${max} ${job} ${len} ${v.join()}`, 0.8);
   return (
@@ -312,51 +308,31 @@ export function CleanTool() {
           <h2>Take it with you</h2>
           <div className="two">
             <div>
-              <h3>Let your computer wait</h3>
-              <p>
-                It waits for the cleanest hours and runs the job. If now is about as good, it starts right away. A Mac
-                stays awake for it, and tells you what the job used. On another computer, turn sleep off first.
-              </p>
-              <Command text={`${RUN}${by} --for ${len}h -- npm run build`} />
-              {far && (
-                <p style={{ marginTop: 10 }}>
-                  This one looks one day ahead at most. For a day further on, use the calendar file or the cron line.
-                </p>
+              <h3>Put it in your calendar</h3>
+              {start > 0 ? (
+                <>
+                  <p style={{ marginBottom: 12 }}>
+                    The cleanest hours, {day(at)}, {clock(at)} to {clock(end)}, with a reminder.
+                  </p>
+                  <Main onClick={file}>Get the calendar file</Main>
+                </>
+              ) : (
+                <p>The cleanest time you allowed starts now, so there’s nothing to wait for.</p>
               )}
-              <p className="hint" style={{ marginTop: 10 }}>
-                {!PUBLISHED && 'Change ~/my-project to your project’s folder. '}Change what comes after the last two
-                dashes to your own command.{' '}
-                {!PUBLISHED && 'The helper isn’t in the npm store yet, so for now type this inside our repo’s folder.'}
-              </p>
             </div>
-            <div className="stack" style={{ gap: 26 }}>
-              <div>
-                <h3>Put it in your calendar</h3>
-                {start > 0 ? (
-                  <>
-                    <p style={{ marginBottom: 12 }}>
-                      The cleanest hours, {day(at)}, {clock(at)} to {clock(end)}, with a reminder.
-                    </p>
-                    <Main onClick={file}>Get the calendar file</Main>
-                  </>
-                ) : (
-                  <p>The cleanest time you allowed starts now, so there’s nothing to wait for.</p>
-                )}
-              </div>
-              <div hidden={start === 0}>
-                <h3>A line for cron</h3>
-                <p>
-                  Cron starts jobs on a Mac or Linux computer. This one is for {day(at)} only, in your computer’s own
-                  time.
-                </p>
-                <Command
-                  text={
-                    ready
-                      ? `${pad(local.getMinutes())} ${local.getHours()} ${local.getDate()} ${local.getMonth() + 1} * cd ~/my-project && npm run build`
-                      : 'One moment'
-                  }
-                />
-              </div>
+            <div hidden={start === 0}>
+              <h3>A line for cron</h3>
+              <p>
+                Cron starts jobs on a Mac or Linux computer. This one is for {day(at)} only, in your computer’s own
+                time.
+              </p>
+              <Command
+                text={
+                  ready
+                    ? `${pad(local.getMinutes())} ${local.getHours()} ${local.getDate()} ${local.getMonth() + 1} * cd ~/my-project && npm run build`
+                    : 'One moment'
+                }
+              />
             </div>
           </div>
         </section>

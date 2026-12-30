@@ -5,6 +5,8 @@
 The team asked for much shorter code (45,242 lines at the start) and chose what to give up for it. Each piece goes completely, in a commit of its own. This replaces "never remove a feature" for the named pieces only. Where this disagrees with something further down, this counts. `SPEC.md`, `REVIEW.md`, `IMPROVE.md`, `PROOF.md` and older entries keep describing the old pieces, because they are the record.
 
 - **Clubs went first**: the club pages, stickers, the meeting clock and its sheet, shared tickets, the owner's page, the database and the daily tidy-up. The database and the tidy-up served nothing else, so `DATABASE_URL`, `CRON_SECRET` and `OWNER_KEY` do nothing any more. New grid numbers still come once an hour.
+- **The helper and the prove tool went second**: the program on your own computer, `once` and `run` in the terminal, the before-and-after measuring, the picture of a proof, and the lesson and quiz question about them. What we measured with it on December 23, 2026 still stands on How we know, with a note that the tool is gone.
+- **Late browser tests get a second try, alone.** On battery in low power mode, six browsers at once made a different test late on every run, and each passed by itself. `npm run check` now runs only the failed ones again, one at a time, and shows both results. A test that fails twice still stops the push.
 - **A flight of lights that was never pushed** ("one board at a time") was dropped too, because the lights are being given up.
 
 ## The logo is an enamel badge, December 29, 2026

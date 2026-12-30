@@ -72,12 +72,4 @@ export const LESSONS: Lesson[] = [
     ],
     checked: 'December 25, 2026',
   },
-  {
-    id: 'helps',
-    title: 'Which fix really helps?',
-    words:
-      'Some fixes look clever and change nothing. We measured three on Lemonade, our sample project, and only one made a real difference.',
-    try: { label: 'Scan your own code', href: '/scan' },
-    sources: [{ name: 'Our own measurements', url: '/how-we-know#sample' }],
-  },
 ];

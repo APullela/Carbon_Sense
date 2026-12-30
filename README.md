@@ -23,7 +23,7 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 | **Find**             | Type a public project and see its repeats, one light for each check.                                                                                                                                            |
 | **Stop**             | A gate for GitHub Actions. If the check already passed on exactly these files, it's skipped. If anything is unclear, it runs.                                                                                   |
 | **AI, for one step** | Is this job safe to skip, or does it also send or publish something? Our plain rules couldn't decide 474 of 568 real jobs, so a language model reads the file. Our code checks its answer and writes the lines. |
-| **Lighten**          | For the work that's left: a scanner for 13 kinds of waste, and a measured before and after. It says so when nothing changed.                                                                                    |
+| **Lighten**          | For the work that's left: a scanner for 13 kinds of waste.                                                                                                                                                      |
 | **Wait**             | The best time in the next 24 hours for a heavy job.                                                                                                                                                             |
 
 ![The checks of one project as small lights in a pile. The repeats among them are orange.](docs/pictures/repeats.jpg)
@@ -69,34 +69,6 @@ You need [Node.js](https://nodejs.org) 22.18 or newer. Type these one at a time 
 
 Then open the address it prints, `http://localhost:3040`.
 
-### Measure a fix in one of your own projects
-
-This opens the scanner for a folder on your computer. Change the last part to where your project is:
-
-```
-npm run helper -- ../my-project
-```
-
-### Wait for clean power
-
-This waits for the cleanest three hours before 8 AM, then runs the command after the last two dashes:
-
-```
-npm run helper -- run --in ~/my-project --by 8am --for 3h -- npm run build
-```
-
-Change `~/my-project` to your project's folder. If now is about as good, it starts right away.
-
-### Skip a repeat on your own computer
-
-Put `once` in front of a slow command. It runs the first time, and after that only when something changed:
-
-```
-npm run helper -- once --in ../my-project -- npm test
-```
-
-It can't see a variable you set in the terminal, most files git ignores, or what a website answers. If your command depends on those, put `--again` before the last two dashes.
-
 ## What we can't promise
 
 - **Not every project has this problem.** In 12 school and hackathon projects with checks, 6 of 893 were repeats. In 750 other small projects it was 6,870 of 86,237, or 1 in 13, but 424 of those had none. It shows up where changes go in through pull requests.
@@ -107,8 +79,7 @@ It can't see a variable you set in the terminal, most files git ignores, or what
 - **The grid numbers are estimates.** Our API says itself that they aren't real readings yet. Every number on the site has a label that says what it is.
 - **The differences between hours are small right now**, often under 5%. When now is about as good as any time, the site says so.
 - **The scanner found 30 of 30 wasteful examples and fell for 0 of 30 traps**, but we wrote those examples ourselves. On 63 school and student projects, 52 of its 117 finds were wrong, many of them in copied libraries. We fixed most causes, and in the last five rounds, on 300 small projects it had never seen, 61 of the 357 finds we read were wrong. [How we tested](docs/scanner-on-real-code.md)
-- **Many fixes make no real difference.** We measured three fixes in our sample project. One saved about 75% of the energy. Two made no real difference, and we show those too.
-- **Energy is measured on Macs.** On other computers we count processor time and call the energy an estimate.
+- **Many fixes make no real difference.** On December 23, 2026 we measured three fixes in our sample project. One saved about 75% of the energy. Two made no real difference, and we show those too.
 
 ## For people who want to look inside
 
@@ -118,9 +89,8 @@ It can't see a variable you set in the terminal, most files git ignores, or what
 | `gate`             | The gate for GitHub Actions, in one file without any packages |
 | `packages/repeats` | The rule for what a repeat is, and where a gate can go        |
 | `packages/scan`    | The scanner and its rules                                     |
-| `packages/energy`  | The math that decides "Proved" or "No real difference"        |
+| `packages/energy`  | Small sums about energy, such as miles for grams              |
 | `packages/grid`    | Grid numbers, labels and the best-time finder                 |
-| `packages/helper`  | The program that measures on your own computer                |
 | `sample/lemonade`  | A small project full of waste, to try things on               |
 | `docs/explain`     | [Every part explained in plain words](docs/explain/README.md) |
 | `PROOF.md`         | [What we checked on every page, and what lost](PROOF.md)      |
@@ -131,7 +101,7 @@ Run every test with `npm run check`. It takes about three minutes on a fast Mac,
 
 ## Safety
 
-The helper only listens on your own computer, shows every command before it runs, and refuses commands that say `sudo`. Code leaves your computer only when you press a button for the AI step. It sends one file, and not if something in it looks like a password. There are no ads and no tracking. If you find a safety problem, please open an issue, and leave private details out of it.
+Code leaves your computer only when you press a button for the AI step. It sends one file, and not if something in it looks like a password. There are no ads and no tracking. If you find a safety problem, please open an issue, and leave private details out of it.
 
 ## License
 

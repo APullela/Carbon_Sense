@@ -1,10 +1,10 @@
 'use client';
 import { useEffect } from 'react';
 
-/** Keeps the pages you've opened, so they still open without internet. The helper's copy is on your computer already. */
+/** Keeps the pages you've opened, so they still open without internet. */
 export function Offline() {
   useEffect(() => {
-    if (!('serviceWorker' in navigator) || process.env.NEXT_PUBLIC_HELPER) return;
+    if (!('serviceWorker' in navigator)) return;
     if (process.env.NODE_ENV === 'production')
       navigator.serviceWorker.register('/sw.js').catch(() => {
         /* the site works without it */

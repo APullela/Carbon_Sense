@@ -114,8 +114,7 @@ export function Demo() {
     return () => removeEventListener('keydown', key);
   }, [at, go]);
   useEffect(() => {
-    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator) || process.env.NEXT_PUBLIC_HELPER)
-      return;
+    if (process.env.NODE_ENV !== 'production' || !('serviceWorker' in navigator)) return;
     const heard = (e: MessageEvent<{ kept?: boolean }>) => {
       if (typeof e.data?.kept === 'boolean') setKept(e.data.kept ? 'yes' : 'no');
     };

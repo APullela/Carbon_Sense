@@ -74,10 +74,6 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
     [out, setOut] = useState<Out | null>(null),
     [copied, setCopied] = useState('');
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_HELPER) {
-      setOn(false);
-      return;
-    }
     fetch('/api/read-check', { signal: AbortSignal.timeout(6000) })
       .then((r) => (r.ok ? r.json() : { on: false }))
       .then((x: { on?: boolean }) => setOn(x.on === true))

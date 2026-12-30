@@ -9,7 +9,5 @@ package-lock.json
 apps/web/public
 apps/web/src/ride/glyphs.json
 apps/web/src/content/lemonade.json
-packages/helper/site
 **/.next
-**/.next-helper
 **/dist

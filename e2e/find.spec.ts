@@ -129,13 +129,13 @@ test('the quiz on Learn counts what is right, says why, and starts again', async
   await quiz.getByRole('button', { name: 'Coal' }).click({ force: true });
   await expect(quiz.locator('.quiz-why')).toContainText('820 grams');
   await expect(quiz.locator('[data-is=no]')).toHaveCount(2);
-  for (const right of ['5 of 100 parts', '5 inches', '1 in 13', 'One']) {
+  for (const right of ['5 of 100 parts', '5 inches', '1 in 13']) {
     await next.click();
     await expect(quiz.getByRole('heading')).toBeFocused();
     await quiz.getByRole('button', { name: right, exact: true }).click();
   }
   await next.click();
-  await expect(quiz.getByRole('heading')).toHaveText('4 of 5 right.');
+  await expect(quiz.getByRole('heading')).toHaveText('3 of 4 right.');
   await quiz.getByRole('button', { name: 'Again' }).click();
   await expect(quiz.getByRole('button', { name: 'Gas' })).toBeVisible();
 });

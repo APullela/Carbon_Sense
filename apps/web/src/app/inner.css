@@ -911,45 +911,7 @@ dialog.sheet.find {
     animation: none;
   }
 }
-/* A club's first meeting: a big clock over a road of five pieces. Each piece is as long as its minutes, and the time drives along it. */
-.crowd {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: clamp(620px, 46vw, 760px);
-  overflow: hidden;
-  border-radius: 24px;
-  background: var(--color-ink);
-  color: var(--color-cream);
-}
 /* The words stand in a dark pool, so a sticker that flies by never makes them hard to read. */
-/* As tall with a sticker as without one, so nothing below jumps. */
-@media (max-width: 700px) {
-  .crowd {
-    min-height: 780px;
-  }
-}
-@media (forced-colors: active) {
-  .crowd {
-    border: 1px solid;
-  }
-}
-.meet-card {
-  display: grid;
-  gap: clamp(28px, 3.4vw, 48px);
-  padding: clamp(22px, 3.4vw, 52px);
-  border-radius: 24px;
-  background: var(--color-ink);
-  color: var(--color-cream);
-}
-.meet-card :is(.pills input:focus-visible + span, a:focus-visible, button:focus-visible) {
-  outline-color: var(--color-cream);
-}
-@media (forced-colors: active) {
-  .meet-card {
-    border: 1px solid;
-  }
-}
 /* The clock of a running meeting, in a corner of the other pages. */
 .meet-sign {
   position: fixed;
@@ -985,22 +947,6 @@ dialog.sheet.find {
   }
 }
 /* One page of paper. All its sizes hang on the letter size, so the picture and the print are the same page. */
-.onpaper-look {
-  container-type: inline-size;
-  height: clamp(300px, 34vw, 470px);
-  overflow: hidden;
-  border-radius: 24px;
-  background: var(--color-ink);
-  .sheet {
-    width: 50em;
-    margin: 3em auto 0;
-    padding: 3em;
-    font-size: min(1.6cqw, 13px);
-    background: #fff;
-    transform: perspective(1100px) rotateX(14deg) rotate(-2deg);
-    transform-origin: 50% 0;
-  }
-}
 .sheet {
   color: #12181b;
   line-height: 1.4;

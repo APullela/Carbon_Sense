@@ -95,7 +95,7 @@ const CARDS = [
   {
     href: '/learn',
     name: 'Learn',
-    says: 'Five questions to try',
+    says: 'Four questions to try',
     ground: '#ff6b2b',
     ink: '#12181b',
     plain: '#12181b',

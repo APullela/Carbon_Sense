@@ -17,7 +17,7 @@ The moving main button, the living map lines, the rings on the About page, the l
 
 ## Before anybody else sees it
 
-- [ ] **Try it on a real project of your own.** Scan it, take one fix, and prove it. Write down where you got stuck in `docs/feedback.md`.
+- [ ] **Try it on a real project of your own.** Look up its repeats and write its gate. Write down where you got stuck in `docs/feedback.md`.
 - [ ] **Say if the first page looks right now.** It has the shape of your video in our old colors, with clean wipes between the parts, the wide titles, the leaning road, the cards, the signs and the Flat view button. The old designs are still in the project's history on GitHub, so nothing is lost.
 - [ ] **Ask one person with a GitHub project to put the gate in it.** So far only this project uses it. The best one to ask is somebody whose changes go in through pull requests. At 750 small projects, 1 in 13 checks was a repeat. The finder on `/repeats` shows what the gate stopped.
 - [ ] **Open the site on your phone.** It was only tested in phone-sized windows on a computer, never on a real phone. Do this at home, not on a public Wi-Fi:
@@ -26,7 +26,7 @@ The moving main button, the living map lines, the rings on the About page, the l
   3. If nothing opens, your Mac may ask whether **node** may accept connections. Press **Allow**.
 - [ ] **Open the site once in Safari on your Mac.** The tests run it in Safari's engine and everything works there, but nobody has looked at it in the real Safari. Scroll slowly down the first page. The words have to lie on the page like in Chrome, and the names have to stay under their circles.
 - [ ] **Translate the site once in Chrome.** Click the page with the right mouse button and pick **Translate**. On December 25 we found that a translated page broke, and fixed it, but only tried it with a script that does the same thing. Look up a project and scan Lemonade while it's translated.
-- [ ] **Open it on a Windows computer**, if somebody you know has one. The names have to stand right under their circles. GitHub starts the helper on a Windows computer of its own after changes, and that works, except for measuring. But nobody has looked at the page there.
+- [ ] **Open it on a Windows computer**, if somebody you know has one. The names have to stand right under their circles. Nobody has looked at the page there.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
 
 ## The page on GitHub
@@ -83,15 +83,6 @@ The site was built from a clean copy, starting in `apps/web`, the way Vercel doe
 ## Check a few of the scanner's finds
 
 Claude sorted all the finds in well-known code into worth a look, too small and wrong. A person should check some of them, because the site says nobody has yet. The list is in `docs/scanner-on-real-code.md`.
-
-## Putting the helper in the npm store
-
-This makes the short command `npx carbonsense` work for everybody.
-
-1. Make a free account at npmjs.com. The name `carbonsense` may already be taken there. Look first.
-2. In the terminal, sign in with `npm login`.
-3. Ask Claude Code to "get the helper ready for npm". It's marked private now, so it can't be published by accident.
-4. After it's published, change `PUBLISHED` to `true` in `apps/web/src/content/helper.ts`.
 
 ## Good to ask the teammate who runs the grid API
 

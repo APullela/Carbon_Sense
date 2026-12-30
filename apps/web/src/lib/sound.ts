@@ -36,10 +36,6 @@ export function bell() {
 export function click() {
   if (soundCell.get()) tone(1900, 0, 0.03, 0.03, 'triangle');
 }
-/** Wood on wood, sharper when the hour is dirtier. */
-export function rattle(level: number) {
-  if (soundCell.get()) for (let i = 0; i < 3; i++) tone(170 + level * 260, i * 0.05, 0.05, 0.05, 'square');
-}
 /** A soft tick, as when a light lands. */
 export function tick(k = 0) {
   if (soundCell.get()) tone(1300 + k * 500, 0, 0.05, 0.018, 'sine');

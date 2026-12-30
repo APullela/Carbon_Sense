@@ -13,7 +13,6 @@ import { store } from '@/lib/env';
 import { guesses } from '@/lib/names';
 import { projectOf, wordOf } from '@cs/repeats';
 import { fromDrop, fromGitHub, fromInput, type Got } from '@/lib/gather';
-import { branch, files as helperFiles, hello, type Hello } from '@/lib/local';
 import type { Say } from '@/lib/scan.worker';
 import { copyText } from '@/lib/copy';
 import { GONE } from '@/lib/gone';
@@ -23,7 +22,6 @@ import { Hold } from './Hold';
 import { Looks } from './Looks';
 import { Pile, usePiles } from './Pile';
 import { ProjectBox } from './ProjectBox';
-import { HowToHelper, Prove, type Chosen } from './Prove';
 import { Said } from './Said';
 import { Veil } from './Veil';
 type State =
@@ -57,6 +55,8 @@ const memo = (name: string) => `cs-fine:${name}`,
   /** Every round of small projects the scanner was tried on. */
   TRIED = [real.students, real.fresh, real.java, real.newest],
   mark = (f: Finding) => `${f.rule}:${f.file}:${f.code.split('\n')[0]!.trim()}`;
+/** All accepted fixes of one file. */
+type Chosen = { file: string; fixes: number; edits: Edit[]; rule: Finding['rule']; runs: Finding['runs'] };
 /** Two fixes can both need the same import. One copy is enough. */
 export function together(list: Edit[]): Edit[] {
   const seen = new Set<string>();
@@ -84,7 +84,6 @@ export function Scanner() {
     [all, setAll] = useState(false),
     [repo, setRepo] = useState(''),
     [over, setOver] = useState(false),
-    [helper, setHelper] = useState<Hello | null>(null),
     [[told, said], hear] = useState<['one' | 'fixes', string]>(['one', '']),
     say = useCallback((s: string, where: 'one' | 'fixes' = 'one') => hear([where, s]), []),
     [asking, setAsking] = useState(false);
@@ -98,7 +97,6 @@ export function Scanner() {
     top = useRef<HTMLDivElement>(null),
     before = useRef('empty');
   useEffect(() => {
-    void hello().then(setHelper);
     return () => {
       worker.current?.terminate();
       stop.current?.abort();
@@ -517,72 +515,37 @@ export function Scanner() {
         <div className="sheetpage">
           <div className="two">
             <div className="stack">
-              {helper && (
-                <div className="box fillc">
-                  <h3>The helper is on</h3>
-                  <p>
-                    It can read <b style={{ overflowWrap: 'anywhere' }}>{helper.folder}</b>
-                  </p>
-                  <p>
-                    <button
-                      type="button"
-                      className="btn small"
-                      onClick={() =>
-                        void from(async () => {
-                          const r = await helperFiles();
-                          return { name: helper.name, files: r.files, all: r.all, locks: r.locks, from: 'helper' };
-                        }, 'Reading the folder')
-                      }
-                    >
-                      Scan this folder
-                    </button>
-                  </p>
+              <form
+                className="stack mouse"
+                style={{ gap: 12 }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const typed = String(new FormData(e.currentTarget).get('repo') ?? '');
+                  if (!typed.trim()) return;
+                  github(typed);
+                }}
+              >
+                <h3>
+                  <label htmlFor="repo">Or read a public GitHub repo</label>
+                </h3>
+                <div className="line">
+                  <input
+                    id="repo"
+                    name="repo"
+                    className="text"
+                    placeholder="owner/project"
+                    value={repo}
+                    onChange={(e) => setRepo(e.target.value)}
+                    spellCheck={false}
+                    autoCapitalize="off"
+                    autoComplete="off"
+                  />
+                  <button type="submit" className="btn small">
+                    Read it
+                  </button>
                 </div>
-              )}
-              {!helper && (
-                <form
-                  className="stack mouse"
-                  style={{ gap: 12 }}
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const typed = String(new FormData(e.currentTarget).get('repo') ?? '');
-                    if (!typed.trim()) return;
-                    github(typed);
-                  }}
-                >
-                  <h3>
-                    <label htmlFor="repo">Or read a public GitHub repo</label>
-                  </h3>
-                  <div className="line">
-                    <input
-                      id="repo"
-                      name="repo"
-                      className="text"
-                      placeholder="owner/project"
-                      value={repo}
-                      onChange={(e) => setRepo(e.target.value)}
-                      spellCheck={false}
-                      autoCapitalize="off"
-                      autoComplete="off"
-                    />
-                    <button type="submit" className="btn small">
-                      Read it
-                    </button>
-                  </div>
-                  <p className="hint">Your browser asks GitHub for the files. They don’t go through us.</p>
-                </form>
-              )}
-            </div>
-            <div id="prove">
-              <h3>Want to prove a fix?</h3>
-              <p>
-                Scan your project here and accept a fix. Then our helper measures it on your computer, which needs Node
-                22.18 or newer. This page shows you how once you’ve accepted one.
-              </p>
-              <p>
-                On Lemonade, one fix made the job do 4 times less work. <span className="tag">Sample</span>{' '}
-                <a href="/how-we-know#sample">How we measured it</a>
-              </p>
+                <p className="hint">Your browser asks GitHub for the files. They don’t go through us.</p>
+              </form>
             </div>
           </div>
           <Looks
@@ -902,54 +865,10 @@ export function Scanner() {
               <button type="button" className="btn small" onClick={patch}>
                 Download the patch
               </button>
-              {helper?.git && got.from === 'helper' && (
-                <button
-                  type="button"
-                  className="btn small"
-                  data-kind="line"
-                  onClick={() => {
-                    say('Working', 'fixes');
-                    void branch(
-                      chosen.map(({ file: f, edits }) => ({ file: f, edits })),
-                      count === 1
-                        ? `Waste less work: ${RULES[chosen[0]!.rule].name}`
-                        : `Waste less work: ${count} fixes`,
-                    ).then(
-                      (r) =>
-                        say(
-                          `It’s on a new branch called ${r.branch}. Your own branch and files didn’t change. To look at it, type: git switch ${r.branch}`,
-                          'fixes',
-                        ),
-                      (e: Error) => say(e.message, 'fixes'),
-                    );
-                  }}
-                >
-                  Put it on a new git branch
-                </button>
-              )}
             </div>
-            <p>
-              {helper?.git && got.from === 'helper'
-                ? 'A new branch never touches your main branch or the files you have open.'
-                : 'A patch is a small text file with only the lines that change.'}
-            </p>
+            <p>A patch is a small text file with only the lines that change.</p>
             <p aria-live="polite">{told === 'fixes' ? said : ''}</p>
           </section>
-          {helper && got.from === 'helper' ? (
-            <Prove
-              helper={helper}
-              chosen={chosen}
-              onUndo={() => {
-                setOk({});
-                say('Undone.');
-              }}
-            />
-          ) : (
-            <section className="stack" aria-labelledby="proveit">
-              <h2 id="proveit">Prove it</h2>
-              <HowToHelper />
-            </section>
-          )}
         </>
       )}
     </>

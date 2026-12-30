@@ -18,7 +18,6 @@ export function AskClaude({ finding: f, text, onFix }: { finding: Finding; text:
     part = lines.slice(from - 1, to).join('\n'),
     secret = secretIn(part);
   useEffect(() => {
-    if (process.env.NEXT_PUBLIC_HELPER) return;
     known ??= fetch('/api/fix', { signal: AbortSignal.timeout(5000) })
       .then((r) => (r.ok ? r.json() : { on: false }))
       .then((x: { on?: boolean }) => x.on === true)

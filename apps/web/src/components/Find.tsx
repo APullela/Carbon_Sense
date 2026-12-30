@@ -30,8 +30,8 @@ const PAGES: Item[] = [
       words: 'rules code waste better',
     },
     { say: 'Your whole day', more: 'Every machine at its cleanest time', to: '/home#day', words: 'home plan hours' },
-    { say: 'Learn', more: 'Five questions to play with', to: '/learn', words: 'lessons school' },
-    { say: 'Quiz', more: 'Five questions about the five lessons', to: '/learn#quiz', words: 'test game' },
+    { say: 'Learn', more: 'Four questions to play with', to: '/learn', words: 'lessons school' },
+    { say: 'Quiz', more: 'Four questions about the four lessons', to: '/learn#quiz', words: 'test game' },
     {
       say: 'Be the gate',
       more: 'A game: run the check, or skip it?',

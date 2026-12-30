@@ -7,7 +7,7 @@ export type Got = {
   files: SourceFile[];
   all: number;
   /** Paths of the lock files, so we know whether packages can be kept. */ locks?: string[];
-  from: 'files' | 'github' | 'sample' | 'helper';
+  from: 'files' | 'github' | 'sample';
   note?: string;
   /** The language of most of it, when we can’t read that one. */ mostly?: string;
   /** We know that some of its files are missing here. */ part?: boolean;

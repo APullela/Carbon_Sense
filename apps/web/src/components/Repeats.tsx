@@ -1,12 +1,10 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { Command } from './Copy';
 import { GateWriter } from './GateWriter';
 import { WhoDoes } from './WhoDoes';
 import { eventName, long, RepeatFinder, share, type Answer } from './RepeatFinder';
 import places from '@data/places.json';
-import { OWN } from '@/content/gate';
-import { REPO, SETUP } from '@/content/helper';
+import { OWN, REPO } from '@/content/gate';
 import { note } from '@/lib/note';
 import { copyText } from '@/lib/copy';
 import { Past } from './Past';
@@ -18,7 +16,7 @@ import { Wait } from './Wait';
 import { When } from './When';
 import { Which } from './Which';
 const day = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-/** The whole prototype on one page: find the repeats, let a gate be written, and stop them on your own computer too. */
+/** The whole prototype on one page: find the repeats, let a gate be written, and stop them. */
 export function Repeats() {
   const [a, set] = useState<Answer | null>(null),
     [all, setAll] = useState(false),
@@ -116,20 +114,6 @@ export function Repeats() {
         <Wait />
         <Stand a={a} />
         <Versus />
-        <section className="after-once" id="once">
-          <h2>On your own computer too</h2>
-          <p>
-            Put <code translate="no">once</code> in front of a slow command. After it has passed, it only runs again
-            when a file, the command or your computer has changed. Passes count for seven days, and nothing is sent.
-          </p>
-          <details>
-            <summary>Set it up</summary>
-            {SETUP.map((s) => (
-              <Command key={s.cmd} text={s.cmd} />
-            ))}
-            <Command text="npm run helper -- once --in ../my-project -- npm test" />
-          </details>
-        </section>
         <Veil />
       </div>
     </>
