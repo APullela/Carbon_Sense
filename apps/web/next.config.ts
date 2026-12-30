@@ -4,7 +4,7 @@ import path from 'node:path';
 const dev = process.env.NODE_ENV !== 'production';
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${dev ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self'",
@@ -16,7 +16,7 @@ const csp = [
   "frame-ancestors 'none'",
 ].join('; ');
 const config: NextConfig = {
-  transpilePackages: ['@cs/grid', '@cs/energy', '@cs/scan', '@cs/repeats'],
+  transpilePackages: ['@cs/grid', '@cs/energy', '@cs/repeats'],
   // The tests need tools that only this computer and GitHub have. `npm run types` checks them, and the build checks the site.
   typescript: { tsconfigPath: 'tsconfig.build.json' },
   turbopack: { root: path.resolve(import.meta.dirname, '../..') },

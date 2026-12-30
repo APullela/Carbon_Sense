@@ -23,7 +23,6 @@ Skipping a repeat isn't a new idea. [skip-duplicate-actions](https://github.com/
 | **Find**             | Type a public project and see its repeats, one light for each check.                                                                                                                                            |
 | **Stop**             | A gate for GitHub Actions. If the check already passed on exactly these files, it's skipped. If anything is unclear, it runs.                                                                                   |
 | **AI, for one step** | Is this job safe to skip, or does it also send or publish something? Our plain rules couldn't decide 474 of 568 real jobs, so a language model reads the file. Our code checks its answer and writes the lines. |
-| **Lighten**          | For the work that's left: a scanner for 13 kinds of waste.                                                                                                                                                      |
 | **Wait**             | The best time in the next 24 hours for a heavy job.                                                                                                                                                             |
 
 ![The checks of one project as small lights in a pile. The repeats among them are orange.](docs/pictures/repeats.jpg)
@@ -78,8 +77,6 @@ Then open the address it prints, `http://localhost:3040`.
 - **We count runs, not electricity.** GitHub doesn't say how much each run uses, or where.
 - **The grid numbers are estimates.** Our API says itself that they aren't real readings yet. Every number on the site has a label that says what it is.
 - **The differences between hours are small right now**, often under 5%. When now is about as good as any time, the site says so.
-- **The scanner found 30 of 30 wasteful examples and fell for 0 of 30 traps**, but we wrote those examples ourselves. On 63 school and student projects, 52 of its 117 finds were wrong, many of them in copied libraries. We fixed most causes, and in the last five rounds, on 300 small projects it had never seen, 61 of the 357 finds we read were wrong. [How we tested](docs/scanner-on-real-code.md)
-- **Many fixes make no real difference.** On December 23, 2026 we measured three fixes in our sample project. One saved about 75% of the energy. Two made no real difference, and we show those too.
 
 ## For people who want to look inside
 
@@ -88,10 +85,8 @@ Then open the address it prints, `http://localhost:3040`.
 | `apps/web`         | The website, made with Next.js. The lights are our own WebGL  |
 | `gate`             | The gate for GitHub Actions, in one file without any packages |
 | `packages/repeats` | The rule for what a repeat is, and where a gate can go        |
-| `packages/scan`    | The scanner and its rules                                     |
 | `packages/energy`  | Small sums about energy, such as miles for grams              |
 | `packages/grid`    | Grid numbers, labels and the best-time finder                 |
-| `sample/lemonade`  | A small project full of waste, to try things on               |
 | `docs/explain`     | [Every part explained in plain words](docs/explain/README.md) |
 | `PROOF.md`         | [What we checked on every page, and what lost](PROOF.md)      |
 

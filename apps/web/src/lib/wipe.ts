@@ -10,7 +10,6 @@ const COVER = 400,
 const NAMES: Record<string, string> = {
   '/': 'Start',
   '/repeats': 'Repeats',
-  '/scan': 'Scan code',
   '/clean-hours': 'Clean hours',
   '/home': 'At home',
   '/learn': 'Learn',

@@ -114,16 +114,6 @@ test.describe('after an update of the site', () => {
     await page.waitForTimeout(3000);
     expect(opened).toBe(1);
   });
-  test('a scanner that is gone asks for a reload', async ({ page }) => {
-    await page.goto('/about');
-    await page.waitForLoadState('networkidle');
-    await page.route('**/*', (r) =>
-      /worker/i.test(r.request().url()) ? r.fulfill({ status: 404, body: '' }) : r.continue(),
-    );
-    await page.goto('/scan');
-    await page.getByRole('button', { name: 'Scan Lemonade' }).click();
-    await expect(page.getByText('A part of this page didn’t load.')).toBeVisible();
-  });
 });
 test('a wrong address says so, and still finds repeats', async ({ page }) => {
   const r = await page.goto('/nothing-here');
@@ -216,8 +206,7 @@ test('going back through a page with the keyboard, what you are on is never unde
 
 test('pressing something at the edge of the window with the mouse does not move the page', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 790 });
-  await page.goto('/scan');
-  await page.getByRole('button', { name: 'Scan Lemonade' }).click();
+  await page.goto('/clean-hours');
   await page.waitForTimeout(500);
   const button = page.locator('fieldset label').nth(1);
   // Its lower edge a hair above the end of the window.
@@ -308,7 +297,7 @@ test('without a graphics chip the tools work and the lights are a drawing', asyn
 });
 
 test('the pill in the dock lies exactly behind the word of this page, and glides to another one', async ({ page }) => {
-  await page.goto('/scan');
+  await page.goto('/repeats');
   await expect(page.locator('.nav-track')).toHaveAttribute('data-mark', 'on');
   /** How far the ends of the pill are from the ends of the word's place. */
   const off = (word: string) =>
@@ -444,7 +433,7 @@ test('a shared link has a picture and a title', async ({ page, request, browserN
 
 test('every page tells a shared link what it is, and no two say the same', async ({ request, browserName }) => {
   test.skip(browserName !== 'chromium', 'the same pages everywhere');
-  const all = ['', 'repeats', 'scan', 'clean-hours', 'home', 'learn', 'demo', 'how-we-know', 'privacy', 'about'],
+  const all = ['', 'repeats', 'clean-hours', 'home', 'learn', 'demo', 'how-we-know', 'privacy', 'about'],
     said = await Promise.all(
       all.map(async (p) => {
         const html = await (await request.get(`/${p}`)).text();
@@ -664,7 +653,7 @@ for (const [width, height] of [
   test(`on a big screen, ${width} by ${height}, everything grows and nothing falls off`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     // The dock grows with the window, stays when somebody scrolls, and its words don't touch.
-    await page.goto('/scan');
+    await page.goto('/clean-hours');
     await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
     for (const q of ['.brand', '.nav-track', '.bell', '.cta'])
       await expect(page.locator(`.nav ${q}`).first()).toBeInViewport({ ratio: 1 });
@@ -831,8 +820,8 @@ test('the menu opens before the code has arrived', async ({ browser, browserName
   await menu.getByRole('button', { name: 'Close' }).click();
   await expect(menu).toBeHidden();
   await page.getByRole('button', { name: 'Menu' }).click();
-  await menu.getByRole('link', { name: 'Scan code' }).click();
-  await expect(page).toHaveURL(/\/scan$/);
+  await menu.getByRole('link', { name: 'At home' }).click();
+  await expect(page).toHaveURL(/\/home$/);
   await page.close();
 });
 
@@ -979,7 +968,7 @@ test('larger letters, set in the browser itself, reach every page, and nothing r
     baseURL: 'http://localhost:3050',
   });
   const page = await c.newPage();
-  for (const path of ['/', '/repeats', '/scan', '/clean-hours', '/home', '/learn', '/how-we-know', '/about']) {
+  for (const path of ['/', '/repeats', '/clean-hours', '/home', '/learn', '/how-we-know', '/about']) {
     await page.goto(path);
     await page.waitForTimeout(300);
     const [size, wide, box] = await page.evaluate(() => [

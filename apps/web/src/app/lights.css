@@ -1980,94 +1980,11 @@ main:has(> .sky) > .sheetpage,
   align-items: end;
   min-height: calc(92 * var(--vh, 1svh));
 }
-.sky-scan .drop {
-  display: grid;
-  gap: 22px;
-  justify-items: start;
-  align-content: center;
-  align-self: stretch;
-  padding: clamp(24px, 3.4vw, 52px);
-  border: 2px dashed #55666e;
-  border-radius: 20px;
-  background: none;
-  color: inherit;
-  text-align: left;
-  min-height: 0;
-  transition:
-    border-color var(--quick),
-    background var(--quick);
-}
-.sky-scan .drop[data-over] {
-  border-color: var(--color-peach);
-  background: #1b272e;
-}
-.sky-scan .drop > :is(.look-which, .finger) {
-  justify-self: stretch;
-}
-.sky-scan .drop > .finger p {
-  margin-top: 12px;
-}
-.sky-scan .drop h1 {
-  font-size: clamp(38px, 4.6vw, 76px);
-}
-/* Three in a row from a 1366 window up, with a little to spare, so they never jump to a second row while the letters load. */
-.sky-scan .drop .btn {
-  padding-inline: 20px;
-}
 /* Nobody drops a folder on a phone, so there it has no edge. */
-@media (pointer: coarse) {
-  .sky-scan .drop {
-    padding: 0;
-    border: 0;
-  }
-  .sky-scan .drop .mouse {
-    display: none;
-  }
-}
-.scan-test {
-  margin: 0;
-  display: grid;
-  gap: 18px;
-}
-.scan-test > div {
-  height: calc(22 * var(--vh, 1svh));
-  min-height: 130px;
-}
-.scan-test {
-  grid-template-columns: 1fr 1fr;
-  column-gap: clamp(34px, 3vw, 80px);
-}
-.scan-test figcaption {
-  padding-top: 6px;
-  grid-column: 1 / -1;
-  display: grid;
-  /* For browsers from before the autumn of 2023. */
-  grid-template-columns: 1fr 1fr;
-  column-gap: clamp(34px, 3vw, 80px);
-  grid-template-columns: subgrid;
-}
-.scan-test > p {
-  grid-column: 1 / -1;
-}
 .sky-scanned {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 32px clamp(32px, 6vw, 100px);
-}
-.scanned-words {
-  display: grid;
-  gap: 24px;
-  align-content: end;
-  justify-items: start;
-}
-.scanned-words h1 {
-  overflow-wrap: anywhere;
-}
-.scanned-words .quiet {
-  margin-top: 8px;
-}
-.scanned-pile {
-  height: clamp(280px, calc(50 * var(--vh, 1svh)), 520px);
 }
 /* learn: one dark room, five things to play with */
 html:has(.learn) {
@@ -2351,7 +2268,6 @@ html:has(.learn) {
   font-weight: 600;
 }
 @media (min-width: 600px) and (max-width: 939px) {
-  .scan-test > div,
   .sky-about figure > div {
     height: 170px;
   }
@@ -2376,9 +2292,6 @@ html:has(.learn) {
     grid-area: auto;
   }
   /* A small project fills only a few rows, and above them would be a big hole. */
-  .scanned-pile[data-few] {
-    height: 170px;
-  }
   .lesson-field .pile {
     height: 250px;
   }

@@ -1,11 +1,11 @@
 export const PRIVACY: { q: string; a: string }[] = [
   {
     q: 'Does my code go anywhere?',
-    a: 'No. The scanner runs in your browser. If you type a GitHub project, your browser asks GitHub for it directly. The project’s name also stands in the page’s address, so you can share the link. Like on any website, the server sees that address when the page is opened.',
+    a: 'No. This site never asks for your code. If you type a GitHub project, your browser asks GitHub for its list of checks directly. The project’s name also stands in the page’s address, so you can share the link. Like on any website, the server sees that address when the page is opened.',
   },
   {
     q: 'Are there exceptions?',
-    a: 'Two, and both start only when you press a button. “Write its gate” can send that one check file to Groq, whose computers run the AI. Groq may keep it for up to 30 days, for errors and abuse. And where fixes written by Claude are switched on, you can send a few lines to Anthropic, who may also keep them for up to 30 days. You see those lines first and have to say yes. If anything looks like a key or a password, we don’t send it. We can miss one, so look yourself too.',
+    a: 'One, and it starts only when you press a button. “Write its gate” can send that one check file to Groq, whose computers run the AI. Groq may keep it for up to 30 days, for errors and abuse. If anything looks like a key or a password, we don’t send it. We can miss one, so look yourself too.',
   },
   {
     q: 'What do you know about me?',
@@ -13,7 +13,7 @@ export const PRIVACY: { q: string; a: string }[] = [
   },
   {
     q: 'What does my browser remember?',
-    a: 'Your last settings, the last project you looked up, how many repeats each project had on the days you looked, and which findings you said are fine. Until you close the tab it also knows where you were on the first page. The demo page also keeps a copy of itself, so it works with the internet off. All of it stays in this browser. At the end of this page you can see what is there right now, and forget it. Clearing the site data of your browser removes everything.',
+    a: 'Your last settings, the last project you looked up, and how many repeats each project had on the days you looked. Until you close the tab it also knows where you were on the first page. The demo page also keeps a copy of itself, so it works with the internet off. All of it stays in this browser. At the end of this page you can see what is there right now, and forget it. Clearing the site data of your browser removes everything.',
   },
   {
     q: 'Do you limit anything?',

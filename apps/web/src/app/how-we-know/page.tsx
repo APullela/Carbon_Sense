@@ -5,10 +5,7 @@ import { EPA_LB_PER_MWH, FACTOR_SOURCE, FACTORS, gramsFromMix, lbPerMwhToGrams }
 import judged from '@data/ai-score.json';
 import reads from '@data/reads.json';
 import students from '@data/students.json';
-import { JAVA, RULES } from '@cs/scan/rules';
 import study from '@data/repeats.json';
-import real from '@data/scan-real.json';
-import score from '@data/scan-score.json';
 import others from '@data/others.json';
 import { Page, Sky } from '@/components/Band';
 import { Fan } from '@/components/Fan';
@@ -32,6 +29,8 @@ const n = (x: number) => x.toLocaleString('en-US'),
   rules: Tally = judged.rules,
   // Null until the owner's key is there and `npm run ai` has scored it.
   ai = judged.ai as Tally | null;
+/** Where the pieces we gave up can still be read, as they were on December 29, 2026. */
+const OLD = `${REPO}/blob/bbb1c0a`;
 const MIX = { gas: 42, nuclear: 33, coal: 12, solar: 6, wind: 3, hydro: 2, other: 2 },
   FUEL = {
     coal: 'Coal',
@@ -273,41 +272,52 @@ export default function How() {
         </Fact>
         <Fact
           id="scanner"
-          big={`${real.newest.wrong} of ${real.newest.found}`}
-          dots={<Dots some={real.newest.wrong} of={real.newest.found} wide={51} />}
-          says="things our scanner found in new projects were wrong"
+          big="61 of 357"
+          dots={<Dots some={61} of={357} wide={51} />}
+          says="finds were wrong in the code scanner we gave up"
         >
           <p>
-            On our own test it finds {score.found} of {score.waste} wasteful pieces, and is fooled by {score.fooled} of{' '}
-            {score.traps} harmless ones. We wrote the scanner and that test together, so it does better there than on
-            your code.
+            Until December 29, 2026 this site could also look for 13 kinds of waste in code. It was wrong too often, and
+            the repeats matter more, so we took it out. This is what we counted from December 23 to 26. Claude read and
+            sorted the finds, and no person has checked that.
           </p>
           <p>
-            So we ran it on projects it had never seen, and fixed what went wrong after each round. On large, well-known
-            ones {real.firstFresh.wrong} of {real.firstFresh.found} finds were wrong, then {real.secondFresh.wrong} of{' '}
-            {real.secondFresh.found}, then {real.thirdFresh.wrong} of {real.thirdFresh.found}. On{' '}
-            {real.students.projects} school and student projects it did much worse: {real.students.wrong} of{' '}
-            {real.students.found}. The most common cause was libraries that somebody had copied in, and it leaves those
-            out now.
+            On our own test it found 30 of 30 wasteful pieces and was fooled by 0 of 30 harmless ones. On code it had
+            never seen it did worse, and we fixed what went wrong after each round:
+          </p>
+          <table className="plain">
+            <thead>
+              <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Wrong finds</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ['Large, well-known projects, three rounds of 5', '12 of 48, 15 of 35, 9 of 49'],
+                ['63 school and student projects', '52 of 117'],
+                ['45 hackathon projects', '6 of 28'],
+                ['300 small projects with 19,688 files', '61 of 357'],
+                ['93 small Java projects, 6 of the 13 patterns', '2 of 32'],
+                ['495,450 lines of Python’s own library and npm', '1 of 31'],
+              ].map(([code, wrong]) => (
+                <tr key={code}>
+                  <td>{code}</td>
+                  <td className="num">{wrong}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p>
+            The 300 small projects gave 1,031 finds, nearly half of them in four projects, so we picked up to five from
+            each by chance. Of those 357, 93 were worth a look and 203 were real but too small to matter. In Python’s
+            library and npm it was 8 and 22. In 77 of the Java projects it found nothing. We also looked for one kind of
+            waste it had missed, and found 13 cases. <a href={`${OLD}/docs/scanner-on-real-code.md`}>See how we counted</a>
           </p>
           <p>
-            On {real.fresh.projects} hackathon projects it was {real.fresh.wrong} of {real.fresh.found}. The last five
-            rounds were {real.newest.projects} small projects with {n(real.newest.files)} files. They gave{' '}
-            {real.newest.all} finds, nearly half of them in four projects, so we picked up to five from each by chance.
-            Of those {real.newest.found}, {real.newest.wrong} were wrong, {real.newest.worth} were worth a look, and{' '}
-            {real.newest.small} were real but too small to matter. Expect about the same on yours. Claude read and
-            sorted them, and no person has checked that yet. We also looked for one kind of waste it had missed, found{' '}
-            {real.missed.real} cases, and taught it most of them. Nobody knows about the rest.{' '}
-            <a href={`${REPO}/blob/main/docs/scanner-on-real-code.md`}>See how we counted</a>
-          </p>
-          <p>
-            Java came last, with {JAVA.length} of the {Object.keys(RULES).length} patterns. On {real.java.projects}{' '}
-            small Java projects {real.java.wrong} of {real.java.found} finds were wrong. In {real.java.none} projects it
-            found nothing, and we don’t know what it missed.
-          </p>
-          <p>
-            On {n(real.lines)} lines of Python’s own library and npm it found {real.found}. {real.worth} are worth a
-            look, {real.small} are too small to matter, and {real.wrong} {real.wrong === 1 ? 'is' : 'are'} wrong.
+            We tried its fixes on 80 small programs that we wrote ourselves. 41 broke at first. We corrected all but one,
+            which reads a list that can only be read once.{' '}
+            <a href={`${OLD}/packages/scan/src/programs.ts`}>See the programs</a>
           </p>
         </Fact>
         <Fact
@@ -317,7 +327,7 @@ export default function How() {
           says="fixes we measured made a real difference"
         >
           <p>
-            We ran three of the scanner’s fixes on Lemonade, our sample project, 12 times each way on an Apple M5 on
+            We ran three of the old scanner’s fixes on Lemonade, our sample project then, 12 times each way on an Apple M5 on
             December 23, 2026.
           </p>
           <table className="plain">
@@ -361,23 +371,6 @@ export default function How() {
           <p>
             A Mac keeps count of the energy each of your programs used. We read that, and call it Measured. It covers
             the processor, not the screen, memory or disk.
-          </p>
-        </Fact>
-        <Fact
-          wide
-          id="programs"
-          big={`${real.programs.broke} of ${real.programs.tried}`}
-          dots={<Dots some={real.programs.broke} of={real.programs.tried} wide={40} />}
-          says="test programs broke when we first tried the scanner’s fixes"
-        >
-          <p>
-            We wrote {real.programs.tried} small programs with awkward code, and ran each one before and after its fix.
-            We corrected what broke, and now {real.programs.tried - real.programs.left} give the same answers. One still
-            doesn’t: it reads a list that can only be read once, and code doesn’t show that.
-          </p>
-          <p>
-            We thought of all of them ourselves, so run your own tests too.{' '}
-            <a href={`${REPO}/blob/main/packages/scan/src/programs.ts`}>See the programs</a>
           </p>
         </Fact>
         <Fact id="grid" wide big="1 number" says="an hour for the grid Virginia is on, and it’s a model’s guess">

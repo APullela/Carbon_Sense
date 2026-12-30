@@ -10,15 +10,12 @@ export function ProjectBox({
   busy,
   value,
   more = [],
-  go,
 }: {
   /** On the Repeats page the answer comes right here. */
   onLook?: (text: string) => void;
   busy?: boolean;
   value?: string;
   more?: string[];
-  /** On the scanner's page it says something else, and has no examples. */
-  go?: string;
 }) {
   const [typed, type] = useState(value ?? ''),
     [bad, setBad] = useState(false),
@@ -46,7 +43,7 @@ export function ProjectBox({
       <form
         className="askbox-form"
         data-calm=""
-        action={go ? '/scan' : '/repeats'}
+        action="/repeats"
         onSubmit={(e) => {
           e.preventDefault();
           // What somebody typed before the code was there is only in the field itself.
@@ -69,30 +66,28 @@ export function ProjectBox({
           onChange={(e) => type(e.target.value)}
         />
         <Main type="submit" className="go">
-          {busy ? 'Looking' : (go ?? 'Find repeats')}
+          {busy ? 'Looking' : 'Find repeats'}
         </Main>
       </form>
-      {!go && (
-        <p className="askbox-try" data-calm="">
-          <span>Or try</span>
-          {[...TRY, ...more].map((t) => (
-            <a
-              key={t}
-              translate="no"
-              href={`/repeats?of=${t}`}
-              onClick={(e) => {
-                // A new tab stays a new tab.
-                if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-                e.preventDefault();
-                type(t);
-                look(t);
-              }}
-            >
-              {t.split('/')[1]}
-            </a>
-          ))}
-        </p>
-      )}
+      <p className="askbox-try" data-calm="">
+        <span>Or try</span>
+        {[...TRY, ...more].map((t) => (
+          <a
+            key={t}
+            translate="no"
+            href={`/repeats?of=${t}`}
+            onClick={(e) => {
+              // A new tab stays a new tab.
+              if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+              e.preventDefault();
+              type(t);
+              look(t);
+            }}
+          >
+            {t.split('/')[1]}
+          </a>
+        ))}
+      </p>
       {bad && (
         <p id={`${id}-bad`} role="alert" className="askbox-bad" data-calm="">
           Type it like owner/project, or paste the address from GitHub.

@@ -201,7 +201,7 @@ export function GateWriter({ repo, checks }: { repo: string; checks: Check[] }) 
     });
   };
   const copy = async () => {
-    const part = await import('@cs/scan').catch(() => null);
+    const part = await import('@cs/repeats/patch').catch(() => null);
     if (!part) return say(GONE);
     await copyText(part.apply(out!.file, out!.edits)).then(
       () => setCopied('Copied'),

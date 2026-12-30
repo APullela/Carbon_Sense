@@ -28,8 +28,6 @@ jobs:
       - if: steps.gate.outputs.needed == 'true'
         run: npm ci
       - if: steps.gate.outputs.needed == 'true'
-        run: npm run prepare:site
-      - if: steps.gate.outputs.needed == 'true'
         run: npm run types
       - if: steps.gate.outputs.needed == 'true'
         run: npm run unit

@@ -5,7 +5,6 @@ import { Wordmark } from './Wordmark';
 import { Veil } from './Veil';
 export const LINKS = [
   ['Repeats', '/repeats'],
-  ['Scan code', '/scan'],
   ['Clean hours', '/clean-hours'],
   ['At home', '/home'],
   ['Learn', '/learn'],

@@ -25,7 +25,7 @@ The moving main button, the living map lines, the rings on the About page, the l
   2. Put your phone on the same Wi-Fi, and type that whole address into its browser.
   3. If nothing opens, your Mac may ask whether **node** may accept connections. Press **Allow**.
 - [ ] **Open the site once in Safari on your Mac.** The tests run it in Safari's engine and everything works there, but nobody has looked at it in the real Safari. Scroll slowly down the first page. The words have to lie on the page like in Chrome, and the names have to stay under their circles.
-- [ ] **Translate the site once in Chrome.** Click the page with the right mouse button and pick **Translate**. On December 25 we found that a translated page broke, and fixed it, but only tried it with a script that does the same thing. Look up a project and scan Lemonade while it's translated.
+- [ ] **Translate the site once in Chrome.** Click the page with the right mouse button and pick **Translate**. On December 25 we found that a translated page broke, and fixed it, but only tried it with a script that does the same thing. Look up a project while it's translated.
 - [ ] **Open it on a Windows computer**, if somebody you know has one. The names have to stand right under their circles. Nobody has looked at the page there.
 - [ ] **Talk to at least five people who write code, and test with at least ten.** The tables are ready in `docs/feedback.md`.
 
@@ -69,20 +69,13 @@ Done: you put it at https://carbonsense-lac.vercel.app. These were the steps, in
 4. Change nothing else. Press **Deploy** and wait for the address.
 5. Open the address on your phone and on your computer.
 
-That's all the site needs. The next ones are extras. You add them in Vercel under **Settings**, then **Environment Variables**, and press **Redeploy** afterwards. Never paste a key into a chat, a file in this folder, or GitHub.
+That's all the site needs. The next one is an extra. You add it in Vercel under **Settings**, then **Environment Variables**, and press **Redeploy** afterwards. Never paste a key into a chat, a file in this folder, or GitHub.
 
-| Extra                    | What it turns on                                         | Name in Vercel      | Where it comes from                                                                                    |
-| ------------------------ | -------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
-| The AI that reads checks | Says which jobs are safe to skip                         | `GROQ_API_KEY`      | The same key as in `.env.local`                                                                        |
-| Ask Claude               | A fix written by Claude for code our templates can't fix | `ANTHROPIC_API_KEY` | console.anthropic.com. **This costs money**, a few cents for each fix. Set a monthly limit there first |
-
-About Ask Claude: Anthropic keeps what is sent for 30 days with the model we use. The site tells people that before they say yes. It hasn't been tried with a real key, so test it once yourself.
+| Extra                    | What it turns on                 | Name in Vercel | Where it comes from             |
+| ------------------------ | -------------------------------- | -------------- | ------------------------------- |
+| The AI that reads checks | Says which jobs are safe to skip | `GROQ_API_KEY` | The same key as in `.env.local` |
 
 The site was built from a clean copy, starting in `apps/web`, the way Vercel does it. On Vercel the pages open.
-
-## Check a few of the scanner's finds
-
-Claude sorted all the finds in well-known code into worth a look, too small and wrong. A person should check some of them, because the site says nobody has yet. The list is in `docs/scanner-on-real-code.md`.
 
 ## Good to ask the teammate who runs the grid API
 

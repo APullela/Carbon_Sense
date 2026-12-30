@@ -22,7 +22,6 @@ next-env.d.ts
 shots/
 __pycache__/
 *.pyc
-apps/web/public/ts/
 .data/
 # the ReactDrops button: its license doesn't clearly allow a public repo (see NEEDS_OWNER.md)
 apps/web/src/lab/

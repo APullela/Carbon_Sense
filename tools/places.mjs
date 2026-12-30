@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { isDeepStrictEqual as same } from 'node:util';
 import { parse, parseDocument } from 'yaml';
 import { GATE_AT, jobsOf, place } from '../packages/repeats/src/place.ts';
-import { apply } from '../packages/scan/src/index.ts';
+import { apply } from '../packages/repeats/src/patch.ts';
 const at = (f) => new URL(`../data/${f}`, import.meta.url),
   repos = JSON.parse(readFileSync(at('repeats.json'), 'utf8')).list.map((r) => r.repo),
   headers = process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {},

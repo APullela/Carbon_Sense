@@ -39,17 +39,6 @@ test('the finder works in a translated page', async ({ page }) => {
   await expect(page.getByText('checks were repeats').first()).toBeVisible();
   await expect(page.locator('main')).not.toContainText(broke);
 });
-test('the scanner works in a translated page, and leaves code and names alone', async ({ page }) => {
-  await page.goto('/scan');
-  await translate(page);
-  await page.getByRole('button', { name: 'Scan Lemonade' }).click();
-  const list = page.locator('nav .finds button');
-  await expect(list).toHaveCount(6);
-  for (const i of [1, 2, 0]) await list.nth(i).click();
-  await expect(page.locator('main h2').first()).toContainText('ü');
-  await expect(list.first().locator('bdi')).toHaveText('lemonade/stand.py');
-  await expect(page.locator('.code').first()).not.toContainText('ü');
-});
 test('numbers stay up to date in a translated page', async ({ page }) => {
   await page.goto('/home');
   await translate(page);

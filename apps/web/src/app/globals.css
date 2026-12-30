@@ -840,12 +840,6 @@ main.story.deck .veil {
 .dial text {
   font-family: var(--font-body);
 }
-.piece {
-  border-radius: 10px;
-  background: var(--color-ink);
-  color: var(--color-cream);
-  padding: 12px 16px;
-}
 .diff {
   margin: 14px 0;
   border-radius: 10px;
@@ -1284,8 +1278,7 @@ table.plain {
   border-radius: 99px;
   background: var(--color-ink);
 }
-.choice label,
-.pills label {
+.choice label {
   position: relative;
   cursor: pointer;
 }
@@ -1298,16 +1291,11 @@ table.plain {
   margin: 0;
   cursor: pointer;
 }
-.choice span,
-.pills input + span {
+.choice span {
   display: block;
   padding: 9px 20px;
   font-weight: 600;
   border-radius: 99px;
-}
-.pills input + span {
-  background: var(--color-mist);
-  color: var(--color-ink);
 }
 :is(.choice, .pills) label:hover input:not(:checked) + span {
   background: var(--color-mint);
@@ -1319,17 +1307,6 @@ table.plain {
 :is(.choice, .pills) input:focus-visible + span {
   outline: 3px solid var(--color-ink);
   outline-offset: 3px;
-}
-.pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  border: 0;
-  padding: 0;
-  margin: 10px 0 0;
-}
-.pills legend {
-  margin-bottom: 10px;
 }
 .trim {
   position: relative;
@@ -1425,29 +1402,6 @@ table.plain {
 .code [data-kind='here'] {
   background: #ffe3d5;
 }
-.drop {
-  border-radius: 14px;
-  color: var(--color-ink);
-  padding: 40px 36px;
-  display: grid;
-  gap: 18px;
-  justify-items: start;
-  align-content: center;
-  min-height: 300px;
-  background: var(--color-mint);
-}
-.drop[data-over] {
-  background: var(--color-yellow);
-}
-.bench {
-  display: grid;
-  grid-template-columns: minmax(280px, 4fr) 8fr;
-  gap: 36px;
-  align-items: start;
-}
-.bench > * {
-  min-width: 0;
-}
 .finds {
   list-style: none;
   margin: 14px 0 0;
@@ -1483,14 +1437,7 @@ table.plain {
   border-radius: 99px;
   background: var(--color-brick);
 }
-.finds button[data-done] i {
-  background: var(--color-leaf);
-}
 /* It only gets the focus so that a keyboard and a screen reader go on from there. */
-.bench h2:focus {
-  outline: none;
-  box-shadow: none;
-}
 .finds button:hover {
   background: var(--color-mist);
 }
@@ -1706,7 +1653,6 @@ main .stop[id] {
 @media (max-width: 939px) {
   .two,
   .two.wide,
-  .bench,
   .lesson,
   .lesson[data-side='right'],
   .qa > div {

@@ -35,11 +35,6 @@ const stop = () => {
   console.log('\nNot ready to push. The first FAILED above says why.');
   process.exit(1);
 };
-if (
-  !(await run('sample and scanner score', 'node', ['tools/prepare.mjs'])) ||
-  !(await run('scanner score', 'node', ['tools/score.mjs']))
-)
-  stop();
 const first = await Promise.all([
   run('types, site', 'npx', ['tsc', '-p', 'apps/web', '--noEmit']),
   run('types, packages', 'npx', ['tsc', '-p', '.']),

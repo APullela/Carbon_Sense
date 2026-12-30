@@ -42,15 +42,6 @@ const CARDS = [
     ]),
   },
   {
-    href: '/scan',
-    name: 'Scan code',
-    says: 'Drop a folder. Its waste lights up.',
-    ground: '#dbe3e6',
-    ink: '#12181b',
-    plain: '#5f7681',
-    dots: dots(['xxxxxxxx', '', '..ooooooo', '', '..xxxxxxxxx', '', '....oooooo', '', '..xxxxx', '', 'xxxxxxxxxx']),
-  },
-  {
     href: '/clean-hours',
     name: 'Clean hours',
     says: 'When is the power cleanest?',

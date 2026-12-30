@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./place": "./src/place.ts"
+    "./place": "./src/place.ts",
+    "./patch": "./src/patch.ts"
   },
   "dependencies": {
     "yaml": "^2.9.1"

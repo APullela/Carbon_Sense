@@ -8,14 +8,13 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run prepare:site && npm run dev -w @cs/web",
-    "build": "npm run prepare:site && npm run build -w @cs/web",
+    "dev": "npm run dev -w @cs/web",
+    "build": "npm run build -w @cs/web",
     "start": "npm run build && npm run start -w @cs/web",
     "types": "tsc -p apps/web --noEmit && tsc -p .",
     "test": "vitest run",
     "unit": "vitest run",
     "check": "node tools/check.mjs",
-    "prepare:site": "node tools/prepare.mjs && node tools/score.mjs",
     "ai": "node --env-file-if-exists=apps/web/.env.local tools/ai.mjs",
     "e2e": "playwright test"
   },

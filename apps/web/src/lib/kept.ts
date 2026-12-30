@@ -24,7 +24,6 @@ export function plain(key: string, text: string): Kept | null {
     say = (what: string, more: string): Kept => ({ key, what, more });
   if (kind === 'cs-last') return say('The last project you looked up', text);
   if (kind === 'cs-past') return say(`Your looks at ${name}`, many(n, 'day'));
-  if (kind === 'cs-fine') return say(`What you called fine in ${name}`, many(n, 'finding'));
   if (kind === 'cs-runs') return say(`How often ${name} runs`, many(n, 'answer'));
   if (kind === 'cs-job') return say('Your job on Clean hours', 'Its length and its hours');
   if (kind === 'cs-home') return say('Your machines at home', many(n, 'machine'));

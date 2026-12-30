@@ -32,7 +32,6 @@ export default defineConfig({
     // Empty, so a test never uses the owner's own keys from .env.local. That would cost money and send things to other companies.
     env: {
       GROQ_API_KEY: '',
-      ANTHROPIC_API_KEY: '',
     },
   },
   projects: [
@@ -48,7 +47,7 @@ export default defineConfig({
     {
       name: 'safari',
       use: { ...devices['Desktop Safari'], viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
-      testMatch: /(first|pages|scan|opening|dock)\.spec/,
+      testMatch: /(first|pages|opening|dock)\.spec/,
     },
     {
       name: 'firefox',
@@ -57,7 +56,7 @@ export default defineConfig({
         viewport: { width: 1440, height: 900 },
         launchOptions: { env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home } },
       },
-      testMatch: /(first|pages|scan|opening|dock)\.spec/,
+      testMatch: /(first|pages|opening|dock)\.spec/,
     },
   ],
 });

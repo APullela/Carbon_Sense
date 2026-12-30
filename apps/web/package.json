@@ -5,23 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "next dev -p 3040",
-    "prebuild": "node ../../tools/prepare.mjs",
     "build": "next build",
     "start": "next start -p 3040"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.25.0",
     "@cs/energy": "*",
     "@cs/grid": "*",
     "@cs/repeats": "*",
-    "@cs/scan": "*",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@fontsource/special-gothic-expanded-one": "^6.0.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "web-tree-sitter": "^0.27.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -30,10 +26,6 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
-    "tree-sitter-java": "^0.23.5",
-    "tree-sitter-javascript": "^0.25.0",
-    "tree-sitter-python": "^0.25.0",
-    "tree-sitter-typescript": "^0.23.2",
     "typescript": "^7.1.2"
   },
   "engines": {

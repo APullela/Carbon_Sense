@@ -151,7 +151,6 @@ test('the server turns away other sites', async ({ request }) => {
   const send = (url: string, data: object, origin = 'http://localhost:3050') =>
     request.post(url, { data, headers: { origin } }).then((r) => r.status());
   expect(await send('/api/read-check', { file: 'on: push' }, 'https://evil.example')).toBe(403);
-  expect(await (await request.get('/api/fix')).json()).toEqual({ on: false });
   const h = (await request.get('/')).headers();
   expect(h['content-security-policy']).toContain("default-src 'self'");
   expect(h['x-powered-by']).toBeUndefined();
@@ -186,9 +185,6 @@ test('the whole demo works with the internet off', async ({ browser }) => {
   await page.getByRole('button', { name: 'Start over' }).click();
   await expect(page.locator('.deck-bar')).toContainText('1 of 7');
   // The tools were kept too.
-  await page.goto('/scan');
-  await page.getByRole('button', { name: 'Scan Lemonade' }).click();
-  await expect(page.locator('.finds li')).toHaveCount(6);
   await page.goto('/repeats');
   await page.getByRole('link', { name: /^react\/react,/ }).click();
   await expect(page.locator('.look-answer')).toContainText('checks were repeats');

@@ -13,7 +13,6 @@ export const test = plain.extend({
 export const PATHS = [
   '/',
   '/repeats',
-  '/scan',
   '/clean-hours',
   '/home',
   '/learn',

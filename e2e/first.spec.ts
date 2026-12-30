@@ -68,7 +68,7 @@ test('the picture is only drawn again when something in it changes', async ({ pa
   };
   // On the first page every picture moves as long as somebody is there, and rests after that (the test below).
   // Not the finder: over its circles the lights stay together, because they are what you point at.
-  for (const path of ['/clean-hours', '/scan']) {
+  for (const path of ['/clean-hours', '/home']) {
     await page.goto(path);
     await expect.poll(() => drawn(500), { timeout: 20_000, message: path }).toBe(0);
     await page.mouse.move(500, 300);
@@ -420,7 +420,7 @@ test('the lights can be explored, and Escape brings you back', async ({ page, br
 test('all buttons but the main one share one calm look, and the outline turns orange under the mouse', async ({
   page,
 }) => {
-  for (const path of ['/', '/scan', '/about']) {
+  for (const path of ['/', '/learn', '/about']) {
     await page.goto(path);
     await expect(page.locator('.nav')).toHaveAttribute('data-bones', 'fill');
     const calm = await page.locator(':is(.btn, .go, .explore-btn):not(.main)').evaluateAll((all) =>
@@ -433,8 +433,8 @@ test('all buttons but the main one share one calm look, and the outline turns or
     expect(calm.length, path).toBeGreaterThan(0);
     for (const b of calm) expect(b, path).toEqual({ paint: ['none', 'none'], round: true, moving: 0 });
   }
-  await page.goto('/scan');
-  const b = page.getByRole('button', { name: 'Choose files' }),
+  await page.goto('/learn');
+  const b = page.locator('main .btn:not(.main):visible').first(),
     edge = () => b.evaluate((e) => getComputedStyle(e).boxShadow);
   expect(await edge()).not.toContain('255, 107, 43');
   await b.hover();

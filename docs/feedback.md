@@ -35,8 +35,6 @@ Give them the first page and say only this, one at a time. Then stay quiet and w
 | Tester 9  |                   |                                    |                    |                             |                                  |                    |
 | Tester 10 |                   |                                    |                    |                             |                                  |                    |
 
-If somebody has time left: "Drop a folder of code into the scanner." Write down where they got lost there too.
-
 ## What we changed because of it
 
 | What we saw | What we changed | Did it help? How do we know? |

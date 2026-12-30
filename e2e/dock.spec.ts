@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import { listen, test } from './help';
 /** The dock at the top: a floating pill with space on every side, and no word near it. */
-const PAGES = ['/', '/repeats', '/scan', '/clean-hours', '/home', '/learn', '/how-we-know', '/about', '/privacy'];
+const PAGES = ['/', '/repeats', '/clean-hours', '/home', '/learn', '/how-we-know', '/about', '/privacy'];
 const box = (page: Page, s: string) => page.locator(s).first().boundingBox();
 
 test('the dock floats with space on every side, and stays the same while you scroll, on every page', async ({

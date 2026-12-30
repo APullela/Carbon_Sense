@@ -2,12 +2,10 @@ reference
 node_modules
 data
 shots
-sample
 SPEC.md
 CLAUDE.md
 package-lock.json
 apps/web/public
 apps/web/src/ride/glyphs.json
-apps/web/src/content/lemonade.json
 **/.next
 **/dist

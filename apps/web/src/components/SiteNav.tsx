@@ -48,7 +48,7 @@ const WHERE: Record<string, number> = {
     give: 4,
     yours: 4,
   },
-  PAGES: Record<string, number> = { '/repeats': 1, '/scan': 1, '/clean-hours': 2, '/home': 2 };
+  PAGES: Record<string, number> = { '/repeats': 1, '/clean-hours': 2, '/home': 2 };
 /** The browser itself opens and closes the menu, so on a slow phone it works before our code is there. Older ones wait for `onClick`. */
 const asks = (command: 'show-modal' | 'close') => ({ command, commandfor: 'menu' });
 /** `word`: with its name beside it, in the menu of a phone. */
@@ -398,7 +398,6 @@ export function SiteNav() {
             </li>
           ))}
           {[
-            ['Scan code', '/scan'],
             ['At home', '/home'],
             ['Learn', '/learn'],
             ['How we know', '/how-we-know'],

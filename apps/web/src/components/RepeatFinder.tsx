@@ -3,7 +3,6 @@ import { projectOf, repeats, wordOf, type Found } from '@cs/repeats';
 import { Circles } from './Circles';
 import { Name } from './Name';
 import { SMALL } from '@/content/repeats';
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { clamp, stillPlease } from '@/lib/env';
 import { NoAnswer } from '@/lib/github';
@@ -469,14 +468,6 @@ export function RepeatFinder({ onAnswer }: { onAnswer: (a: Answer | null) => voi
             </>
           )}
         </div>
-        {/* Most small projects end here. Their code can still waste work. */}
-        {state === 'done' && !m && !a?.from && (
-          <div className="look-do">
-            <Link href={`/scan?of=${a!.repo}`} prefetch={false} className="btn large">
-              Scan its code
-            </Link>
-          </div>
-        )}
         {state === 'done' && n > 0 && (
           <div className="look-do">
             {left > 0 && gate < 2 && (

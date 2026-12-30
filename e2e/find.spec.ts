@@ -154,23 +154,3 @@ test('a year of repeats: the sliders change the number and the dots', async ({ p
   await part.getByRole('slider', { name: /Minutes/ }).fill('1');
   await expect(part.locator('.wait-n')).toContainText('5 hours');
 });
-
-test('every pattern the scanner knows has an example, and the scanner can read it', async ({ page }) => {
-  const bad = listen(page);
-  await page.goto('/scan');
-  const one = page.locator('.looks-one'),
-    wide = await page.locator('.looks-list').isVisible();
-  if (wide) await page.getByRole('button', { name: 'Does the same work twice' }).click();
-  else await page.getByLabel('Pattern').selectOption('uncached-recompute');
-  await expect(one.getByRole('heading', { name: 'Does the same work twice' })).toBeVisible();
-  await expect(one.getByText('out.append(p / sum(prices))')).toBeVisible();
-  await expect(one.getByText('total = sum(prices)')).toBeHidden();
-  await one.getByRole('radio', { name: 'Better' }).check();
-  await expect(one.getByText('total = sum(prices)')).toBeVisible();
-  await one.getByRole('button', { name: 'Have the scanner read this one' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'share.py' })).toBeVisible();
-  await expect(page.getByText('1 place looks wasteful.')).toBeVisible();
-  await expect(page.getByText('Sample', { exact: true }).first()).toBeVisible();
-  await expect(page.locator('.finds li')).toHaveCount(1);
-  expect(bad).toEqual([]);
-});
