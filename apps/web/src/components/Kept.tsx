@@ -9,7 +9,6 @@ import { setSound, soundCell } from '@/lib/sound';
 /** The privacy page says what a browser remembers. Here it is shown, and each piece can be forgotten. */
 export function Kept() {
   const [all, setAll] = useState<One[] | null>(null),
-    [sure, setSure] = useState(''),
     [said, say] = useState(''),
     head = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -27,12 +26,10 @@ export function Kept() {
       store.drop(k.key);
     }
     setAll(allKept());
-    setSure('');
     say(words);
     head.current?.focus({ preventScroll: true });
   };
-  const n = all?.length ?? 0,
-    easy = all?.filter((k) => !k.once) ?? [];
+  const n = all?.length ?? 0;
   return (
     <section className="kept" id="kept">
       <div>
@@ -50,27 +47,27 @@ export function Kept() {
               <li key={k.key}>
                 <div>
                   <b>{k.what}</b>
-                  <span>{sure === k.key ? 'Without the key you can’t get back in as yourself.' : k.more}</span>
+                  <span>{k.more}</span>
                 </div>
                 <button
                   type="button"
                   className="how"
-                  aria-label={`${sure === k.key ? 'Forget it for good' : 'Forget'}: ${k.what}`}
-                  onClick={() => (k.once && sure !== k.key ? setSure(k.key) : forget([k], 'Forgotten.'))}
+                  aria-label={`Forget: ${k.what}`}
+                  onClick={() => forget([k], 'Forgotten.')}
                 >
-                  {sure === k.key ? 'Forget it for good' : 'Forget'}
+                  Forget
                 </button>
               </li>
             ))}
           </ul>
-          {easy.length > 1 && (
+          {n > 1 && (
             <button
               type="button"
               className="btn"
               data-kind="line"
-              onClick={() => forget(easy, `${many(easy.length, 'thing')} forgotten.`)}
+              onClick={() => forget(all!, `${many(n, 'thing')} forgotten.`)}
             >
-              {easy.length === n ? 'Forget all of it' : 'Forget all but the clubs'}
+              Forget all of it
             </button>
           )}
         </div>

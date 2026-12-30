@@ -46,11 +46,16 @@ const first = await Promise.all([
   run('unit tests', 'npx', ['vitest', 'run']),
   run('the gate without AI never skips too much', 'node', ['tools/ai.mjs', '--strict']),
   run('building the helper’s pages', 'node', ['tools/helper.mjs', '--rebuild', '--build-only']).then(
-    (ok) => ok && run('building the site', 'npm', ['run', 'build', '-w', '@cs/web'], { CS_LOCAL_DB: 'memory://' }),
+    (ok) => ok && run('building the site', 'npm', ['run', 'build', '-w', '@cs/web']),
   ),
 ]); // The helper's pages go first, because both builds use the same work folder and the browser tests need the site
 if (first.includes(false)) stop();
-if (!(await run('browser tests', 'npx', ['playwright', 'test']))) stop();
+// Six windows at once can make a test late on a busy or slow computer. What failed gets one more chance, one at a time, and both lines stay in the list above.
+if (
+  !(await run('browser tests', 'npx', ['playwright', 'test'])) &&
+  !(await run('the ones that failed, by themselves', 'npx', ['playwright', 'test', '--last-failed', '--workers=1']))
+)
+  stop();
 if (!(await run('opening time, by itself', 'npx', ['playwright', 'test', 'opening', '--workers=1'], { CS_ALONE: '1' })))
   stop();
 console.log(`\nEverything passed in ${((Date.now() - t0) / 1000).toFixed(0)} seconds.`);

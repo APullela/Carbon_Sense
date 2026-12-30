@@ -7,7 +7,7 @@ import { stage } from '@/lib/lights/stage';
 const WIPED = 'h2, .wait-card svg, .day-in ul, .kept-n',
   /** What leans up from the page until you can read it, like a card of the road. */
   LEANS =
-    '.box, .wait-card, .stand-card, .versus-two > div, .after-gate > div, .looks-one, .day-in, .town-in, .crowd, .meet-card, .onpaper-look, .fact, .qa > div, .about > section, .good, .warn, .quiz-card, .bg, .kept, .sheetpage > .two > *',
+    '.box, .wait-card, .stand-card, .versus-two > div, .after-gate > div, .looks-one, .day-in, .town-in, .fact, .qa > div, .about > section, .good, .warn, .quiz-card, .bg, .kept, .sheetpage > .two > *',
   /** What follows the color in, when a page opens behind a wipe. */
   FIRST = 'h1, header p.big, .look-words p, .askbox, header .btn, header .segment',
   EASE = 'cubic-bezier(.22,1,.36,1)';

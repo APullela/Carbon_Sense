@@ -2,6 +2,8 @@
 
 **When people change code, computers test it. Then they test the very same files again. CarbonSense finds those repeats, stops them, and runs what's left when Virginia's power is cleaner.**
 
+**[Open the site](https://carbonsense-lac.vercel.app)**
+
 ![The first page: the words Stop testing the same code twice beside a molecule of CO₂ made of small lights. Its carbon is orange, for the checks that had already passed.](docs/pictures/start.jpg)
 
 ## The problem
@@ -129,7 +131,7 @@ Run every test with `npm run check`. It takes about three minutes on a fast Mac,
 
 ## Safety
 
-The helper only listens on your own computer, shows every command before it runs, and refuses commands that say `sudo`. Code leaves your computer only when you press a button for the AI step. It sends one file, and not if something in it looks like a password. Clubs have no names, emails or passwords. There are no ads and no tracking. If you find a safety problem, please open an issue, and leave private details out of it.
+The helper only listens on your own computer, shows every command before it runs, and refuses commands that say `sudo`. Code leaves your computer only when you press a button for the AI step. It sends one file, and not if something in it looks like a password. There are no ads and no tracking. If you find a safety problem, please open an issue, and leave private details out of it.
 
 ## License
 

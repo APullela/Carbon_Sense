@@ -12,12 +12,10 @@ import {
   less,
   picture,
   ruleName,
-  toCode,
   yearly,
   YEAR_GRAMS,
   type Ticket,
 } from '@/lib/ticket';
-import { copyText } from '@/lib/copy';
 import { HowWeKnow } from './HowWeKnow';
 const WORD = { proved: 'Proved', 'no-difference': 'No real difference', worse: 'Worse' };
 /** A ride ticket. Pull the stub off to share it. */
@@ -236,24 +234,8 @@ export function ProofTicket({
             <button type="button" className="btn small" onClick={save}>
               Save the picture
             </button>
-            <button
-              type="button"
-              className="btn small"
-              data-kind="line"
-              onClick={() =>
-                copyText(toCode(t)).then(
-                  () => say('Copied. Paste it on the Clubs page.'),
-                  () => say('Your browser didn’t let us copy.'),
-                )
-              }
-            >
-              Copy the ticket code
-            </button>
           </div>
-          <p aria-live="polite">
-            {said ||
-              'With the ticket code you can add this proof to a club, or show it to everybody on the Clubs page.'}
-          </p>
+          <p aria-live="polite">{said}</p>
         </div>
       )}
     </div>

@@ -24,7 +24,7 @@ If somebody asks "does it work for real?", open `/repeats` and type `APullela/Ca
 
 `/demo` asks it to save everything at once, and tells you when it's done. So open it once with Wi-Fi before you go on stage.
 
-Clubs and new grid numbers need the internet. Without it, the grid numbers are the saved ones, with the day they are from.
+New grid numbers need the internet. Without it, the grid numbers are the saved ones, with the day they are from.
 
 ## Check yourself
 

@@ -55,8 +55,3 @@ export function cabins(hours: readonly { at: string; grams: number }[]): Cabin[]
     });
   return list;
 }
-/** Which third of the day's range an hour falls in. */
-export function tierOf(g: number, low: number, high: number): Tier {
-  const k = high > low ? (g - low) / (high - low) : 0.5;
-  return k < 1 / 3 ? 'clean' : k < 2 / 3 ? 'middle' : 'dirty';
-}

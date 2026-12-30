@@ -632,20 +632,6 @@ main.story.deck .veil {
 .half > * {
   min-width: 0;
 }
-.card {
-  background: var(--color-paper);
-  color: var(--color-ink);
-  border-radius: 14px;
-  padding: clamp(20px, 2.3vw, 32px);
-  min-width: 0;
-}
-.card h3 {
-  margin-bottom: 12px;
-}
-.card.dark {
-  background: var(--color-ink);
-  color: var(--color-cream);
-}
 .first {
   min-height: min(100svh, 920px);
   padding: 104px 0 0;
@@ -688,12 +674,6 @@ main.story.deck .veil {
   height: var(--h);
   background: var(--color-deep);
 }
-.half .card {
-  margin-top: 30px;
-}
-.half .card + .row {
-  margin-top: 32px;
-}
 .ask {
   display: grid;
   grid-template-columns: 176px 1fr;
@@ -728,14 +708,6 @@ main.story.deck .veil {
 @keyframes turn {
   to {
     transform: rotate(360deg);
-  }
-}
-@keyframes ride {
-  from {
-    transform: rotate(var(--a)) translateY(calc(var(--u) * -3)) rotate(calc(-1 * var(--a)));
-  }
-  to {
-    transform: rotate(calc(var(--a) + 360deg)) translateY(calc(var(--u) * -3)) rotate(calc(-1 * var(--a) - 360deg));
   }
 }
 .things {
@@ -845,38 +817,6 @@ main.story.deck .veil {
   }
   .thing {
     font-size: 0.9375rem;
-  }
-}
-
-/* ---------- the chart that is a coaster ---------- */
-.strip {
-  width: 100%;
-  height: auto;
-  display: block;
-  overflow: visible;
-}
-.strip path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.strip text {
-  fill: currentcolor;
-}
-@media (max-width: 600px) {
-  .strip {
-    margin-bottom: 14px;
-  }
-  .strip .hours {
-    font-size: 38px;
-    transform: translateY(15px);
-  }
-  .strip .ends {
-    font-size: 40px;
-  }
-  .strip [data-odd],
-  .strip .ends tspan {
-    display: none;
   }
 }
 /* While you carry a thing, the chart comes to you, so there's always an hour to drop it on. */
@@ -1036,9 +976,6 @@ input[type='range']::-moz-range-thumb {
 .runs-ok {
   fill: var(--color-green);
 }
-.night:not(.burn) .runs-ok {
-  fill: var(--color-sage);
-}
 .runs-again {
   fill: var(--color-yellow);
   stroke: #171b1d;
@@ -1170,9 +1107,6 @@ input[type='range']::-moz-range-thumb {
   border-radius: 4px;
   background: var(--color-brick);
 }
-.night:not(.burn) .shares-bar i {
-  background: var(--color-yellow);
-}
 .shares b {
   white-space: nowrap;
 }
@@ -1215,9 +1149,6 @@ table.plain {
 .plain td.num {
   white-space: nowrap;
 }
-.night .plain td.num {
-  font-weight: 600;
-}
 
 /* ---------- app pages ---------- */
 .sheetpage {
@@ -1231,7 +1162,7 @@ table.plain {
   min-width: 0;
 }
 /* On a very wide screen the words stay together and the color goes on. */
-.sheetpage > :not(.night) {
+.sheetpage > {
   max-width: 1500px;
 }
 .sheetpage h2 {
@@ -1255,10 +1186,6 @@ table.plain {
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
-.sheetpage h2.clubcode {
-  font-size: clamp(38px, 4.3vw, 62px);
-  white-space: nowrap;
-}
 .sheetpage .two > div:not(.stack) > h2 {
   margin-bottom: 12px;
 }
@@ -1273,25 +1200,6 @@ table.plain {
   list-style: disc;
 }
 /* A part of a page that matters more gets a color from edge to edge. */
-.night {
-  margin-inline: calc(-1 * var(--side));
-  padding: clamp(48px, 5.4vw, 76px) var(--side);
-  background: var(--color-green);
-  color: var(--color-cream);
-}
-.night.burn {
-  background: var(--color-yellow);
-  color: var(--color-ink);
-}
-.night + .night {
-  margin-top: calc(-1 * clamp(52px, 6vw, 84px));
-}
-.night:last-child {
-  margin-bottom: calc(-1 * clamp(64px, 7vw, 104px));
-}
-.night :is(.text, .tag, .code, .box, .tk, dialog) {
-  color: var(--color-ink);
-}
 .two {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1340,12 +1248,6 @@ table.plain {
 .good {
   border-color: var(--color-leaf);
 }
-.night:not(.burn) .warn {
-  border-color: var(--color-yellow);
-}
-.night:not(.burn) .good {
-  border-color: var(--color-sage);
-}
 .segment,
 .choice {
   position: relative;
@@ -1384,8 +1286,7 @@ table.plain {
   background: var(--color-ink);
 }
 .choice label,
-.pills label,
-.swatches label {
+.pills label {
   position: relative;
   cursor: pointer;
 }
@@ -1659,9 +1560,6 @@ table.plain {
   transform-origin: 0 100%;
   background: var(--color-yellow);
 }
-.night.burn .tk-stub {
-  background: var(--color-mint);
-}
 .tk-stub[data-torn] {
   cursor: default;
 }
@@ -1685,102 +1583,7 @@ table.plain {
   margin: 0;
   overflow-wrap: anywhere;
 }
-.stickers {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-.sticker {
-  position: relative;
-  width: 112px;
-  height: 112px;
-  border-radius: 99px;
-  border: 5px solid #ffffff;
-  display: grid;
-  place-items: center;
-  background: var(--s);
-  box-shadow: 4px 6px 0 rgb(20 16 8 / 0.2);
-}
-.sticker svg {
-  width: 76px;
-  height: 76px;
-}
-button.sticker[aria-pressed='true'] {
-  outline: 5px solid var(--color-ink);
-}
-.peel {
-  display: block;
-  overflow: visible;
-  touch-action: none;
-  cursor: grab;
-  flex: none;
-}
-.tickets {
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-}
-.tickets li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
-  align-items: center;
-  border-top: 2px solid var(--color-ink);
-  padding: 14px 0;
-  max-width: none;
-}
-.tickets li > div {
-  flex: 1 1 280px;
-}
-.tickets .peel {
-  cursor: default;
-}
-.swatches {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.swatches legend {
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-.swatches span {
-  display: grid;
-  place-items: center;
-  width: min(56px, 12.6vw);
-  height: min(56px, 12.6vw);
-  border: 2px solid var(--color-ink);
-  border-radius: 99px;
-}
 /* In the color of the words around it, so it shows on dark and on light. */
-.swatches input:checked + span {
-  outline: 4px solid currentcolor;
-  outline-offset: 2px;
-}
-.swatches input:focus-visible + span {
-  box-shadow:
-    0 0 0 9px var(--color-ink),
-    0 0 0 13px var(--color-peach);
-}
-.code-in {
-  font-size: 34px;
-  font-weight: 600;
-  text-transform: uppercase;
-  max-width: 280px;
-}
-.shared {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 20px;
-  max-width: 900px;
-}
 .numbers {
   display: flex;
   flex-wrap: wrap;

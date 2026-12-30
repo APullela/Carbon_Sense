@@ -4,7 +4,7 @@
 import { chromium } from '@playwright/test';
 const port = process.argv[2] ?? 3000,
   site = `http://localhost:${port}`,
-  PAGES = '/ /repeats /scan /clean-hours /home /learn /demo /club /how-we-know /about /privacy'.split(' '),
+  PAGES = '/ /repeats /scan /clean-hours /home /learn /demo /how-we-know /about /privacy'.split(' '),
   SCENES = 'start projects reveal gate reads proof clean give yours'.split(' '),
   browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] }),
   wait = (ms) => new Promise((r) => setTimeout(r, ms));

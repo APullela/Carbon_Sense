@@ -47,7 +47,7 @@
   letter-spacing: -0.025em;
   overflow-wrap: break-word;
 }
-:is(.sky, .learn, .look, .sheetpage, .after) h2:not(.repo, .clubcode) {
+:is(.sky, .learn, .look, .sheetpage, .after) h2:not(.repo) {
   font-family: 'Special Gothic Expanded One', var(--font-word);
   font-weight: 400;
   letter-spacing: -0.02em;
@@ -73,24 +73,6 @@ main > .sky::after {
   background: repeating-linear-gradient(90deg, var(--color-heat) 0 22px, transparent 22px 36px);
   pointer-events: none;
 }
-/* The club's pin lies on the corner of its board. */
-.club-picture {
-  position: relative;
-  width: min(100%, calc(66 * var(--vh, 1svh)));
-  margin-inline: auto;
-}
-.pin {
-  position: absolute;
-  z-index: 2;
-  right: max(-9%, calc(-0.6 * var(--side)));
-  bottom: -12%;
-  width: 46%;
-  aspect-ratio: 4 / 5;
-  filter: drop-shadow(0 18px 22px rgb(3 7 9 / 0.55));
-}
-.pin:empty {
-  pointer-events: none;
-}
 /* The last thing on every page: the logo as an enamel badge, and the name in white. */
 .wordmark {
   margin-top: clamp(28px, 4vw, 56px);
@@ -100,6 +82,7 @@ main > .sky::after {
 }
 .wordmark-in {
   display: flex;
+  flex-wrap: wrap; /* only when somebody asks for more room between letters */
   align-items: center;
   justify-content: space-between;
   font:
@@ -154,7 +137,7 @@ main > .sky::after {
   min-height: 400px;
   margin-top: clamp(32px, 5vw, 72px);
 }
-.fan h2:not(.repo, .clubcode) {
+.fan h2:not(.repo) {
   margin: 0;
   font-size: clamp(26px, 3.1vw, 46px);
   line-height: 1.08;
@@ -939,102 +922,17 @@ dialog.sheet.find {
   background: var(--color-ink);
   color: var(--color-cream);
 }
-.crowd-field {
-  position: absolute;
-  inset: 0;
-}
 /* The words stand in a dark pool, so a sticker that flies by never makes them hard to read. */
-.crowd-words {
-  position: relative;
-  display: grid;
-  gap: 22px;
-  justify-items: center;
-  width: min(100%, 860px);
-  padding: 84px 24px;
-  text-align: center;
-  background: radial-gradient(closest-side, var(--color-ink) 78%, transparent);
-}
-.crowd-words h2 {
-  max-width: 16ch;
-}
-.crowd-words .line {
-  justify-content: center;
-}
 /* As tall with a sticker as without one, so nothing below jumps. */
-.crowd-pick {
-  display: grid;
-  gap: 8px;
-  place-items: center;
-  align-content: center;
-  min-height: 200px;
-}
-.crowd-ask {
-  display: grid;
-  place-items: center;
-  width: 142px;
-  height: 142px;
-  margin: 4px;
-  border: 3px dashed #5b6f7a;
-  border-radius: 50%;
-  font:
-    400 64px / 1 'Special Gothic Expanded One',
-    var(--font-word);
-}
-.crowd-got {
-  display: block;
-  animation: crowd-got 500ms var(--ease);
-}
-@keyframes crowd-got {
-  from {
-    opacity: 0;
-    transform: scale(0.5) rotate(-24deg);
-  }
-}
 @media (max-width: 700px) {
   .crowd {
     min-height: 780px;
   }
-  .crowd-words {
-    padding-block: 72px;
-    background: linear-gradient(transparent, var(--color-ink) 13% 87%, transparent);
-  }
-  .crowd-pick {
-    min-height: 224px;
-  }
-  /* Room for two buttons, so the first one stays under the finger. */
-  .crowd-words .line {
-    align-content: start;
-    min-height: 116px;
-  }
-}
-.crowd-wall {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 18px;
-  padding: 18px;
-  place-items: center;
-}
-.crowd-wall img {
-  width: 72px;
-  height: 72px;
 }
 @media (forced-colors: active) {
   .crowd {
     border: 1px solid;
   }
-  .crowd-field {
-    display: none;
-  }
-}
-.meet {
-  display: grid;
-  gap: 24px;
-}
-.meet-head {
-  display: grid;
-  gap: 10px;
 }
 .meet-card {
   display: grid;
@@ -1044,142 +942,12 @@ dialog.sheet.find {
   background: var(--color-ink);
   color: var(--color-cream);
 }
-.meet-now {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 18px clamp(28px, 5vw, 80px);
-}
-.sheetpage .meet-clock {
-  font:
-    400 clamp(64px, 10.5vw, 168px) / 0.9 'Special Gothic Expanded One',
-    var(--font-word);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
-  /* As wide as the longest time, so the words beside it stand still. */
-  min-width: 3.7em;
-}
-.meet-say {
-  display: grid;
-  gap: 14px;
-  justify-items: start;
-  /* Room for the longest step, so the road below stays where it is. */
-  min-height: 9.5rem;
-  align-content: center;
-}
-.meet-say h3 {
-  margin-bottom: 8px;
-  font: 600 clamp(24px, 2.6vw, 38px) / 1.1 var(--font-word);
-  letter-spacing: -0.03em;
-}
-.meet-road {
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.meet-road li {
-  flex: var(--min) 1 0;
-  /* The shortest step still has room for its longest word. */
-  min-width: 5.2em;
-  color: var(--color-sage);
-  font-size: 1.0625rem;
-  line-height: 1.3;
-}
-.meet-road :is(b, span) {
-  display: block;
-}
-.meet-road li[aria-current] {
-  color: var(--color-cream);
-}
-.meet-road i {
-  position: relative;
-  display: block;
-  height: 34px;
-  margin-bottom: 12px;
-  overflow: hidden;
-  background: var(--color-leaf);
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--color-heat);
-    transform: scaleX(var(--p));
-    transform-origin: 0 50%;
-    transition: transform 0.5s linear;
-  }
-  /* The dashes in the middle of the road. */
-  &::after {
-    content: '';
-    position: absolute;
-    inset: calc(50% - 1.5px) 0 auto;
-    height: 3px;
-    background: repeating-linear-gradient(90deg, var(--color-cream) 0 14px, transparent 14px 26px);
-  }
-}
-.meet-keys {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 18px;
-}
-.meet-keys .pills {
-  margin: 0;
-}
-.meet .pills input + span {
-  background: #25323a;
-  color: var(--color-cream);
-}
-.meet .pills label:hover input:not(:checked) + span {
-  background: #35464f;
-}
-.meet .pills input:checked + span {
-  background: var(--color-cream);
-  color: var(--color-ink);
-}
 .meet-card :is(.pills input:focus-visible + span, a:focus-visible, button:focus-visible) {
   outline-color: var(--color-cream);
-}
-@media (max-width: 860px) {
-  .meet-now {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .meet-say {
-    min-height: 11.5rem;
-    align-content: start;
-  }
-  .meet-road {
-    flex-direction: column;
-    gap: 14px;
-  }
-  .meet-road li {
-    flex: none;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 12px;
-  }
-  .meet-road i {
-    grid-column: 1 / -1;
-    height: 14px;
-    margin-bottom: 7px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .meet-road i::before {
-    transition: none;
-  }
 }
 @media (forced-colors: active) {
   .meet-card {
     border: 1px solid;
-  }
-  .meet-road i {
-    border: 1px solid;
-    &::before {
-      background: Highlight;
-      forced-color-adjust: none;
-    }
   }
 }
 /* The clock of a running meeting, in a corner of the other pages. */
@@ -1217,21 +985,6 @@ dialog.sheet.find {
   }
 }
 /* One page of paper. All its sizes hang on the letter size, so the picture and the print are the same page. */
-.onpaper {
-  display: grid;
-  gap: 28px clamp(28px, 5vw, 80px);
-  align-items: center;
-  margin-top: clamp(48px, 6vw, 90px);
-  > div:first-child {
-    display: grid;
-    justify-items: start;
-    gap: 14px;
-    p {
-      max-width: 40ch;
-      margin: 0;
-    }
-  }
-}
 .onpaper-look {
   container-type: inline-size;
   height: clamp(300px, 34vw, 470px);
@@ -1296,65 +1049,6 @@ dialog.sheet.find {
   }
   :is(th, td):first-child {
     width: 50%;
-  }
-}
-.sheet-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-}
-.sheet-line {
-  display: flex;
-  flex: 1 1 40%;
-  gap: 0.6em;
-  align-items: end;
-  min-height: 2.5em;
-  i {
-    flex: 1;
-    border-bottom: 1px solid #8fa3ad;
-  }
-}
-.sheet-line[data-long] {
-  flex-basis: 100%;
-}
-.sheet-two {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 1.6em;
-}
-.sheet-code {
-  display: flex;
-  gap: 0.5em;
-  align-items: center;
-  margin-top: 0.9em;
-  span {
-    margin-right: 0.6em;
-  }
-  i {
-    width: 2.4em;
-    aspect-ratio: 1;
-    border: 1px solid #12181b;
-    border-radius: 0.3em;
-  }
-}
-.sheet[data-print] {
-  display: none;
-}
-@media print {
-  .onpaper {
-    display: none;
-  }
-  .sheet[data-print] {
-    display: block;
-    font-size: 11.5pt;
-  }
-  body:has(> .sheet[data-print]) > :not(.sheet[data-print]) {
-    display: none !important;
-  }
-}
-@media (width >= 900px) {
-  .onpaper {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
 /* What this browser remembers, as a list that can be emptied. */

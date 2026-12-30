@@ -12,7 +12,6 @@ import { preload } from 'react-dom';
 import { Arrive } from '@/components/Arrive';
 import { Ground } from '@/components/Ground';
 import { Lights } from '@/components/Lights';
-import { MeetingSign } from '@/components/MeetingSign';
 import { Offline } from '@/components/Offline';
 import { Rest } from '@/components/Rest';
 import { SiteNav } from '@/components/SiteNav';
@@ -45,7 +44,6 @@ export default function Layout({ children }: { children: ReactNode }) {
         <Offline />
         {children}
         <Arrive />
-        <MeetingSign />
         <noscript>
           <p className="no-code">
             JavaScript is off in this browser. You can read the pages, but the tools and the lights need it.

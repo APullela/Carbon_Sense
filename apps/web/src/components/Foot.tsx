@@ -11,7 +11,6 @@ export const LINKS = [
   ['Learn', '/learn'],
   ['How we know', '/how-we-know'],
   ['Demo', '/demo'],
-  ['Clubs', '/club'],
   ['About', '/about'],
   ['Privacy', '/privacy'],
 ] as const;

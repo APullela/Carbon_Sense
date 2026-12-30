@@ -16,7 +16,6 @@ const NAMES: Record<string, string> = {
   '/learn': 'Learn',
   '/how-we-know': 'How we know',
   '/demo': 'Demo',
-  '/club': 'Clubs',
   '/about': 'About',
   '/privacy': 'Privacy',
 };

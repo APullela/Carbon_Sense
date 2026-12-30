@@ -1,5 +1,12 @@
 # Decisions
 
+## Features the team gave up, December 29, 2026
+
+The team asked for much shorter code (45,242 lines at the start) and chose what to give up for it. Each piece goes completely, in a commit of its own. This replaces "never remove a feature" for the named pieces only. Where this disagrees with something further down, this counts. `SPEC.md`, `REVIEW.md`, `IMPROVE.md`, `PROOF.md` and older entries keep describing the old pieces, because they are the record.
+
+- **Clubs went first**: the club pages, stickers, the meeting clock and its sheet, shared tickets, the owner's page, the database and the daily tidy-up. The database and the tidy-up served nothing else, so `DATABASE_URL`, `CRON_SECRET` and `OWNER_KEY` do nothing any more. New grid numbers still come once an hour.
+- **A flight of lights that was never pushed** ("one board at a time") was dropped too, because the lights are being given up.
+
 ## The logo is an enamel badge, December 29, 2026
 
 The owner asked for the logo as a ReactDrops enamel badge, and said that it disappeared. The big name at the end of the pages was dark glass on a dark floor.

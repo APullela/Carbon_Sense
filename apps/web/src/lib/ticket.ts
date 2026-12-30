@@ -5,7 +5,7 @@ import { RULES } from '@cs/scan/rules';
 import type { Proof } from './local';
 /** What it takes to show a proof, without its 24 measurements. */
 export type Shown = Pick<Proof, 'how' | 'percent' | 'before' | 'after'>;
-/** A ticket from a club or the front page, in the shape the rest of the site uses. */
+/** A saved ticket, in the shape the rest of the site uses. */
 export function shown(t: {
   rule: RuleId;
   runs: Runs;
@@ -98,14 +98,6 @@ export const change = (p: { low: number; high: number }) =>
       ? `${pct({ low: -p.high, high: -p.low })} more`
       : `${pct(p)} less`;
 export const ruleName = (r: RuleId) => RULES[r].name;
-const b64 = (s: string) =>
-  btoa(String.fromCharCode(...new TextEncoder().encode(s)))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-/** A ticket as text, to carry it from the helper to a club. It holds numbers only. */
-export const toCode = (t: Ticket) =>
-  `CS1.${b64(JSON.stringify({ r: t.rule, u: t.runs, h: t.proof.how, m: t.proof.machine, a: t.proof.at, f: t.proof.fix, p: t.proof.pairs.map((x) => x.map((v) => Number(v.toPrecision(5)))) }))}`;
 /** 1200 by 630, ready to send to a friend. */
 export function picture(t: Ticket, file: string | null) {
   const c = document.createElement('canvas');

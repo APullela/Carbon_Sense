@@ -3,7 +3,7 @@ export const GIVE = [
   {
     name: 'Green Software Foundation',
     does: 'Help write the standards for green software.',
-    week: 'Read one open discussion and add what your club has seen.',
+    week: 'Read one open discussion and add what you have seen.',
     url: 'https://greensoftware.foundation',
   },
   {
@@ -33,7 +33,7 @@ export const GIVE = [
   {
     name: 'Green Web Foundation',
     does: 'Help estimate the carbon cost of websites.',
-    week: 'Check your school club’s site with CO2.js.',
+    week: 'Check your school’s site with CO2.js.',
     url: 'https://github.com/thegreenwebfoundation/co2.js',
   },
   {

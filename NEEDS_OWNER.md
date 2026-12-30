@@ -9,10 +9,10 @@ Nothing here is urgent, and the site works on your computer without any of it.
 
 ## The moving pieces from ReactDrops aren't on GitHub
 
-The moving main button, the living map lines, the rings on the About page, the enamel pin, the flying stickers on the clubs page, the logo badge at the end of the pages, the fan of cards, the ribbed glass on the About page, the water on the privacy page, the small hills and the balls on the 404 page come from ReactDrops and work on this computer. Their license allows using it in a website, also a free or paid one. But it says you may not publish or share the source code as something others can reuse, and a public repo with an MIT license comes close to that. It doesn't say clearly that this is allowed, so Claude didn't push it.
+The moving main button, the living map lines, the rings on the About page, the logo badge at the end of the pages, the fan of cards, the ribbed glass on the About page, the water on the privacy page, the small hills and the balls on the 404 page come from ReactDrops and work on this computer. Their license allows using it in a website, also a free or paid one. But it says you may not publish or share the source code as something others can reuse, and a public repo with an MIT license comes close to that. It doesn't say clearly that this is allowed, so Claude didn't push it.
 
-- The code is only on this computer, in `apps/web/src/lab/`. **Keep a copy.** If it's gone, get it again with `npx shadcn@latest add https://reactdrops.dev/r/chromatic-button.json` in an empty folder and copy the files there. The others are called `topographic-flow`, `enamel-badge`, `refracted-text`, `shape-physics`, `fan-gallery`, `fluid-ripples`, `radial-echo`, `depth-field`, `fractal-glass` and `topographic-terrain`; each has its own folder in there. From `refracted-text.css` we took out the two built-in fonts, because our site blocks fonts of that kind.
-- Whoever copies the repo from GitHub sees plain stand-ins instead: a still button, still map lines, a picture of the logo badge, a plain row of cards, and no pin, water, hills or balls. A site that is built from GitHub, for example by Vercel, would show those too.
+- The code is only on this computer, in `apps/web/src/lab/`. **Keep a copy.** If it's gone, get it again with `npx shadcn@latest add https://reactdrops.dev/r/chromatic-button.json` in an empty folder and copy the files there. The others are called `topographic-flow`, `enamel-badge`, `shape-physics`, `fan-gallery`, `fluid-ripples`, `radial-echo`, `fractal-glass` and `topographic-terrain`; each has its own folder in there.
+- Whoever copies the repo from GitHub sees plain stand-ins instead: a still button, still map lines, a picture of the logo badge, a plain row of cards, and no water, hills or balls. A site that is built from GitHub, for example by Vercel, would show those too.
 - [ ] **Ask ReactDrops in writing** if the code of these pieces may be in your public repo. If they say yes, take the line `apps/web/src/lab/` out of `.gitignore`, keep the license text in every file, and say in the README that this folder isn't under the MIT license.
 
 ## Before anybody else sees it
@@ -61,7 +61,7 @@ Groq's site says it keeps nothing by default, except for up to 30 days when it l
 
 ## Putting it online
 
-Do this when you decide the site should be public. It's free to start.
+Done: you put it at https://carbonsense-lac.vercel.app. These were the steps, in case you need them again.
 
 1. Go to vercel.com and sign in with your GitHub account.
 2. Press **Add New**, then **Project**, and pick `Carbon_Sense`.
@@ -73,28 +73,16 @@ That's all the site needs. The next ones are extras. You add them in Vercel unde
 
 | Extra                    | What it turns on                                         | Name in Vercel      | Where it comes from                                                                                    |
 | ------------------------ | -------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------ |
-| Clubs                    | Club pages and shared tickets                            | `DATABASE_URL`      | Make a free database at neon.com and copy its connection address                                       |
-| Daily tidy-up            | Removes clubs nobody used for a year                     | `CRON_SECRET`       | Any long random words you make up                                                                      |
 | The AI that reads checks | Says which jobs are safe to skip                         | `GROQ_API_KEY`      | The same key as in `.env.local`                                                                        |
 | Ask Claude               | A fix written by Claude for code our templates can't fix | `ANTHROPIC_API_KEY` | console.anthropic.com. **This costs money**, a few cents for each fix. Set a monthly limit there first |
 
 About Ask Claude: Anthropic keeps what is sent for 30 days with the model we use. The site tells people that before they say yes. It hasn't been tried with a real key, so test it once yourself.
 
-The site was built from a clean copy, starting in `apps/web`, the way Vercel does it. Vercel itself and a Neon database haven't been tried. The database code was tested on this computer, with a small database of the same kind.
+The site was built from a clean copy, starting in `apps/web`, the way Vercel does it. On Vercel the pages open.
 
 ## Check a few of the scanner's finds
 
 Claude sorted all the finds in well-known code into worth a look, too small and wrong. A person should check some of them, because the site says nobody has yet. The list is in `docs/scanner-on-real-code.md`.
-
-## Looking at shared tickets
-
-Visitors can show a proof to everybody, on the Clubs page. Nobody else sees it until you say yes.
-
-1. In Vercel, add `OWNER_KEY` the same way as the extras above. Make up at least 16 letters, and keep them to yourself.
-2. Open your site's address with `/owner` at the end, and type the same words.
-3. Press **Show it** or **Delete it** for each ticket. The page is also where you take one off again later.
-
-Without `OWNER_KEY`, tickets wait and none of them show.
 
 ## Putting the helper in the npm store
 

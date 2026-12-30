@@ -18,11 +18,9 @@ export const PATHS = [
   '/home',
   '/learn',
   '/how-we-know',
-  '/club',
   '/about',
   '/privacy',
   '/demo',
-  '/owner',
 ];
 export const IDS = ['start', 'projects', 'reveal', 'gate', 'reads', 'proof', 'clean', 'give', 'yours'];
 
@@ -44,21 +42,6 @@ export async function hold(page: Page, name: string, ms = 1300) {
   await page.waitForTimeout(ms);
   await page.mouse.up();
 }
-/** A ticket code with real-looking runs, for trying clubs. */
-export const ticketCode = (n: number, o: object = {}) =>
-  'CS1.' +
-  Buffer.from(
-    JSON.stringify({
-      r: 'parse-in-loop',
-      u: 'hourly',
-      h: 'measured',
-      m: 'Apple M5',
-      a: new Date().toISOString(),
-      f: n.toString(16).padStart(32, '0'),
-      p: Array.from({ length: 12 }, (_, i) => [1 + i / 1000, 0.25 + i / 1000]),
-      ...o,
-    }),
-  ).toString('base64url');
 /** How many pixels the page is from the place where the menu stops for a part. In 3D that is where its picture is whole and its words are near. */
 export const there = (page: Page, id: string) =>
   page.locator(`#${id}`).evaluate((e) => {

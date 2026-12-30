@@ -10,8 +10,6 @@ test('the main button of each page is a real button or link, and there is only o
     ['/', 'Find repeats'],
     ['/repeats', 'Find repeats'],
     ['/scan', 'Choose a folder'],
-    ['/club', 'Make a club as the peach fox'],
-    ['/owner', 'Open the list'],
     ['/nope', 'Find repeats'],
   ] as const) {
     await page.goto(path);

@@ -77,8 +77,8 @@ export default function About() {
           <p>
             The letters are Geist and Geist Mono, by Vercel, and Special Gothic Expanded One for the titles. Every
             picture made of lights is drawn by our own code. The main buttons, the map lines and the rings behind the
-            pages, the club pin, the flying stickers, the glass name, the fan of cards, the ribbed glass, the water and
-            the small hills come from <a href="https://reactdrops.dev">ReactDrops</a>. Made for Technovation 2027.
+            pages, the logo badge, the fan of cards, the ribbed glass, the water and the small hills come from{' '}
+            <a href="https://reactdrops.dev">ReactDrops</a>. Made for Technovation 2027.
           </p>
         </section>
       </div>

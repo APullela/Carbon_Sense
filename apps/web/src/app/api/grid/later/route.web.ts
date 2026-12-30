@@ -6,7 +6,7 @@ export async function GET() {
   try {
     const r = await fetch(`${BASE}/carbon/forecast?hours=72`, {
       signal: AbortSignal.timeout(70_000),
-      next: { revalidate: 3600, tags: ['grid'] },
+      next: { revalidate: 3600 },
     });
     if (!r.ok) throw new Error(String(r.status));
     const later = laterFromTeam(await r.json());

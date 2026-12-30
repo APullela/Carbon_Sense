@@ -4,6 +4,8 @@
 
 ![The ride: the page tilts into 3D, the ferris wheel stands up, and a roller coaster shows the next 24 hours of the grid](reference/ride-1.png)
 
+> **Changed on December 29, 2026:** the team gave up some of the features below to make the code much shorter. The list is at the top of [DECISIONS.md](DECISIONS.md). This plan keeps describing them, because it is the record.
+
 This file tells Claude Code what to build. The picture above is not a drawing. It is a screenshot of a working demo in `reference/`.
 
 ### What's in this folder

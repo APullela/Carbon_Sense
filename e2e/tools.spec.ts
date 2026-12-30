@@ -1,6 +1,6 @@
 import { expect, type Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { hold, listen, ticketCode, test } from './help';
+import { hold, listen, test } from './help';
 
 test('Clean hours answers, and makes a calendar file and a cron line', async ({ page }) => {
   await page.goto('/clean-hours');
@@ -131,93 +131,6 @@ test('At home keeps your number, and refuses a silly one', async ({ page }) => {
   await expect(page.getByText('Type an energy use between')).toBeVisible();
 });
 
-for (const [how, on] of [
-  ['with a database', true],
-  ['when it turns out to be closed', false],
-] as const)
-  test(`the club page has its words at once, ${how}`, async ({ page }) => {
-    let go = () => {};
-    const wait = new Promise<void>((r) => (go = r));
-    await page.route('**/api/club', async (r) => {
-      await wait;
-      await r.fulfill({ json: { on } });
-    });
-    await page.goto('/club');
-    const make = page.getByRole('button', { name: /^Make a club/ });
-    await expect(make).toBeVisible(); // nobody has answered yet
-    const top = () => page.locator('h1').evaluate((h) => Math.round(h.getBoundingClientRect().top)),
-      was = await top();
-    go();
-    if (on) {
-      await page.waitForTimeout(500);
-      expect(await top()).toBe(was);
-    } else {
-      await expect(page.getByText('Clubs aren’t open yet.')).toBeVisible();
-      await expect(make).toHaveCount(0);
-    }
-  });
-test('two people share a club from start to finish', async ({ browser }) => {
-  const a = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(),
-    b = await (await browser.newContext({ baseURL: 'http://localhost:3050' })).newPage(),
-    bad = listen(a);
-  await a.goto('/club');
-  await a.getByRole('radio', { name: 'Peach' }).first().check({ force: true });
-  await a.getByRole('button', { name: /^Make a club/ }).dblclick(); // twice by mistake still makes one
-  await expect(a.locator('.clubcode')).toBeVisible();
-  const code = (await a.locator('.clubcode').textContent())!;
-  await b.clock.install();
-  await b.goto('/club');
-  await b.getByLabel('The six letters').fill(code.toLowerCase());
-  await b.getByRole('button', { name: 'Open it' }).click();
-  await expect(b.locator('.clubcode')).toBeVisible(); // the page before has the same colors to choose from
-  await b.getByRole('radio', { name: 'Mint' }).check({ force: true });
-  await b.getByRole('button', { name: /^Join as the mint/ }).click();
-  await b.getByLabel('Add a ticket').fill(ticketCode(Date.now()));
-  await b.getByRole('button', { name: 'Add it' }).click();
-  await expect(b.getByText('1 proved fix.')).toBeVisible();
-  await expect(b.getByRole('button', { name: /^Remove/ })).toHaveCount(0);
-  await a.reload();
-  await expect(a.getByText('1 proved fix.')).toBeVisible();
-  await expect(a.getByRole('img', { name: /with 1 light lit/ })).toBeVisible();
-  await expect(a.locator('.tickets li').first()).toContainText(/(\d k?g|a gram) of CO₂ a year\./);
-  await a.locator('.tickets').getByRole('button', { name: 'Remove' }).click();
-  await expect(a.getByText('No proved fixes yet.')).toBeVisible();
-  await hold(a, 'Hold to delete this club');
-  await expect(a.getByRole('button', { name: /^Make a club/ })).toBeVisible();
-  // The other person still has the page open. It asks again every half a minute.
-  await b.clock.fastForward(31_000);
-  await expect(b.getByText('There’s no club with that code. This is the club as we last saw it.')).toBeVisible();
-  await b.reload();
-  await expect(b.getByText('There’s no club with that code.')).toBeVisible();
-  expect(bad).toEqual([]);
-});
-
-test('the sheet for a club meeting is printed alone, on one page', async ({ page }) => {
-  // The real print window would wait for a person.
-  await page.addInitScript(() => {
-    window.print = () => void document.documentElement.setAttribute('data-asked', '');
-  });
-  await page.goto('/club');
-  await page.getByRole('radio', { name: '30 minutes' }).check({ force: true });
-  await page.getByRole('button', { name: 'Print the sheet' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-asked', '');
-  const paper = page.locator('.sheet[data-print]');
-  await expect(paper).toBeHidden();
-  await page.emulateMedia({ media: 'print' });
-  await expect(paper).toBeVisible();
-  await expect(paper).toContainText('CarbonSense, 30 minutes');
-  await expect(paper.locator('.sheet-min').last()).toHaveText('26 to 30 min');
-  await expect(page.locator('main')).toBeHidden();
-  for (const format of ['Letter', 'A4']) {
-    // `null` lets the PDF choose paper by itself.
-    await page.emulateMedia({ media: null });
-    await page.getByRole('button', { name: 'Print the sheet' }).click();
-    const pdf = (await page.pdf({ format })).toString('latin1');
-    expect(pdf.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
-    // Once it is printed, the page is a page again.
-    await expect(paper).toHaveCount(0);
-  }
-});
 test('the privacy page shows what this browser remembers, and forgets it', async ({ page }) => {
   await page.goto('/privacy');
   const box = page.locator('#kept');
@@ -225,125 +138,20 @@ test('the privacy page shows what this browser remembers, and forgets it', async
   await page.evaluate(() => {
     localStorage.setItem('cs-last', 'a/b');
     localStorage.setItem('cs-home', '{"dryer":{"kwh":3,"hours":1}}');
-    localStorage.setItem('cs-club:ABCDEF', '{"key":"hush"}');
     localStorage.setItem('not-ours', '1');
   });
   await page.reload();
-  await expect(box.locator('.kept-n')).toHaveText('3');
-  await expect(box).not.toContainText('hush');
+  await expect(box.locator('.kept-n')).toHaveText('2');
   await box.getByRole('button', { name: 'Forget: The last project you looked up' }).click();
-  await expect(box.locator('.kept-n')).toHaveText('2');
-  // The key of a club can't come back, so it takes a second press.
-  await box.getByRole('button', { name: 'Forget: Your place in the club ABCDEF' }).click();
-  await expect(box.locator('.kept-n')).toHaveText('2');
-  await box.getByRole('button', { name: 'Forget it for good' }).click();
   await expect(box.locator('.kept-n')).toHaveText('1');
   await box.getByRole('button', { name: 'Forget: Your machines at home' }).click();
   await expect(box).toContainText('Nothing.');
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(['not-ours']);
 });
-test('a club meeting has a clock that goes on while you look at another page', async ({ page }) => {
-  const bad = listen(page),
-    card = page.locator('.meet-card'),
-    clock = card.getByRole('timer');
-  await page.clock.install({ time: new Date('2026-12-29T10:00:00') });
-  await page.goto('/club');
-  await card.getByRole('radio', { name: '30 minutes' }).check({ force: true });
-  await expect(clock).toHaveText('3:00');
-  await expect(card.getByRole('link', { name: 'Play: be the gate' })).toHaveAttribute('href', '/learn#be-the-gate');
-  await card.getByRole('button', { name: 'Start the clock' }).click();
-  await page.clock.fastForward(60_000);
-  await expect(clock).toHaveText('2:00');
-  await card.getByRole('button', { name: 'Next step' }).click();
-  await expect(card.getByRole('heading', { name: 'Look inside a project' })).toBeVisible();
-  await expect(clock).toHaveText('6:00');
-  await card.getByRole('link', { name: 'Open Repeats' }).click();
-  await expect(page).toHaveURL(/\/repeats/);
-  await page.clock.fastForward(120_000);
-  // The clock goes along in a corner, and leads back.
-  const sign = page.getByRole('link', { name: 'Your meeting: Look inside a project' });
-  await expect(sign).toContainText(/(4:00|3:5\d)$/);
-  await sign.click();
-  await expect(page).toHaveURL(/\/club#meeting$/);
-  await expect(sign).toHaveCount(0);
-  await expect(clock).toHaveText(/^(4:00|3:5\d)$/);
-  await expect(clock).toBeInViewport();
-  await card.getByRole('button', { name: 'Pause' }).click();
-  const was = await clock.textContent();
-  await page.clock.fastForward(300_000);
-  await expect(clock).toHaveText(was!);
-  for (let i = 0; i < 4; i++) await card.getByRole('button', { name: 'Next step' }).click();
-  await expect(card.getByRole('heading', { name: 'That was the meeting' })).toBeVisible();
-  await card.getByRole('button', { name: 'Start over' }).click();
-  await expect(clock).toHaveText('3:00');
-  // A code that is too short says so beside its own field.
-  await page.getByLabel('The six letters').fill('AB');
-  await page.getByRole('button', { name: 'Open it' }).click();
-  await expect(page.locator('.sheetpage').getByText('A club code has six letters.')).toBeVisible();
-  expect(bad).toEqual([]);
-});
-
-test('48 stickers: the page picks one, and taking it puts it on the club you are about to make', async ({ page }) => {
-  const bad = listen(page);
-  await page.goto('/club');
-  const crowd = page.locator('.crowd');
-  await expect(crowd.getByRole('heading')).toHaveText('48 stickers. Which one is your club?');
-  await crowd.getByRole('button', { name: 'Pick one for me' }).click();
-  const first = await crowd.locator('.crowd-pick').innerText();
-  await crowd.getByRole('button', { name: 'Pick another' }).click();
-  await expect(crowd.locator('.crowd-pick')).not.toHaveText(first.trim());
-  const name = (await crowd.locator('.crowd-pick').innerText()).trim();
-  await crowd.getByRole('button', { name: 'Take this one' }).click();
-  const make = page.getByRole('button', { name: `Make a club as the ${name.toLowerCase()}` });
-  await expect(make).toBeFocused();
-  await expect(make).toBeInViewport();
-  expect(bad).toEqual([]);
-});
-
-test('a shared ticket shows to everybody only after the owner says yes', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'all browsers share one small database here');
-  const bad = listen(page),
-    seen = page.getByText('Shared by visitors.');
-  await page.goto('/club');
-  await page.getByLabel('Show a ticket to everybody').fill(ticketCode(Date.now() + 5));
-  await expect(page.locator('#front')).toHaveCSS('color', 'rgb(18, 24, 27)'); // it was once pale on white
-  await page.getByRole('button', { name: 'Send it' }).click();
-  await expect(page.getByText('Somebody checks it first, and then it shows on this page')).toBeVisible();
-  await page.goto('/club');
-  await expect(page.getByRole('heading', { name: 'Open a club' })).toBeVisible();
-  await expect(seen).toHaveCount(0);
-  await page.goto('/owner');
-  const words = page.getByLabel('The words you put in OWNER_KEY');
-  await words.fill('some words that are wrong');
-  await page.getByRole('button', { name: 'Open the list' }).click();
-  await expect(page.getByText('Those aren’t the owner’s words')).toBeVisible();
-  await words.fill('only-for-tests-on-this-computer');
-  await page.getByRole('button', { name: 'Open the list' }).click();
-  await page.getByRole('button', { name: 'Show it' }).click();
-  await expect(page.getByText('Everybody can see it now.')).toBeVisible();
-  const owner = page.url();
-  await page.goto('/club');
-  await expect(seen).toBeVisible();
-  await page.goto(owner);
-  await words.fill('only-for-tests-on-this-computer');
-  await page.getByRole('button', { name: 'Open the list' }).click();
-  await page.getByRole('button', { name: 'Delete it' }).click();
-  await expect(page.getByText('It’s deleted.')).toBeVisible();
-  await page.goto('/club');
-  await expect(page.getByRole('heading', { name: 'Open a club' })).toBeVisible();
-  expect(bad.filter((b) => !b.includes('403'))).toEqual([]); // the browser writes down the one refusal we asked for
-});
-
-test('the server turns away other sites, bad tickets and strangers', async ({ request }) => {
+test('the server turns away other sites', async ({ request }) => {
   const send = (url: string, data: object, origin = 'http://localhost:3050') =>
     request.post(url, { data, headers: { origin } }).then((r) => r.status());
-  expect(await send('/api/club', { sticker: { color: 'yellow', animal: 'fox' } }, 'https://evil.example')).toBe(403);
-  expect(await send('/api/club', { sticker: { color: '<script>', animal: 'fox' } })).toBe(400);
-  expect(await send('/api/tickets', { ticket: 'CS1.' + 'a'.repeat(60) })).toBe(400);
-  expect(await send('/api/tickets', { ticket: ticketCode(1, { m: 'my name is Sam' }) })).toBe(400);
-  expect(await send('/api/club/AAAAAA', { do: 'remove-club', key: 'x'.repeat(32) })).toBe(404);
-  expect(await send('/api/tickets/owner', { do: 'list', key: '' })).toBe(403);
-  expect((await request.get('/api/cron')).status()).toBe(404);
+  expect(await send('/api/read-check', { file: 'on: push' }, 'https://evil.example')).toBe(403);
   expect(await (await request.get('/api/fix')).json()).toEqual({ on: false });
   const h = (await request.get('/')).headers();
   expect(h['content-security-policy']).toContain("default-src 'self'");

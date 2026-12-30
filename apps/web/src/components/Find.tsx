@@ -40,13 +40,6 @@ const PAGES: Item[] = [
     },
     { say: 'How we know', more: 'Every number and where it comes from', to: '/how-we-know', words: 'sources method' },
     { say: 'Demo', more: 'The whole idea in 90 seconds', to: '/demo', words: 'slides talk' },
-    { say: 'Clubs', more: 'Fix things together', to: '/club', words: 'team class sticker animal' },
-    {
-      say: 'Run your first meeting',
-      more: 'A clock for a club or a class',
-      to: '/club#meeting',
-      words: 'timer lesson plan teacher print sheet paper',
-    },
     { say: 'About', more: 'Who made this, and what uses AI', to: '/about' },
     { say: 'Privacy', more: 'What stays on your computer', to: '/privacy' },
     {

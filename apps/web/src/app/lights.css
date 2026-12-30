@@ -1961,11 +1961,6 @@ main:has(> .sky) > .sheetpage,
 .sky.lost .askbox {
   width: 100%;
 }
-.plainhead {
-  font: 600 clamp(40px, 5.4vw, 84px) / 1 var(--font-word);
-  letter-spacing: -0.03em;
-  margin-top: 60px;
-}
 @media (max-width: 939px) {
   .fact,
   .fact[data-wide] {
@@ -2285,46 +2280,14 @@ html:has(.learn) {
   background: var(--color-paper);
 }
 /* clubs */
-.sky-club {
-  display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-  gap: 32px clamp(32px, 6vw, 100px);
-  align-items: center;
-  min-height: calc(88 * var(--vh, 1svh));
-}
 .soon {
   min-height: calc(70 * var(--vh, 1svh));
-}
-.club-words {
-  display: grid;
-  gap: 22px;
-  justify-items: start;
-}
-.club-words > .asks {
-  min-height: 2lh;
-}
-.clubcode {
-  letter-spacing: 0.02em !important;
-}
-.lightanimal {
-  position: relative;
-  aspect-ratio: 1;
-  width: min(100%, calc(66 * var(--vh, 1svh)));
-  margin-inline: auto;
-}
-.lightanimal svg {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
 }
 /* the talk */
 .deck {
   position: relative;
   min-height: 100svh;
   padding-bottom: 76px;
-}
-.deck[data-paper] {
-  background: var(--color-cream);
 }
 .deck .scene {
   min-height: calc(100svh - 76px);
@@ -2405,7 +2368,6 @@ html:has(.learn) {
   }
   .sky-scan,
   .sky-scanned,
-  .sky-club,
   .lesson,
   .lesson-why .lesson-words {
     grid-template-columns: minmax(0, 1fr);
@@ -2823,9 +2785,6 @@ html:has(.learn) {
   }
   .clock-say {
     min-height: 226px;
-  }
-  .club-words > .big {
-    min-height: 3lh;
   }
 }
 /* On a big screen every part grows, and all of them still begin at the same edge. */

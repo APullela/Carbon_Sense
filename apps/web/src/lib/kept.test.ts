@@ -8,10 +8,6 @@ test('a saved line is told in plain words', () => {
     what: 'Your looks at a/b',
     more: '2 days',
   });
-  expect(plain('cs-club:ABCDEF', '{"key":"x"}')?.once).toBe(true);
-  // The key of a club never stands on the page.
-  expect(JSON.stringify(plain('cs-club:ABCDEF', '{"key":"hush"}'))).not.toContain('hush');
-  expect(plain('cs-club', 'ABCDEF')?.more).toBe('ABCDEF');
 });
 test('what is empty or not ours isn’t listed', () => {
   expect(plain('cs-last', '')).toBeNull();
@@ -27,6 +23,6 @@ test('everything our code saves has words of its own', () => {
       .join('\n'),
     keys = new Set([...code.matchAll(/['`](cs-[a-z]+)(?=['`:])/g)].map((m) => m[1]!));
   keys.delete('cs-token');
-  expect(keys.size).toBeGreaterThan(8);
+  expect(keys.size).toBeGreaterThan(5);
   for (const k of keys) expect(plain(k, 'x')?.what, k).not.toMatch(/older version/);
 });

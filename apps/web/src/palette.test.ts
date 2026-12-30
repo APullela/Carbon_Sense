@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 /**
  * The site has cool grays, orange for repeats and white for what is saved or clean. No other color may slip in.
- * Only the stickers may be green, because a club picks its own color.
  * The laboratory's folder isn't ours. What it draws here is only orange, as `Main.tsx` says.
  */
 const LAB = join(import.meta.dirname, 'lab');
@@ -30,7 +29,7 @@ function family(hex: string) {
 }
 test('every color is gray, white or orange', () => {
   const odd: string[] = [];
-  for (const f of files(import.meta.dirname).filter((f) => !f.endsWith('content/stickers.ts')))
+  for (const f of files(import.meta.dirname))
     for (const [hex] of readFileSync(f, 'utf8').matchAll(/#[0-9a-f]{6}\b/gi)) {
       const k = family(hex);
       if (k.startsWith('hue')) odd.push(`${f.split('/src/').pop()} ${hex} ${k}`);

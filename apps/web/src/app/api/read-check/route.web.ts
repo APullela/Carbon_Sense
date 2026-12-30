@@ -10,8 +10,8 @@ export async function GET() {
   return Response.json({ on: !!key() }, { headers: { 'cache-control': 'no-store' } });
 }
 export async function POST(req: Request) {
-  if (!key()) return no(404, 'The AI isn’t switched on here.');
   if (!(await ours())) return no(403, 'Only this site may ask.');
+  if (!key()) return no(404, 'The AI isn’t switched on here.');
   if (await tooMany('read', 20, 60)) return no(429, 'That’s twenty this hour. Try again later.');
   const q = Ask.safeParse(await readJson(req, 80_000));
   if (!q.success) return no(400, 'We couldn’t read that request. A check can be 30,000 letters long at most.');

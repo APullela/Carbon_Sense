@@ -444,19 +444,7 @@ test('a shared link has a picture and a title', async ({ page, request, browserN
 
 test('every page tells a shared link what it is, and no two say the same', async ({ request, browserName }) => {
   test.skip(browserName !== 'chromium', 'the same pages everywhere');
-  const all = [
-      '',
-      'repeats',
-      'scan',
-      'clean-hours',
-      'home',
-      'learn',
-      'demo',
-      'club',
-      'how-we-know',
-      'privacy',
-      'about',
-    ],
+  const all = ['', 'repeats', 'scan', 'clean-hours', 'home', 'learn', 'demo', 'how-we-know', 'privacy', 'about'],
     said = await Promise.all(
       all.map(async (p) => {
         const html = await (await request.get(`/${p}`)).text();
@@ -991,7 +979,7 @@ test('larger letters, set in the browser itself, reach every page, and nothing r
     baseURL: 'http://localhost:3050',
   });
   const page = await c.newPage();
-  for (const path of ['/', '/repeats', '/scan', '/clean-hours', '/home', '/learn', '/how-we-know', '/about', '/club']) {
+  for (const path of ['/', '/repeats', '/scan', '/clean-hours', '/home', '/learn', '/how-we-know', '/about']) {
     await page.goto(path);
     await page.waitForTimeout(300);
     const [size, wide, box] = await page.evaluate(() => [

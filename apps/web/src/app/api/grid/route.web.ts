@@ -10,7 +10,7 @@ export async function GET() {
     try {
       const r = await fetch(`${BASE}/grid/status?hour=${hour}`, {
         signal: AbortSignal.timeout(70_000),
-        next: { revalidate: 3600, tags: ['grid'] },
+        next: { revalidate: 3600 },
       });
       if (!r.ok) throw new Error(String(r.status));
       const grid = fromTeam(await r.json());

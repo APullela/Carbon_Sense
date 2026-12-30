@@ -31,11 +31,8 @@ export default defineConfig({
     timeout: 30_000,
     // Empty, so a test never uses the owner's own keys from .env.local. That would cost money and send things to other companies.
     env: {
-      CS_LOCAL_DB: 'memory://',
-      OWNER_KEY: 'only-for-tests-on-this-computer',
       GROQ_API_KEY: '',
       ANTHROPIC_API_KEY: '',
-      DATABASE_URL: '',
     },
   },
   projects: [
